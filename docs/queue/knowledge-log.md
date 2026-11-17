@@ -10,3 +10,5 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** P02 (Nano spike) and P03 (app shell and deploy) are unblocked.
 - **Owner owes:** (1) every commit's author email is the owner's personal Gmail; before the repo goes public, decide whether to switch `user.email` to a GitHub noreply address and rewrite history (needs a force-push; P18 or earlier). (2) Optional: add `tools/check-secrets.sh --staged` as a pre-commit hook.
 - **Deferred minors from review:** spike error text points at a missing `.env.example`; scanner `--staged` header parsing can be fooled by added lines starting `++ ` or quoted paths; the scanner test file is skipped entirely; spike `MODEL_NAME` duplicates Remote Config; hosting placeholder is the stock init page; emulator hub/logging/functions ports unpinned (5000 clashes with macOS AirPlay); spike call has no timeout.
+
+- 2026-11-17 owner decision: keep the repo private until submission; the author-email rewrite happens in the go-public step (P18/P20), before the first public push.
