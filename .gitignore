@@ -1,2 +1,8 @@
 .pick/
 .worktrees/
+node_modules/
+.env*.local
+*-debug.log
+.firebase/
+dist/
+.superpowers/
