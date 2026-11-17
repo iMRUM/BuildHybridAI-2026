@@ -16,6 +16,13 @@ describe("formatResult", () => {
     expect(formatResult({ ok: false, error: err })).toMatch(/^APP CHECK FAILED: /);
   });
 
+  it("labels the SDK's AppCheck fetch error (no space) as an App Check failure", () => {
+    const err = new Error(
+      "AI: Error fetching from https://x: AppCheck: Fetch server returned an HTTP error status. HTTP status: 403. (appCheck/fetch-status-error). (AI/error)",
+    );
+    expect(formatResult({ ok: false, error: err })).toMatch(/^APP CHECK FAILED: /);
+  });
+
   it("shows other errors with their message", () => {
     expect(formatResult({ ok: false, error: new Error("quota exceeded") })).toBe(
       "ERROR: quota exceeded",
