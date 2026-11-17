@@ -1,0 +1,9 @@
+{
+  "parameters": {
+    "cloud_model_name": {
+      "defaultValue": { "value": "gemini-3.8-flash" },
+      "description": "Cloud Gemini model used by AI Logic (change without redeploying)",
+      "valueType": "STRING"
+    }
+  }
+}

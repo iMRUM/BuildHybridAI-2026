@@ -1,5 +1,7 @@
 {
   "projects": {
     "default": "hearthguard-2026"
-  }
+  },
+  "targets": {},
+  "etags": {}
 }
