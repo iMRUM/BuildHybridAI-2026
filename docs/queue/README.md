@@ -69,7 +69,7 @@ short label for grouping.
 
 | id | title | status | deps | touches | phase |
 |---|---|---|---|---|---|
-| P01 | [Firebase project setup](items/P01-firebase-project-setup.md) | todo |  | firebase/, hosted:firebase | A |
+| P01 | [Firebase project setup](items/P01-firebase-project-setup.md) | done |  | firebase/, hosted:firebase | A |
 | P02 | [On-device Nano spike (go/no-go)](items/P02-on-device-nano-spike-go-no-go.md) | todo | P01 | spikes/nano | A |
 | P03 | [App shell and deploy](items/P03-app-shell-and-deploy.md) | todo | P01 | web/, firestore.rules, hosted:firebase | A |
 | P04 | [Demo footage and sounds](items/P04-demo-footage-and-sounds.md) | todo |  | assets/ | A |
