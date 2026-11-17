@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>P02 Nano spike</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 1.5rem auto; padding: 0 1rem; }
+      .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin: 0.5rem 0; }
+      video, img { width: 320px; background: #222; }
+      pre { background: #f3f3f3; padding: 0.75rem; white-space: pre-wrap; font-size: 0.85rem; }
+      #summary { font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>P02: on-device Nano spike</h1>
+    <p>Throwaway page. Firebase AI Logic, <code>ONLY_ON_DEVICE</code>.</p>
+    <div class="row">
+      Availability: <code id="avail">checking…</code>
+      <button id="recheck">Re-check</button>
+      <button id="download">Download model</button>
+      <span id="progress"></span>
+    </div>
+    <div class="row">
+      <video id="video" muted playsinline></video>
+      <img id="still" alt="picked image" hidden />
+    </div>
+    <div class="row">
+      <span>Source: <b id="source">webcam</b></span>
+      <input id="file" type="file" accept="image/*" />
+      <button id="usecam">Use webcam</button>
+      <span id="camstatus"></span>
+    </div>
+    <div class="row">
+      Label: <input id="label" placeholder="e.g. candle, empty room, cat" />
+      <button id="run1">Run 1</button>
+      <button id="run20">Run 20</button>
+      <button id="copy">Copy log</button>
+    </div>
+    <p id="summary">No calls yet.</p>
+    <pre id="log"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
