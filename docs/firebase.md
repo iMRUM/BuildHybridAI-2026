@@ -66,7 +66,7 @@ Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shap
 ## Owner console steps done (2026-11-17)
 
 1. Blaze upgrade and billing link.
-2. Budget alert "hearthguard": ₪30/month (≈ $8), alerts at 50/90/100%, scoped to project Hearthguard, on billing account "My Maps Billing Account" `01E4BF-587240-0F9632` (the account this project is billed to).
+2. Budget alert "hearthguard": ₪30/month (≈ $8), alerts at 50/90/100%, scoped to project Hearthguard, on the billing account this project is linked to (see Console → Billing for the project). A duplicate budget created by mistake on 2026-11-17 was deleted the same day; "hearthguard" is the only project budget.
 3. Google sign-in provider enabled.
 4. reCAPTCHA Enterprise key created; App Check registered for the web app; enforced for AI Logic; debug token `p01-dev` registered.
 5. FCM Web Push key pair generated.

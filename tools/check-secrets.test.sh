@@ -12,9 +12,17 @@ expect() { # expect <exit> <name> <content>
 }
 expect 1 uuid_flagged       'token = "123a4567-b89c-12d3-e456-789012345678"'
 expect 1 uuid_upper_flagged 'TOKEN=123A4567-B89C-12D3-E456-789012345678'
-expect 1 email_flagged      'supportEmail: "someone@example.org"'
+expect 1 email_flagged      'supportEmail: "someone@mailhost.co"'
 expect 0 apikey_allowed     'apiKey: "AIzaSyExampleExampleExampleExample00"'
 expect 0 noreply_allowed    'Co-Authored-By: Claude <noreply@anthropic.com>'
+expect 1 mixed_line_flagged 'by noreply@anthropic.com and me@gmail.com'
+expect 0 example_domain_ok  'supportEmail: "someone@example.org", other@example.com'
+
+# a missing file or no arguments is an error (exit 2), never a clean pass
+bash "$script" "$tmp/does-not-exist" >/dev/null 2>&1; got=$?
+[ "$got" -eq 2 ] && echo "ok   missing_file_errors" || { echo "FAIL missing_file_errors (exit $got, want 2)"; fail=1; }
+bash "$script" >/dev/null 2>&1; got=$?
+[ "$got" -eq 2 ] && echo "ok   no_args_errors" || { echo "FAIL no_args_errors (exit $got, want 2)"; fail=1; }
 # --staged mode: only added lines in the index are scanned
 repo="$tmp/repo"; git init -q "$repo"
 printf 'a@b.co\n' > "$repo/old.txt"; git -C "$repo" add old.txt

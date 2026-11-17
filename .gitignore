@@ -1,7 +1,9 @@
 .pick/
 .worktrees/
 node_modules/
-.env*.local
+.env
+.env.*
+!.env.example
 *-debug.log
 .firebase/
 dist/
