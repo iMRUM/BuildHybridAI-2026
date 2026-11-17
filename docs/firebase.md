@@ -1,0 +1,82 @@
+# Firebase project
+
+Set up by queue item P01 (2026-11-17). Spec: `docs/superpowers/specs/2026-11-17-p01-firebase-setup-design.md`.
+
+## Project
+
+| | |
+|---|---|
+| Project id | `hearthguard-2026` (number `766983788223`), display name "Hearthguard" |
+| Plan | Blaze |
+| Location | `us-central1` (Firestore and the default Storage bucket) |
+| Web app | "Hearthguard Web", app id `1:766983788223:web:c5da62afc757df015d980a` |
+| Hosting | https://hearthguard-2026.web.app (placeholder until P03) |
+| Console | https://console.firebase.google.com/project/hearthguard-2026 |
+
+## Web config (public by design)
+
+Firebase web config, the reCAPTCHA site key and the VAPID public key are not secrets; they ship in the client bundle. Access is protected by App Check and security rules.
+
+```ts
+const firebaseConfig = {
+  apiKey: "AIzaSyD7qwYkiodAY3G8tDjyooCywn87_J9daZg",
+  authDomain: "hearthguard-2026.firebaseapp.com",
+  projectId: "hearthguard-2026",
+  storageBucket: "hearthguard-2026.firebasestorage.app",
+  messagingSenderId: "766983788223",
+  appId: "1:766983788223:web:c5da62afc757df015d980a",
+};
+```
+
+- reCAPTCHA Enterprise site key (App Check): `6LcyIyUuAAAAAJNTzyahRtFl7B_85C0jt8lT2TH8`
+  (domains: `localhost`, `hearthguard-2026.web.app`, `hearthguard-2026.firebaseapp.com`)
+- FCM Web Push (VAPID) public key: `BDOQmEQxe5nmAdrJ_a_YQj2nAwkU61u2kbPKafomHVmHSWElqbR8A_QOwafHHzr2khLS6WiOEk87w1yZrfchTlk`
+
+## Services
+
+| Service | State | Where configured |
+|---|---|---|
+| Firebase AI Logic | Gemini Developer API enabled; model `gemini-3.8-flash` | `remoteconfig.template.json` param `cloud_model_name` |
+| App Check | reCAPTCHA Enterprise; **enforced for AI Logic** (basic + replay). Firestore, Storage, Auth unenforced for now | Console |
+| Auth | Google (console) and Anonymous (`firebase.json`) enabled | `firebase.json` `auth` |
+| Firestore | `(default)`, `us-central1`, deny-all rules | `firestore.rules` |
+| Storage | default bucket `hearthguard-2026.firebasestorage.app`, `us-central1`, deny-all rules | `storage.rules` |
+| Remote Config | template with `cloud_model_name` | `remoteconfig.template.json` |
+| Hosting | public dir `hosting/` (placeholder) | `firebase.json` |
+| FCM | Web Push key pair generated | VAPID key above |
+| Emulators | auth 9099, firestore 8080, storage 9199, hosting 5000, UI 4000 | `firebase.json` `emulators` |
+
+All CLI commands: `npx -y firebase-tools@latest <command> --project hearthguard-2026`.
+
+## Gemini API billing (important)
+
+Linking Blaze moves the Gemini Developer API to the **paid tier**, and this billing account is on Google's **Prepay** model: calls fail with `429 Your prepayment credits are depleted` when the balance is $0. The project is imported into AI Studio (https://aistudio.google.com/projects); credits are bought there (Set up prepay / Buy credits). The owner bought the $5 minimum on 2026-11-17, auto-reload off. When calls start failing with 429, check the balance first.
+
+## App Check debug tokens (development)
+
+Debug tokens are secrets: never commit them. Options:
+
+1. Leave `VITE_APPCHECK_DEBUG_TOKEN` unset; in dev the SDK generates a token, prints `App Check debug token: ...` in the browser console, and keeps it in that browser profile. Register it in Console → App Check → Apps → Hearthguard Web → ⋮ → Manage debug tokens.
+2. Register a token there first and pass it as `VITE_APPCHECK_DEBUG_TOKEN` (shell env, or a gitignored `.env.local`).
+
+Registered: `p01-dev` (2026-11-17). Revoke tokens that are no longer used.
+
+Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shaped strings (debug tokens) and email addresses.
+
+## Owner console steps done (2026-11-17)
+
+1. Blaze upgrade and billing link.
+2. Budget alert: see the P01 item Log for status.
+3. Google sign-in provider enabled.
+4. reCAPTCHA Enterprise key created; App Check registered for the web app; enforced for AI Logic; debug token `p01-dev` registered.
+5. FCM Web Push key pair generated.
+6. Storage default bucket created in `us-central1` (agent, in Chrome, with the owner's go-ahead).
+7. Project imported into AI Studio; $5 Gemini prepay credits bought (owner).
+
+## Verification (2026-11-17, `spikes/p01-ailogic-check`)
+
+- Registered debug token: page output `OK: ready` (`gemini-3.8-flash`, App Check enforced).
+- Unregistered dummy token (all zeros, UUID-shaped): `APP CHECK FAILED: ... AppCheck: Fetch server returned an HTTP error status. HTTP status: 403.`
+- Console App Check → APIs: Firebase AI Logic "Basic - Enforced", "Replay - Enforced", 100% verified requests.
+- `emulators:exec --only firestore,auth "echo EMULATORS_OK"` printed `EMULATORS_OK`.
+- https://hearthguard-2026.web.app returned HTTP 200.
