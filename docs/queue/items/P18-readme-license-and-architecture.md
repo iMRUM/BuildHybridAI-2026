@@ -1,0 +1,33 @@
+# P18 — README, license and architecture
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+Stage One of judging is pass/fail on submission requirements: the repo must explain itself and carry a visible licence.
+
+## Sources
+
+- `docs/superpowers/specs/2026-11-17-hearthguard-design.md` §3 (rules: repo, license, no secrets, disclosure)
+- `docs/superpowers/specs/2026-11-17-hearthguard-design.md` §2 items 2 and 4
+- `docs/superpowers/specs/2026-11-17-hearthguard-design.md` §1 (why hybrid)
+
+## Decided
+
+- Apache-2.0, visible in the GitHub About section.
+- The repo is public on GitHub.
+
+## Open question
+
+What story does the README tell: value proposition, then hybrid architecture, then setup?
+
+## Done when
+
+- LICENSE (Apache-2.0) is detected and shown on the GitHub repo page.
+- The README covers the value proposition, features, how Firebase AI Logic is used (with code pointers), the hybrid architecture diagram, setup and run steps, a disclosure of pre-existing code, and a note that this complements a smoke detector.
+- A secret scan of the repo is clean.
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.

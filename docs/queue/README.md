@@ -1,0 +1,118 @@
+# Hearthguard — Work Queue
+
+**Purpose.** Hearthguard is an entry for the #BuildHybridAI 2026 hackathon (Firebase AI Logic). It is a private home-safety monitor that turns a laptop and phones into cameras and microphones, detects unattended fire, falls, a crying baby, and user-defined events ("cat on the counter → bark"), and alerts or acts on them. It uses on-device Gemini Nano and escalates to cloud Gemini. As of 2026-11-17 only the approved project design exists. This queue takes it to a submitted, winning-quality entry by 2026-11-29: phase A foundations, B the hub sees, C the hub acts and alerts, D ready to win.
+
+**How this is used.** Run `/pick` in as many terminals as you like, all opened in
+the project root. Each one recommends the next item, claims it, creates
+`.worktrees/<id>` on its own branch, and starts a brainstorm there. Add, reorder,
+defer or amend items with `/superbrainstorming`. Claims live in `.pick/wip.json`,
+never in this file.
+
+## What "ready" means
+
+- A hosted web app (Firebase Hosting) with real Firebase AI Logic calls, no mocks. The laptop in Chrome is the hub running on-device Nano. The Pixel 7a is a camera node and alert receiver.
+- Unattended fire is detected on-device, confirmed in the cloud, pushed to the phone, sounds the siren, and escalates to a second contact if nobody acknowledges it.
+- The custom rule "cat on the kitchen counter → bark" plays on the device that saw it. Baby crying and person fallen work.
+- The dashboard shows on-device vs cloud decisions and "frames that left the home".
+- A judge with only Chrome can click "Try the demo" (no login) and see every rule fire from bundled clips, until 2026-12-16.
+- A public Apache-2.0 GitHub repo with a README, a public YouTube video of 3 minutes or less, and a Devpost submission for Web (Chrome), submitted by 2026-11-29 (deadline 2026-11-30 14:00 PT).
+
+## Read before every session
+
+| Read | Why |
+|---|---|
+| `docs/superpowers/specs/2026-11-17-hearthguard-design.md` | The approved project design; items cite its § sections |
+| This file: "What ready means" through "Settled", and "Closing an item" | Goal, constraints, settled decisions, how to close |
+| Your item's file in `items/` | Sources, what is decided, the open question, *Done when* |
+| `knowledge-log.md` | History. Grep it for your item's id; do not read it whole |
+
+Then read only what your item's *Sources* name. Do not read the whole `docs/` tree.
+
+## Standing constraints
+
+- Official hackathon rules (summarised in spec §3):
+  - Firebase AI Logic is imported and called at runtime.
+  - App Check is required (debug token OK).
+  - The UI and all submission materials are in English.
+  - No production keys, secrets or PII in the repo, the submission form or the testing instructions.
+  - No unlicensed third-party media or logos.
+  - Commits after the deadline are not evaluated.
+- Platform: one TypeScript web app (Vite + React) for Chrome. No native apps.
+- No ML outside Firebase AI Logic. Triggers are plain signal processing.
+- On-device Nano accepts only single-turn text plus a JPEG/PNG image (about 9k tokens), with JSON output. Audio and multi-frame checks go to the cloud.
+- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota account (if approved) runs about 2026-11-19 to 2026-11-22.
+- Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
+- Privacy: video leaves the home only for escalated events or rules with a push action.
+
+## Settled — do not reopen
+
+- 2026-11-17: Fire is the main story, and the video opens with the friend's house; the cat is the second scene. *Reason: real stories score on impact.*
+- 2026-11-17: Approach A: one web app, with the laptop hub running Chrome Nano. *Reason: the Pixel 7a cannot run Nano 4; one codebase in 13 days.*
+- 2026-11-17: Built-in and custom rules share one engine, and rules carry actions (sound on the detecting device, push, siren, escalate). *Reason: the owner's model.*
+- 2026-11-17: Escalation steps: trigger, then on-device check, then cloud confirmation. Audio always goes to the cloud. *Reason: on-device limits and the privacy promise.*
+- 2026-11-17: Without Nano, visual checks pause; cloud vision needs consent and runs under a cap. *Reason: keeps the privacy claim true.*
+- 2026-11-17: "Unattended" means nobody has been seen in that room for 2 minutes. First alerts go to primary contacts; escalation goes to secondary after 60 s. *Reason: spec §5.2 and §5.4.*
+- 2026-11-17: Judges test through anonymous "Try the demo". *Reason: Rules §6 testing access without credentials.*
+- 2026-11-17: Fallback hub is the owner's Windows machine. *Reason: if Linux Nano fails by 2026-11-19.*
+
+## Index
+
+Row order is priority: work top to bottom. Status is one of `todo`; `waiting`
+(someone else's turnaround: initiate it, then move on); `deferred` (the owner
+said skip it for now); `done` (*Done when* verified, and merged); `dropped`
+(wrong premise or obsolete, explained in the item's Log). `deps` must be `done`
+before an item can be picked; leave the cell empty when there are none.
+`touches` lists the areas an item changes, and the single shared things it
+uses while it runs (`bench:heltec`, `hosted:supabase`), so parallel sessions
+avoid overlapping work; leave it empty for items that change no code. `phase` is a
+short label for grouping.
+
+| id | title | status | deps | touches | phase |
+|---|---|---|---|---|---|
+| P01 | [Firebase project setup](items/P01-firebase-project-setup.md) | todo |  | firebase/, hosted:firebase | A |
+| P02 | [On-device Nano spike (go/no-go)](items/P02-on-device-nano-spike-go-no-go.md) | todo | P01 | spikes/nano | A |
+| P03 | [App shell and deploy](items/P03-app-shell-and-deploy.md) | todo | P01 | web/, firestore.rules, hosted:firebase | A |
+| P04 | [Demo footage and sounds](items/P04-demo-footage-and-sounds.md) | todo |  | assets/ | A |
+| P05 | [Rules and events model](items/P05-rules-and-events-model.md) | todo | P03 | web/src/rules, firestore.rules | B |
+| P06 | [Cloud verifier and audio rules](items/P06-cloud-verifier-and-audio-rules.md) | todo | P02, P05 | web/src/inference/cloud, tools/harness | C |
+| P07 | [Sources and triggers](items/P07-sources-and-triggers.md) | todo | P03 | web/src/sources, web/src/triggers | B |
+| P08 | [On-device router and hybrid loop](items/P08-on-device-router-and-hybrid-loop.md) | todo | P02, P05, P06, P07 | web/src/inference/router | B |
+| P09 | [Hub dashboard](items/P09-hub-dashboard.md) | todo | P05, P07 | web/src/ui/hub | B |
+| P10 | [Push alerts and alerts view](items/P10-push-alerts-and-alerts-view.md) | todo | P05 | functions/, web/src/ui/alerts, firestore.rules, hosted:firebase | C |
+| P11 | [Phone camera node](items/P11-phone-camera-node.md) | todo | P07 | web/src/ui/node, web/src/sources/webrtc | C |
+| P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | todo | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
+| P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | todo | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
+| P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
+| P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | todo | P09, P12 | web/src/ui | D |
+| P16 | [Extra built-in rules (stretch)](items/P16-extra-built-in-rules-stretch.md) | todo | P06, P08 | web/src/rules/builtins, web/src/inference/cloud | D |
+| P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | todo | P07 | tools/go2rtc, web/src/sources/rtsp | D |
+| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14 | README.md, docs/architecture | D |
+| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15 | video/ | D |
+| P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
+
+## Closing an item
+
+An item is finished when it has produced a verified result, not a discussion.
+Run `/pick done <id>` in the item's worktree. It walks these steps:
+
+1. **Verify *Done when*** with real evidence: commands actually run, output
+   actually read. If it is not met, the item stays in progress.
+2. **Log the outcome** in the item file's *Log*: what changed, exact test
+   results, spec and plan paths.
+3. **Add a dated entry to `knowledge-log.md`**: what changed, blockers, next
+   recommended step, decisions the owner still owes.
+4. **Set the row's status to `done`** in the item's branch, so it reaches the
+   default branch together with the code.
+5. **Queue new work** found along the way with `/superbrainstorming`.
+6. **Finish the branch** (merge or PR), then release the claim.
+
+If the item turned out to be wrong (wrong premise, already fixed, obsolete), say
+so in its Log and set it to `dropped`, or to `done` with the explanation. Never
+tick it quietly.
+
+## Parked
+
+- Native Android or iOS apps: no Nano-capable device is available, so they could not be hybrid.
+- Recording / NVR and 24/7 cloud streaming: against the privacy design.
+- Emergency-services dispatch or professional monitoring: out of scope and a liability.
+- Multiple households per user.

@@ -1,0 +1,33 @@
+# P20 — Devpost submission
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+No submission, no prize. It is due 2026-11-30 14:00 PT; the target is 2026-11-29.
+
+## Sources
+
+- `docs/superpowers/specs/2026-11-17-hearthguard-design.md` §2 (goal state)
+- `docs/superpowers/specs/2026-11-17-hearthguard-design.md` §3 (rules)
+- Official rules: firebasehybridaihackathon.devpost.com/rules
+
+## Decided
+
+- The platform selected is Web (Chrome).
+- Testing uses Try the demo, so no credentials are needed.
+
+## Open question
+
+Final checklist against the rules; the wording of the description.
+
+## Done when
+
+- The Devpost submission is submitted, not left as a draft, by 2026-11-29. It includes the description (AI Logic use, features, value proposition), the repo URL, the YouTube URL, the hosted URL, and testing instructions.
+- The rules checklist is ticked with evidence in the item Log.
+- The hosted app is verified as working after submission.
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.
