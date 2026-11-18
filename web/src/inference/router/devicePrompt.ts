@@ -1,11 +1,13 @@
 // Batched on-device check (spec §5.3): every active visual rule on a camera becomes one
 // numbered question in a single Nano prompt per frame. P02 lessons: define confidence as
-// P(yes), and ask personPresent once at top level.
+// P(yes), and ask about people once at top level. Live test 2026-11-18 (fire-unattended.mp4,
+// 4 empty-room frames): a yes/no "personPresent" said true on 3 of 4; a strict people
+// count after the answers said 0 on all 4. personPresent = peopleVisible > 0.
 import { Schema, type ObjectSchema } from "firebase/ai";
 import { FIRE_DETECT } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 
-export const DEVICE_PROMPT_VERSION = 1;
+export const DEVICE_PROMPT_VERSION = 2;
 export const DEVICE_THRESHOLD = 0.5;
 const MAX_NOTE = 120;
 
@@ -31,20 +33,19 @@ export function buildDevicePrompt(questions: Question[]): string {
     "You are a home-safety camera checker. Look at the attached camera frame.",
     "For each numbered question, decide whether it is true for this frame.",
     "`confidence` is the probability (0 to 1) that the answer is yes.",
-    "`personPresent` is whether any person is visible anywhere in the frame.",
     "`note` says what you see, in at most 12 words.",
     "",
     "Questions:",
     list,
     "",
-    'Answer with JSON only: {"personPresent": true|false, "answers": [{"q": <question number>, "match": true|false, "confidence": 0..1, "note": "..."}]}, one answer per question.',
+    "Then count `peopleVisible`: the number of real human beings whose body, face, arms or legs you can actually see in the frame. Fire, smoke, furniture, decorations, pictures and shadows are not people. If you see no human body, it is 0.",
+    'Answer with JSON only: {"answers": [{"q": <question number>, "match": true|false, "confidence": 0..1, "note": "..."}], "peopleVisible": <count>}, one answer per question.',
   ].join("\n");
 }
 
 export const DEVICE_JSON_SCHEMA: object = {
   type: "object",
   properties: {
-    personPresent: { type: "boolean" },
     answers: {
       type: "array",
       items: {
@@ -59,8 +60,9 @@ export const DEVICE_JSON_SCHEMA: object = {
         additionalProperties: false,
       },
     },
+    peopleVisible: { type: "integer", minimum: 0 },
   },
-  required: ["personPresent", "answers"],
+  required: ["answers", "peopleVisible"],
   additionalProperties: false,
 };
 
@@ -68,7 +70,6 @@ export const DEVICE_JSON_SCHEMA: object = {
 export function deviceCloudSchema(): ObjectSchema {
   return Schema.object({
     properties: {
-      personPresent: Schema.boolean(),
       answers: Schema.array({
         items: Schema.object({
           properties: {
@@ -79,6 +80,7 @@ export function deviceCloudSchema(): ObjectSchema {
           },
         }),
       }),
+      peopleVisible: Schema.integer({ minimum: 0 }),
     },
   });
 }
@@ -96,7 +98,9 @@ export function parseDeviceReply(
     return { ok: false, message: "reply is not JSON" };
   }
   if (!isObj(raw)) return { ok: false, message: "reply is not an object" };
-  if (typeof raw.personPresent !== "boolean") return { ok: false, message: "personPresent missing" };
+  const people = raw.peopleVisible;
+  if (typeof people !== "number" || !Number.isInteger(people) || people < 0)
+    return { ok: false, message: "peopleVisible missing" };
   if (!Array.isArray(raw.answers)) return { ok: false, message: "answers is not a list" };
   const valid = new Set(questions.map((x) => x.q));
   const answers = new Map<number, DeviceAnswer>();
@@ -109,7 +113,7 @@ export function parseDeviceReply(
     answers.set(a.q, { q: a.q, match: a.match, confidence, note });
   }
   const unanswered = questions.map((x) => x.q).filter((q) => !answers.has(q));
-  return { ok: true, value: { personPresent: raw.personPresent, answers }, unanswered };
+  return { ok: true, value: { personPresent: people > 0, answers }, unanswered };
 }
 
 export function isDeviceMatch(a: DeviceAnswer | undefined): boolean {

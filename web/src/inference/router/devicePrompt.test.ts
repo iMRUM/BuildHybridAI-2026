@@ -37,18 +37,18 @@ describe("buildDevicePrompt", () => {
     expect(p).toContain("1. " + FIRE_DETECT);
     expect(p).toContain("2. ");
     expect(p).toContain("probability");
-    expect(p).toContain("personPresent");
-    expect(p).toContain("any person is visible");
+    expect(p).toContain("peopleVisible");
+    expect(p).toContain("are not people");
   });
 });
 
 describe("DEVICE_JSON_SCHEMA", () => {
-  it("requires personPresent and answers", () => {
+  it("requires answers, then peopleVisible", () => {
     const s = DEVICE_JSON_SCHEMA as {
       required: string[];
       properties: { answers: { items: { required: string[] } } };
     };
-    expect(s.required).toEqual(["personPresent", "answers"]);
+    expect(s.required).toEqual(["answers", "peopleVisible"]);
     expect(s.properties.answers.items.required).toEqual(["q", "match", "confidence", "note"]);
   });
 });
@@ -58,7 +58,7 @@ describe("parseDeviceReply", () => {
 
   it("parses a valid reply", () => {
     const r = parseDeviceReply(
-      reply({ personPresent: false, answers: [{ q: 1, match: true, confidence: 0.97, note: "flames" }] }),
+      reply({ answers: [{ q: 1, match: true, confidence: 0.97, note: "flames" }], peopleVisible: 0 }),
       qs,
     );
     expect(r.ok).toBe(true);
@@ -68,17 +68,24 @@ describe("parseDeviceReply", () => {
     expect(r.unanswered).toEqual([2]);
   });
 
-  it("rejects non-JSON, missing personPresent and non-array answers", () => {
+  it("reads peopleVisible > 0 as personPresent", () => {
+    const r = parseDeviceReply(reply({ answers: [], peopleVisible: 2 }), qs);
+    expect(r.ok && r.value.personPresent).toBe(true);
+  });
+
+  it("rejects non-JSON, missing or bad peopleVisible and non-array answers", () => {
     expect(parseDeviceReply("nope", qs).ok).toBe(false);
     expect(parseDeviceReply(reply({ answers: [] }), qs).ok).toBe(false);
-    expect(parseDeviceReply(reply({ personPresent: true, answers: {} }), qs).ok).toBe(false);
+    expect(parseDeviceReply(reply({ answers: [], peopleVisible: -1 }), qs).ok).toBe(false);
+    expect(parseDeviceReply(reply({ answers: [], peopleVisible: true }), qs).ok).toBe(false);
+    expect(parseDeviceReply(reply({ peopleVisible: 1, answers: {} }), qs).ok).toBe(false);
     expect(parseDeviceReply(reply([]), qs).ok).toBe(false);
   });
 
   it("ignores out-of-range q and keeps the first duplicate", () => {
     const r = parseDeviceReply(
       reply({
-        personPresent: true,
+        peopleVisible: 1,
         answers: [
           { q: 9, match: true, confidence: 1, note: "" },
           { q: 1, match: true, confidence: 0.9, note: "first" },
@@ -94,7 +101,7 @@ describe("parseDeviceReply", () => {
   });
 
   it("skips malformed answer entries", () => {
-    const r = parseDeviceReply(reply({ personPresent: true, answers: [{ q: 1, match: "yes" }] }), qs);
+    const r = parseDeviceReply(reply({ peopleVisible: 1, answers: [{ q: 1, match: "yes" }] }), qs);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.unanswered).toEqual([1, 2]);
   });
@@ -102,7 +109,7 @@ describe("parseDeviceReply", () => {
   it("clamps confidence to 0..1 and truncates note to 120 chars", () => {
     const r = parseDeviceReply(
       reply({
-        personPresent: true,
+        peopleVisible: 1,
         answers: [
           { q: 1, match: true, confidence: 7, note: "x".repeat(500) },
           { q: 2, match: false, confidence: -1, note: "" },

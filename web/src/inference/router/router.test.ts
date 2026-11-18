@@ -68,7 +68,7 @@ function candidate(sourceId: string, at: number, reason: "motion" | "heartbeat" 
 /** Reply with the fire question (q1, the only one with BUILTINS visual rules except person-fallen q2). */
 const reply = (fire: boolean, personPresent: boolean) =>
   JSON.stringify({
-    personPresent,
+    peopleVisible: personPresent ? 1 : 0,
     answers: [
       { q: 1, match: fire, confidence: fire ? 0.96 : 0.02, note: fire ? "flames on the stove" : "" },
       { q: 2, match: false, confidence: 0.01, note: "" },
