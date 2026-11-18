@@ -1,0 +1,73 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { LiveSource, LiveSourceStatus } from "../../sources/types";
+import type { EventDoc, Rule } from "../../rules/model";
+import { HubScreen } from "./HubScreen";
+import { disconnectedRouter } from "./disconnectedRouter";
+import type { HubSourceManager } from "./useHubSources";
+import { event, rule } from "./fixtures.test-util";
+
+function src(id: string, name: string, status: LiveSourceStatus): LiveSource {
+  let st = status;
+  const ls = new Set<(s: LiveSourceStatus) => void>();
+  return {
+    id,
+    name,
+    room: "Kitchen",
+    kind: "local",
+    modalities: ["video"],
+    status: () => st,
+    start: vi.fn(async () => {
+      st = "live";
+      ls.forEach((cb) => cb("live"));
+      return {} as MediaStream;
+    }),
+    stop: vi.fn(),
+    onStatus: (cb) => {
+      ls.add(cb);
+      return () => ls.delete(cb);
+    },
+  };
+}
+
+describe("HubScreen", () => {
+  it("composes strip, tiles and timeline from injected deps", async () => {
+    const live = src("s1", "Kitchen cam", "idle");
+    const away = src("s2", "Garage cam", "needs-input");
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => [live, away]),
+      list: () => [live, away],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      cb([event({ createdAt: null })]);
+      return () => {};
+    });
+    const watchRules = vi.fn((_db: unknown, _hid: string, cb: (r: Rule[]) => void) => {
+      cb([rule()]);
+      return () => {};
+    });
+
+    const { container } = render(
+      <HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: watchRules as never }} />,
+    );
+
+    expect(await screen.findByText("Gemini Nano ready")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
+    expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    expect(within(screen.getByRole("region", { name: "Events" })).getByText("on-device")).toBeInTheDocument();
+    expect(container.querySelector('[aria-label="Kitchen cam, Kitchen"]')).toHaveClass("alert-critical");
+    expect(container.querySelector('[aria-label="Garage cam, Kitchen"]')).not.toHaveClass("alert-critical");
+
+    expect(screen.queryByRole("button", { name: "Scan devices" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "+ Add" }));
+    expect(screen.getByRole("button", { name: "Scan devices" })).toBeInTheDocument();
+    router.stop();
+  });
+});

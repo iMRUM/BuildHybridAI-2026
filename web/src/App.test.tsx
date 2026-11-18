@@ -13,6 +13,8 @@ vi.mock("firebase/auth", () => ({
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
 vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn() }));
+// The hub's own behaviour is covered in ui/hub; here it only needs to be a routable page.
+vi.mock("./ui/hub/HubScreen", () => ({ HubScreen: () => <h1>Hub</h1> }));
 
 import { signInWithPopup } from "firebase/auth";
 import { useHousehold, type HouseholdState } from "./household/useHousehold";

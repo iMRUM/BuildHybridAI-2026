@@ -1,8 +1,141 @@
-export function HubScreen() {
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../auth/AuthProvider";
+import { db } from "../../firebase/app";
+import { useHousehold } from "../../household/useHousehold";
+import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
+import type { EventDoc, Severity } from "../../rules/model";
+import type { watchRules as watchRulesFn } from "../../rules/rulesRepo";
+import type { scanDevices } from "../../sources/local";
+import { firestoreSourcesRepo, SourceManager } from "../../sources/manager";
+import type { startPipeline } from "../../triggers/pipeline";
+import { AddSourcePanel } from "./AddSourcePanel";
+import { EventTimeline, isOpenAlert } from "./EventTimeline";
+import { isFake } from "./fakeRouter";
+import { HybridStrip } from "./HybridStrip";
+import type { HubRouter } from "./routerPort";
+import { SourceTile } from "./SourceTile";
+import { useEvents, useRuleIndex } from "./useEvents";
+import { useHubRouter, pickRouter } from "./useHubRouter";
+import { useHubSources, type HubSourceManager } from "./useHubSources";
+import { tileVerdict } from "./verdict";
+import "./hub.css";
+
+type Deps = {
+  manager: HubSourceManager;
+  router: HubRouter;
+  hid: string;
+  start?: typeof startPipeline;
+  watchEvents?: typeof watchEventsFn;
+  watchRules?: typeof watchRulesFn;
+  scan?: typeof scanDevices;
+};
+
+const ALERT_WINDOW_MS = 10 * 60_000;
+
+/** The laptop hub: hybrid strip, source tiles, live event timeline. */
+export function HubScreen({ deps }: { deps?: Deps }) {
+  if (deps) return <HubBody {...deps} />;
+  return <WithHousehold />;
+}
+
+function WithHousehold() {
+  const { user } = useAuth();
+  const household = useHousehold(user);
+  const uid = user?.uid;
+  const manager = useMemo(() => (uid ? new SourceManager(firestoreSourcesRepo(db, uid)) : null), [uid]);
+  const router = useMemo(() => (uid ? pickRouter(window.location.search) : null), [uid]);
+  useEffect(() => () => router?.stop(), [router]);
+  if (household.status === "error") return <p className="error">Household error: {household.message}</p>;
+  if (household.status !== "ready" || !manager || !router || !uid) return <p className="muted">Loading household…</p>;
+  return <HubBody manager={manager} router={router} hid={uid} />;
+}
+
+function useHidden(): boolean {
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
+  useEffect(() => {
+    const on = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+  return hidden;
+}
+
+/** Re-render every few seconds so "12 s ago" and "just now" stay true. */
+function useNow(everyMs = 5000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
+  return now;
+}
+
+function alertFor(sourceId: string, events: EventDoc[], now: number): Severity | null {
+  const e = events.find((x) => x.sourceId === sourceId);
+  if (!e || !isOpenAlert(e)) return null;
+  const at = e.createdAt ? e.createdAt.toMillis() : now;
+  return now - at <= ALERT_WINDOW_MS ? e.severity : null;
+}
+
+function HubBody({ manager, router, hid, start, watchEvents, watchRules, scan }: Deps) {
+  const snap = useHubRouter(router);
+  const hub = useHubSources(manager, router, start);
+  const events = useEvents(hid, watchEvents);
+  const rules = useRuleIndex(hid, watchRules);
+  const hidden = useHidden();
+  const now = useNow();
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const evs = events.status === "ready" ? events.events : [];
+  const decisions = snap.connected ? snap.recent : null;
+  const Banner = router.Banner;
+  const paused = snap.model.state !== "available" && snap.state !== "cloud-vision";
+
   return (
-    <>
-      <h1>Hub</h1>
-      <p>This laptop will show live camera tiles, the event timeline, the rules editor, the on-device vs cloud counter and the Gemini Nano status.</p>
-    </>
+    <div className="hub">
+      <h1 className="sr-only">Hub</h1>
+      <HybridStrip snap={snap} fake={isFake(router)} />
+      <div className="hub-banners">
+        {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
+        {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
+        {hub.loadError && <p className="banner error">Couldn't load sources: {hub.loadError}</p>}
+        {error && (
+          <p className="banner error">
+            {error} <button className="link" onClick={() => setError(null)}>Dismiss</button>
+          </p>
+        )}
+      </div>
+      <div className="hub-main">
+        <section className="hub-sources" aria-label="Cameras and mics">
+          <div className="hub-section-head">
+            <h2>Cameras &amp; mics</h2>
+            <span className="spacer" />
+            {!adding && <button onClick={() => setAdding(true)}>+ Add</button>}
+          </div>
+          {adding && (
+            <AddSourcePanel manager={manager} scan={scan} onAdded={hub.refresh} onError={setError} onClose={() => setAdding(false)} />
+          )}
+          {hub.sources.length === 0 && !adding && (
+            <p className="muted">No cameras or mics yet. Add this laptop's camera, or a video file, to start watching.</p>
+          )}
+          <div className="tiles">
+            {hub.sources.map((v) => (
+              <SourceTile
+                key={v.source.id}
+                view={v}
+                verdict={tileVerdict(v.source, decisions, evs, rules)}
+                alert={alertFor(v.source.id, evs, now)}
+                now={now}
+                onRetry={() => hub.retry(v.source.id)}
+                onPickFile={(f) => hub.provideFile(v.source.id, f)}
+                onRemove={() => void hub.remove(v.source.id).catch((e: unknown) => setError(String(e)))}
+              />
+            ))}
+          </div>
+        </section>
+        <EventTimeline state={events} rules={rules} now={now} />
+      </div>
+    </div>
   );
 }
