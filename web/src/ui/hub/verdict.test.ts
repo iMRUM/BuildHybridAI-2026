@@ -64,6 +64,9 @@ describe("tileVerdict", () => {
     const v = tileVerdict(src, null, [event({ cloud: cv(false), status: "dismissed" })], rules);
     expect(v).toMatchObject({ text: "Cloud said no — false alarm avoided", tone: "muted", badge: "cloud ✗" });
   });
+  it("fail-open event is not badged on-device (frames did leave the home)", () => {
+    expect(tileVerdict(src, null, [event({ cloud: null, status: "confirmed" })], rules)).toMatchObject({ badge: "cloud ?" });
+  });
   it("pending event", () => {
     expect(tileVerdict(src, null, [event({ status: "pending" })], rules).text).toBe("Checking in the cloud…");
   });

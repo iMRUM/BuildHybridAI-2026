@@ -134,6 +134,20 @@ describe("useHubSources", () => {
     expect(result.current.sources).toHaveLength(0);
   });
 
+  it("a pipeline that fails to start surfaces its error; a successful retry clears it", async () => {
+    const a = new FakeSource("a");
+    const { manager, router } = setup([a]);
+    const start = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("AudioContext failed"))
+      .mockResolvedValue(fakePipeline());
+    const { result } = renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(result.current.sources[0]?.error).toBe("AudioContext failed"));
+    await act(async () => result.current.retry("a"));
+    await waitFor(() => expect(router.attach).toHaveBeenCalled());
+    expect(result.current.sources[0].error).toBeNull();
+  });
+
   it("a load resolving after unmount adopts nothing", async () => {
     const a = new FakeSource("a");
     const { manager, start, router } = setup([a]);

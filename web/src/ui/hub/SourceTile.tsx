@@ -81,7 +81,7 @@ function Body({ view: v, onRetry, onPickFile }: Pick<Props, "view" | "onRetry" |
     default:
       return (
         <div className="tile-media tile-state">
-          <p className="muted">Connecting…</p>
+          <p className="muted">{v.error ? "Not running" : "Connecting…"}</p>
         </div>
       );
   }
@@ -106,6 +106,12 @@ export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove
           {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
         </div>
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
+        {view.error && view.status !== "error" && (
+          // The pipeline failed while the source itself is fine (or idle): checks have stopped.
+          <div className="tile-checks-stopped small">
+            <span className="error">{`Checks stopped: ${view.error}`}</span> <button onClick={onRetry}>Retry</button>
+          </div>
+        )}
         <div className="tile-actions">
           {confirming ? (
             <>

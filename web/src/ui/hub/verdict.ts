@@ -2,7 +2,7 @@ import type { EventDoc, Rule, Severity } from "../../rules/model";
 import { decisionPath, type PathKind } from "./decisionPath";
 import { VERDICT_OUTCOMES, type HubDecision } from "./routerPort";
 
-export type TileBadge = "on-device" | "cloud ✓" | "cloud ✗" | "cloud vision" | "audio · cloud";
+export type TileBadge = "on-device" | "cloud ✓" | "cloud ✗" | "cloud ?" | "cloud vision" | "audio · cloud";
 
 export type TileVerdict = {
   text: string;
@@ -52,7 +52,7 @@ function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean)
 const PATH_BADGE: Record<PathKind, TileBadge> = {
   device: "on-device",
   pending: "on-device",
-  "fail-open": "on-device",
+  "fail-open": "cloud ?", // frames went to the cloud; no verdict came back
   "device-cloud-confirmed": "cloud ✓",
   dismissed: "cloud ✗",
   "cloud-audio": "audio · cloud",

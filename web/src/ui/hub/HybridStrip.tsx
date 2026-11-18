@@ -19,11 +19,15 @@ function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn"
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-function counterText(checks: number, confirmations: number, frames: number, clips: number): string {
+function counterText(checks: number, confirmations: number, frames: number, clips: number, withoutCause: number): string {
+  const framesText =
+    withoutCause > 0
+      ? `${n(frames, "frame left the home", "frames left the home")}, ${withoutCause} without a reason`
+      : n(frames, "frame left the home, with a reason", "frames left the home, all with a reason");
   return [
     n(checks, "on-device check", "on-device checks"),
     n(confirmations, "cloud confirmation", "cloud confirmations"),
-    n(frames, "frame left the home, with a reason", "frames left the home, all with a reason"),
+    framesText,
     n(clips, "sound clip checked in the cloud", "sound clips checked in the cloud"),
   ].join(" · ");
 }
@@ -46,7 +50,7 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
         {snap.connected ? (
           <>
             <strong>
-              {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded)}
+              {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded, snap.framesUploadedWithoutCause)}
             </strong>
             <span className="muted">{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
           </>

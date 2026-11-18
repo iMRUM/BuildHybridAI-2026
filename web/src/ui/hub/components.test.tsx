@@ -44,6 +44,13 @@ describe("HybridStrip", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("on-device 5.4 s median · cloud — median")).toBeInTheDocument();
   });
+  it("never claims 'all with a reason' when some frames had none", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
+    expect(
+      screen.getByText("312 on-device checks · 4 cloud confirmations · 5 frames left the home, 3 without a reason · 1 sound clip checked in the cloud"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/all with a reason/)).toBeNull();
+  });
   it("singular counts read naturally", () => {
     const s = connected();
     render(
@@ -138,6 +145,20 @@ describe("SourceTile", () => {
     expect(screen.getByText("Remove this source?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     expect(onRemove).toHaveBeenCalled();
+  });
+  it("a failed pipeline on an idle source shows the error and Retry, not Connecting…", () => {
+    const onRetry = vi.fn();
+    tile(view("idle", { error: "AudioContext failed" }), { onRetry });
+    expect(screen.queryByText("Connecting…")).toBeNull();
+    expect(screen.getByText("Checks stopped: AudioContext failed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+  it("a failed pipeline on a live source keeps the preview and says checks stopped", () => {
+    const { container } = tile(view("live", { error: "boom" }));
+    expect(container.querySelector("video")).not.toBeNull();
+    expect(screen.getByText("Checks stopped: boom")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
   it("alert border class", () => {
     const { container } = render(
