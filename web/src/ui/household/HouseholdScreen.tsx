@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import QRCode from "qrcode";
 import { useAuth } from "../../auth/AuthProvider";
@@ -68,6 +68,18 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
     if (!hid || anonymous) return;
     return watchP(db, hid, setProfiles, () => setError(MEMBER_ERROR_TEXT.other));
   }, [hid, anonymous, watchP]);
+
+  // Members come from the one-time household read; a profile for a uid not in it means
+  // someone joined while this screen is open. Refresh the household once per such uid.
+  const members = state.status === "ready" ? state.household.members : null;
+  const refreshedFor = useRef(new Set<string>());
+  useEffect(() => {
+    if (!members) return;
+    const fresh = profiles.filter((p) => !Object.hasOwn(members, p.uid) && !refreshedFor.current.has(p.uid));
+    if (fresh.length === 0) return;
+    for (const p of fresh) refreshedFor.current.add(p.uid);
+    retryHousehold();
+  }, [profiles, members]);
 
   useEffect(() => {
     if (!hid || anonymous || !isPrimary) return;

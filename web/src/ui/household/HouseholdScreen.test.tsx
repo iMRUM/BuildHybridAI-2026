@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
@@ -101,6 +101,19 @@ describe("HouseholdScreen", () => {
     fireEvent.blur(input);
     await waitFor(() => expect(d.updateSettings).toHaveBeenCalledWith("o", { escalateAfterSec: 90 }));
     expect(screen.queryByText("Enter 15 to 600 seconds.")).toBeNull();
+  });
+
+  it("refreshes the household once per newly joined member while open", () => {
+    const d = setup();
+    expect(retryHousehold).not.toHaveBeenCalled();
+    const push = d.watchProfiles.mock.calls[0][2] as (p: ProfileDoc[]) => void;
+    const base: ProfileDoc[] = [{ uid: "o", displayName: "Ada" }, { uid: "s", displayName: "" }];
+    act(() => push([...base, { uid: "n", displayName: "Neo" }]));
+    expect(retryHousehold).toHaveBeenCalledTimes(1);
+    act(() => push([...base, { uid: "n", displayName: "Neo R." }]));
+    expect(retryHousehold).toHaveBeenCalledTimes(1);
+    act(() => push([...base, { uid: "n", displayName: "Neo" }, { uid: "m", displayName: "Mo" }]));
+    expect(retryHousehold).toHaveBeenCalledTimes(2);
   });
 
   it("guest is asked to sign in", () => {
