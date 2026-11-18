@@ -227,11 +227,42 @@ describe("WebRtcSource", () => {
     expect(t.hub().closed).toBe(true);
   });
 
+  it("tracks alone do not go live: it waits for the peer to be connected", async () => {
+    const t = setup();
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    t.hub().emitTrack("video");
+    t.hub().emitTrack("audio");
+    t.hub().setConnectionState("connecting");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(t.src.status()).toBe("starting");
+    t.hub().setConnectionState("connected");
+    const stream = await started;
+    expect(t.src.status()).toBe("live");
+    expect(stream.getTracks().map((x) => x.kind)).toEqual(["video", "audio"]);
+  });
+
+  it("connected before the tracks arrive goes live once they do", async () => {
+    const t = setup();
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    t.hub().setConnectionState("connected");
+    await flush();
+    expect(t.src.status()).toBe("starting");
+    t.hub().emitTrack("video");
+    t.hub().emitTrack("audio");
+    await started;
+    expect(t.src.status()).toBe("live");
+  });
+
   it("goes live with video only after 2 s when no audio track arrives", async () => {
     const t = setup();
     const started = t.src.start();
     await t.node.start("rear");
     await flush();
+    t.hub().setConnectionState("connected");
     t.hub().emitTrack("video");
     await vi.advanceTimersByTimeAsync(1_999);
     expect(t.src.status()).toBe("starting");
@@ -247,6 +278,7 @@ describe("WebRtcSource", () => {
     await t.node.start("rear");
     await flush();
     t.hub().emitTrack("audio");
+    t.hub().setConnectionState("connected");
     await vi.advanceTimersByTimeAsync(5_000);
     expect(t.src.status()).toBe("starting");
   });
@@ -402,7 +434,8 @@ describe("WebRtcSource", () => {
     await t.node.start("rear");
     await flush();
     t.hub().emitTrack("video");
-    t.hub().emitTrack("audio"); // stream delivered; the base marks it live on the next microtask
+    t.hub().emitTrack("audio");
+    t.hub().setConnectionState("connected"); // stream delivered; the base marks it live on the next microtask
     t.hub().setConnectionState("failed");
     expect(t.src.status()).toBe("starting");
     expect(t.hub().closed).toBe(true);

@@ -2,8 +2,8 @@
 // open() watches the source's session doc and answers any session whose answer is still null
 // (only while canAnswer(), i.e. this tab holds the hub lock). A new sessionId gets a new peer; a
 // higher `restart` on the same session is an ICE restart, renegotiated on the same peer (same
-// tracks, same stream). open() resolves once a video track arrived and an audio track arrived or
-// 2 s passed. While live, a new sessionId, the doc disappearing (phone stopped), `failed`, or
+// tracks, same stream). open() resolves once the peer is `connected` (track events fire while the
+// offer is applied, before any media flows) and a video track arrived, plus an audio track or 2 s. While live, a new sessionId, the doc disappearing (phone stopped), `failed`, or
 // `disconnected` for 10 s ends the source (the phone owns recovery; the hub restarts the source
 // and answers the next session). A new peer never answers an ICE-restart offer (restart > 0): its
 // DTLS/SCTP would differ, so the phone's existing "cmd" channel could never reach it. The hub waits
@@ -43,6 +43,8 @@ type Peer = {
   off: (() => void)[];
   disconnectTimer: ReturnType<typeof setTimeout> | null;
   audioTimer: ReturnType<typeof setTimeout> | null;
+  /** The 2 s wait for an audio track after the video track is over. */
+  audioGraceOver: boolean;
 };
 
 export class WebRtcSource extends StreamSource {
@@ -190,6 +192,7 @@ export class WebRtcSource extends StreamSource {
       off: [],
       disconnectTimer: null,
       audioTimer: null,
+      audioGraceOver: false,
     };
     this.peer = peer;
     const onIce = (e: RTCPeerConnectionIceEvent) => {
@@ -255,12 +258,22 @@ export class WebRtcSource extends StreamSource {
     if (this.delivered) return;
     peer.tracks.push(track);
     const hasVideo = peer.tracks.some((t) => t.kind === "video");
-    if (!hasVideo) return;
-    if (peer.tracks.some((t) => t.kind === "audio")) return this.deliverStream(peer);
-    peer.audioTimer ??= setTimeout(() => {
-      peer.audioTimer = null;
-      if (this.peer === peer) this.deliverStream(peer);
-    }, AUDIO_GRACE_MS);
+    if (hasVideo && !peer.tracks.some((t) => t.kind === "audio") && !peer.audioGraceOver) {
+      peer.audioTimer ??= setTimeout(() => {
+        peer.audioTimer = null;
+        peer.audioGraceOver = true;
+        if (this.peer === peer) this.maybeDeliver(peer);
+      }, AUDIO_GRACE_MS);
+    }
+    this.maybeDeliver(peer);
+  }
+
+  /** Delivers the stream once the peer is connected and its tracks are ready. */
+  private maybeDeliver(peer: Peer): void {
+    if (peer.pc.connectionState !== "connected") return;
+    if (!peer.tracks.some((t) => t.kind === "video")) return;
+    if (!peer.audioGraceOver && !peer.tracks.some((t) => t.kind === "audio")) return;
+    this.deliverStream(peer);
   }
 
   private deliverStream(peer: Peer): void {
@@ -279,6 +292,7 @@ export class WebRtcSource extends StreamSource {
     if (s === "connected") {
       if (peer.disconnectTimer) clearTimeout(peer.disconnectTimer);
       peer.disconnectTimer = null;
+      if (!this.delivered) this.maybeDeliver(peer);
     } else if (s === "disconnected") {
       peer.disconnectTimer ??= setTimeout(() => {
         peer.disconnectTimer = null;
