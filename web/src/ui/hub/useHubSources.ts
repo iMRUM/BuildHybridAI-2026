@@ -4,7 +4,7 @@ import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import { startPipeline, type Pipeline } from "../../triggers/pipeline";
 import type { HubRouter } from "./routerPort";
 
-export type HubSourceManager = Pick<SourceManager, "load" | "list" | "addLocal" | "addFile" | "provideFile" | "remove">;
+export type HubSourceManager = Pick<SourceManager, "load" | "list" | "addLocal" | "addFile" | "addWebRtc" | "provideFile" | "remove">;
 
 export type HubSourceView = {
   source: LiveSource;
@@ -56,6 +56,9 @@ export function useHubSources(
   const [, setTick] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const pendingRender = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restartTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  /** Points at retry(), which is defined after track(). */
+  const retryRef = useRef<(id: string) => void>(() => {});
 
   const render = useCallback(() => {
     if (alive.current) setTick((n) => n + 1);
@@ -135,6 +138,15 @@ export function useHubSources(
         rt.status = s;
         if (s === "error") rt.error = err ?? "Something went wrong";
         render();
+        // A phone that lost its connection comes back as a new session: restart without a click.
+        if (s === "ended" && source.kind === "webrtc") {
+          const timers = restartTimers.current;
+          const t = setTimeout(() => {
+            timers.delete(t);
+            if (alive.current && rts.current.get(source.id) === rt) retryRef.current(source.id);
+          }, 0);
+          timers.add(t);
+        }
       });
       rts.current.set(source.id, rt);
       return rt;
@@ -157,6 +169,7 @@ export function useHubSources(
   useEffect(() => {
     alive.current = true;
     const map = rts.current;
+    const timers = restartTimers.current;
     let cancelled = false; // a load that resolves after this effect's cleanup (StrictMode remount) is dropped
     manager.load().then(
       (list) => !cancelled && adopt(list),
@@ -178,6 +191,8 @@ export function useHubSources(
       alive.current = false;
       clearInterval(poll);
       if (pendingRender.current) clearTimeout(pendingRender.current);
+      timers.forEach(clearTimeout);
+      timers.clear();
       for (const rt of map.values()) {
         rt.offStatus();
         teardown(rt);
@@ -198,6 +213,7 @@ export function useHubSources(
     },
     [run, teardown],
   );
+  retryRef.current = retry;
 
   const provideFile = useCallback(
     (id: string, f: File) => {
