@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDocs,
   onSnapshot,
@@ -17,24 +18,33 @@ import type { Cand, Side, SignalingStore } from "./signaling";
 const SIDES: Side[] = ["node", "hub"];
 const BATCH = 400; // Firestore batches hold at most 500 writes
 
+const sourcePath = (hid: string, sourceId: string) => `households/${hid}/sources/${sourceId}`;
+
+async function clearCandidates(db: Firestore, base: string): Promise<void> {
+  for (const side of SIDES) {
+    const snap = await getDocs(collection(db, `${base}/${side}Candidates`));
+    for (let i = 0; i < snap.docs.length; i += BATCH) {
+      const batch = writeBatch(db);
+      for (const d of snap.docs.slice(i, i + BATCH)) batch.delete(d.ref);
+      await batch.commit();
+    }
+  }
+}
+
+/** Deletes a phone source's session doc and both candidate collections (when the source is removed). */
+export async function deleteSignaling(db: Firestore, hid: string, sourceId: string): Promise<void> {
+  const base = sourcePath(hid, sourceId);
+  await deleteDoc(doc(db, `${base}/session/current`));
+  await clearCandidates(db, base);
+}
+
 export function firestoreSignaling(db: Firestore, hid: string, sourceId: string): SignalingStore {
-  const base = `households/${hid}/sources/${sourceId}`;
+  const base = sourcePath(hid, sourceId);
   const currentRef = doc(db, `${base}/session/current`);
   const candCol = (side: Side) => collection(db, `${base}/${side}Candidates`);
 
-  async function clearCandidates(): Promise<void> {
-    for (const side of SIDES) {
-      const snap = await getDocs(candCol(side));
-      for (let i = 0; i < snap.docs.length; i += BATCH) {
-        const batch = writeBatch(db);
-        for (const d of snap.docs.slice(i, i + BATCH)) batch.delete(d.ref);
-        await batch.commit();
-      }
-    }
-  }
-
   return {
-    watchSession(cb) {
+    watchSession(cb, onError) {
       return onSnapshot(currentRef, (snap) => {
         const v = snap.data();
         cb(
@@ -49,13 +59,13 @@ export function firestoreSignaling(db: Firestore, hid: string, sourceId: string)
               }
             : null,
         );
-      });
+      }, onError);
     },
 
     async startSession(s) {
       // Candidates go first: watchers filter by sessionId so the removals are invisible to
       // them, and the new session's candidates only start once current exists.
-      await clearCandidates();
+      await clearCandidates(db, base);
       await setDoc(currentRef, {
         sessionId: s.sessionId,
         offer: s.offer,
@@ -96,7 +106,7 @@ export function firestoreSignaling(db: Firestore, hid: string, sourceId: string)
       });
     },
 
-    watchCandidates(side, sessionId, cb) {
+    watchCandidates(side, sessionId, cb, onError) {
       return onSnapshot(query(candCol(side), where("sessionId", "==", sessionId)), (snap) => {
         for (const ch of snap.docChanges()) {
           if (ch.type !== "added") continue;
@@ -110,7 +120,7 @@ export function firestoreSignaling(db: Firestore, hid: string, sourceId: string)
           };
           cb(c);
         }
-      });
+      }, onError);
     },
 
     async endSession(sessionId) {

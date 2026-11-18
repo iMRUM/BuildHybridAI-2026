@@ -6,18 +6,25 @@ import { loadBindings, removeBinding, saveBinding } from "./bindings";
 import { createFileSource, setFileSourceInput } from "./file";
 import { createLocalSource } from "./local";
 import type { LiveSource, LiveSourceFactory, SourceBinding } from "./types";
+import { deleteSignaling } from "./webrtc/firestoreSignaling";
 
 export type SourcesRepo = {
   list(): Promise<Source[]>;
   save(s: Omit<Source, "id"> & { id?: string }): Promise<string>;
-  remove(id: string): Promise<void>;
+  /** `kind` of the removed source when known: a webrtc source's signaling docs are removed too. */
+  remove(id: string, kind?: SourceKind): Promise<void>;
 };
 
 export function firestoreSourcesRepo(db: Firestore, hid: string): SourcesRepo {
   return {
     list: () => listSources(db, hid),
     save: (s) => saveSource(db, hid, s),
-    remove: (id) => deleteSource(db, hid, id),
+    async remove(id, kind) {
+      await deleteSource(db, hid, id);
+      // After the source, so a phone still running cannot recreate its session (the rules need a
+      // webrtc parent); it then shows "This camera was removed on the hub". Best effort.
+      if (kind === "webrtc") await deleteSignaling(db, hid, id).catch(() => {});
+    },
   };
 }
 
@@ -116,7 +123,7 @@ export class SourceManager {
   async remove(id: string): Promise<void> {
     const s = this.sources.find((x) => x.id === id);
     s?.stop();
-    await this.repo.remove(id);
+    await this.repo.remove(id, s?.kind);
     removeBinding(id, this.storage);
     this.sources = this.sources.filter((x) => x.id !== id);
   }

@@ -398,6 +398,76 @@ describe("NodeSession", () => {
     expect(t.session.state()).toBe("connecting");
   });
 
+  describe("camera removed on the hub", () => {
+    const denied = { code: "permission-denied", message: "Missing or insufficient permissions." };
+    const REMOVED = "This camera was removed on the hub.";
+
+    it("permission-denied while recovering ends the run with an error; Start works again", async () => {
+      const t = setup();
+      await t.session.start("rear");
+      await t.goLive();
+      const errs: (string | undefined)[] = [];
+      t.session.onState((_s, e) => errs.push(e));
+      const write = t.sig.store.startSession;
+      t.spies.startSession.mockRejectedValue(denied);
+      await t.store.endSession("s1"); // the hub deleted the session along with the source
+      await flush();
+      expect(t.session.state()).toBe("error");
+      expect(errs.at(-1)).toBe(REMOVED);
+      expect(t.streams[0].getTracks().every((tr) => tr.readyState === "ended")).toBe(true);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(t.spies.startSession).toHaveBeenCalledTimes(2);
+      expect(t.session.state()).toBe("error");
+      t.spies.startSession.mockImplementation(write);
+      await t.session.start("rear");
+      expect(t.session.state()).toBe("connecting");
+    });
+
+    it("permission-denied from an ICE restart is the same terminal error", async () => {
+      const t = setup();
+      await t.session.start("rear");
+      await t.goLive();
+      t.spies.restartSession.mockRejectedValueOnce(denied);
+      t.node().setConnectionState("failed");
+      await flush();
+      expect(t.session.state()).toBe("error");
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(t.spies.startSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("a session watcher error: permission-denied is terminal, others retry with a new watcher", async () => {
+      const t = setup();
+      const watch = t.store.watchSession;
+      const onErrors: ((e: unknown) => void)[] = [];
+      t.store.watchSession = (cb, onError) => {
+        onErrors.push(onError!);
+        return watch(cb);
+      };
+      await t.session.start("rear");
+      await t.goLive();
+      onErrors.at(-1)!({ code: "unavailable", message: "backend gone" });
+      expect(t.session.state()).toBe("reconnecting");
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(t.sig.current()?.sessionId).toBe("s2");
+      expect(onErrors).toHaveLength(2); // re-subscribed
+      onErrors.at(-1)!(denied);
+      expect(t.session.state()).toBe("error");
+    });
+
+    it("a hub-candidate watcher error with permission-denied is terminal", async () => {
+      const t = setup();
+      const watch = t.store.watchCandidates;
+      const onErrors: ((e: unknown) => void)[] = [];
+      t.store.watchCandidates = (side, id, cb, onError) => {
+        onErrors.push(onError!);
+        return watch(side, id, cb);
+      };
+      await t.session.start("rear");
+      onErrors.at(-1)!(denied);
+      expect(t.session.state()).toBe("error");
+    });
+  });
+
   describe("recovery errors", () => {
     it("a rejected ICE restart keeps the run; online then starts a fresh session", async () => {
       const t = setup();

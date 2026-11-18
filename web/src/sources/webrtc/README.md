@@ -8,12 +8,14 @@ A phone streams its camera to the hub tab over WebRTC. Signaling goes through Fi
 - The hub (`webrtcSource.ts`) is the answerer, exposed as a `LiveSource`. Only the tab holding the hub lock answers.
 - A new peer on the hub never answers an ICE-restart offer (`restart > 0`): its DTLS/SCTP would differ and the phone's `cmd` channel could not reach it. The hub waits for the phone's fresh session instead.
 - On the hub, a new `sessionId`, the doc disappearing, `failed`, or `disconnected` for 10 s ends the source. The hub then auto-restarts it and answers the next session.
+- The hub goes live only once the peer is `connected` and its tracks arrived (video + audio, or video + 2 s).
+- Removing a phone source on the hub also deletes its session doc and candidates. The phone's next signaling write is denied, and it shows "This camera was removed on the hub." (Start may be pressed again.)
 - Last writer wins: a second phone pairing the same source replaces the session, and the first shows "Another phone took over this camera".
 - Commands (`commands.ts`) are JSON request/reply over the `cmd` data channel. `ping` is built in.
 
 ## Signaling schema (see `firestore.rules`)
 - `households/{hid}/sources/{sourceId}` must have `kind: "webrtc"`.
-- `.../session/current`: `sessionId`, `offer {type, sdp}`, `answer null | {type, sdp}`, `nodeUid`, `camera "front"|"rear"`, `restart 0..1000`, `updatedAt`. The phone creates or replaces it (answer null, restart 0). Same `sessionId`: the phone may ICE-restart, a primary (hub) may only set `answer`. Members read and delete.
+- `.../session/current`: `sessionId`, `offer {type, sdp}`, `answer null | {type, sdp}`, `nodeUid`, `camera "front"|"rear"`, `restart 0..1000`, `updatedAt`. The phone creates or replaces it (answer null, restart 0). Same `sessionId`: the phone may ICE-restart, a primary (hub) may only set `answer`, and only while it is null (the first hub tab to answer wins). Members read and delete.
 - `.../nodeCandidates/{id}` (phone) and `.../hubCandidates/{id}` (hub): `sessionId`, `restart`, `candidate`, `sdpMid`, `sdpMLineIndex`, `createdAt`. Create-only; members read and delete.
 
 ## Timings

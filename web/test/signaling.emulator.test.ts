@@ -6,6 +6,7 @@ import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/
 import { doc, getDoc, getDocs, collection, setDoc, type Firestore } from "firebase/firestore";
 import { firestoreHost } from "./emulatorHosts";
 import { firestoreSignaling } from "../src/sources/webrtc/firestoreSignaling";
+import { firestoreSourcesRepo } from "../src/sources/manager";
 import type { Cand, SessionDoc, SignalingStore } from "../src/sources/webrtc/signaling";
 
 let env: RulesTestEnvironment;
@@ -79,6 +80,31 @@ describe("firestoreSignaling (emulator)", () => {
     expect(await store.setAnswer("s1", 0, answer)).toBe(true);
     expect(await store.setAnswer("s1", 0, { type: "answer", sdp: "b" })).toBe(false);
     expect((await currentData())?.answer).toEqual(answer);
+  });
+
+  it("removing a webrtc source also deletes its session and candidates", async () => {
+    await store.startSession(start("s1"));
+    await store.addCandidate("node", cand("s1"));
+    await store.addCandidate("hub", cand("s1"));
+    await firestoreSourcesRepo(db, "alice").remove("cam", "webrtc");
+    expect((await getDoc(doc(db, src))).exists()).toBe(false);
+    expect((await getDoc(doc(db, `${src}/session/current`))).exists()).toBe(false);
+    expect((await getDocs(collection(db, `${src}/nodeCandidates`))).size).toBe(0);
+    expect((await getDocs(collection(db, `${src}/hubCandidates`))).size).toBe(0);
+    // A phone still running cannot bring the session back: the source is gone.
+    await expect(store.startSession(start("s2"))).rejects.toMatchObject({ code: "permission-denied" });
+  });
+
+  it("watchSession reports listener errors to onError", async () => {
+    const other = firestoreSignaling(env.authenticatedContext("mallory").firestore() as unknown as Firestore, "alice", "cam");
+    const onError = vi.fn();
+    const unsub = other.watchSession(() => {}, onError);
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ code: "permission-denied" })));
+    unsub();
+    const onCandError = vi.fn();
+    const unsubC = other.watchCandidates("node", "s1", () => {}, onCandError);
+    await vi.waitFor(() => expect(onCandError).toHaveBeenCalledWith(expect.objectContaining({ code: "permission-denied" })));
+    unsubC();
   });
 
   it("restartSession clears the answer", async () => {

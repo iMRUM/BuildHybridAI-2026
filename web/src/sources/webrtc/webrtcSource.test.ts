@@ -461,6 +461,22 @@ describe("WebRtcSource", () => {
     expect(t.statuses.slice(-3)).toEqual(["starting", "live", "ended"]);
   });
 
+  it("watcher errors are logged and the source keeps waiting", async () => {
+    const t = setup();
+    const watch = t.store.watchSession;
+    let onError: ((e: unknown) => void) | undefined;
+    t.store.watchSession = (cb, e) => {
+      onError = e;
+      return watch(cb);
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    void t.src.start();
+    onError!({ code: "permission-denied" });
+    expect(warn).toHaveBeenCalledWith("webrtc: watching the session failed", { code: "permission-denied" });
+    warn.mockRestore();
+    expect(t.src.status()).toBe("starting");
+  });
+
   it("webrtcFactory builds a WebRtcSource with per-doc deps", () => {
     const t = setup();
     const deps = vi.fn(() => ({ signaling: t.store, createPeer: () => ({}) as RTCPeerConnection, canAnswer: () => true }));

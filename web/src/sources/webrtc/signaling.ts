@@ -21,7 +21,8 @@ export type Cand = {
 export type Side = "node" | "hub";
 
 export interface SignalingStore {
-  watchSession(cb: (s: SessionDoc | null) => void): () => void;
+  /** `onError`: the listener failed (e.g. permission-denied once the source is deleted) and is dead. */
+  watchSession(cb: (s: SessionDoc | null) => void, onError?: (err: unknown) => void): () => void;
   /** Deletes old candidates of both sides, then writes a new current (answer null, restart 0). */
   startSession(s: Omit<SessionDoc, "answer" | "restart">): Promise<void>;
   /** Same session, new offer: answer -> null, restart -> given. No-op if current is another session. */
@@ -32,7 +33,7 @@ export interface SignalingStore {
   /** An empty `candidate` (end-of-candidates marker) is skipped: nothing is written. */
   addCandidate(side: Side, c: Cand): Promise<void>;
   /** Candidates written by `side` for this session (any restart), each delivered once. */
-  watchCandidates(side: Side, sessionId: string, cb: (c: Cand) => void): () => void;
+  watchCandidates(side: Side, sessionId: string, cb: (c: Cand) => void, onError?: (err: unknown) => void): () => void;
   /** Deletes current if it is still this session. */
   endSession(sessionId: string): Promise<void>;
 }

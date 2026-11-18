@@ -81,4 +81,13 @@ describe("SourceManager", () => {
     expect(loadBindings(storage)[s.id]).toBeUndefined();
     expect(m.list()).toEqual([]);
   });
+
+  it("remove tells the repo the source's kind (a phone's signaling docs go with it)", async () => {
+    const repo = memRepo();
+    const removeSpy = vi.spyOn(repo, "remove");
+    const m = new SourceManager(repo, { factories: { webrtc: (doc) => ({ ...doc, status: () => "idle", start: vi.fn(), stop: vi.fn(), onStatus: () => () => {} }) as unknown as LiveSource } });
+    const s = await m.addWebRtc({ name: "Porch phone", room: "Porch" });
+    await m.remove(s.id);
+    expect(removeSpy).toHaveBeenCalledWith(s.id, "webrtc");
+  });
 });

@@ -6,7 +6,8 @@
 // An error while recovering never ends the run: a fresh session is retried with capped backoff
 // (online / visible skip the wait). Another phone's sessionId in the doc ends recovery (taken-over).
 // No answer 15 s after an offer -> "hub-not-answering", then a fresh session every 30 s until one is
-// answered (the hub tab may have been closed and reopened).
+// answered (the hub tab may have been closed and reopened). permission-denied from signaling while
+// recovering means the source was deleted on the hub: the run ends in "error" (Start may retry).
 import { CommandChannel, PING_HANDLER } from "./commands";
 import { ICE_SERVERS, type Camera, type Cand, type SessionDoc, type SignalingStore } from "./signaling";
 
@@ -28,6 +29,10 @@ const HUB_NOT_ANSWERING_MS = 15_000;
 const HUB_NOT_ANSWERING_RETRY_MS = 30_000;
 /** Waits before retrying a fresh session after a recovery error; the last one repeats. */
 const RETRY_BACKOFF_MS = [2_000, 5_000, 10_000, 15_000];
+const REMOVED_MESSAGE = "This camera was removed on the hub.";
+
+const isPermissionDenied = (err: unknown) =>
+  typeof err === "object" && err !== null && (err as { code?: unknown }).code === "permission-denied";
 
 type Timer = ReturnType<typeof setTimeout> | null;
 type TimerName = "disconnectTimer" | "fallbackTimer" | "answerTimer" | "retryTimer";
@@ -83,6 +88,8 @@ export class NodeSession {
   private waitingLabel: NodeState = "connecting";
   private retries = 0;
   private offRun: (() => void)[] = [];
+  /** The session doc watcher; null once it failed (re-subscribed by the next fresh session). */
+  private offWatch: (() => void) | null = null;
   private disconnectTimer: Timer = null;
   private fallbackTimer: Timer = null;
   private answerTimer: Timer = null;
@@ -182,11 +189,28 @@ export class NodeSession {
     };
     w?.addEventListener("online", onOnline);
     d?.addEventListener("visibilitychange", onVisible);
+    this.watchDoc(signaling);
     this.offRun = [
-      signaling.watchSession((s) => this.onSessionDoc(s)),
+      () => {
+        this.offWatch?.();
+        this.offWatch = null;
+      },
       () => w?.removeEventListener("online", onOnline),
       () => d?.removeEventListener("visibilitychange", onVisible),
     ];
+  }
+
+  private watchDoc(signaling: SignalingStore): void {
+    const off = signaling.watchSession(
+      (s) => this.onSessionDoc(s),
+      (err) => {
+        if (this.offWatch !== off) return; // an old run's watcher
+        this.offWatch = null;
+        off();
+        this.scheduleRetry(err);
+      },
+    );
+    this.offWatch = off;
   }
 
   /** Drops everything except the media stream and the state label. */
@@ -209,6 +233,12 @@ export class NodeSession {
     this.setState("error", message(err));
   }
 
+  private removed(): void {
+    this.endRun();
+    this.stopTracks();
+    this.setState("error", REMOVED_MESSAGE);
+  }
+
   private takenOver(): void {
     this.endRun();
     this.stopTracks();
@@ -224,6 +254,7 @@ export class NodeSession {
   /** A recovery step failed: keep the run, retry a fresh session after a capped backoff. */
   private scheduleRetry(err: unknown): void {
     if (!this.running) return;
+    if (isPermissionDenied(err)) return this.removed();
     this.clearTimers();
     const delay = RETRY_BACKOFF_MS[Math.min(this.retries++, RETRY_BACKOFF_MS.length - 1)];
     this.waitingLabel = "reconnecting";
@@ -249,6 +280,7 @@ export class NodeSession {
       if (!live) this.stopTracks();
       const stream = live && this.media ? this.media : await this.openMedia(gen, this.camera!);
       await this.openSession(gen, stream);
+      if (!this.offWatch) this.watchDoc(this.deps.signaling);
     } catch (err) {
       if (!(err instanceof Superseded) && gen === this.gen) this.scheduleRetry(err);
     }
@@ -286,7 +318,16 @@ export class NodeSession {
       if (gen !== this.gen) throw new Superseded();
       this.written = true;
       this.releaseLocal(peer);
-      peer.off.push(signaling.watchCandidates("hub", sessionId, (c) => this.onHubCandidate(peer, c)));
+      peer.off.push(
+        signaling.watchCandidates(
+          "hub",
+          sessionId,
+          (c) => this.onHubCandidate(peer, c),
+          (err) => {
+            if (this.peer === peer) this.scheduleRetry(err);
+          },
+        ),
+      );
     } finally {
       this.pendingWrites--;
       // Superseded (stop, camera switch, newer session) after the write landed: remove it if it is

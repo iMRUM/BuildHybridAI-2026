@@ -118,7 +118,10 @@ export class WebRtcSource extends StreamSource {
     this.endWhenLive = false;
     return new Promise<MediaStream>((resolve) => {
       this.deliver = resolve;
-      this.unwatch = this.deps.signaling.watchSession((d) => this.onSessionDoc(d));
+      this.unwatch = this.deps.signaling.watchSession(
+        (d) => this.onSessionDoc(d),
+        (err) => console.warn("webrtc: watching the session failed", err),
+      );
     });
   }
 
@@ -232,7 +235,14 @@ export class WebRtcSource extends StreamSource {
       () => pc.removeEventListener("datachannel", onChannel),
       () => pc.removeEventListener("connectionstatechange", onConn),
     );
-    peer.off.push(signaling.watchCandidates("node", sessionId, (c) => this.onNodeCandidate(peer, c)));
+    peer.off.push(
+      signaling.watchCandidates(
+        "node",
+        sessionId,
+        (c) => this.onNodeCandidate(peer, c),
+        (err) => console.warn("webrtc: watching phone candidates failed", err),
+      ),
+    );
     return peer;
   }
 
