@@ -1,12 +1,18 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from "firebase/firestore";
-import { deleteObject, listAll, ref, type FirebaseStorage } from "firebase/storage";
+import { deleteObject, getMetadata, listAll, ref, type FirebaseStorage } from "firebase/storage";
 import { firestoreHost, storageHost } from "./emulatorHosts";
 import { uploadEventSnapshot } from "../src/alerts/snapshots";
-import type { Action } from "../src/rules/model";
+import type { Action, Rule } from "../src/rules/model";
+import { BUILTINS } from "../src/rules/builtins";
+import { createEvent } from "../src/rules/eventsRepo";
+import { createRouter, type Router } from "../src/inference/router/router";
+import type { Pipeline } from "../src/triggers";
+import type { LiveSource } from "../src/sources/types";
+import type { CloudVerifier } from "../src/inference/cloud";
 
 let env: RulesTestEnvironment;
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -83,5 +89,75 @@ describe("uploadEventSnapshot (emulator)", () => {
     expect(r).toBe(`${dir("ePush")}/snapshot.jpg`);
     expect((await listAll(ref(storage, dir("ePush")))).items).toHaveLength(1);
     expect((await getDoc(doc(db, dir("ePush")))).data()?.snapshotPath).toBe(r);
+  });
+});
+
+describe("router → Storage (P24, emulator)", () => {
+  const created: string[] = [];
+  afterEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      for (const id of created.splice(0)) {
+        await deleteObject(ref(ctx.storage(), `${dir(id)}/snapshot.jpg`)).catch((err) => {
+          if (err?.code !== "storage/object-not-found") throw err;
+        });
+      }
+    });
+  });
+
+  /** A real router on the emulator: fire seen with a person present → fire-attended, written at once. */
+  async function fireAttended(actions: Action[]): Promise<{ router: Router; id: string }> {
+    const rules: Rule[] = BUILTINS.map((r) => (r.id === "fire-attended" ? { ...r, actions, confirmInCloud: false } : r));
+    const kv = new Map<string, string>();
+    const router = createRouter({
+      repos: {
+        createEvent: async (input) => {
+          const id = await createEvent(db, "alice", input);
+          created.push(id);
+          return id;
+        },
+        recordCloudVerdict: async () => {},
+        failOpenEvent: async () => {},
+        savePresence: async () => {},
+        loadPresence: async () => [],
+      },
+      verifier: {} as CloudVerifier,
+      device: async () => ({
+        text: JSON.stringify({ peopleVisible: 1, answers: [{ q: 1, match: true, confidence: 0.97, note: "flames on the stove" }, { q: 2, match: false, confidence: 0.01, note: "" }] }),
+        tokens: null,
+      }),
+      cloudVision: async () => ({ text: "", tokens: null }),
+      availability: async () => "available",
+      kv: { get: (k) => kv.get(k) ?? null, set: (k, v) => void kv.set(k, v), remove: (k) => void kv.delete(k) },
+      uploadSnapshot: (id, acts, blob) => uploadEventSnapshot({ db, storage }, "alice", id, acts, blob),
+    });
+    router.setRules(rules);
+    await router.start();
+    let onFrame: ((c: unknown) => void) | null = null;
+    const pipeline = { on: (type: string, cb: (c: unknown) => void) => ((type === "frame-candidate" && (onFrame = cb)), () => {}), boost: () => {} } as unknown as Pipeline;
+    const source = { id: "camA", name: "Cam", room: "Kitchen", kind: "file", modalities: ["video"], status: () => "live", start: async () => ({}) as MediaStream, stop: () => {}, onStatus: () => () => {} } as unknown as LiveSource;
+    router.attach({ source, pipeline });
+    const at = Date.now();
+    onFrame!({ sourceId: "camA", sourceName: "Cam", room: "Kitchen", reason: "motion", at, jpeg: jpegBlob(), changedFraction: 0.1, recentFrames: () => [jpegBlob()] });
+    await vi.waitFor(() => expect(created).toHaveLength(1), { timeout: 5000 });
+    return { router, id: created[0] };
+  }
+
+  it("a push rule's event ends with its snapshot in Storage", async () => {
+    const { router, id } = await fireAttended(pushActions);
+    await vi.waitFor(() => expect(router.stats.snapshot().log.some((d) => d.kind === "snapshot")).toBe(true), { timeout: 5000 });
+    expect(router.stats.snapshot().log.find((d) => d.kind === "snapshot")).toMatchObject({ outcome: "confirmed" });
+    const path = (await getDoc(doc(db, dir(id)))).data()?.snapshotPath;
+    expect(path).toBe(`${dir(id)}/snapshot.jpg`);
+    expect(await getMetadata(ref(storage, path))).toMatchObject({ contentType: "image/jpeg", size: 4 });
+    router.stop();
+  });
+
+  it("a cat → bark event uploads nothing", async () => {
+    const { router, id } = await fireAttended(soundActions);
+    await new Promise((r) => setTimeout(r, 500));
+    expect((await getDoc(doc(db, dir(id)))).data()?.snapshotPath).toBeNull();
+    expect((await listAll(ref(storage, dir(id)))).items).toHaveLength(0);
+    expect(router.stats.snapshot().log.some((d) => d.kind === "snapshot")).toBe(false);
+    router.stop();
   });
 });
