@@ -77,4 +77,22 @@ want sounds/bark.mp3 && audio "$(fetch \
 want sounds/clap.mp3 && audio "$(fetch \
   'https://cdn.freesound.org/previews/208/208875_3899586-hq.mp3' clap.mp3)" sounds/clap.mp3 0 1
 
+# --- Third-party video (public domain) --------------------------------------
+# NIST "Christmas Tree Fire: Watered Tree vs. Dry Tree": right (dry-tree) half only, cropped
+# to drop the "DRY TREE" caption, the NIST logo and the timer. Living room, nobody in frame.
+want demo/fire-unattended.mp4 && {
+  src=$(fetch 'https://commons.wikimedia.org/wiki/Special:FilePath/Christmas_Tree_Fire_Watered_Tree_vs._Dry_Tree.webm' nist-tree.webm)
+  "${FF[@]}" -ss 10 -t 18 -i "$src" -an -vf "crop=796:448:1110:410,fps=30,format=yuv420p" \
+    -c:v libx264 -preset slow -crf 26 -movflags +faststart demo/fire-unattended.mp4
+  echo "built demo/fire-unattended.mp4"
+}
+
+# --- Owner-filmed (put originals in assets/.cache/owner/) --------------------
+declare -A OWNER_START=() OWNER_DUR=()   # per-clip trim, seconds
+# Trim points are set when the footage arrives; until then these print "waiting for owner".
+for name in cat-counter fall fire-attended; do
+  want "demo/$name.mp4" || continue
+  if src=$(owner "$name"); then video "$src" "demo/$name.mp4" "${OWNER_START[$name]:-0}" "${OWNER_DUR[$name]:-18}"; fi
+done
+
 echo "done"

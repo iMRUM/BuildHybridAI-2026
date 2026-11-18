@@ -9,7 +9,6 @@ EXPECTED=(
   demo/fall.mp4
   demo/fire-unattended.mp4
   demo/fire-attended.mp4
-  demo/smoke.mp4
   demo/baby-crying.mp3
   demo/smoke-alarm.mp3
   sounds/bark.mp3
@@ -30,7 +29,7 @@ check_row() {
   IFS='|' read -r _ _ title author source licence _ <<<"$row"
   [[ -n "${author// /}" ]] || { echo "LICENSES row has no author"; return 1; }
   [[ -n "${source// /}" ]] || { echo "LICENSES row has no source"; return 1; }
-  [[ "$licence" =~ (CC0|CC-BY|generated|owner) ]] || { echo "LICENSES licence not allowed: ${licence}"; return 1; }
+  [[ "$licence" =~ (CC0|CC-BY|Public domain|generated|owner) ]] || { echo "LICENSES licence not allowed: ${licence}"; return 1; }
   [[ ! "$licence" =~ (NC|ND) ]] || { echo "LICENSES licence is NC/ND: ${licence}"; return 1; }
   return 0
 }
