@@ -209,6 +209,10 @@ export function useHubSources(
       teardown(rt);
       void run(rt).finally(() => {
         rt.restarting = false;
+        // An `ended` that arrived mid-restart was dropped by the guard above; honour it now.
+        if (alive.current && rts.current.get(id) === rt && rt.source.kind === "webrtc" && rt.status === "ended") {
+          retryRef.current(id);
+        }
       });
     },
     [run, teardown],

@@ -218,4 +218,29 @@ describe("useHubSources", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(a.start).toHaveBeenCalledTimes(1);
   });
+
+  it("a webrtc drop during a restart triggers another restart", async () => {
+    const a = new FakeSource("a");
+    a.kind = "webrtc";
+    const { manager, start, router } = setup([a]);
+    renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(1));
+    let release!: () => void;
+    a.start.mockImplementationOnce(
+      () =>
+        new Promise<MediaStream>((r) => {
+          release = () => {
+            r({ id: "s" } as unknown as MediaStream);
+          };
+        }),
+    );
+    act(() => a.emit("ended"));
+    await waitFor(() => expect(a.start).toHaveBeenCalledTimes(2));
+    act(() => a.emit("ended")); // dropped while the restart is in flight
+    await new Promise((r) => setTimeout(r, 10));
+    expect(a.start).toHaveBeenCalledTimes(2);
+    await act(async () => release());
+    await waitFor(() => expect(a.start).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(3));
+  });
 });
