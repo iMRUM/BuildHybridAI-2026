@@ -524,3 +524,89 @@ describe("createRouter: lifecycle", () => {
     expect(t.router.stats.snapshot().state).toBe("stopped");
   });
 });
+
+describe("createRouter: decided rule on the decision", () => {
+  type T = ReturnType<typeof setup>;
+  // The check itself, not the cooldown / no-rule records that follow it.
+  const checkDecision = (t: T) =>
+    t.router.stats
+      .snapshot()
+      .log.find((d) => (d.kind === "frame-check" || d.kind === "vision") && (d.outcome === "match" || d.outcome === "no-match"))!;
+  const fallOnly = JSON.stringify({
+    peopleVisible: 1,
+    answers: [
+      { q: 1, match: false, confidence: 0.02, note: "" },
+      { q: 2, match: true, confidence: 0.9, note: "person on the floor" },
+    ],
+  });
+
+  it("start floor: a fire match decides fire-attended", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(checkDecision(t)).toMatchObject({ outcome: "match", decidedRuleIds: ["fire-attended"] });
+    expect(t.events[0].ruleId).toBe("fire-attended");
+  });
+
+  it("after the window with nobody seen: decides unattended-fire", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(checkDecision(t)).toMatchObject({ outcome: "match", decidedRuleIds: ["unattended-fire"] });
+  });
+
+  it("cooldown-held fire match still names the resolved rule", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    t.setNow(t.getNow() + 10_000);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.events).toHaveLength(1);
+    expect(t.router.stats.snapshot().log.some((d) => d.outcome === "cooldown")).toBe(true);
+    expect(checkDecision(t)).toMatchObject({ outcome: "match", decidedRuleIds: ["unattended-fire"] });
+  });
+
+  it("a fall match that is not still yet decides nothing", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(fallOnly);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(checkDecision(t)).toMatchObject({ outcome: "match", decidedRuleIds: [] });
+    expect(t.events).toHaveLength(0);
+  });
+
+  it("no-match records an empty decided list", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(checkDecision(t)).toMatchObject({ outcome: "no-match", decidedRuleIds: [] });
+  });
+
+  it("cloud vision checks carry decidedRuleIds", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(checkDecision(t)).toMatchObject({ kind: "vision", outcome: "match", decidedRuleIds: ["unattended-fire"] });
+  });
+});

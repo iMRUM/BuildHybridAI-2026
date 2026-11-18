@@ -28,6 +28,12 @@ export type Decision = {
   sourceName: string;
   room: string;
   ruleIds: string[];
+  /**
+   * Frame and vision checks with a parsed reply: the rules the router decided (an event
+   * written, or held back by the cooldown), after fire resolution and the still timer.
+   * Empty when the check matched nothing that decides a rule yet.
+   */
+  decidedRuleIds?: string[];
   outcome: Outcome;
   latencyMs: number | null;
   reason?: string;
