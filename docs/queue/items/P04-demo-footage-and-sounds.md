@@ -32,3 +32,5 @@ Which clips do we record ourselves, and which do we source (where from, under wh
 
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
+
+- 2026-11-18: set to `waiting` (owner turnaround). 8 of 10 files are built on branch `P04-demo-footage-and-sounds-items-p04-demo-f` (worktree `.worktrees/P04` kept). Owner must film `cat-counter`, `fall` and `fire-attended` (shot list in the branch's Log entry). Resume with `/pick P04` once the footage is in `.worktrees/P04/assets/.cache/owner/`.
