@@ -1,7 +1,73 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (base rules from P03; P05 and P13 extend them)
+// ===============================================================
+//
+// Collection: households
+// Document ID: the owner's Firebase Auth uid (one household per owner)
+// Fields:
+//   - ownerUid: string (required, immutable) - == document id == creator's uid
+//   - members: map<uid, role> (required) - at create exactly { <ownerUid>: "owner" }
+//   - anonymous: bool (required, immutable) - true iff the owner signed in anonymously
+//   - createdAt: timestamp (required, immutable) - server time of creation
+//
+// Every other path is denied.
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Deny all until P05 writes the household rules.
+
+    // ---------- Helper functions ----------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isMember() {
+      return isAuthenticated()
+        && resource != null
+        && resource.data.members is map
+        && request.auth.uid in resource.data.members;
+    }
+
+    function signedInAnonymously() {
+      return request.auth.token.firebase.sign_in_provider == "anonymous";
+    }
+
+    // ---------- Domain validators ----------
+
+    // A new household: owned by the caller, caller as the only member.
+    function isValidNewHousehold(data) {
+      return data.keys().hasAll(["ownerUid", "members", "anonymous", "createdAt"])
+        && data.keys().hasOnly(["ownerUid", "members", "anonymous", "createdAt"])
+        && data.ownerUid == request.auth.uid
+        && data.members is map
+        && data.members == { (request.auth.uid): "owner" }
+        && data.anonymous is bool
+        && data.anonymous == signedInAnonymously()
+        && data.createdAt == request.time;
+    }
+
+    // ---------- Households ----------
+
+    match /households/{hid} {
+      // Own id (also when the doc does not exist yet, so the app can check
+      // before creating it) or listed as a member.
+      allow read: if isOwner(hid) || isMember();
+
+      allow create: if isOwner(hid) && isValidNewHousehold(request.resource.data);
+
+      // Members and settings changes arrive with P05/P13.
+      allow update, delete: if false;
+    }
+
+    // ---------- Default deny ----------
+
     match /{document=**} {
       allow read, write: if false;
     }
