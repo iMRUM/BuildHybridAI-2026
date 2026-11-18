@@ -182,3 +182,35 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** P10 (in progress elsewhere), P21, P11. P14 still waits on P04.
 - **Owner owes:**
   - (optional) Revoke the debug token in the App Check console when the hackathon ends.
+
+## 2026-11-18: P10 push alerts and alerts view done
+
+- **Changed:** this is the caregiver side.
+  - The Cloud Function `onEventWritten` pushes text-only FCM notifications to primaries when an event is `confirmed` and has a `push` action.
+  - `/alerts` is an installable feed, and `/alerts/<hid>/<eventId>` is the detail screen: snapshot, verdict line, Seen it / False alarm.
+  - Snapshots are server-gated: Storage rules refuse an upload unless the event has push or escalate. They are deleted after 7 days.
+  - Verified on the Pixel 7a: the lock-screen push arrives within seconds; the function sends 1.4–2.2 s after the write.
+- **Deployed:** functions, hosting, Firestore and Storage rules to hearthguard-2026. This includes the P05–P09 rules and the P08/P22 hub that were pending. Remote Config was not deployed.
+- **For later items:**
+  - **Hub (new work):** nothing calls `uploadEventSnapshot` yet. The hub must call `createEvent` → `uploadEventSnapshot(deps, hid, eventId, rule.actions, jpegBlob)`, which sets `snapshotPath` itself. Until then, real events show "No snapshot".
+  - **P13:**
+    - Escalation reuses `functions/src/notify.ts` (`buildMessage`, `primaryUids` → add secondaries, plus a claims pattern).
+    - Widen `storage.rules` for `clip.webm`.
+    - `escalatedAt` is still untouched.
+  - **P21:** a signed-out tap on a notification lands on the mode picker. The sign-in return should honour the `/alerts/<hid>/<eventId>` deep link.
+  - **P15:** the alerts UI uses plain styles (`web/src/ui/alerts/alerts.css`).
+  - **Emulator tests now run on isolated ports through `firebase.test.json`** (auth 9189, firestore 8180, storage 9289), so they no longer collide with a dev emulator in another worktree. New emulator tests should read hosts via `web/test/emulatorHosts.ts`.
+- **Gotchas:**
+  - **Storage cross-service rules** need the Storage service agent to hold `roles/firebaserules.firestoreServiceAgent`. A non-interactive deploy did not grant it, so it was granted by hand.
+  - **The bucket needs `storage.cors.json`**, or `getBlob` is CORS-blocked.
+  - **`gcloud` and ADC logins expire.** Re-run `gcloud auth login` and `gcloud auth application-default login`, then set the quota project to hearthguard-2026.
+  - **The first 2nd-gen deploy** hits an Eventarc service-agent delay; retry after about 4 minutes.
+  - **The service worker pins firebase 13.4.0.** Update `web/public/firebase-messaging-sw.js` when the SDK is bumped.
+- **Deferred minors:**
+  - Refresh-on-mount writes once per Alerts mount (no per-session guard).
+  - `claimed-elsewhere` logs at error level.
+  - Ack buttons re-enable before the live ack arrives.
+  - `push-test --hid` is not validated.
+- **Blockers:** none.
+- **Next:** P13 (unblocked by P10), P21, P11. Plus the new hub snapshot-wiring item.
+- **Owner owes:** nothing required. Optional: decide on App Check enforcement for Storage and Firestore, and when to deploy the Remote Config defaults.
