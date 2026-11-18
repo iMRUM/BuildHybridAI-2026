@@ -8,3 +8,5 @@ node_modules/
 .firebase/
 dist/
 .superpowers/
+# harness link to web/node_modules (a symlink, so node_modules/ above does not match it)
+tools/harness/node_modules
