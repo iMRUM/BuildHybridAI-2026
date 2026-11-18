@@ -149,7 +149,16 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
             {!adding && <button onClick={() => setAdding(true)}>+ Add</button>}
           </div>
           {adding && (
-            <AddSourcePanel manager={manager} scan={scan} hid={hid} canPairPhone={canPair} onAdded={hub.refresh} onError={setError} onClose={() => setAdding(false)} />
+            <AddSourcePanel
+              manager={manager}
+              scan={scan}
+              hid={hid}
+              canPairPhone={canPair}
+              statusOf={(id) => hub.sources.find((v) => v.source.id === id)?.status}
+              onAdded={hub.refresh}
+              onError={setError}
+              onClose={() => setAdding(false)}
+            />
           )}
           {hub.sources.length === 0 && !adding && (
             <p className="muted">No cameras or mics yet. Add this laptop's camera, or a video file, to start watching.</p>

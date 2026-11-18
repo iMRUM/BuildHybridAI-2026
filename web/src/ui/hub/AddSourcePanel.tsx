@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { scanDevices, type DeviceOption } from "../../sources/local";
+import type { LiveSourceStatus } from "../../sources/types";
 import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
 import { PairPhoneQr } from "./PairPhoneQr";
 import type { HubSourceManager } from "./useHubSources";
@@ -10,15 +11,17 @@ type Props = {
   hid: string;
   canPairPhone: boolean;
   toDataUrl?: (text: string) => Promise<string>;
+  /** The hub's status for a source, so the pairing panel can say when the phone is connected. */
+  statusOf?: (id: string) => LiveSourceStatus | undefined;
   onAdded(): void;
   onError(msg: string): void;
   onClose(): void;
 };
 
 /** Add a camera / mic on this laptop, a looping video file or URL, or pair a phone camera. */
-export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, onAdded, onError, onClose }: Props) {
+export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, statusOf, onAdded, onError, onClose }: Props) {
   const [phone, setPhone] = useState(false);
-  const [pairing, setPairing] = useState<string | null>(null);
+  const [pairing, setPairing] = useState<{ id: string; url: string } | null>(null);
   const [devices, setDevices] = useState<{ cameras: DeviceOption[]; mics: DeviceOption[] } | null>(null);
   const [name, setName] = useState("");
   const [room, setRoom] = useState("");
@@ -35,7 +38,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
       if (phone) {
         const added = await manager.addWebRtc({ name, room });
         onAdded();
-        setPairing(joinUrl(joinOrigin(), { hid, sourceId: added.id }));
+        setPairing({ id: added.id, url: joinUrl(joinOrigin(), { hid, sourceId: added.id }) });
         return;
       }
       if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
@@ -66,8 +69,8 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
   if (pairing) {
     return (
       <div className="add-source card" role="group" aria-label="Pair a phone">
-        <PairPhoneQr url={pairing} toDataUrl={toDataUrl} />
-        <p className="muted">Waiting for phone…</p>
+        <PairPhoneQr url={pairing.url} toDataUrl={toDataUrl} />
+        {statusOf?.(pairing.id) === "live" ? <p>Phone connected</p> : <p className="muted">Waiting for phone…</p>}
         <div className="add-row">
           <button type="button" className="primary" onClick={onClose}>
             Done

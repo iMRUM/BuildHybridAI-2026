@@ -4,6 +4,7 @@ import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import { HybridStrip } from "./HybridStrip";
 import { phoneStatusText, SourceTile } from "./SourceTile";
 import { AddSourcePanel } from "./AddSourcePanel";
+import { PairPhoneQr } from "./PairPhoneQr";
 import { WebRtcSource } from "../../sources/webrtc";
 import { EventTimeline } from "./EventTimeline";
 import { emptySnapshot, type HubRouterSnapshot } from "./routerPort";
@@ -269,18 +270,20 @@ describe("phone tile", () => {
 describe("AddSourcePanel phone camera", () => {
   afterEach(() => vi.unstubAllEnvs());
   const manager = () => ({ addLocal: vi.fn(), addFile: vi.fn(), addWebRtc: vi.fn(async () => ({ id: "ph1" }) as never) });
-  const panel = (m: ReturnType<typeof manager>, p: { canPairPhone?: boolean; onClose?: () => void } = {}) =>
-    render(
-      <AddSourcePanel
-        manager={m as never}
-        hid="h1"
-        canPairPhone={p.canPairPhone ?? true}
-        toDataUrl={async () => "data:image/png;base64,AAAA"}
-        onAdded={noop}
-        onError={noop}
-        onClose={p.onClose ?? noop}
-      />,
-    );
+  type PanelOpts = { canPairPhone?: boolean; onClose?: () => void; statusOf?: (id: string) => LiveSourceStatus | undefined };
+  const panelEl = (m: ReturnType<typeof manager>, p: PanelOpts = {}) => (
+    <AddSourcePanel
+      manager={m as never}
+      hid="h1"
+      canPairPhone={p.canPairPhone ?? true}
+      toDataUrl={async () => "data:image/png;base64,AAAA"}
+      statusOf={p.statusOf}
+      onAdded={noop}
+      onError={noop}
+      onClose={p.onClose ?? noop}
+    />
+  );
+  const panel = (m: ReturnType<typeof manager>, p: PanelOpts = {}) => render(panelEl(m, p));
   it("adds a phone, then shows the QR code and join link until Done", async () => {
     const m = manager();
     const onClose = vi.fn();
@@ -306,6 +309,18 @@ describe("AddSourcePanel phone camera", () => {
     fireEvent.change(screen.getByLabelText("Room"), { target: { value: "Porch" } });
     fireEvent.click(screen.getByRole("button", { name: "Add source" }));
     expect(await screen.findByText("http://192.168.1.20:5173/node?hid=h1&source=ph1")).toBeInTheDocument();
+  });
+  it("says Phone connected once the paired source is live", async () => {
+    const m = manager();
+    const r = panel(m, { statusOf: () => "starting" });
+    fireEvent.click(screen.getByRole("radio", { name: "Phone camera" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Porch phone" } });
+    fireEvent.change(screen.getByLabelText("Room"), { target: { value: "Porch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add source" }));
+    expect(await screen.findByText("Waiting for phone…")).toBeInTheDocument();
+    r.rerender(panelEl(m, { statusOf: (id) => (id === "ph1" ? "live" : "starting") }));
+    expect(screen.getByText("Phone connected")).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for phone…")).toBeNull();
   });
   it("is disabled for a guest household", () => {
     panel(manager(), { canPairPhone: false });
@@ -359,5 +374,50 @@ describe("EventTimeline", () => {
     expect(screen.getByText(/permission-denied/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(retry).toHaveBeenCalled();
+  });
+});
+
+describe("PairPhoneQr copy", () => {
+  const url = "http://192.168.1.20:5173/node?hid=h1&source=p1";
+  const withClipboard = (value: unknown) => {
+    const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { value, configurable: true });
+    return () => {
+      if (before) Object.defineProperty(navigator, "clipboard", before);
+      else delete (navigator as { clipboard?: unknown }).clipboard;
+    };
+  };
+  const qr = () => render(<PairPhoneQr url={url} toDataUrl={async () => "data:image/png;base64,AAAA"} />);
+  it("copies the link", async () => {
+    const writeText = vi.fn(async () => {});
+    const restore = withClipboard({ writeText });
+    try {
+      qr();
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith(url);
+    } finally {
+      restore();
+    }
+  });
+  it("says so when there is no clipboard (insecure page)", async () => {
+    const restore = withClipboard(undefined);
+    try {
+      qr();
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(await screen.findByText("Copy failed — select the link above")).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+  it("says so when writing to the clipboard is refused", async () => {
+    const restore = withClipboard({ writeText: vi.fn(async () => Promise.reject(new Error("denied"))) });
+    try {
+      qr();
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(await screen.findByText("Copy failed — select the link above")).toBeInTheDocument();
+    } finally {
+      restore();
+    }
   });
 });

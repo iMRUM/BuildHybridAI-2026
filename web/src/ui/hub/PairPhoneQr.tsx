@@ -9,7 +9,7 @@ const defaultToDataUrl = (text: string) => QRCode.toDataURL(text, { margin: 1, w
 export function PairPhoneQr({ url, toDataUrl = defaultToDataUrl }: Props) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
 
   useEffect(() => {
     let live = true;
@@ -25,10 +25,12 @@ export function PairPhoneQr({ url, toDataUrl = defaultToDataUrl }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- regenerate only when the URL changes
   }, [url]);
 
-  const copy = () => {
-    navigator.clipboard?.writeText(url).then(
-      () => setCopied(true),
-      () => setCopied(false),
+  // The clipboard needs a secure context: missing on an http LAN page.
+  const onCopy = () => {
+    if (!navigator.clipboard) return setCopy("failed");
+    navigator.clipboard.writeText(url).then(
+      () => setCopy("copied"),
+      () => setCopy("failed"),
     );
   };
 
@@ -40,9 +42,10 @@ export function PairPhoneQr({ url, toDataUrl = defaultToDataUrl }: Props) {
         <p className="muted small">{failed ? "Couldn't draw the QR code, use the link" : "Drawing QR code…"}</p>
       )}
       <p className="pair-url small">{url}</p>
-      <button type="button" onClick={copy}>
-        {copied ? "Copied" : "Copy"}
+      <button type="button" onClick={onCopy}>
+        {copy === "copied" ? "Copied" : "Copy"}
       </button>
+      {copy === "failed" && <p className="muted small">Copy failed — select the link above</p>}
     </div>
   );
 }
