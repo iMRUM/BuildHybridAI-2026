@@ -214,3 +214,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P13 (unblocked by P10), P21, P11. Plus the new hub snapshot-wiring item.
 - **Owner owes:** nothing required. Optional: decide on App Check enforcement for Storage and Firestore, and when to deploy the Remote Config defaults.
+
+## 2026-11-18: P23 tile shows the decided rule done
+
+- **Changed:** router decisions for frame and vision checks now carry `decidedRuleIds` and `heldRuleIds` (`inference/router/stats.ts`), and the hub tile (`ui/hub/verdict.ts`) names the decided rule. "Watching…" appears when a match decided nothing yet. Cooldown-held matches keep the earlier verdict. The tile and the timeline agree live, in the start floor and after it.
+- **For later items:** P15 / the debug page can show `decidedRuleIds` next to `ruleIds` (deferred minor). Anything else reading `HubDecision.ruleIds` should know it lists every rule the check *asked about*, not the one decided.
+- **Live-check tip:** Vite won't serve `assets/demo/` (403 outside `web/`). Serve the folder with a small CORS-enabled local HTTP server and add the clip as a URL source.
+- **Blockers:** none.
+- **Next:** P24, P21, P11, P13.
+- **Owner owes:** nothing.
