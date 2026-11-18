@@ -1,7 +1,7 @@
 import { onMessage, type Messaging } from "firebase/messaging";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { enablePush as enablePushFn, pushSupport as pushSupportFn, type PushSupport } from "../../alerts/push";
+import { enablePush as enablePushFn, refreshPush as refreshPushFn, pushSupport as pushSupportFn, type PushSupport } from "../../alerts/push";
 import { useAuth } from "../../auth/AuthProvider";
 import { getMessagingIfSupported } from "../../firebase/app";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
@@ -17,6 +17,8 @@ export type AlertsDeps = {
   /** Resolves the messaging instance (null when unsupported); pre-warmed on mount. */
   messaging?: () => Promise<Messaging | null>;
   enablePush?: typeof enablePushFn;
+  /** Quiet token refresh for a device that already granted permission. */
+  refreshPush?: typeof refreshPushFn;
   /** Subscribes to foreground pushes; resolves to an unsubscribe. */
   onForeground?: (cb: (title: string) => void) => Promise<() => void>;
   now?: () => number;
@@ -49,6 +51,7 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
     pushSupport = pushSupportFn,
     messaging = getMessagingIfSupported,
     enablePush = enablePushFn,
+    refreshPush = refreshPushFn,
     onForeground = defaultOnForeground,
     now: clock,
   } = deps;
@@ -56,6 +59,7 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
   const now = useNow(clock);
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [enableError, setEnableError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
 
   // Pre-warm: resolve messaging now so the card is right before any tap.
@@ -63,21 +67,27 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
     let live = true;
     messaging().then(
       (m) => {
-        if (live)
-          setSupport(
-            pushSupport({
-              Notification: globalThis.Notification,
-              serviceWorker: typeof navigator === "undefined" ? undefined : navigator.serviceWorker,
-              messagingSupported: m !== null,
-            }),
-          );
+        if (!live) return;
+        const next = pushSupport({
+          Notification: globalThis.Notification,
+          serviceWorker: typeof navigator === "undefined" ? undefined : navigator.serviceWorker,
+          messagingSupported: m !== null,
+        });
+        setSupport(next);
+        // Permission alone does not mean a registered token: re-register quietly.
+        if (next === "granted" && hid) {
+          setPending(true);
+          refreshPush(hid, hid)
+            .catch((e: unknown) => live && setEnableError(e instanceof Error ? e.message : String(e)))
+            .finally(() => live && setPending(false));
+        }
       },
       () => live && setSupport("unsupported"),
     );
     return () => {
       live = false;
     };
-  }, [messaging, pushSupport]);
+  }, [messaging, pushSupport, refreshPush, hid]);
 
   useEffect(() => {
     let live = true;
@@ -94,7 +104,10 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
 
   const enable = useCallback(() => {
     setEnableError(null);
-    enablePush(hid, hid).then(setSupport, (e: unknown) => setEnableError(e instanceof Error ? e.message : String(e)));
+    setPending(true);
+    enablePush(hid, hid)
+      .then(setSupport, (e: unknown) => setEnableError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setPending(false));
   }, [enablePush, hid]);
 
   return (
@@ -105,7 +118,7 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
           {banner} <button className="link" onClick={() => setBanner(null)}>Dismiss</button>
         </p>
       )}
-      {support && <PushCard support={support} onEnable={enable} error={enableError} />}
+      {support && <PushCard support={support} onEnable={enable} error={enableError} pending={pending} />}
       {events.status === "loading" && <p className="muted">Loading alerts…</p>}
       {events.status === "error" && (
         <p className="error">

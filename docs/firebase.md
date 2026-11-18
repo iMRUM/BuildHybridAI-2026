@@ -126,6 +126,12 @@ gcloud storage buckets describe gs://hearthguard-2026.firebasestorage.app --form
 
 Storage rules (`storage.rules`) allow a snapshot only for events whose actions include push or escalate, written once by the household primary, under 2 MB, jpeg or png. They read Firestore, so the Storage service agent needs Firestore access (Firebase grants this when rules are deployed from the CLI).
 
+Snapshots are fetched cross-origin from the web app, so the bucket needs a CORS config (`storage.cors.json`). Deploy-time step, needed if the snapshot fails to load with a CORS error:
+
+```
+gcloud storage buckets update gs://hearthguard-2026.firebasestorage.app --cors-file=storage.cors.json
+```
+
 ## Cloud Functions and push alerts (P10)
 
 `onEventWritten` (us-central1, 2nd gen, nodejs22) sends a web push when an event is `confirmed`, its actions include `{type:"push"}` and `notifiedAt` is null. Deploy (never include `remoteconfig`):
@@ -134,7 +140,11 @@ Storage rules (`storage.rules`) allow a snapshot only for events whose actions i
 npx -y firebase-tools@latest deploy --project hearthguard-2026 --only functions,hosting,firestore,storage
 ```
 
-The first Storage rules deploy prompts for the Storage to Firestore IAM grant; accept it. Function logs: `npx -y firebase-tools@latest functions:log --only onEventWritten`.
+Deploy notes:
+
+- Run the first `deploy --only storage` interactively and accept the Storage to Firestore role grant. If reads fail afterwards, grant `roles/firebaserules.firestoreServiceAgent` to `service-766983788223@gcp-sa-firebasestorage.iam.gserviceaccount.com`.
+- On the first Functions deploy, expect an Eventarc service-agent permission error (retry after a few minutes) and an Artifact Registry cleanup-policy prompt.
+ Function logs: `npx -y firebase-tools@latest functions:log --only onEventWritten`.
 
 ### Push test tool
 

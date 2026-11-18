@@ -16,10 +16,12 @@ export type EventLike = {
   alertText: string | null;
 };
 
-/** Codes that mean the token will never work again: its device doc is pruned. */
+/**
+ * Codes that mean the token will never work again: its device doc is pruned.
+ * invalid-argument is deliberately absent: FCM also returns it for a bad payload.
+ */
 export const DEAD_TOKEN_CODES = [
   "messaging/registration-token-not-registered",
-  "messaging/invalid-argument",
   "messaging/invalid-registration-token",
 ];
 
@@ -47,6 +49,8 @@ export function buildMessage(
         title: `${ev.ruleName} — ${ev.room}`,
         body: ev.alertText ?? ev.ruleName,
         tag: eventId,
+        // The link and icon origin is the hosted web.app origin on purpose: it is the installed PWA's origin.
+        icon: `${origin}/icons/icon-192.png`,
       },
       fcmOptions: { link: `${origin}/alerts/${hid}/${eventId}` },
     },

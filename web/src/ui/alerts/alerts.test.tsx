@@ -6,7 +6,7 @@ import type { User } from "firebase/auth";
 import type { PushSupport } from "../../alerts/push";
 import { AuthProvider } from "../../auth/AuthProvider";
 import type { EventDoc } from "../../rules/model";
-import { event } from "../hub/fixtures.test-util";
+import { cv, dv, event } from "../hub/fixtures.test-util";
 import { AlertDetail } from "./AlertDetail";
 import { AlertsScreen, type AlertsDeps } from "./AlertsScreen";
 
@@ -101,6 +101,47 @@ describe("push card", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Enable alerts" }));
     expect(await screen.findByText("Couldn't enable alerts: boom")).toBeTruthy();
   });
+
+  it("refreshes the token on mount when already granted", async () => {
+    const refreshPush = vi.fn(async () => "granted" as PushSupport);
+    const deps = feed([], { pushSupport: (() => "granted") as never, refreshPush });
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+    await waitFor(() => expect(refreshPush).toHaveBeenCalledWith("u1", "u1"));
+    expect(refreshPush).toHaveBeenCalledTimes(1);
+    expect(deps.enablePush).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh when not granted", async () => {
+    const refreshPush = vi.fn(async () => "default" as PushSupport);
+    feed([], { refreshPush });
+    await screen.findByRole("button", { name: "Enable alerts" });
+    expect(refreshPush).not.toHaveBeenCalled();
+  });
+
+  it("shows the error and a retry button when the refresh fails", async () => {
+    const refreshPush = vi.fn(async () => Promise.reject(new Error("No push token")));
+    const enablePush = vi.fn(async () => "granted" as PushSupport);
+    feed([], { pushSupport: (() => "granted") as never, refreshPush, enablePush });
+    expect(await screen.findByText("Couldn't enable alerts: No push token")).toBeTruthy();
+    expect(screen.queryByText("Alerts are on for this device.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enable alerts" }));
+    expect(enablePush).toHaveBeenCalledWith("u1", "u1");
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+    expect(screen.queryByText(/Couldn't enable alerts/)).toBeNull();
+  });
+
+  it("disables the button while a request is pending", async () => {
+    let done: (s: PushSupport) => void = () => {};
+    const enablePush = vi.fn(() => new Promise<PushSupport>((r) => (done = r)));
+    feed([], { enablePush });
+    const btn = (await screen.findByRole("button", { name: "Enable alerts" })) as HTMLButtonElement;
+    fireEvent.click(btn);
+    await waitFor(() => expect(btn.disabled).toBe(true));
+    fireEvent.click(btn);
+    expect(enablePush).toHaveBeenCalledTimes(1);
+    await act(async () => done("granted"));
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+  });
 });
 
 describe("feed", () => {
@@ -160,6 +201,17 @@ describe("detail", () => {
     expect(screen.queryByRole("button", { name: "False alarm" })).toBeNull();
     expect(screen.getByText(/Marked Seen/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "All alerts" })).toBeTruthy();
+  });
+
+  it("shows the on-device and cloud verdicts in one line", async () => {
+    const a = detail("/alerts/u1/e1", event({ device: { ...dv, confidence: 0.82 }, cloud: cv(true) }));
+    expect(await screen.findByText("On-device: match 82% · Cloud: confirmed 90%")).toBeTruthy();
+    a.unmount();
+    const b = detail("/alerts/u1/e1", event({ device: null, cloud: cv(false) }));
+    expect(await screen.findByText("On-device: — · Cloud: rejected 90%")).toBeTruthy();
+    b.unmount();
+    detail("/alerts/u1/e1", event({ device: { ...dv, match: false, confidence: 0.3 }, cloud: null }));
+    expect(await screen.findByText("On-device: no match 30% · Cloud: —")).toBeTruthy();
   });
 
   it("shows uploading, stayed-home and expired states", async () => {

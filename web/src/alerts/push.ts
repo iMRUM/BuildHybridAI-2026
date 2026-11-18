@@ -1,5 +1,5 @@
 // Phone-side push registration: permission -> service worker -> FCM token -> device doc.
-import { getToken } from "firebase/messaging";
+import { getToken, type Messaging } from "firebase/messaging";
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from "firebase/firestore";
 import { db, getMessagingIfSupported } from "../firebase/app";
 import { VAPID_KEY } from "../firebase/config";
@@ -46,14 +46,27 @@ export async function registerDevice(
   }
 }
 
+async function fetchAndRegister(messaging: Messaging, hid: string, uid: string): Promise<void> {
+  const serviceWorkerRegistration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+  const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration });
+  if (!token) throw new Error("No push token");
+  await registerDevice(db, hid, uid, token, navigator.userAgent);
+}
+
+/** Asks for permission (no prompt when already decided), then registers this device. */
 export async function enablePush(hid: string, uid: string): Promise<PushSupport> {
   const messaging = await getMessagingIfSupported();
   if (!messaging || typeof Notification === "undefined" || !navigator.serviceWorker) return "unsupported";
   const permission = await Notification.requestPermission();
-  if (permission === "granted") {
-    const serviceWorkerRegistration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
-    const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration });
-    if (token) await registerDevice(db, hid, uid, token, navigator.userAgent);
-  }
+  if (permission === "granted") await fetchAndRegister(messaging, hid, uid);
   return permission;
+}
+
+/** Quietly re-registers an already-granted device (rotated or pruned token); never prompts. */
+export async function refreshPush(hid: string, uid: string): Promise<PushSupport> {
+  const messaging = await getMessagingIfSupported();
+  if (!messaging || typeof Notification === "undefined" || !navigator.serviceWorker) return "unsupported";
+  if (Notification.permission !== "granted") return Notification.permission;
+  await fetchAndRegister(messaging, hid, uid);
+  return "granted";
 }

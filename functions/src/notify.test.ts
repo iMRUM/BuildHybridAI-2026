@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildMessage,
+  DEAD_TOKEN_CODES,
   primaryUids,
   shouldNotify,
   throwIfUnsettled,
@@ -48,6 +49,7 @@ describe("buildMessage", () => {
     expect(n.body).toBe("Smoke near the stove");
     expect(n.tag).toBe("e1");
     expect("image" in n).toBe(false);
+    expect(n.icon).toBe("https://hearthguard-2026.web.app/icons/icon-192.png");
   });
   it("links to the alert page", () => {
     expect(m.webpush!.fcmOptions!.link).toBe("https://hearthguard-2026.web.app/alerts/h1/e1");
@@ -58,6 +60,16 @@ describe("buildMessage", () => {
   it("falls back to ruleName when alertText is null", () => {
     const m2 = buildMessage({ ...base, alertText: null }, "h1", "e1", ["a"]);
     expect(m2.webpush!.notification!.body).toBe("Unattended fire");
+  });
+});
+
+describe("DEAD_TOKEN_CODES", () => {
+  it("prunes only never-valid tokens, not bad payloads", () => {
+    expect(DEAD_TOKEN_CODES).toEqual([
+      "messaging/registration-token-not-registered",
+      "messaging/invalid-registration-token",
+    ]);
+    expect(DEAD_TOKEN_CODES).not.toContain("messaging/invalid-argument");
   });
 });
 

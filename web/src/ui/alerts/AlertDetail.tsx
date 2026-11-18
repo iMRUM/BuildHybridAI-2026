@@ -46,6 +46,15 @@ export function AlertDetail({ deps = {} }: { deps?: DetailDeps }) {
   );
 }
 
+const pct = (c: number) => `${Math.round(c * 100)}%`;
+
+/** "On-device: match 82% · Cloud: confirmed 91%"; a missing side reads as a dash. */
+function verdictLine(ev: EventDoc): string {
+  const d = ev.device ? `${ev.device.match ? "match" : "no match"} ${pct(ev.device.confidence)}` : "—";
+  const c = ev.cloud ? `${ev.cloud.match ? "confirmed" : "rejected"} ${pct(ev.cloud.confidence)}` : "—";
+  return `On-device: ${d} · Cloud: ${c}`;
+}
+
 type BodyProps = {
   event: EventDoc;
   now: number;
@@ -74,6 +83,7 @@ function Body({ event: ev, now, ack, load, hid }: BodyProps) {
         <span className="muted">{ev.createdAt ? ago(ev.createdAt.toMillis(), now) : "just now"}</span>
       </p>
       {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
+      <p className="muted verdicts">{verdictLine(ev)}</p>
       <div className="snapshot">
         {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} />}
         {snap.kind === "uploading" && <p className="muted">Snapshot uploading…</p>}

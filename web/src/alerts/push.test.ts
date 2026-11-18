@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getDoc = vi.fn();
 const setDoc = vi.fn();
@@ -13,7 +13,9 @@ vi.mock("firebase/firestore", () => ({
 vi.mock("firebase/messaging", () => ({ getToken: vi.fn() }));
 vi.mock("../firebase/app", () => ({ db: {}, getMessagingIfSupported: vi.fn() }));
 
-import { pushSupport, registerDevice, tokenId } from "./push";
+import { getToken } from "firebase/messaging";
+import { getMessagingIfSupported } from "../firebase/app";
+import { enablePush, pushSupport, refreshPush, registerDevice, tokenId } from "./push";
 
 const sw = {} as ServiceWorkerContainer;
 const N = (permission: NotificationPermission) => ({ permission }) as unknown as typeof Notification;
@@ -57,5 +59,66 @@ describe("registerDevice", () => {
     getDoc.mockResolvedValueOnce({ exists: () => false });
     await registerDevice({} as never, "h", "u", "abc", "x".repeat(500));
     expect((setDoc.mock.calls[0][1] as { userAgent: string }).userAgent).toHaveLength(300);
+  });
+});
+
+describe("enablePush / refreshPush", () => {
+  const register = vi.fn(async () => ({}));
+  const requestPermission = vi.fn();
+  function env(permission: NotificationPermission) {
+    vi.stubGlobal("Notification", { permission, requestPermission });
+    Object.defineProperty(navigator, "serviceWorker", { value: { register }, configurable: true });
+  }
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getMessagingIfSupported).mockResolvedValue({} as never);
+    getDoc.mockResolvedValue({ exists: () => false });
+    vi.mocked(getToken).mockResolvedValue("tok");
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is unsupported when messaging is null", async () => {
+    env("default");
+    vi.mocked(getMessagingIfSupported).mockResolvedValue(null);
+    expect(await enablePush("h", "u")).toBe("unsupported");
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+  it("returns denied without fetching a token", async () => {
+    env("default");
+    requestPermission.mockResolvedValue("denied");
+    expect(await enablePush("h", "u")).toBe("denied");
+    expect(getToken).not.toHaveBeenCalled();
+    expect(setDoc).not.toHaveBeenCalled();
+  });
+  it("registers the device when granted", async () => {
+    env("default");
+    requestPermission.mockResolvedValue("granted");
+    expect(await enablePush("h", "u")).toBe("granted");
+    expect(getToken).toHaveBeenCalledTimes(1);
+    expect(setDoc).toHaveBeenCalledTimes(1);
+  });
+  it("throws on an empty token and writes nothing", async () => {
+    env("default");
+    requestPermission.mockResolvedValue("granted");
+    vi.mocked(getToken).mockResolvedValue("");
+    await expect(enablePush("h", "u")).rejects.toThrow("No push token");
+    expect(setDoc).not.toHaveBeenCalled();
+  });
+  it("refresh gets a token then registers without prompting", async () => {
+    env("granted");
+    expect(await refreshPush("h", "u")).toBe("granted");
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(getToken).toHaveBeenCalledTimes(1);
+    expect(setDoc).toHaveBeenCalledTimes(1);
+  });
+  it("refresh throws on an empty token", async () => {
+    env("granted");
+    vi.mocked(getToken).mockResolvedValue("");
+    await expect(refreshPush("h", "u")).rejects.toThrow("No push token");
+  });
+  it("refresh does nothing when permission is not granted", async () => {
+    env("default");
+    expect(await refreshPush("h", "u")).toBe("default");
+    expect(getToken).not.toHaveBeenCalled();
   });
 });
