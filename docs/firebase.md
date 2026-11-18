@@ -160,4 +160,18 @@ It prints the event id and the ISO write time. `--emulator` targets the test emu
 
 ### Push on Pixel 7a
 
-TODO: record measured results (latency target under 5 s) after owner testing: screen locked, screen unlocked with the app closed, installed app vs browser tab, and the notification tap opening `/alerts/<hid>/<eventId>`.
+Verified 2026-11-18 on the owner's Pixel 7a. The alerts view was installed as an app from Chrome, and the phone was signed in with the hub's account.
+
+- **Latency:** the function sent the push 1.4–2.2 s after the event was written (`createdAt` → `notifiedAt`).
+  - With the screen **locked**, the notification reached the lock screen "within a few seconds".
+  - It also arrived with the screen unlocked.
+- **Tapping the notification** opens `/alerts/<hid>/<eventId>` in the installed app.
+  - The snapshot loads.
+  - **Seen it** and **False alarm** write `ack.kind` `seen` / `false_alarm`.
+- **Sound-only event:** no push (`notifiedAt` stays null), no Storage object, and `snapshotPath` stays null.
+- **Duplicate device registrations:** the browser tab and the installed app each registered a token. The first send pruned the stale token, leaving one device.
+- **Deploy-time steps were both needed on this project:**
+  - The Storage service agent lacked `roles/firebaserules.firestoreServiceAgent`. Without it, snapshot reads fail with `storage/unauthorized`, so it was granted by hand.
+  - The bucket needed `storage.cors.json`. Without it, `getBlob` is blocked by CORS.
+  - CORS can take about a minute to take effect after `gcloud storage buckets update`.
+- **"Client is offline":** a phone switching networks (for example when it is plugged into USB) can briefly show "Household error: … client is offline". It recovers on reload.
