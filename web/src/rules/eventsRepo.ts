@@ -11,15 +11,45 @@ import {
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
-import type { AckKind, CloudVerdict, EventDoc, EventInput } from "./model";
+import type { AckKind, CloudVerdict, DeviceVerdict, EventDoc, EventInput } from "./model";
 
 const eventsCol = (db: Firestore, hid: string) => collection(db, `households/${hid}/events`);
 const eventRef = (db: Firestore, hid: string, id: string) => doc(db, `households/${hid}/events/${id}`);
+
+// Limits the Firestore rules enforce. Model output is bounded to them before writing,
+// so an over-long note or a confidence of 90 never loses a safety alert.
+const MAX_TEXT = 500;
+const MAX_LATENCY_MS = 600_000;
+
+export function boundText(s: string, max: number): string {
+  return s.length > max ? s.slice(0, max) : s;
+}
+
+const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
+
+export function boundCloudVerdict(v: CloudVerdict | null): CloudVerdict | null {
+  if (!v) return null;
+  return {
+    match: v.match,
+    confidence: clamp(v.confidence, 0, 1),
+    note: boundText(v.note, MAX_TEXT),
+    latencyMs: clamp(v.latencyMs, 0, MAX_LATENCY_MS),
+  };
+}
+
+export function boundDeviceVerdict(v: DeviceVerdict | null): DeviceVerdict | null {
+  if (!v) return null;
+  const { personPresent, ...rest } = v;
+  return { ...(boundCloudVerdict(rest) as CloudVerdict), personPresent };
+}
 
 /** The hub (a primary) records an event. Push and escalation fields start empty. */
 export async function createEvent(db: Firestore, hid: string, input: EventInput): Promise<string> {
   const ref = await addDoc(eventsCol(db, hid), {
     ...input,
+    device: boundDeviceVerdict(input.device),
+    cloud: boundCloudVerdict(input.cloud),
+    alertText: input.alertText === null ? null : boundText(input.alertText, MAX_TEXT),
     createdAt: serverTimestamp(),
     ack: null,
     notifiedAt: null,
@@ -38,9 +68,9 @@ export async function recordCloudVerdict(
   alertText?: string,
 ): Promise<void> {
   await updateDoc(eventRef(db, hid, eventId), {
-    cloud,
+    cloud: boundCloudVerdict(cloud),
     status,
-    ...(alertText !== undefined ? { alertText } : {}),
+    ...(alertText !== undefined ? { alertText: boundText(alertText, MAX_TEXT) } : {}),
   });
 }
 

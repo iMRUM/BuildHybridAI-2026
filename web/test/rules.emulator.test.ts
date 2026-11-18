@@ -142,7 +142,27 @@ describe("events repository (emulators)", () => {
   });
 });
 
+describe("events repository with unruly model output (emulators)", () => {
+  it("still records the event when the model returns a long note and an out-of-range confidence", async () => {
+    const id = await createEvent(db, hid, {
+      ...fire,
+      device: { match: true, confidence: 90, personPresent: false, note: "n".repeat(600), latencyMs: 5200 },
+    });
+    await recordCloudVerdict(db, hid, id, { match: true, confidence: 1.2, note: "c".repeat(700), latencyMs: 1 }, "confirmed", "a".repeat(800));
+    expect(id).toBeTruthy();
+  });
+});
+
 describe("presence repository (emulators)", () => {
+  it("saves rooms whose names contain a slash", async () => {
+    await savePresence(db, hid, [{ room: "Garage/Workshop", lastPersonSeenAt: 1_700_000_000_000, lastSourceId: "camG" }]);
+    expect(await loadPresence(db, hid)).toContainEqual({
+      room: "Garage/Workshop",
+      lastPersonSeenAt: 1_700_000_000_000,
+      lastSourceId: "camG",
+    });
+  });
+
   it("round-trips room presence", async () => {
     await savePresence(db, hid, [
       { room: "Kitchen", lastPersonSeenAt: 1_700_000_000_000, lastSourceId: "camA" },
@@ -155,7 +175,7 @@ describe("presence repository (emulators)", () => {
         { room: "Living Room", lastPersonSeenAt: null, lastSourceId: null },
       ]),
     );
-    expect(docs).toHaveLength(2);
+    expect(docs.filter((d) => d.room === "Kitchen")).toHaveLength(1);
   });
 });
 

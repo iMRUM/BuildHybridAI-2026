@@ -122,9 +122,15 @@ export type PresenceDoc = { room: string; lastPersonSeenAt: number | null; lastS
 export type HouseholdSettings = { unattendedWindowSec: number; escalateAfterSec: number };
 export const DEFAULT_SETTINGS: HouseholdSettings = { unattendedWindowSec: 120, escalateAfterSec: 60 };
 
-/** Presence key for a free-text room label. */
+/**
+ * Presence key (and Firestore doc id) for a free-text room label. Firestore ids may
+ * not contain "/", be "." or "..", or match __.*__, so those are escaped.
+ */
 export function roomKey(room: string): string {
-  return room.trim().toLowerCase().replace(/\s+/g, "-");
+  const k = room.trim().toLowerCase().replace(/\s+/g, "-").replace(/\//g, "-");
+  if (k === "") return "room";
+  if (k === "." || k === ".." || /^__.*__$/.test(k)) return `room-${k}`;
+  return k;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

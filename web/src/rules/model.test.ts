@@ -6,6 +6,15 @@ describe("roomKey", () => {
     expect(roomKey("  Living   Room ")).toBe("living-room");
     expect(roomKey("Kitchen")).toBe("kitchen");
   });
+
+  it("never produces an invalid Firestore document id", () => {
+    expect(roomKey("Garage/Workshop")).toBe("garage-workshop");
+    expect(roomKey("a//b")).toBe("a--b");
+    expect(roomKey(".")).toBe("room-.");
+    expect(roomKey("..")).toBe("room-..");
+    expect(roomKey("__x__")).toBe("room-__x__");
+    expect(roomKey("   ")).toBe("room");
+  });
 });
 
 describe("validateActions", () => {

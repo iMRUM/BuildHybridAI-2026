@@ -249,6 +249,8 @@ describe("sources", () => {
 
   it("rejects a bad kind, a long name, bad modalities or extra keys", async () => {
     const ref = doc(alice(), "households/alice/sources/camA");
+    await assertFails(setDoc(ref, source({ room: "   " })));
+    await assertFails(setDoc(ref, source({ name: "  " })));
     await assertFails(setDoc(ref, source({ kind: "usb" })));
     await assertFails(setDoc(ref, source({ name: "x".repeat(61) })));
     await assertFails(setDoc(ref, source({ modalities: [] })));
@@ -485,6 +487,7 @@ describe("presence", () => {
     const ref = doc(alice(), "households/alice/presence/kitchen");
     await assertFails(setDoc(ref, presence({ lastPersonSeenAt: "yesterday" })));
     await assertFails(setDoc(ref, presence({ room: "" })));
+    await assertFails(setDoc(ref, presence({ room: "   " })));
     await assertFails(setDoc(ref, presence({ foo: 1 })));
   });
 });
