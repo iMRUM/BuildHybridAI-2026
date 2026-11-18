@@ -29,11 +29,22 @@ describe("guest sign-in → household (emulators)", () => {
     expect(snap.data()?.createdAt).toBeDefined();
   });
 
-  it("survives two concurrent first sign-ins (two tabs, StrictMode)", async () => {
-    await signOut(auth);
-    const { user } = await signInAnonymously(auth);
-    const [a, b] = await Promise.all([ensureHousehold(db, user), ensureHousehold(db, user)]);
-    expect(a).toEqual(b);
-    expect(a.ownerUid).toBe(user.uid);
+  it("survives two concurrent first calls (StrictMode's double effect)", async () => {
+    // Own app instance: switching users on one instance mid-test is not what the app does.
+    const app2 = initializeApp({ apiKey: "demo-key", projectId: "hearthguard-2026" }, "emulator-test-2");
+    const auth2 = getAuth(app2);
+    const db2 = getFirestore(app2);
+    connectAuthEmulator(auth2, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(db2, "127.0.0.1", 8080);
+    try {
+      const { user } = await signInAnonymously(auth2);
+      const [a, b] = await Promise.all([ensureHousehold(db2, user), ensureHousehold(db2, user)]);
+      expect(a).toEqual(b);
+      expect(a.ownerUid).toBe(user.uid);
+    } finally {
+      await signOut(auth2);
+      await terminate(db2);
+      await deleteApp(app2);
+    }
   });
 });

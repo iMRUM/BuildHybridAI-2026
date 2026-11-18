@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run --exclude 'test/**'",
-    "test:rules": "npx -y firebase-tools@latest emulators:exec --config ../firebase.json --project hearthguard-2026 --only firestore,auth \"vitest run test/\""
+    "test:rules": "npx -y firebase-tools@latest emulators:exec --config ../firebase.json --project hearthguard-2026 --only firestore,auth \"vitest run test/ --no-file-parallelism\""
   },
   "dependencies": {
     "firebase": "^13.4.0",
