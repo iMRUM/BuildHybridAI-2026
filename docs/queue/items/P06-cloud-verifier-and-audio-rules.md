@@ -33,3 +33,31 @@ Should visual confirmation use multiple frames or a short clip? Which model? Wha
 
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
+
+- 2026-11-18: **harness results** (`tools/harness`, Chrome, App Check debug token `p06-harness`; 27 clips: 13 visual, 14 audio). Live spend for all of P06: **$0.0999 of the $1.50 cap**.
+  - Baseline, v1, `gemini-3.5-flash-lite`:
+    - visual: unattended-fire 6 TP, 0 FP, 0 FN, 7 TN (100% precision / 100% recall). It got the LED candles, steam, fairy lights and the tree before ignition right.
+    - audio: smoke-alarm 67% / 100% (microwave beeps and the kettle whistle were false alarms at 0.98–0.99); baby-crying 80% / 100% (the cat meow was a false alarm).
+  - v2 (lookalike guidance per audio rule), flash-lite: smoke-alarm 67% / 100%; baby-crying 100% / 100%.
+  - v2, `gemini-3.8-flash`:
+    - First attempt: every call got HTTP 400, because `thinkingLevel MINIMAL` is not supported by that model. **That would have failed every cloud check under the deployed Remote Config model.** Fixed with a per-model level and a retry without a level.
+    - After the fix: smoke-alarm 100% / **50%** (a real alarm was heard as a "squeaking dog toy"); baby-crying 100% / 75%; p50 5.1 s against 2.0 s on flash-lite.
+  - v3 (smoke-alarm beep checklist), flash-lite: smoke-alarm 67% / 100%; baby-crying 75% / 75%. No better, so v3 is kept only for reproducibility.
+  - **Final: v2, flash-lite, 2 repeats (56 calls, $0.0475):**
+
+    | rule | TP | FP | FN | TN | precision | recall | p50 | p95 | errors |
+    |---|---|---|---|---|---|---|---|---|---|
+    | unattended-fire | 11 | 0 | 0 | 14 | 100% | 100% | 1.9 s | 4.0 s | 1 (timeout) |
+    | person-fallen | 0 | 0 | 0 | 2 | – | – | 2.6 s | 3.4 s | 0 (n too small) |
+    | smoke-alarm | 8 | 4 | 0 | 16 | 67% | 100% | 2.3 s | 3.4 s | 0 |
+    | baby-crying | 7 | 0 | 1 | 20 | 100% | 88% | 2.3 s | 3.4 s | 0 |
+
+  - **Picked:** `gemini-3.5-flash-lite` with cloud prompt v2.
+    - Reason: on a safety alarm, a miss is worse than a false alarm. Flash-lite caught every alarm; 3.8-flash missed half of them, and it is 2.5× slower and about 2.5× the price.
+    - Set as the code defaults and as the `remoteconfig.template.json` defaults. **Not deployed:** the live Remote Config still says `gemini-3.8-flash` (now safe thanks to the fallback). The next `hosted:firebase` deploy or the owner should switch it.
+  - **Thresholds:** left at 0.5. Confidences are bimodal (≤ 0.05 or ≥ 0.98), so thresholds cannot fix the remaining errors.
+  - **Known limits for P07/P08:**
+    - The cloud cannot tell microwave beeps or a kettle whistle from a smoke alarm. P07's audio trigger should pre-filter on the alarm's signal: ~3 kHz, the T3 timing, and separate beeps rather than a continuous tone.
+    - A faint baby cry can be mistaken for a cat.
+    - Person-fallen and fire-attended are unmeasured until the owner's P04 footage arrives. Rerun the harness then.
+  - Cost per call (real): visual ≈ $0.0011, audio ≈ $0.0005. The dry-run estimates are about 2× higher on purpose.

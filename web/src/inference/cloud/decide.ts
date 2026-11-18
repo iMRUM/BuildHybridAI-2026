@@ -4,7 +4,11 @@ import type { CloudResult } from "./types";
 
 export const DEFAULT_THRESHOLD = 0.5;
 
-/** Per built-in rule; absent rules (including custom ones) use DEFAULT_THRESHOLD. */
+/**
+ * Per built-in rule; absent rules (including custom ones) use DEFAULT_THRESHOLD.
+ * Harness 2026-11-18: confidences come back near 0.01–0.05 or 0.98–1.0, so moving the
+ * threshold changes nothing; every rule stays at the default.
+ */
 export const CLOUD_THRESHOLDS: Readonly<Record<string, number>> = {};
 
 export function thresholdFor(ruleId: string): number {
