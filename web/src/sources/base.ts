@@ -12,6 +12,7 @@ export abstract class StreamSource implements LiveSource {
   private listeners = new Set<(s: LiveSourceStatus, err?: string) => void>();
   private stream: MediaStream | null = null;
   private starting: Promise<MediaStream> | null = null;
+  private generation = 0;
 
   constructor(doc: Source, initial: LiveSourceStatus = "idle") {
     this.id = doc.id;
@@ -45,8 +46,15 @@ export abstract class StreamSource implements LiveSource {
     if (this.stream && this._status === "live") return Promise.resolve(this.stream);
     if (this.starting) return this.starting;
     this.setStatus("starting");
+    const gen = ++this.generation;
     this.starting = this.open().then(
       (stream) => {
+        if (gen !== this.generation) {
+          // stop() arrived while opening: release what we just got.
+          stream.getTracks().forEach((t) => t.stop());
+          this.close();
+          throw new DOMException("source stopped while starting", "AbortError");
+        }
         this.stream = stream;
         this.starting = null;
         for (const t of stream.getTracks()) t.addEventListener("ended", () => this.onTrackEnded(), { once: true });
@@ -54,8 +62,11 @@ export abstract class StreamSource implements LiveSource {
         return stream;
       },
       (e: unknown) => {
-        this.starting = null;
-        this.setStatus("error", e instanceof Error ? e.message : String(e));
+        if (gen === this.generation) {
+          this.starting = null;
+          this.close();
+          this.setStatus("error", e instanceof Error ? e.message : String(e));
+        }
         throw e;
       },
     );
@@ -63,6 +74,8 @@ export abstract class StreamSource implements LiveSource {
   }
 
   stop(): void {
+    this.generation++;
+    this.starting = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.close();
@@ -71,6 +84,10 @@ export abstract class StreamSource implements LiveSource {
 
   private onTrackEnded(): void {
     if (this._status !== "live") return;
+    // One track gone (camera unplugged): release the rest (the mic) too.
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+    this.close();
     this.setStatus("ended");
   }
 }

@@ -42,7 +42,7 @@ export const TRIGGER_DEFAULTS = {
   warmupSec: 3,
   beepBandRatio: 0.6,
   pcmRate: 16000,
-  pcmRingSec: 10,
+  pcmRingSec: 12, // a 6 s-late alarm-pattern follow-up still finds [at − 4 s, at + 1 s]
   analysisWindowMs: 50,
   clipBeforeMs: 4000,
   clipAfterMs: 1000,

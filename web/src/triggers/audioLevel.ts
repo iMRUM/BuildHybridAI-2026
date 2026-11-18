@@ -1,6 +1,7 @@
 import { TRIGGER_DEFAULTS, type TriggerConfig } from "./defaults";
 
 const SILENCE_DB = -120;
+const WARMUP_TAU_MS = 300;
 
 export function rmsDbfs(window: Float32Array): number {
   if (window.length === 0) return SILENCE_DB;
@@ -21,14 +22,13 @@ export class LevelDetector {
   private readonly cfg: TriggerConfig;
   private floor: number | null = null;
   private lastAt: number | null = null;
+  private firstAt: number | null = null;
   private lastFireAt = -Infinity;
   private runStartAt: number | null = null;
   private lastLoudAt = -Infinity;
 
-  constructor(
-    private readonly startAt: number,
-    cfg: Partial<TriggerConfig> = {},
-  ) {
+  /** `startAt` is kept for API symmetry; warm-up counts from the first window pushed. */
+  constructor(_startAt: number, cfg: Partial<TriggerConfig> = {}) {
     this.cfg = { ...TRIGGER_DEFAULTS, ...cfg };
   }
 
@@ -38,6 +38,8 @@ export class LevelDetector {
     const level = rmsDbfs(window);
     const dtMs = this.lastAt === null ? c.analysisWindowMs : Math.max(1, at - this.lastAt);
     this.lastAt = at;
+    this.firstAt ??= at;
+    const warm = at - this.firstAt >= c.warmupSec * 1000;
 
     if (this.floor === null) this.floor = level;
     const floor = this.floor; // compare against the floor before this window moves it
@@ -49,12 +51,13 @@ export class LevelDetector {
     } else if (at - this.lastLoudAt > c.sustainGapToleranceMs) {
       this.runStartAt = null;
     }
+    if (!warm) this.runStartAt = null; // runs measured against an unsettled floor do not count
 
-    const tau = (level < floor ? c.floorDownTauSec : c.floorUpTauSec) * 1000;
+    // During warm-up the floor follows the room quickly both ways (a silent first block must not pin it low).
+    const tau = warm ? (level < floor ? c.floorDownTauSec : c.floorUpTauSec) * 1000 : WARMUP_TAU_MS;
     this.floor = floor + (level - floor) * (1 - Math.exp(-dtMs / tau));
 
     let fired: LevelResult["fired"] = null;
-    const warm = at - this.startAt >= c.warmupSec * 1000;
     if (warm && at - this.lastFireAt >= c.audioMinGapMs) {
       const sustained = this.runStartAt !== null && at - this.runStartAt >= c.sustainSec * 1000;
       if (sustained) fired = "sustained";

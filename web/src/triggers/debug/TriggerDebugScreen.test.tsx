@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { SourceManager } from "../../sources/manager";
@@ -35,7 +35,7 @@ function fakePipeline() {
   return { p, handlers };
 }
 
-function setup() {
+function setup(startImpl?: () => Promise<Pipeline>) {
   const src = fakeSource();
   const manager = {
     load: vi.fn(async () => [src]),
@@ -50,9 +50,9 @@ function setup() {
     mics: [{ deviceId: "mic1", label: "Built-in Mic" }],
   }));
   const fp = fakePipeline();
-  const start = vi.fn(async () => fp.p);
-  render(<TriggerDebugScreen manager={manager} scan={scan} start={start} />);
-  return { manager, scan, start, ...fp };
+  const start = vi.fn(startImpl ?? (async () => fp.p));
+  const view = render(<TriggerDebugScreen manager={manager} scan={scan} start={start} />);
+  return { manager, scan, start, src, view, ...fp };
 }
 
 describe("TriggerDebugScreen", () => {
@@ -97,5 +97,37 @@ describe("TriggerDebugScreen", () => {
     expect(await screen.findByText(/motion 0\.050/)).toBeInTheDocument();
     expect(screen.getByText("2 frames")).toBeInTheDocument();
     expect(screen.getByText("T3")).toBeInTheDocument();
+  });
+});
+
+describe("TriggerDebugScreen lifecycle (review fixes)", () => {
+  it("ignores a second Start while the first is still starting", async () => {
+    const fp = fakePipeline();
+    let release!: (p: Pipeline) => void;
+    const { start } = setup(() => new Promise<Pipeline>((r) => (release = r)));
+    const btn = await screen.findByRole("button", { name: "Start" });
+    await userEvent.click(btn);
+    await userEvent.click(btn);
+    release(fp.p);
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases the source and pipeline on unmount, even if start finishes later", async () => {
+    const fp = fakePipeline();
+    let release!: (p: Pipeline) => void;
+    const { src, view } = setup(() => new Promise<Pipeline>((r) => (release = r)));
+    await userEvent.click(await screen.findByRole("button", { name: "Start" }));
+    view.unmount();
+    release(fp.p);
+    await waitFor(() => expect(fp.p.stop).toHaveBeenCalled());
+    expect(src.stop).toHaveBeenCalled();
+  });
+
+  it("shows Start again when the source ends", async () => {
+    const { handlers } = setup();
+    await userEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await waitFor(() => expect(handlers.status).toBeDefined());
+    act(() => handlers.status!({ status: "ended" }));
+    expect(await screen.findByRole("button", { name: "Start" })).toBeInTheDocument();
   });
 });

@@ -44,6 +44,7 @@ function DebugBody({ manager, scan = scanDevices, start = startPipeline }: Props
 
   useEffect(() => {
     manager.load().then(setSources, (e: unknown) => setError(String(e)));
+    return () => manager.list().forEach((s) => s.stop()); // leaving the page releases cameras and mics
   }, [manager]);
 
   const refresh = () => setSources(manager.list());
@@ -179,20 +180,43 @@ function SourceCard({
   const [sounds, setSounds] = useState<AudioRow[]>([]);
   const pipeline = useRef<Pipeline | null>(null);
   const [running, setRunning] = useState(false);
+  const starting = useRef(false);
+  const mounted = useRef(true);
   const preview = useRef<HTMLVideoElement>(null);
   const seq = useRef(0);
 
   useEffect(() => source.onStatus((s, e) => (setStatus(s), setErr(e ?? null))), [source]);
-  useEffect(() => () => pipeline.current?.stop(), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      pipeline.current?.stop();
+      pipeline.current = null;
+      source.stop();
+    };
+  }, [source]);
 
   const run = async () => {
+    if (starting.current || pipeline.current) return;
+    starting.current = true;
     try {
       const p = await start(source);
+      if (!mounted.current) {
+        p.stop();
+        return;
+      }
       pipeline.current = p;
       setRunning(true);
       p.on("motion-score", (e) => setMotion({ fraction: e.fraction, hb: e.heartbeatInSec }));
       p.on("level", (e) => setLevel({ level: e.levelDbfs, floor: e.floorDbfs }));
-      p.on("status", (e) => (setStatus(e.status), setErr(e.error ?? null)));
+      p.on("status", (e) => {
+        setStatus(e.status);
+        setErr(e.error ?? null);
+        if (e.status === "ended" || e.status === "error") {
+          pipeline.current = null;
+          setRunning(false);
+        }
+      });
       p.on("frame-candidate", (e) =>
         setFrames((rows) =>
           pushCapped(rows, {
@@ -215,7 +239,9 @@ function SourceCard({
         if ("srcObject" in preview.current) preview.current.srcObject = stream;
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      if (mounted.current) setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      starting.current = false;
     }
   };
 

@@ -76,8 +76,16 @@ export async function startPipeline(source: LiveSource, opts: PipelineOptions = 
   const base = { sourceId: source.id, sourceName: source.name, room: source.room };
 
   const stream = await source.start();
-  const video = source.modalities.includes("video") ? (opts.samplers?.video ?? ((s) => startVideoSampler(s, cfg)))(stream) : null;
-  const audio = source.modalities.includes("audio") ? await (opts.samplers?.audio ?? startAudioSampler)(stream) : null;
+  let video: VideoSampler | null = null;
+  let audio: AudioSampler | null = null;
+  try {
+    if (source.modalities.includes("video")) video = (opts.samplers?.video ?? ((s) => startVideoSampler(s, cfg)))(stream);
+    if (source.modalities.includes("audio")) audio = await (opts.samplers?.audio ?? startAudioSampler)(stream);
+  } catch (e) {
+    video?.stop();
+    source.stop();
+    throw e;
+  }
 
   const emitCandidate = async (reason: "motion" | "heartbeat", at: number, fraction: number | null) => {
     if (!video) return;
@@ -119,17 +127,19 @@ export async function startPipeline(source: LiveSource, opts: PipelineOptions = 
     }
   });
 
-  const stopSamplers = () => {
+  const shutdown = () => {
     video?.stop();
     audio?.stop();
+    engine.dispose(); // settle clips still waiting for their tail
   };
 
   const unsubscribe = source.onStatus((status, error) => {
-    if (status === "ended" || status === "error") {
-      stopSamplers();
-      stopped = true;
-    }
     emit("status", { status, error });
+    if ((status === "ended" || status === "error") && !stopped) {
+      stopped = true;
+      unsubscribe();
+      shutdown();
+    }
   });
 
   return {
@@ -148,7 +158,7 @@ export async function startPipeline(source: LiveSource, opts: PipelineOptions = 
       if (stopped) return;
       stopped = true;
       unsubscribe();
-      stopSamplers();
+      shutdown();
     },
   };
 }

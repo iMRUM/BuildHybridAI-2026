@@ -78,3 +78,36 @@ describe("TriggerEngine audio", () => {
     await expect(e.clip(events[0].at)).rejects.toThrow(RangeError);
   });
 });
+
+describe("TriggerEngine clip lifecycle (review fixes)", () => {
+  const room = (s: number, seed = 1) => noise(s, 0.002, seed);
+
+  it("dispose() settles a clip still waiting for its tail", async () => {
+    const e = new TriggerEngine(0);
+    const [ev] = feed(e, concat(room(4), tone(800, 0.1, 0.5)));
+    const p = e.clip(ev.at);
+    e.dispose();
+    const blob = await p;
+    expect(blob.type).toBe("audio/wav");
+    expect(blob.size).toBeGreaterThan(44);
+  });
+
+  it("an event in the first seconds gets a shorter clip, not 'expired'", async () => {
+    const e = new TriggerEngine(0, { warmupSec: 0.2 });
+    const events = feed(e, concat(room(0.5), tone(800, 0.1, 0.5), room(1.5, 3)));
+    expect(events.length).toBeGreaterThan(0);
+    await expect(e.clip(events[0].at)).resolves.toBeInstanceOf(Blob);
+  });
+
+  it("a late alarm-pattern follow-up still has its clip", async () => {
+    const e = new TriggerEngine(0);
+    const beep = () => tone(3100, 0.5, 0.3);
+    const t3 = concat(beep(), silence(0.5), beep(), silence(0.5), beep(), silence(1));
+    const sig = concat(room(4), tone(800, 0.1, 0.5), room(3.3, 5), mix(t3, room(t3.length / RATE, 6)));
+    const events = feed(e, sig);
+    const follow = events.find((ev) => ev.reason === "alarm-pattern");
+    expect(follow).toBeDefined();
+    expect(follow!.at).toBeLessThan(4200); // carries the clap's time
+    await expect(e.clip(follow!.at)).resolves.toBeInstanceOf(Blob);
+  });
+});

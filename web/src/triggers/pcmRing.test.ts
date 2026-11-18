@@ -44,6 +44,12 @@ describe("PcmRing", () => {
   it("returns null when the window starts before what the ring holds", () => {
     expect(filled().window(13_000 - 11_000, 13_000)).toBeNull();
   });
+
+  it("clamps a window that starts before the first sample ever (review fix)", () => {
+    const ring = new PcmRing(16000, 10);
+    ring.push(new Float32Array(32000).fill(0.1), 2000); // covers 0..2000 ms
+    expect(ring.window(-3000, 2000)?.length).toBe(32000);
+  });
 });
 
 describe("encodeWav", () => {

@@ -63,3 +63,20 @@ describe("LevelDetector", () => {
     expect(fires.every((f) => f.at < 4000 + 45_000)).toBe(true);
   });
 });
+
+describe("LevelDetector startup (review fix)", () => {
+  it("does not fire after a silent first window followed by room tone", () => {
+    expect(run(concat(silence(0.05), room(60, 21)))).toEqual([]);
+  });
+
+  it("counts warm-up from the first window, not from construction", () => {
+    const d = new LevelDetector(0);
+    const fires: string[] = [];
+    // Audio only starts 5 s after the detector was created (permission prompt, worklet load).
+    for (const [w, at] of windows(concat(silence(0.05), room(10, 22)), 50, 5000)) {
+      const r = d.push(w, at);
+      if (r.fired) fires.push(r.fired);
+    }
+    expect(fires).toEqual([]);
+  });
+});

@@ -20,7 +20,7 @@ function fakeSource() {
       return () => (statusCb = null);
     },
   } as unknown as LiveSource;
-  return { src, setStatus: (s: LiveSourceStatus) => statusCb?.(s) };
+  return { src, setStatus: (s: LiveSourceStatus) => statusCb?.(s), listening: () => statusCb !== null };
 }
 
 function fakeSamplers() {
@@ -115,5 +115,33 @@ describe("startPipeline", () => {
     fx.emitGrey(block(), 333);
     await flush();
     expect(frames).toEqual([]);
+  });
+});
+
+describe("startPipeline failure paths (review fixes)", () => {
+  it("cleans up the video sampler and the source when the audio sampler fails", async () => {
+    const { src } = fakeSource();
+    const fx = fakeSamplers();
+    await expect(
+      startPipeline(src, {
+        samplers: { video: () => fx.video, audio: async () => Promise.reject(new Error("worklet failed")) },
+        now: () => 0,
+      }),
+    ).rejects.toThrow("worklet failed");
+    expect(fx.video.stop).toHaveBeenCalled();
+    expect(src.stop).toHaveBeenCalled();
+  });
+
+  it("unsubscribes from the source and settles waiting clips when it ends", async () => {
+    const { src, setStatus, listening } = fakeSource();
+    const fx = fakeSamplers();
+    const p = await startPipeline(src, { samplers: { video: () => fx.video, audio: async () => fx.audio }, now: () => 0 });
+    const audio: AudioTriggerEvent[] = [];
+    p.on("audio-event", (e) => audio.push(e));
+    fx.emitPcm(concat(noise(4, 0.002, 1), tone(800, 0.1, 0.5)), 0);
+    const clip = audio[0].clip();
+    setStatus("ended");
+    expect(listening()).toBe(false);
+    await expect(clip).resolves.toBeInstanceOf(Blob);
   });
 });

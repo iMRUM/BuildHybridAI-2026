@@ -114,6 +114,17 @@ export class TriggerEngine {
     });
   }
 
+  /** The source stopped: settle waiting clips with whatever audio is held. */
+  dispose(): void {
+    const { clipBeforeMs, clipAfterMs, pcmRate } = this.cfg;
+    for (const p of this.pending) {
+      const samples = this.ring.window(p.at - clipBeforeMs, Math.min(p.at + clipAfterMs, this.ring.latestAt ?? p.at));
+      if (samples) p.resolve(encodeWav(samples, pcmRate));
+      else p.reject(new Error("source stopped"));
+    }
+    this.pending = [];
+  }
+
   private analyse(w: Float32Array, at: number): AudioEngineEvent | null {
     const c = this.cfg;
     const r = this.level.push(w, at);

@@ -65,10 +65,13 @@ export class PcmRing {
   window(startAt: number, endAt: number): Float32Array | null {
     if (this._latestAt === null) return null;
     const idx = (t: number) => this.written - Math.round(((this._latestAt! - t) * this.rate) / 1000);
-    const start = idx(startAt);
-    const end = Math.min(this.written, idx(endAt));
     const cap = this.buf.length;
-    if (start < 0 || this.written - start > cap || end <= start) return null;
+    const raw = idx(startAt);
+    // Before the first sample ever: clamp (a shorter clip). Overwritten already: null (expired).
+    if (raw < 0 ? this.written > cap : this.written - raw > cap) return null;
+    const start = Math.max(0, raw);
+    const end = Math.min(this.written, idx(endAt));
+    if (end <= start) return null;
     const out = new Float32Array(end - start);
     for (let i = start, o = 0; i < end; i++, o++) out[o] = this.buf[i % cap];
     return out;

@@ -90,3 +90,29 @@ describe("createLocalSource", () => {
     expect(seen).toContain("ended");
   });
 });
+
+describe("StreamSource lifecycle (review fixes)", () => {
+  it("stop() during start releases the device and rejects the start", async () => {
+    let resolve!: (s: MediaStream) => void;
+    const md = {
+      enumerateDevices: async () => [],
+      getUserMedia: vi.fn(() => new Promise<MediaStream>((r) => (resolve = r))),
+    } as unknown as MediaDevices;
+    const s = createLocalSource(doc, { videoDeviceId: "cam1" }, md);
+    const started = s.start();
+    s.stop();
+    const t = new FakeTrack("video");
+    resolve(fakeStream([t]));
+    await expect(started).rejects.toThrow(/stopped/);
+    expect(t.stopped).toBe(true);
+    expect(s.status()).toBe("idle");
+  });
+
+  it("a track ending stops the source's other tracks too", async () => {
+    const { md, tracks } = fakeDevices(true);
+    const s = createLocalSource(doc, { videoDeviceId: "cam1", audioDeviceId: "mic1" }, md);
+    await s.start();
+    tracks[0].dispatchEvent(new Event("ended"));
+    expect(tracks[1].stopped).toBe(true);
+  });
+});
