@@ -10,7 +10,7 @@ Set up by queue item P01 (2026-11-17). Spec: `docs/superpowers/specs/2026-11-17-
 | Plan | Blaze |
 | Location | `us-central1` (Firestore and the default Storage bucket) |
 | Web app | "Hearthguard Web", app id `1:766983788223:web:c5da62afc757df015d980a` |
-| Hosting | https://hearthguard-2026.web.app (placeholder until P03) |
+| Hosting | https://hearthguard-2026.web.app (the `web/` app since P03) |
 | Console | https://console.firebase.google.com/project/hearthguard-2026 |
 
 ## Web config (public by design)
@@ -37,16 +37,37 @@ const firebaseConfig = {
 | Service | State | Where configured |
 |---|---|---|
 | Firebase AI Logic | Gemini Developer API enabled; model `gemini-3.8-flash` | `remoteconfig.template.json` param `cloud_model_name` |
-| App Check | reCAPTCHA Enterprise; **enforced for AI Logic** (basic + replay). Firestore, Storage, Auth unenforced for now | Console |
+| App Check | reCAPTCHA Enterprise; **enforced for AI Logic** (basic + replay) and **Cloud Firestore** (P03). Storage and Auth unenforced | Console |
 | Auth | Google (console) and Anonymous (`firebase.json`) enabled | `firebase.json` `auth` |
 | Firestore | `(default)`, `us-central1`, deny-all rules | `firestore.rules` |
 | Storage | default bucket `hearthguard-2026.firebasestorage.app`, `us-central1`, deny-all rules | `storage.rules` |
 | Remote Config | template with `cloud_model_name` | `remoteconfig.template.json` |
-| Hosting | public dir `hosting/` (placeholder) | `firebase.json` |
+| Hosting | public dir `web/dist`, SPA rewrite, predeploy builds `web/` | `firebase.json` |
 | FCM | Web Push key pair generated | VAPID key above |
 | Emulators | auth 9099, firestore 8080, storage 9199, hosting 5000, UI 4000 | `firebase.json` `emulators` |
 
 All CLI commands: `npx -y firebase-tools@latest <command> --project hearthguard-2026`.
+
+## Web app (P03)
+
+Vite + React + TypeScript in `web/`. Design: `docs/superpowers/specs/2026-11-17-p03-app-shell-design.md`.
+
+| Task | Command (from the repo root) |
+|---|---|
+| Dev server (talks to the emulators) | `npx -y firebase-tools@latest emulators:start --only auth,firestore --project hearthguard-2026`, then `npm --prefix web run dev` |
+| Unit tests | `npm --prefix web test` |
+| Rules + emulator tests | `npm --prefix web run test:rules` (starts Firestore and Auth emulators itself) |
+| Build | `npm --prefix web run build` |
+| Deploy | `npx -y firebase-tools@latest deploy --only hosting,firestore:rules --project hearthguard-2026` |
+
+Environment variables (put them in a gitignored `web/.env.local`, or the shell):
+
+- `VITE_USE_EMULATORS`: dev uses the emulators unless this is `0`.
+- `VITE_APPCHECK_DEBUG_TOKEN`: dev App Check debug token; unset means the SDK generates one and prints it to the console.
+
+**Firestore is App Check-enforced.** A dev build pointed at production (`VITE_USE_EMULATORS=0`) needs a registered debug token in that browser profile, or every Firestore call fails. The emulators do not check App Check.
+
+Data: `households/{ownerUid}` = `{ ownerUid, members: { <uid>: "owner" }, anonymous, createdAt }`, created on first sign-in (guests too). Rules: read own or as member; create own only, exact shape; no update/delete yet (P05/P13).
 
 ## Gemini API billing (important)
 
@@ -80,3 +101,11 @@ Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shap
 - Console App Check → APIs: Firebase AI Logic "Basic - Enforced", "Replay - Enforced", 100% verified requests.
 - `emulators:exec --only firestore,auth "echo EMULATORS_OK"` printed `EMULATORS_OK`.
 - https://hearthguard-2026.web.app returned HTTP 200.
+
+## Verification (2026-11-18, P03 web app)
+
+- Deployed `hosting,firestore:rules`; `/`, `/node`, `/alerts` return HTTP 200 (SPA rewrite).
+- Console → App Check → APIs → Cloud Firestore: **Enforced** (2026-11-18). Auth and Storage stay unenforced.
+- Hosted app: "Continue as guest" and "Sign in with Google" each reach the mode picker with "Household ready"; mode screens load and survive a refresh.
+- Negative: a dev build pointed at production with an unregistered debug token gets `AppCheck ... HTTP status: 403` and "Household error: Missing or insufficient permissions".
+- Console request metrics were still empty right after enforcement (they lag); recheck later.
