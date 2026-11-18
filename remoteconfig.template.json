@@ -4,6 +4,11 @@
       "defaultValue": { "value": "gemini-3.8-flash" },
       "description": "Cloud Gemini model used by AI Logic (change without redeploying)",
       "valueType": "STRING"
+    },
+    "cloud_prompt_version": {
+      "defaultValue": { "value": "1" },
+      "description": "Cloud verifier prompt version (web/src/inference/cloud/prompts.ts)",
+      "valueType": "NUMBER"
     }
   }
 }

@@ -1,0 +1,48 @@
+// Cloud model name and prompt version from Remote Config, with safe fallbacks.
+import type { FirebaseApp } from "firebase/app";
+import { fetchAndActivate, getRemoteConfig, getValue } from "firebase/remote-config";
+import { CLOUD_PROMPTS, LATEST_PROMPT_VERSION } from "./prompts";
+
+export type CloudConfig = { modelName: string; promptVersion: number; source: "remote" | "default" };
+
+/** Spec §5.3 default and the cheapest Flash-class model. */
+export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const MODEL_KEY = "cloud_model_name";
+const PROMPT_KEY = "cloud_prompt_version";
+
+export function resolveCloudConfig(raw: {
+  modelName: string | undefined;
+  promptVersion: string | undefined;
+  fromRemote: boolean;
+}): CloudConfig {
+  const modelName = raw.modelName?.trim() || DEFAULT_MODEL;
+  let promptVersion = LATEST_PROMPT_VERSION;
+  const pv = raw.promptVersion?.trim() ?? "";
+  if (/^\d+$/.test(pv) && CLOUD_PROMPTS[Number(pv)]) promptVersion = Number(pv);
+  else if (pv !== "") console.warn(`Unknown ${PROMPT_KEY} "${pv}"; using ${LATEST_PROMPT_VERSION}`);
+  return { modelName, promptVersion, source: raw.fromRemote ? "remote" : "default" };
+}
+
+/** Fetches once; a failed fetch (offline, blocked) falls back to defaults without throwing. */
+export async function loadCloudConfig(app: FirebaseApp): Promise<CloudConfig> {
+  try {
+    const rc = getRemoteConfig(app);
+    rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 60_000 : 3_600_000;
+    rc.defaultConfig = { [MODEL_KEY]: DEFAULT_MODEL, [PROMPT_KEY]: String(LATEST_PROMPT_VERSION) };
+    try {
+      await fetchAndActivate(rc);
+    } catch (err) {
+      console.warn("Remote Config fetch failed; using defaults", err);
+    }
+    const model = getValue(rc, MODEL_KEY);
+    const prompt = getValue(rc, PROMPT_KEY);
+    return resolveCloudConfig({
+      modelName: model.asString(),
+      promptVersion: prompt.asString(),
+      fromRemote: model.getSource() === "remote" || prompt.getSource() === "remote",
+    });
+  } catch (err) {
+    console.warn("Remote Config unavailable; using defaults", err);
+    return resolveCloudConfig({ modelName: undefined, promptVersion: undefined, fromRemote: false });
+  }
+}
