@@ -69,7 +69,11 @@ export type Router = {
 };
 
 type Mode = "running" | "cloud-vision" | "paused";
-type Payload = { a: Attached; c: FrameCandidate; mode: Mode };
+/**
+ * `recent` is captured when the candidate arrives: the camera's ring keeps only ~6 s, so
+ * after a 4–6 s Nano check most of those frames would be gone (live test 2026-11-18).
+ */
+type Payload = { a: Attached; c: FrameCandidate; mode: Mode; recent: Blob[] };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const toSource = (s: LiveSource): Source => ({ id: s.id, name: s.name, room: s.room, kind: s.kind, modalities: s.modalities });
@@ -206,7 +210,7 @@ export function createRouter(deps: RouterDeps): Router {
       record({ ...base(c), where: "cloud", kind: "vision", ruleIds: [], outcome: "capped", latencyMs: null, framesSent: 0 });
       return;
     }
-    queue.push({ sourceId: a.source.id, reason: c.reason, at: c.at, payload: { a, c, mode: m } });
+    queue.push({ sourceId: a.source.id, reason: c.reason, at: c.at, payload: { a, c, mode: m, recent: c.recentFrames() } });
     stats.setQueueDepth(queue.size());
     pump();
   }
@@ -231,9 +235,10 @@ export function createRouter(deps: RouterDeps): Router {
     return Promise.race([p, t]).finally(() => clearTimer(timer));
   }
 
-  async function check({ a, c, mode: itemMode }: Payload): Promise<void> {
+  async function check(payload: Payload): Promise<void> {
+    const { a, c, mode: itemMode, recent } = payload;
     if (itemMode !== mode()) {
-      queue.onDrop({ sourceId: a.source.id, reason: c.reason, at: c.at, payload: { a, c, mode: itemMode } }, "cleared");
+      queue.onDrop({ sourceId: a.source.id, reason: c.reason, at: c.at, payload }, "cleared");
       return;
     }
     const source = toSource(a.source);
@@ -276,7 +281,7 @@ export function createRouter(deps: RouterDeps): Router {
     }
     for (const s of out.skipped)
       record({ ...base(c), where, kind, ruleIds: s.ruleIds, outcome: s.outcome, latencyMs: null, framesSent: 0 });
-    for (const cand of out.candidates) void write(cand, source, c, vision);
+    for (const cand of out.candidates) void write(cand, source, c, recent, vision);
   }
 
   function savePresence(): void {
@@ -292,7 +297,7 @@ export function createRouter(deps: RouterDeps): Router {
     );
   }
 
-  async function write(cand: VisualCandidate, source: Source, c: FrameCandidate, vision: boolean): Promise<void> {
+  async function write(cand: VisualCandidate, source: Source, c: FrameCandidate, recent: Blob[], vision: boolean): Promise<void> {
     const { rule, device, unattended, localText } = cand;
     const logErr = (err: unknown) =>
       record({ ...base(c), where: "cloud", kind: "confirm", ruleIds: [rule.id], outcome: "error", latencyMs: null, reason: message(err), framesSent: 0 });
@@ -308,13 +313,13 @@ export function createRouter(deps: RouterDeps): Router {
         return;
       }
       const id = await repos.createEvent({ ...ev, device, cloud: null, status: "pending", alertText: localText });
-      runCloud(() => confirm(id, cand, source, c).catch(logErr));
+      runCloud(() => confirm(id, cand, source, c, recent).catch(logErr));
     } catch (err) {
       logErr(err);
     }
   }
 
-  async function confirm(id: string, cand: VisualCandidate, source: Source, c: FrameCandidate): Promise<void> {
+  async function confirm(id: string, cand: VisualCandidate, source: Source, c: FrameCandidate, recent: Blob[]): Promise<void> {
     const { rule, device, unattended, localText } = cand;
     const d = { ...base(c), where: "cloud" as const, kind: "confirm" as const, ruleIds: [rule.id] };
     if (!caps.tryCall(now())) {
@@ -322,8 +327,7 @@ export function createRouter(deps: RouterDeps): Router {
       await repos.failOpenEvent(id, localText);
       return;
     }
-    const blobs = c.recentFrames();
-    const frames = await framesFromBlobs(blobs.length > 0 ? blobs : [c.jpeg], c.at);
+    const frames = await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at);
     const r = await verifier.verifyVisual({ rule, frames, device, room: source.room, sourceName: source.name, unattended });
     if (r.usage) stats.addTokens(r.usage.inputTokens + r.usage.outputTokens);
     const outcome = decide(r);

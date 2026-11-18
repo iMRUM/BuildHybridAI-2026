@@ -217,6 +217,24 @@ describe("createRouter: on-device path", () => {
     expect(s.cloud.tokens).toBe(1030);
   });
 
+  it("confirms with the frames captured when the candidate arrived, not after the device check", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    let ring = [jpeg("r1"), jpeg("r2"), jpeg("r3"), jpeg("r4")];
+    const c = { ...candidate("cam1", t.getNow()), recentFrames: () => ring };
+    t.device.mockImplementationOnce(async () => {
+      ring = [jpeg("late")]; // the 6 s ring has moved on while Nano was busy
+      return { text: reply(true, false), tokens: null };
+    });
+    t.pipe.emit("frame-candidate", c);
+    await t.flush();
+    const vin = t.verifier.verifyVisual.mock.calls[0][0] as VisualInput;
+    expect(vin.frames).toHaveLength(4);
+  });
+
   it("person present in the frame → fire-attended event", async () => {
     const t = setup();
     await t.router.start();
