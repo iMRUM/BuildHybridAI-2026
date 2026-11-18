@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { clearPairing, joinUrl, loadPairing, parsePairing, savePairing } from "./pairing";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearPairing, joinOrigin, joinUrl, loadPairing, parsePairing, savePairing } from "./pairing";
 
 function memory(): Storage {
   const m = new Map<string, string>();
@@ -21,6 +21,20 @@ const throwing = (): Storage =>
       throw new Error("blocked");
     },
   }) as unknown as Storage;
+
+describe("joinOrigin", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("is this page's origin when VITE_JOIN_ORIGIN is unset or blank", () => {
+    vi.stubEnv("VITE_JOIN_ORIGIN", "");
+    expect(joinOrigin()).toBe(location.origin);
+    vi.stubEnv("VITE_JOIN_ORIGIN", "   ");
+    expect(joinOrigin()).toBe(location.origin);
+  });
+  it("is VITE_JOIN_ORIGIN, trimmed and without a trailing slash, when set", () => {
+    vi.stubEnv("VITE_JOIN_ORIGIN", " http://192.168.1.20:5173/ ");
+    expect(joinOrigin()).toBe("http://192.168.1.20:5173");
+  });
+});
 
 describe("pairing", () => {
   it("round-trips a join URL, encoding awkward ids", () => {

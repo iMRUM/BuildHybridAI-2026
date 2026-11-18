@@ -117,6 +117,8 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
   const evs = events.status === "ready" ? events.events : [];
   const decisions = snap.connected ? snap.recent : null;
   const Banner = router.Banner;
+  // undefined only in test DOMs; every browser defines it.
+  const insecure = typeof window !== "undefined" && window.isSecureContext === false;
   const paused = snap.model.state !== "available" && snap.state !== "cloud-vision";
 
   return (
@@ -124,6 +126,11 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
       <h1 className="sr-only">Hub</h1>
       <HybridStrip snap={snap} fake={isFake(router)} />
       <div className="hub-banners">
+        {insecure && (
+          <p className="banner warn">
+            This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.
+          </p>
+        )}
         {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
         {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
         {snap.error && <p className="banner error">Couldn't start the hub: {snap.error}</p>}

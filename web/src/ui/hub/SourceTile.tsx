@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Severity } from "../../rules/model";
 import { isWebRtcSource, type WebRtcSource } from "../../sources/webrtc";
-import { joinUrl } from "../../sources/webrtc/pairing";
+import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
 import { ago } from "./format";
 import { PairPhoneQr } from "./PairPhoneQr";
 import type { HubSourceView } from "./useHubSources";
@@ -15,7 +15,7 @@ type Props = {
   onPickFile(f: File): void;
   onRemove(): void;
   now?: number;
-  /** Household id and origin for the phone's join link (Show QR). */
+  /** Household id and origin (default joinOrigin()) for the phone's join link (Show QR). */
   hid?: string;
   origin?: string;
   toDataUrl?: (text: string) => Promise<string>;
@@ -135,7 +135,7 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin = location.origin, toDataUrl }: Props) {
+export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
@@ -161,7 +161,7 @@ export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove
             <span className="error">{`Checks stopped: ${view.error}`}</span> <button onClick={onRetry}>Retry</button>
           </div>
         )}
-        {showQr && hid && <PairPhoneQr url={joinUrl(origin, { hid, sourceId: s.id })} toDataUrl={toDataUrl} />}
+        {showQr && hid && <PairPhoneQr url={joinUrl(origin ?? joinOrigin(), { hid, sourceId: s.id })} toDataUrl={toDataUrl} />}
         <div className="tile-actions">
           {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
           {isWebRtcSource(s) && hid && (

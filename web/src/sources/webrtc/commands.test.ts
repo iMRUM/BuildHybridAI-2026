@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CommandChannel, PING_HANDLER, type ChannelLike, type Command } from "./commands";
+import { CommandChannel, PING_HANDLER, randomId, type ChannelLike, type Command } from "./commands";
 import { FakeDataChannel, FakePeer } from "./fakePeer.test-util";
 
 // Compile-time check: a real RTCDataChannel is usable as a ChannelLike.
@@ -13,7 +13,22 @@ function linkedChannels(): [FakeDataChannel, FakeDataChannel] {
   return [ch, b.channels[0]];
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("randomId", () => {
+  it("works without crypto.randomUUID (an insecure http origin)", async () => {
+    vi.stubGlobal("crypto", {});
+    const a = randomId();
+    expect(a).toMatch(/^[a-z0-9]{8,64}$/);
+    expect(randomId()).not.toBe(a);
+    const [hubCh, nodeCh] = linkedChannels();
+    new CommandChannel(nodeCh, { handlers: PING_HANDLER });
+    await expect(new CommandChannel(hubCh).ping()).resolves.toBeGreaterThanOrEqual(0);
+  });
+});
 
 describe("CommandChannel", () => {
   it("round-trips a ping and the node side sees the command", async () => {

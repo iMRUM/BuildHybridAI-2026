@@ -5,7 +5,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { setLastMode } from "../../modes";
 import type { Camera } from "../../sources/webrtc";
-import { firestoreSignaling, NodeSession, type NodeState } from "../../sources/webrtc";
+import { firestoreSignaling, NodeSession, randomId, type NodeState } from "../../sources/webrtc";
 import { clearPairing, loadPairing, parsePairing, savePairing, type Pairing } from "../../sources/webrtc/pairing";
 import { useWakeLock } from "./useWakeLock";
 import "./node.css";
@@ -151,7 +151,7 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
             getMedia: (c) =>
               navigator.mediaDevices.getUserMedia({ video: { facingMode: c === "rear" ? "environment" : "user" }, audio: true }),
             createPeer: (cfg) => new RTCPeerConnection(cfg),
-            newId: () => crypto.randomUUID(),
+            newId: randomId,
           }),
     // One session per pairing; deps are fixed for the life of the screen.
     [pairing.hid, pairing.sourceId, uid],

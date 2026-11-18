@@ -38,8 +38,10 @@ export function getMessagingIfSupported(): Promise<Messaging | null> {
 // Dev talks to the emulators unless VITE_USE_EMULATORS=0.
 export const usingEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS !== "0";
 if (usingEmulators) {
-  // location.hostname (not 127.0.0.1) so a phone on the LAN reaches the laptop's emulators.
-  connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
-  connectFirestoreEmulator(db, location.hostname, 8080);
-  connectStorageEmulator(storage, location.hostname, 9199);
+  // The page's own host, so a phone on the LAN reaches the laptop's emulators; but 127.0.0.1 for
+  // localhost, which can resolve to ::1 while the emulators listen on IPv4.
+  const host = location.hostname === "localhost" ? "127.0.0.1" : location.hostname;
+  connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, host, 8080);
+  connectStorageEmulator(storage, host, 9199);
 }

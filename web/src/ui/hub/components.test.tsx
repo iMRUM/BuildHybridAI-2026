@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import { HybridStrip } from "./HybridStrip";
@@ -257,9 +257,17 @@ describe("phone tile", () => {
     expect(screen.getByText("https://hub.test/node?hid=h1&source=p1")).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
   });
+  it("Show QR links to VITE_JOIN_ORIGIN when set (the hub itself stays on localhost)", () => {
+    vi.stubEnv("VITE_JOIN_ORIGIN", "http://192.168.1.20:5173");
+    tile(phoneView("starting", phone()), { hid: "h1", toDataUrl: async () => "data:image/png;base64,AAAA" });
+    fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
+    expect(screen.getByText("http://192.168.1.20:5173/node?hid=h1&source=p1")).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("AddSourcePanel phone camera", () => {
+  afterEach(() => vi.unstubAllEnvs());
   const manager = () => ({ addLocal: vi.fn(), addFile: vi.fn(), addWebRtc: vi.fn(async () => ({ id: "ph1" }) as never) });
   const panel = (m: ReturnType<typeof manager>, p: { canPairPhone?: boolean; onClose?: () => void } = {}) =>
     render(
@@ -289,6 +297,15 @@ describe("AddSourcePanel phone camera", () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalled();
+  });
+  it("the join link uses VITE_JOIN_ORIGIN when set", async () => {
+    vi.stubEnv("VITE_JOIN_ORIGIN", "http://192.168.1.20:5173/");
+    panel(manager());
+    fireEvent.click(screen.getByRole("radio", { name: "Phone camera" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Porch phone" } });
+    fireEvent.change(screen.getByLabelText("Room"), { target: { value: "Porch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add source" }));
+    expect(await screen.findByText("http://192.168.1.20:5173/node?hid=h1&source=ph1")).toBeInTheDocument();
   });
   it("is disabled for a guest household", () => {
     panel(manager(), { canPairPhone: false });

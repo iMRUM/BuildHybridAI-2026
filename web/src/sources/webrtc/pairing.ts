@@ -2,6 +2,16 @@ export type Pairing = { hid: string; sourceId: string };
 
 const KEY = "hearthguard.nodePairing";
 
+/**
+ * The origin the phone's join link points at: VITE_JOIN_ORIGIN (e.g. http://<laptop-ip>:<port>
+ * for LAN testing) when set, else this page's origin. The hub itself stays on localhost, a secure
+ * context, so its audio checks, ping and hub lock keep working.
+ */
+export function joinOrigin(): string {
+  const env = (import.meta.env.VITE_JOIN_ORIGIN ?? "").trim().replace(/\/+$/, "");
+  return env || location.origin;
+}
+
 /** The address a phone opens (via QR) to become the camera for `sourceId`. */
 export function joinUrl(origin: string, p: Pairing): string {
   const q = new URLSearchParams({ hid: p.hid, source: p.sourceId });

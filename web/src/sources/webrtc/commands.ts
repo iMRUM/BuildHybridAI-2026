@@ -7,6 +7,13 @@ export type ChannelLike = Pick<RTCDataChannel, "send" | "readyState" | "close"> 
   addEventListener(t: "message" | "open" | "close", f: (e: MessageEvent) => void): void;
 };
 
+/** crypto.randomUUID where it exists (secure contexts only), else a random string: a phone on an
+ * http LAN origin (Chrome's insecure-origin flag) may lack it. */
+export function randomId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
 export const PING_HANDLER: Record<string, Handler> = {
   ping: (c) => ({ type: "pong", sentAt: c.sentAt }),
 };
@@ -28,7 +35,7 @@ export class CommandChannel {
     this.handlers = opts.handlers ?? {};
     this.timeoutMs = opts.timeoutMs ?? 5000;
     this.now = opts.now ?? (() => Date.now());
-    this.newId = opts.newId ?? (() => crypto.randomUUID());
+    this.newId = opts.newId ?? randomId;
     ch.addEventListener("message", (e) => this.onMessage(e.data));
     ch.addEventListener("close", () => this.rejectAll("channel closed"));
   }

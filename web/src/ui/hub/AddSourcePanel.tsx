@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { scanDevices, type DeviceOption } from "../../sources/local";
-import { joinUrl } from "../../sources/webrtc/pairing";
+import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
 import { PairPhoneQr } from "./PairPhoneQr";
 import type { HubSourceManager } from "./useHubSources";
 
@@ -35,7 +35,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
       if (phone) {
         const added = await manager.addWebRtc({ name, room });
         onAdded();
-        setPairing(joinUrl(location.origin, { hid, sourceId: added.id }));
+        setPairing(joinUrl(joinOrigin(), { hid, sourceId: added.id }));
         return;
       }
       if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });

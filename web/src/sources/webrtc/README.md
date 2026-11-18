@@ -26,10 +26,12 @@ A phone streams its camera to the hub tab over WebRTC. Signaling goes through Fi
 | hub audio grace when opening | 2 s |
 
 ## Pixel (phone) setup
-1. Laptop and phone on the same Wi-Fi. Start the emulators from the repo root: `npx firebase-tools@latest emulators:start --only auth,firestore,storage --project hearthguard-2026` (bound to `0.0.0.0`).
-2. In `web/`: `npm run dev:lan`. Use the `Network:` URL Vite prints (`http://<laptop-ip>:<port>`); the app reaches the emulators on that same hostname.
-3. On the phone in Chrome open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<laptop-ip>:<port>`, enable, relaunch (the camera needs a secure context).
-4. Sign in on the phone with the same emulator account as the hub. Scan the QR from the hub's "Add source" panel, then tap Start.
+1. Laptop and phone on the same Wi-Fi (a trusted network: this is for dev only).
+2. In `web/`: `npm run emulators:lan`. It starts the auth, firestore and storage emulators from `firebase.lan.json`, which binds them to `0.0.0.0` so the phone can reach them. Plain `firebase.json` keeps the emulators on localhost; never use the LAN config on an untrusted network.
+3. In `web/`: `VITE_JOIN_ORIGIN=http://<laptop-ip>:<port> npm run dev:lan` (`<port>` is the one Vite prints). The QR and join links point the phone at that address; the app reaches the emulators on the same hostname.
+4. Open the hub on the laptop at `http://localhost:<port>`, not the LAN address: only localhost is a secure context, which the hub needs for audio checks, ping, the hub lock, the clipboard and the camera. The hub shows a warning banner if it is opened elsewhere.
+5. On the phone only, in Chrome open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<laptop-ip>:<port>`, enable, relaunch (the camera needs a secure context).
+6. Sign in on the phone with the same emulator account as the hub. Scan the QR from the hub's "Add source" panel, then tap Start.
 
 ## Manual checklist (Pixel 7a)
 - [ ] (a) Scan the QR, sign in, Start: the hub tile goes live; motion near the phone triggers on the tile/debug.
