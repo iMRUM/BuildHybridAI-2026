@@ -1,0 +1,88 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
+
+let env: RulesTestEnvironment;
+const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "hearthguard-2026",
+    firestore: { rules: read("../../firestore.rules"), host: "127.0.0.1", port: 8080 },
+    storage: { rules: read("../../storage.rules"), host: "127.0.0.1", port: 9199 },
+  });
+});
+afterAll(async () => env?.cleanup());
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    // env.clearStorage() only deletes root-level objects, so remove ours by path.
+    for (const e of ["ePush", "eSound", "eEsc"]) {
+      await deleteObject(ref(ctx.storage(), `households/alice/events/${e}/snapshot.jpg`)).catch(
+        () => undefined,
+      );
+    }
+    const db = ctx.firestore();
+    await db.doc("households/alice").set({ members: { alice: "primary", bob: "secondary" } });
+    await db.doc("households/alice/events/ePush").set({ actions: [{ type: "push" }] });
+    await db.doc("households/alice/events/eSound").set({
+      actions: [{ type: "sound", sound: "bark", on: "detecting" }],
+    });
+    await db.doc("households/alice/events/eEsc").set({ actions: [{ type: "escalate" }] });
+  });
+});
+
+const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+const meta = { contentType: "image/jpeg" };
+const st = (uid: string) => env.authenticatedContext(uid).storage();
+const path = (e: string, f = "snapshot.jpg") => `households/alice/events/${e}/${f}`;
+
+describe("snapshot storage rules", () => {
+  it("lets a primary upload a snapshot for a push event", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), path("ePush")), jpeg, meta));
+    await assertSucceeds(uploadBytes(ref(st("alice"), path("eEsc")), jpeg, meta));
+  });
+
+  it("refuses a snapshot for a sound-only event", async () => {
+    await assertFails(uploadBytes(ref(st("alice"), path("eSound")), jpeg, meta));
+  });
+
+  it("refuses a snapshot for a missing event", async () => {
+    await assertFails(uploadBytes(ref(st("alice"), path("eNope")), jpeg, meta));
+  });
+
+  it("refuses secondaries and non-members writing", async () => {
+    await assertFails(uploadBytes(ref(st("bob"), path("ePush")), jpeg, meta));
+    await assertFails(uploadBytes(ref(st("carol"), path("ePush")), jpeg, meta));
+  });
+
+  it("refuses wrong names, types and sizes", async () => {
+    const a = st("alice");
+    await assertFails(uploadBytes(ref(a, path("ePush", "clip.webm")), jpeg, meta));
+    await assertFails(uploadBytes(ref(a, path("ePush", "other.jpg")), jpeg, meta));
+    await assertFails(uploadBytes(ref(a, path("ePush")), jpeg, { contentType: "text/plain" }));
+    await assertFails(
+      uploadBytes(ref(a, path("ePush")), new Uint8Array(2 * 1024 * 1024 + 1), meta),
+    );
+  });
+
+  it("refuses overwrite and delete", async () => {
+    const r = ref(st("alice"), path("ePush"));
+    await assertSucceeds(uploadBytes(r, jpeg, meta));
+    await assertFails(uploadBytes(r, jpeg, meta));
+    await assertFails(deleteObject(r));
+  });
+
+  it("lets members read, not others", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), path("ePush")), jpeg, meta));
+    await assertSucceeds(getBytes(ref(st("bob"), path("ePush"))));
+    await assertFails(getBytes(ref(st("carol"), path("ePush"))));
+  });
+});

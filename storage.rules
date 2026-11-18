@@ -1,9 +1,38 @@
 rules_version = '2';
+// Event snapshots (P10). Only events whose actions include push or escalate
+// may carry a snapshot; only the household primary writes it, once.
 service firebase.storage {
   match /b/{bucket}/o {
-    // Deny all until later items write household rules.
-    match /{allPaths=**} {
-      allow read, write: if false;
+    function household(hid) {
+      return firestore.get(/databases/(default)/documents/households/$(hid)).data;
+    }
+    function role(hid) {
+      return request.auth.uid in household(hid).members
+        ? household(hid).members[request.auth.uid]
+        : "";
+    }
+    function isMember(hid) {
+      return request.auth != null && role(hid) != "";
+    }
+    function isPrimary(hid) {
+      return request.auth != null && (role(hid) == "primary" || role(hid) == "owner");
+    }
+    function pushOrEscalate(hid, eid) {
+      let path = /databases/(default)/documents/households/$(hid)/events/$(eid);
+      return firestore.exists(path)
+        && ({"type": "push"} in firestore.get(path).data.actions
+          || {"type": "escalate"} in firestore.get(path).data.actions);
+    }
+
+    match /households/{hid}/events/{eid}/{file} {
+      allow read: if isMember(hid);
+      allow create: if isPrimary(hid)
+        && pushOrEscalate(hid, eid)
+        && resource == null
+        && file.matches('snapshot[.](jpg|png)')
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png)');
+      allow update, delete: if false;
     }
   }
 }

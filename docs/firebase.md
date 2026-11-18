@@ -109,3 +109,19 @@ Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shap
 - Hosted app: "Continue as guest" and "Sign in with Google" each reach the mode picker with "Household ready"; mode screens load and survive a refresh.
 - Negative: a dev build pointed at production with an unregistered debug token gets `AppCheck ... HTTP status: 403` and "Household error: Missing or insufficient permissions".
 - Console App Check metrics (checked ~30 min later): Cloud Firestore 94% verified / 6% unverified (the 6% is the deliberate bad-token test), Enforced; AI Logic 100% verified. Authentication shows "Monitoring" 78% / 22%.
+
+## Storage retention
+
+Event snapshots live at `households/{hid}/events/{eventId}/snapshot.{jpg|png}` and are deleted after 7 days by a bucket lifecycle rule (`storage.lifecycle.json`). The rule is a bucket setting, not part of `firebase deploy`; apply it once by hand:
+
+```
+gcloud storage buckets update gs://hearthguard-2026.firebasestorage.app --lifecycle-file=storage.lifecycle.json
+```
+
+Verify:
+
+```
+gcloud storage buckets describe gs://hearthguard-2026.firebasestorage.app --format="json(lifecycle_config)"
+```
+
+Storage rules (`storage.rules`) allow a snapshot only for events whose actions include push or escalate, written once by the household primary, under 2 MB, jpeg or png. They read Firestore, so the Storage service agent needs Firestore access (Firebase grants this when rules are deployed from the CLI).
