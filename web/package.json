@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run --exclude 'test/**'",
-    "test:rules": "npx -y firebase-tools@latest emulators:exec --config ../firebase.json --project hearthguard-2026 --only firestore,auth,storage \"vitest run test/ --no-file-parallelism\"",
+    "test:rules": "npx -y firebase-tools@latest emulators:exec --config ../firebase.test.json --project hearthguard-2026 --only firestore,auth,storage \"vitest run test/ --no-file-parallelism\"",
     "harness": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && vite --config ../tools/harness/vite.config.ts",
     "test:harness": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && tsc --noEmit -p ../tools/harness && vitest run --config ../tools/harness/vite.config.ts"
   },

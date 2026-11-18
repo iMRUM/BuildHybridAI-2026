@@ -7,6 +7,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
+import { firestoreHost, storageHost } from "./emulatorHosts";
 import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
 
 let env: RulesTestEnvironment;
@@ -15,8 +16,8 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: "hearthguard-2026",
-    firestore: { rules: read("../../firestore.rules"), host: "127.0.0.1", port: 8080 },
-    storage: { rules: read("../../storage.rules"), host: "127.0.0.1", port: 9199 },
+    firestore: { rules: read("../../firestore.rules"), ...firestoreHost() },
+    storage: { rules: read("../../storage.rules"), ...storageHost() },
   });
 });
 afterAll(async () => env?.cleanup());
@@ -25,9 +26,11 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     // env.clearStorage() only deletes root-level objects, so remove ours by path.
     for (const e of ["ePush", "eSound", "eEsc"]) {
-      await deleteObject(ref(ctx.storage(), `households/alice/events/${e}/snapshot.jpg`)).catch(
-        () => undefined,
-      );
+      for (const f of ["snapshot.jpg", "snapshot.png"]) {
+        await deleteObject(ref(ctx.storage(), path(e, f))).catch((err) => {
+          if (err?.code !== "storage/object-not-found") throw err;
+        });
+      }
     }
     const db = ctx.firestore();
     await db.doc("households/alice").set({ members: { alice: "primary", bob: "secondary" } });
@@ -50,6 +53,14 @@ describe("snapshot storage rules", () => {
     await assertSucceeds(uploadBytes(ref(st("alice"), path("eEsc")), jpeg, meta));
   });
 
+  it("lets a primary upload a png snapshot", async () => {
+    await assertSucceeds(
+      uploadBytes(ref(st("alice"), path("ePush", "snapshot.png")), jpeg, {
+        contentType: "image/png",
+      }),
+    );
+  });
+
   it("refuses a snapshot for a sound-only event", async () => {
     await assertFails(uploadBytes(ref(st("alice"), path("eSound")), jpeg, meta));
   });
@@ -70,6 +81,14 @@ describe("snapshot storage rules", () => {
     await assertFails(uploadBytes(ref(a, path("ePush")), jpeg, { contentType: "text/plain" }));
     await assertFails(
       uploadBytes(ref(a, path("ePush")), new Uint8Array(2 * 1024 * 1024 + 1), meta),
+    );
+  });
+
+  it("enforces the 2 MiB size boundary", async () => {
+    const a = st("alice");
+    await assertFails(uploadBytes(ref(a, path("ePush")), new Uint8Array(2 * 1024 * 1024), meta));
+    await assertSucceeds(
+      uploadBytes(ref(a, path("ePush")), new Uint8Array(2 * 1024 * 1024 - 1), meta),
     );
   });
 

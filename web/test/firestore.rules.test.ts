@@ -20,6 +20,7 @@ import {
   Timestamp,
   updateDoc,
 } from "firebase/firestore";
+import { firestoreHost } from "./emulatorHosts";
 
 let env: RulesTestEnvironment;
 
@@ -28,8 +29,7 @@ beforeAll(async () => {
     projectId: "hearthguard-2026",
     firestore: {
       rules: readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8"),
-      host: "127.0.0.1",
-      port: 8080,
+      ...firestoreHost(),
     },
   });
 });

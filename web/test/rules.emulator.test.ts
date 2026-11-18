@@ -17,12 +17,13 @@ import {
 import { ackEvent, createEvent, recordCloudVerdict, watchEvents } from "../src/rules/eventsRepo";
 import { loadPresence, savePresence } from "../src/rules/presenceRepo";
 import { deleteSource, listSources, saveSource } from "../src/rules/sourcesRepo";
+import { authHost, firestoreHost } from "./emulatorHosts";
 
 const app = initializeApp({ apiKey: "demo-key", projectId: "hearthguard-2026" }, "rules-emulator-test");
 const auth = getAuth(app);
 const db = getFirestore(app);
-connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-connectFirestoreEmulator(db, "127.0.0.1", 8080);
+connectAuthEmulator(auth, `http://${authHost().host}:${authHost().port}`, { disableWarnings: true });
+connectFirestoreEmulator(db, firestoreHost().host, firestoreHost().port);
 
 let hid = "";
 beforeAll(async () => {

@@ -6,12 +6,13 @@ import { connectAuthEmulator, getAuth, signInAnonymously, signOut } from "fireba
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, terminate } from "firebase/firestore";
 import { ensureHousehold } from "../src/household/household";
 import { DEFAULT_SETTINGS } from "../src/rules/model";
+import { authHost, firestoreHost } from "./emulatorHosts";
 
 const app = initializeApp({ apiKey: "demo-key", projectId: "hearthguard-2026" }, "emulator-test");
 const auth = getAuth(app);
 const db = getFirestore(app);
-connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-connectFirestoreEmulator(db, "127.0.0.1", 8080);
+connectAuthEmulator(auth, `http://${authHost().host}:${authHost().port}`, { disableWarnings: true });
+connectFirestoreEmulator(db, firestoreHost().host, firestoreHost().port);
 
 afterAll(async () => {
   await signOut(auth);
@@ -40,8 +41,8 @@ describe("guest sign-in → household (emulators)", () => {
     const app2 = initializeApp({ apiKey: "demo-key", projectId: "hearthguard-2026" }, "emulator-test-2");
     const auth2 = getAuth(app2);
     const db2 = getFirestore(app2);
-    connectAuthEmulator(auth2, "http://127.0.0.1:9099", { disableWarnings: true });
-    connectFirestoreEmulator(db2, "127.0.0.1", 8080);
+    connectAuthEmulator(auth2, `http://${authHost().host}:${authHost().port}`, { disableWarnings: true });
+    connectFirestoreEmulator(db2, firestoreHost().host, firestoreHost().port);
     try {
       const { user } = await signInAnonymously(auth2);
       const [a, b] = await Promise.all([ensureHousehold(db2, user), ensureHousehold(db2, user)]);
