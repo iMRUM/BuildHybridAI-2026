@@ -18,8 +18,8 @@ import { createBudget } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAudio, repoUrl } from "./media";
 import { scoreRun, toMarkdown, type Outcome } from "./metrics";
-import { AUDIO_RULES, estimateJobUsd, estimateRunUsd, planJobs, VISUAL_RULES, type Job } from "./plan";
-import { costUsd, estimateCall, PRICES } from "./pricing";
+import { AUDIO_RULES, callCostUsd, estimateJobUsd, estimateRunUsd, planJobs, VISUAL_RULES, type Job } from "./plan";
+import { PRICES } from "./pricing";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -219,8 +219,7 @@ async function run() {
       }
       status(`Call ${i + 1} of ${jobs.length}: ${esc(job.clipId)} (${job.callRuleIds.join(", ")})…`);
       const results = await runJob(verifier, job, byId.get(job.clipId)!);
-      const usage = results.find((r) => r.usage)?.usage ?? estimateCall(job.kind, job.frames, 8);
-      const cost = costUsd(usage, s.model);
+      const cost = callCostUsd(results, job, s.model);
       budget.add(cost);
       runCost += cost;
       results.forEach((result, k) => {

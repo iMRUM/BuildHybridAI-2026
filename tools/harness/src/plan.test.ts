@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClipEntry } from "./manifest";
-import { estimateRunUsd, planJobs } from "./plan";
+import type { CloudResult, Usage } from "../../../web/src/inference/cloud/types";
+import { callCostUsd, estimateJobUsd, estimateRunUsd, planJobs } from "./plan";
 
 const fireClip: ClipEntry = {
   id: "candle",
@@ -42,6 +43,33 @@ describe("planJobs", () => {
     expect(planJobs([audio], ["smoke-alarm"], 1)[0].score).toEqual({ "smoke-alarm": true });
     expect(planJobs([fireClip], ["smoke-alarm"], 1)).toEqual([]);
     expect(planJobs([fireClip, audio], all, 3)).toHaveLength(6);
+  });
+});
+
+describe("callCostUsd", () => {
+  const meta = { latencyMs: 5, model: "gemini-3.5-flash-lite", promptVersion: 1 };
+  const failed = (reason: "unavailable" | "quota" | "timeout" | "invalid_response", usage: Usage | null = null): CloudResult => ({
+    ok: false,
+    ruleId: "smoke-alarm",
+    reason,
+    message: "",
+    usage,
+    ...meta,
+  });
+  const job = planJobs([audio], all, 1)[0];
+
+  it("charges nothing when the call never reached the model", () => {
+    expect(callCostUsd([failed("unavailable"), failed("unavailable")], job, "gemini-3.5-flash-lite")).toBe(0);
+    expect(callCostUsd([failed("quota")], job, "gemini-3.5-flash-lite")).toBe(0);
+  });
+
+  it("charges real usage when the model answered", () => {
+    const usage = { inputTokens: 1_000_000, outputTokens: 0 };
+    expect(callCostUsd([failed("invalid_response", usage)], job, "gemini-3.5-flash-lite")).toBeCloseTo(0.3);
+  });
+
+  it("charges the estimate for a timeout, since the model may have run", () => {
+    expect(callCostUsd([failed("timeout")], job, "gemini-3.5-flash-lite")).toBeCloseTo(estimateJobUsd(job, "gemini-3.5-flash-lite"));
   });
 });
 

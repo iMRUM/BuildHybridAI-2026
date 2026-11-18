@@ -1,4 +1,5 @@
 // Which cloud calls a harness run makes, and which labels each call is scored against.
+import type { CloudResult } from "../../../web/src/inference/cloud/types";
 import type { ClipEntry } from "./manifest";
 import { costUsd, estimateCall } from "./pricing";
 
@@ -43,6 +44,17 @@ export function planJobs(clips: ClipEntry[], selected: string[], repeats: number
 
 export function estimateJobUsd(job: Job, model: string): number {
   return costUsd(estimateCall(job.kind, job.frames, job.kind === "audio" ? AUDIO_EST_SEC : 0), model);
+}
+
+/**
+ * What one call really cost: its reported usage; nothing when it failed before reaching
+ * the model (App Check, network, quota); the estimate for a timeout, which may have run.
+ */
+export function callCostUsd(results: CloudResult[], job: Job, model: string): number {
+  const usage = results.find((r) => r.usage)?.usage;
+  if (usage) return costUsd(usage, model);
+  if (results.some((r) => !r.ok && r.reason === "timeout")) return estimateJobUsd(job, model);
+  return 0;
 }
 
 export function estimateRunUsd(jobs: Job[], model: string): number {
