@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { signInPath } from "../../auth/returnTo";
@@ -21,7 +21,7 @@ export type JoinDeps = {
 type View =
   | { kind: "loading" }
   | { kind: "open"; ownerName: string }
-  | { kind: "error"; code: MemberErrorKey };
+  | { kind: "error"; code: MemberErrorKey; retryPreview?: boolean };
 
 const PREVIEW_ERROR = {
   expired: "invite-expired",
@@ -29,6 +29,8 @@ const PREVIEW_ERROR = {
   revoked: "invite-revoked",
   missing: "invite-missing",
 } as const;
+
+const TRANSIENT = new Set<MemberErrorKey>(["offline", "other", "bad-request"]);
 
 /** The page an invite link opens: preview the invite, then accept or decline. */
 export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
@@ -42,6 +44,9 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   const anonymous = !user || user.isAnonymous;
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
+  const [acceptError, setAcceptError] = useState<MemberErrorKey | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const accepting = useRef(false);
 
   useEffect(() => {
     if (anonymous) return;
@@ -52,12 +57,12 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
         if (!live) return;
         setView(p.state === "open" ? { kind: "open", ownerName: p.ownerName } : { kind: "error", code: PREVIEW_ERROR[p.state] });
       },
-      (e) => live && setView({ kind: "error", code: memberErrorCode(e) }),
+      (e) => live && setView({ kind: "error", code: memberErrorCode(e), retryPreview: true }),
     );
     return () => {
       live = false;
     };
-  }, [anonymous, hid, inviteId, preview]);
+  }, [anonymous, hid, inviteId, preview, attempt]);
 
   if (anonymous) {
     return (
@@ -71,7 +76,10 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   }
 
   async function onAccept() {
+    if (accepting.current) return;
+    accepting.current = true;
     setBusy(true);
+    setAcceptError(null);
     try {
       await accept(hid, inviteId);
       retryHousehold();
@@ -83,8 +91,10 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
         navigate("/alerts");
         return;
       }
-      setView({ kind: "error", code });
+      accepting.current = false;
       setBusy(false);
+      if (TRANSIENT.has(code)) setAcceptError(code);
+      else setView({ kind: "error", code });
     }
   }
 
@@ -96,6 +106,11 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
       <section className="join">
         <p role="alert">{text}</p>
         {view.code === "in-another-household" && <Link to="/household">Go to your household</Link>}
+        {view.retryPreview && (
+          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        )}
         <button type="button" onClick={() => navigate("/")}>
           Back
         </button>
@@ -106,6 +121,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   return (
     <section className="join">
       <p>{`Join ${view.ownerName}'s household as a backup contact? You'll get an alert if nobody responds to a critical alarm.`}</p>
+      {acceptError && <p role="alert">{MEMBER_ERROR_TEXT[acceptError]}</p>}
       <div className="join-buttons">
         <button type="button" disabled={busy} onClick={onAccept}>
           Accept

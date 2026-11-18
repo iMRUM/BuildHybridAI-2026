@@ -68,6 +68,7 @@ describe("JoinScreen", () => {
     const { navigate } = setup({ accept: vi.fn(async () => Promise.reject(err("already-member"))) });
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/alerts"));
+    expect(retryHousehold).toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -82,6 +83,61 @@ describe("JoinScreen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     expect(await screen.findByText(MEMBER_ERROR_TEXT["in-another-household"])).toBeTruthy();
     expect(screen.getByRole("link", { name: /household/i }).getAttribute("href")).toBe("/household");
+  });
+
+  it("keeps the invite open and retryable after an offline accept", async () => {
+    const accept = vi.fn().mockRejectedValueOnce({ code: "functions/unavailable" }).mockResolvedValueOnce({ hid: "o", role: "secondary" });
+    const { navigate } = setup({ accept });
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(MEMBER_ERROR_TEXT.offline);
+    expect(screen.getByText(/Join Ada's household/)).toBeTruthy();
+    const again = screen.getByRole("button", { name: "Accept" }) as HTMLButtonElement;
+    expect(again.disabled).toBe(false);
+    fireEvent.click(again);
+    await waitFor(() => expect(accept).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/alerts"));
+  });
+
+  it("offers Try again when the preview fails", async () => {
+    const preview = vi.fn().mockRejectedValueOnce(err("other")).mockResolvedValueOnce({ state: "open", ownerName: "Ada" });
+    const navigate = vi.fn();
+    render(
+      <AuthProvider value={{ user: { uid: "u2", isAnonymous: false } as User, loading: false }}>
+        <MemoryRouter initialEntries={["/join/o/abc"]}>
+          <Routes>
+            <Route path="/join/:hid/:inviteId" element={<JoinScreen deps={{ preview: preview as never, navigate }} />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    expect(await screen.findByText(MEMBER_ERROR_TEXT.other)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(preview).toHaveBeenCalledTimes(2);
+  });
+
+  it("disables both buttons while accept is pending", async () => {
+    setup({ accept: vi.fn(() => new Promise(() => {})) });
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    expect((screen.getByRole("button", { name: "Accept" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Not now" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("calls accept once on a double click", async () => {
+    const { accept } = setup({ accept: vi.fn(() => new Promise(() => {})) });
+    const btn = await screen.findByRole("button", { name: "Accept" });
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    expect(accept).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["used", "invite-used"],
+    ["revoked", "invite-revoked"],
+  ] as const)("maps a %s invite", async (state, key) => {
+    setup({ preview: { state, ownerName: "Ada" } });
+    expect(await screen.findByText(MEMBER_ERROR_TEXT[key])).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
   });
 
   it("goes home on Not now", async () => {
