@@ -1,0 +1,21 @@
+.alerts, .alert-detail { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; }
+.alerts .banner { margin: 0; padding: 0.5rem 0.9rem; border-radius: 0.5rem; border: 1px solid var(--accent); background: var(--card); }
+.alerts button.link { border: none; background: none; padding: 0.25rem; min-height: 0; color: var(--muted); text-decoration: underline; }
+.push-card { padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); }
+.push-card p { margin: 0 0 0.5rem; }
+.push-card p:last-child { margin-bottom: 0; }
+.alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.alert-row {
+  display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; padding: 0.75rem 1rem; min-height: 44px;
+  border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); color: var(--fg); text-decoration: none;
+}
+.alert-row:hover { border-color: var(--accent); }
+.alert-row.muted { opacity: 0.6; }
+.alert-sev { text-transform: uppercase; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+.sev-critical .alert-sev, .alert-sev.sev-critical { color: var(--error); }
+.sev-warning .alert-sev, .alert-sev.sev-warning { color: var(--accent); }
+.alert-text { flex-basis: 100%; }
+.badge { padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: 0.8rem; }
+.snapshot img { max-width: 100%; border-radius: 0.5rem; }
+.ack-buttons { display: flex; gap: 0.75rem; }
+.ack-buttons button { min-height: 44px; flex: 1; }

@@ -93,3 +93,18 @@ export function watchEvents(
     (e) => opts.onError?.(e),
   );
 }
+
+/** One event, live. `null` when it does not exist (or was deleted). */
+export function watchEvent(
+  db: Firestore,
+  hid: string,
+  eventId: string,
+  cb: (e: EventDoc | null) => void,
+  onError?: (e: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    eventRef(db, hid, eventId),
+    (snap) => cb(snap.exists() ? ({ id: snap.id, ...snap.data() } as EventDoc) : null),
+    (e) => onError?.(e),
+  );
+}

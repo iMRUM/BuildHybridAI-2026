@@ -13,4 +13,4 @@ export const firebaseConfig = {
 export const VAPID_KEY =
   "BDOQmEQxe5nmAdrJ_a_YQj2nAwkU61u2kbPKafomHVmHSWElqbR8A_QOwafHHzr2khLS6WiOEk87w1yZrfchTlk";
 
-export const RECAPTCHA_SITE_KEY ="6LcyIyUuAAAAAJNTzyahRtFl7B_85C0jt8lT2TH8";
+export const RECAPTCHA_SITE_KEY = "6LcyIyUuAAAAAJNTzyahRtFl7B_85C0jt8lT2TH8";

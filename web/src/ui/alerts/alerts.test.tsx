@@ -1,0 +1,196 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Timestamp } from "firebase/firestore";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { User } from "firebase/auth";
+import type { PushSupport } from "../../alerts/push";
+import { AuthProvider } from "../../auth/AuthProvider";
+import type { EventDoc } from "../../rules/model";
+import { event } from "../hub/fixtures.test-util";
+import { AlertDetail } from "./AlertDetail";
+import { AlertsScreen, type AlertsDeps } from "./AlertsScreen";
+
+const NOW = 1_000_000 + 5_000;
+const auth = { user: { uid: "u1" } as User, loading: false };
+const messaging = vi.fn(async () => ({}) as never);
+const clock = () => NOW;
+
+afterEach(() => vi.restoreAllMocks());
+
+function feed(events: EventDoc[], extra: AlertsDeps = {}) {
+  const deps: AlertsDeps = {
+    watchEvents: ((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      cb(events);
+      return () => {};
+    }) as never,
+    messaging,
+    pushSupport: (() => "default") as never,
+    enablePush: vi.fn(async () => "granted" as PushSupport),
+    onForeground: async () => () => {},
+    now: clock,
+    ...extra,
+  };
+  render(
+    <AuthProvider value={auth}>
+      <MemoryRouter>
+        <AlertsScreen deps={deps} />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  return deps;
+}
+
+function detail(path: string, ev: EventDoc | null | (() => EventDoc | null), extra: Record<string, unknown> = {}) {
+  let push: (e: EventDoc | null) => void = () => {};
+  const ack = vi.fn(async () => {});
+  const deps = {
+    watchEvent: ((_db: unknown, _h: string, _id: string, cb: (e: EventDoc | null) => void) => {
+      push = cb;
+      cb(typeof ev === "function" ? ev() : ev);
+      return () => {};
+    }) as never,
+    ack,
+    loadSnapshot: vi.fn(async () => ({ kind: "expired" as const })),
+    now: clock,
+    ...extra,
+  };
+  const view = render(
+    <AuthProvider value={auth}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/alerts/:hid/:eventId" element={<AlertDetail deps={deps} />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  return { ack, push: (e: EventDoc | null) => act(() => push(e)), deps, ...view };
+}
+
+describe("push card", () => {
+  it("shows the enable card and registers on tap", async () => {
+    const deps = feed([]);
+    const btn = await screen.findByRole("button", { name: "Enable alerts" });
+    expect(screen.getByText(/Get a notification on this phone/)).toBeTruthy();
+    fireEvent.click(btn);
+    expect(deps.enablePush).toHaveBeenCalledWith("u1", "u1");
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+  });
+
+  it("explains blocked and unsupported", async () => {
+    feed([], { pushSupport: (() => "denied") as never });
+    expect(await screen.findByText(/Notifications are blocked/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Enable alerts" })).toBeNull();
+  });
+
+  it("explains unsupported when messaging is missing", async () => {
+    const seen: boolean[] = [];
+    feed([], {
+      messaging: async () => null,
+      pushSupport: ((env: { messagingSupported: boolean }) => {
+        seen.push(env.messagingSupported);
+        return "unsupported";
+      }) as never,
+    });
+    expect(await screen.findByText(/can't receive push alerts/)).toBeTruthy();
+    expect(seen).toEqual([false]);
+    expect(screen.queryByRole("button", { name: "Enable alerts" })).toBeNull();
+  });
+
+  it("shows an error line when enabling fails", async () => {
+    feed([], { enablePush: vi.fn(async () => Promise.reject(new Error("boom"))) });
+    fireEvent.click(await screen.findByRole("button", { name: "Enable alerts" }));
+    expect(await screen.findByText("Couldn't enable alerts: boom")).toBeTruthy();
+  });
+});
+
+describe("feed", () => {
+  it("lists events newest first with ack badges and muted pending", async () => {
+    feed([
+      event({ id: "e3", ruleName: "Newest", alertText: "Smoke near the stove" }),
+      event({
+        id: "e2",
+        ruleName: "Middle",
+        ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "false_alarm" },
+      }),
+      event({ id: "e1", ruleName: "Oldest", status: "pending", alertText: null }),
+    ]);
+    const links = await screen.findAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual([
+      expect.stringContaining("Newest"),
+      expect.stringContaining("Middle"),
+      expect.stringContaining("Oldest"),
+    ]);
+    expect(links[0].getAttribute("href")).toBe("/alerts/u1/e3");
+    expect(links[0].textContent).toContain("Smoke near the stove");
+    expect(screen.getByText("False alarm")).toBeTruthy();
+    expect(links[2].className).toContain("muted");
+    expect(links[0].className).not.toContain("muted");
+  });
+
+  it("says when there are no alerts", async () => {
+    feed([]);
+    expect(await screen.findByText("No alerts yet.")).toBeTruthy();
+  });
+
+  it("shows a dismissible banner for a foreground push", async () => {
+    let fire: (t: string) => void = () => {};
+    feed([], {
+      onForeground: async (cb) => {
+        fire = cb;
+        return () => {};
+      },
+    });
+    await screen.findByText("No alerts yet.");
+    act(() => fire("Unattended fire — Kitchen"));
+    expect(screen.getByText(/New alert: Unattended fire — Kitchen/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/New alert:/)).toBeNull();
+  });
+});
+
+describe("detail", () => {
+  it("acks Seen it once", async () => {
+    const { ack, push } = detail("/alerts/u1/e1", event());
+    fireEvent.click(await screen.findByRole("button", { name: "Seen it" }));
+    expect(ack).toHaveBeenCalledWith("u1", "e1", "seen");
+    await waitFor(() => expect((screen.getByRole("button", { name: "Seen it" }) as HTMLButtonElement).disabled).toBe(false));
+    push(event({ ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }));
+    expect(screen.queryByRole("button", { name: "Seen it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "False alarm" })).toBeNull();
+    expect(screen.getByText(/Marked Seen/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All alerts" })).toBeTruthy();
+  });
+
+  it("shows uploading, stayed-home and expired states", async () => {
+    const push = { type: "push" } as never;
+    const a = detail("/alerts/u1/e1", event({ actions: [push], createdAt: Timestamp.fromMillis(NOW - 5_000) }));
+    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    a.unmount();
+
+    const b = detail("/alerts/u1/e1", event({ actions: [] }));
+    expect(await screen.findByText("No snapshot — this event's image stayed in the home.")).toBeTruthy();
+    b.unmount();
+
+    detail("/alerts/u1/e1", event({ actions: [push], snapshotPath: "households/u1/events/e1/snapshot.jpg" }));
+    expect(await screen.findByText(/Snapshot expired/)).toBeTruthy();
+  });
+
+  it("revokes the snapshot object URL on unmount", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const loadSnapshot = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:abc" }));
+    const v = detail("/alerts/u1/e1", event({ snapshotPath: "households/u1/events/e1/snapshot.jpg" }), { loadSnapshot });
+    await waitFor(() => expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:abc"));
+    expect(revoke).not.toHaveBeenCalled();
+    v.unmount();
+    expect(revoke).toHaveBeenCalledWith("blob:abc");
+  });
+
+  it("refuses another household and missing events", async () => {
+    const a = detail("/alerts/other/e1", event());
+    expect(a.deps.watchEvent).toBeDefined();
+    expect(await screen.findByText("This alert belongs to another household.")).toBeTruthy();
+    a.unmount();
+    detail("/alerts/u1/e1", null);
+    expect(await screen.findByText("This alert no longer exists.")).toBeTruthy();
+  });
+});

@@ -1,8 +1,141 @@
-export function AlertsScreen() {
+import { onMessage, type Messaging } from "firebase/messaging";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
+import { enablePush as enablePushFn, pushSupport as pushSupportFn, type PushSupport } from "../../alerts/push";
+import { useAuth } from "../../auth/AuthProvider";
+import { getMessagingIfSupported } from "../../firebase/app";
+import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
+import type { EventDoc } from "../../rules/model";
+import { ago } from "../hub/format";
+import { useEvents } from "../hub/useEvents";
+import { PushCard } from "./PushCard";
+import "./alerts.css";
+
+export type AlertsDeps = {
+  watchEvents?: typeof watchEventsFn;
+  pushSupport?: typeof pushSupportFn;
+  /** Resolves the messaging instance (null when unsupported); pre-warmed on mount. */
+  messaging?: () => Promise<Messaging | null>;
+  enablePush?: typeof enablePushFn;
+  /** Subscribes to foreground pushes; resolves to an unsubscribe. */
+  onForeground?: (cb: (title: string) => void) => Promise<() => void>;
+  now?: () => number;
+};
+
+async function defaultOnForeground(cb: (title: string) => void): Promise<() => void> {
+  const m = await getMessagingIfSupported();
+  if (!m) return () => {};
+  return onMessage(m, (p) => cb(p.notification?.title ?? "Hearthguard alert"));
+}
+
+/** Re-render every few seconds so "12 s ago" stays true. */
+export function useNow(clock: () => number = Date.now, everyMs = 5000): number {
+  const [now, setNow] = useState(() => clock());
+  useEffect(() => {
+    const t = setInterval(() => setNow(clock()), everyMs);
+    return () => clearInterval(t);
+  }, [clock, everyMs]);
+  return now;
+}
+
+const ackLabel = { seen: "Seen", false_alarm: "False alarm" } as const;
+
+/** The caregiver's phone: push card, foreground banner and the alert feed. */
+export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
+  const { user } = useAuth();
+  const hid = user?.uid ?? "";
+  const {
+    watchEvents,
+    pushSupport = pushSupportFn,
+    messaging = getMessagingIfSupported,
+    enablePush = enablePushFn,
+    onForeground = defaultOnForeground,
+    now: clock,
+  } = deps;
+  const events = useEvents(hid, watchEvents);
+  const now = useNow(clock);
+  const [support, setSupport] = useState<PushSupport | null>(null);
+  const [enableError, setEnableError] = useState<string | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
+
+  // Pre-warm: resolve messaging now so the card is right before any tap.
+  useEffect(() => {
+    let live = true;
+    messaging().then(
+      (m) => {
+        if (live)
+          setSupport(
+            pushSupport({
+              Notification: globalThis.Notification,
+              serviceWorker: typeof navigator === "undefined" ? undefined : navigator.serviceWorker,
+              messagingSupported: m !== null,
+            }),
+          );
+      },
+      () => live && setSupport("unsupported"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [messaging, pushSupport]);
+
+  useEffect(() => {
+    let live = true;
+    let unsub: (() => void) | undefined;
+    onForeground((title) => setBanner(`New alert: ${title}`)).then((u) => {
+      if (live) unsub = u;
+      else u();
+    }, () => {});
+    return () => {
+      live = false;
+      unsub?.();
+    };
+  }, [onForeground]);
+
+  const enable = useCallback(() => {
+    setEnableError(null);
+    enablePush(hid, hid).then(setSupport, (e: unknown) => setEnableError(e instanceof Error ? e.message : String(e)));
+  }, [enablePush, hid]);
+
   return (
-    <>
+    <div className="alerts">
       <h1>Alerts</h1>
-      <p>This phone will show the event feed with snapshots and alert text, Seen and False alarm buttons, and ask for push permission.</p>
-    </>
+      {banner && (
+        <p className="banner" role="status">
+          {banner} <button className="link" onClick={() => setBanner(null)}>Dismiss</button>
+        </p>
+      )}
+      {support && <PushCard support={support} onEnable={enable} error={enableError} />}
+      {events.status === "loading" && <p className="muted">Loading alerts…</p>}
+      {events.status === "error" && (
+        <p className="error">
+          Couldn't load alerts: {events.message} <button onClick={events.retry}>Retry</button>
+        </p>
+      )}
+      {events.status === "ready" && events.events.length === 0 && <p className="muted">No alerts yet.</p>}
+      {events.status === "ready" && events.events.length > 0 && (
+        <ul className="alert-list">
+          {events.events.map((e) => (
+            <AlertRow key={e.id} hid={hid} e={e} now={now} />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
+  const muted = e.status === "pending" || e.status === "dismissed";
+  return (
+    <li>
+      <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${muted ? " muted" : ""}`}>
+        <span className="alert-sev">{e.severity}</span>
+        <strong>{e.ruleName}</strong>
+        <span>{e.room}</span>
+        <span className="muted">{e.createdAt ? ago(e.createdAt.toMillis(), now) : "just now"}</span>
+        {e.ack && <span className="badge">{ackLabel[e.ack.kind]}</span>}
+        {e.alertText && <span className="alert-text">{e.alertText}</span>}
+      </Link>
+    </li>
   );
 }

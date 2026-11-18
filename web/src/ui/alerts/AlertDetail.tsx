@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import { loadSnapshot as loadSnapshotFn, snapshotPlaceholder, type SnapshotState } from "../../alerts/snapshots";
+import { useAuth } from "../../auth/AuthProvider";
+import { db, storage } from "../../firebase/app";
+import { ackEvent, type watchEvent as watchEventFn } from "../../rules/eventsRepo";
+import type { AckKind, EventDoc } from "../../rules/model";
+import { ago } from "../hub/format";
+import { useNow } from "./AlertsScreen";
+import { useEvent } from "./useEvent";
+import "./alerts.css";
+
+export type DetailDeps = {
+  watchEvent?: typeof watchEventFn;
+  ack?: (hid: string, eventId: string, kind: AckKind) => Promise<void>;
+  loadSnapshot?: (path: string) => Promise<SnapshotState>;
+  now?: () => number;
+};
+
+const ackLabel = { seen: "Seen", false_alarm: "False alarm" } as const;
+
+/** Opened by the push notification: /alerts/<hid>/<eventId>. */
+export function AlertDetail({ deps = {} }: { deps?: DetailDeps }) {
+  const { hid = "", eventId = "" } = useParams();
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const mine = !!uid && hid === uid;
+  // Never subscribe to another household's event; the rules would refuse it anyway.
+  const state = useEvent(mine ? hid : "", eventId, deps.watchEvent);
+  const now = useNow(deps.now);
+  const ack = deps.ack ?? ((h: string, id: string, kind: AckKind) => ackEvent(db, h, id, uid ?? "", kind));
+  const load = deps.loadSnapshot ?? ((p: string) => loadSnapshotFn(storage, p));
+
+  let body;
+  if (!mine) body = <p className="error">This alert belongs to another household.</p>;
+  else if (state.status === "loading") body = <p className="muted">Loading…</p>;
+  else if (state.status === "missing") body = <p>This alert no longer exists.</p>;
+  else if (state.status === "error") body = <p className="error">Couldn't load this alert: {state.message}</p>;
+  else body = <Body event={state.event} now={now} ack={ack} load={load} hid={hid} />;
+
+  return (
+    <div className="alert-detail">
+      <Link to="/alerts">All alerts</Link>
+      {body}
+    </div>
+  );
+}
+
+type BodyProps = {
+  event: EventDoc;
+  now: number;
+  ack: NonNullable<DetailDeps["ack"]>;
+  load: NonNullable<DetailDeps["loadSnapshot"]>;
+  hid: string;
+};
+
+function Body({ event: ev, now, ack, load, hid }: BodyProps) {
+  const snap = useSnapshot(ev, now, load);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const send = (kind: AckKind) => {
+    setBusy(true);
+    setError(null);
+    ack(hid, ev.id, kind)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <>
+      <h1>{ev.ruleName}</h1>
+      <p>
+        <span className={`alert-sev sev-${ev.severity}`}>{ev.severity}</span> {ev.room}{" "}
+        <span className="muted">{ev.createdAt ? ago(ev.createdAt.toMillis(), now) : "just now"}</span>
+      </p>
+      {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
+      <div className="snapshot">
+        {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} />}
+        {snap.kind === "uploading" && <p className="muted">Snapshot uploading…</p>}
+        {snap.kind === "stayed-home" && <p className="muted">No snapshot — this event's image stayed in the home.</p>}
+        {snap.kind === "expired" && <p className="muted">Snapshot expired (deleted after 7 days).</p>}
+        {snap.kind === "error" && <p className="error">Couldn't load the snapshot: {snap.message}</p>}
+      </div>
+      {ev.ack ? (
+        <p>
+          Marked {ackLabel[ev.ack.kind]} {ago(ev.ack.at ? ev.ack.at.toMillis() : now, now)}
+        </p>
+      ) : (
+        <div className="ack-buttons">
+          <button className="primary" disabled={busy} onClick={() => send("seen")}>Seen it</button>
+          <button disabled={busy} onClick={() => send("false_alarm")}>False alarm</button>
+        </div>
+      )}
+      {error && <p className="error">Couldn't save: {error}</p>}
+    </>
+  );
+}
+
+/** Loads the stored snapshot; revokes its object URL when it changes and on unmount. */
+function useSnapshot(ev: EventDoc, now: number, load: (path: string) => Promise<SnapshotState>): SnapshotState {
+  const path = ev.snapshotPath;
+  const [loaded, setLoaded] = useState<{ path: string; state: SnapshotState } | null>(null);
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    let url: string | null = null;
+    void load(path).then((s) => {
+      if (s.kind === "loaded") url = s.url;
+      if (live) setLoaded({ path, state: s });
+      else if (url) URL.revokeObjectURL(url);
+    });
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [path, load]);
+
+  if (!path) return { kind: snapshotPlaceholder(ev, now) };
+  if (loaded && loaded.path === path) return loaded.state;
+  return { kind: "uploading" };
+}
