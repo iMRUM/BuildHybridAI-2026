@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { CheckQueue, RECENT_MATCH_MS, STALE_MS, type QueueItem } from "./queue";
+import { CheckQueue, PROMOTE_MS, RECENT_MATCH_MS, STALE_MS, type QueueItem } from "./queue";
 
 const item = (sourceId: string, reason: "motion" | "heartbeat", at: number): QueueItem<string> => ({
   sourceId,
@@ -46,6 +46,18 @@ describe("CheckQueue", () => {
     q.push(item("A", "heartbeat", 1000 + RECENT_MATCH_MS + 1));
     // A's slot was enqueued first (still pending from before) and B's match is no longer recent.
     expect(q.next()?.sourceId).toBe("A");
+  });
+
+  it("a frame waiting PROMOTE_MS or more goes first, so a busy camera cannot starve a quiet one", () => {
+    const { q, set } = setup(0);
+    q.push(item("quiet", "heartbeat", 0)); // presence-only camera
+    q.markMatch("fire", 0);
+    set(PROMOTE_MS - 1);
+    q.push(item("fire", "motion", PROMOTE_MS - 1));
+    expect(q.next()?.sourceId).toBe("fire"); // not yet promoted
+    set(PROMOTE_MS);
+    q.push(item("fire", "motion", PROMOTE_MS));
+    expect(q.next()?.sourceId).toBe("quiet");
   });
 
   it("stale items are dropped and reported", () => {

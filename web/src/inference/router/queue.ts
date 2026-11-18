@@ -3,6 +3,13 @@
 
 export const STALE_MS = 12_000;
 export const RECENT_MATCH_MS = 120_000;
+/** About one warm Nano check; well under STALE_MS, so a waiting frame is served before it goes stale. */
+export const PROMOTE_MS = 6_000;
+
+function lessThan(a: number[], b: number[]): boolean {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
 
 export type QueueItem<T> = { sourceId: string; reason: "motion" | "heartbeat"; at: number; payload: T };
 
@@ -42,12 +49,15 @@ export class CheckQueue<T> {
       }
     }
     let best: Slot<T> | null = null;
-    let bestKey: [number, number, number] | null = null;
+    let bestKey: number[] | null = null;
     for (const s of this.slots.values()) {
       const m = this.lastMatch.get(s.item.sourceId);
       const recent = m !== undefined && now - m <= RECENT_MATCH_MS ? 0 : 1;
-      const key: [number, number, number] = [rank(s.item.reason), recent, s.seq];
-      if (!bestKey || key[0] < bestKey[0] || (key[0] === bestKey[0] && (key[1] < bestKey[1] || (key[1] === bestKey[1] && key[2] < bestKey[2])))) {
+      // Aging: a frame that has waited PROMOTE_MS goes first (oldest first), so a camera
+      // with constant motion and a match cannot starve a presence-only camera (live test).
+      const promoted = now - s.item.at >= PROMOTE_MS;
+      const key = [promoted ? 0 : 1, promoted ? s.item.at : 0, rank(s.item.reason), recent, s.seq];
+      if (!bestKey || lessThan(key, bestKey)) {
         best = s;
         bestKey = key;
       }
