@@ -676,6 +676,36 @@ describe("webrtc sessions", () => {
     await assertSucceeds(deleteDoc(doc(sam(), cur("phoneA"))));
   });
 
+  it("bounds sessionId at 64 chars", async () => {
+    await assertFails(setDoc(doc(alice(), cur("phoneA")), session("alice", { sessionId: "s".repeat(65) })));
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice", { sessionId: "s".repeat(64) })));
+    await assertFails(setDoc(doc(alice(), nodeC("big")), cand({ sessionId: "s".repeat(65) })));
+  });
+
+  it("rejects an ICE restart by a member who is not the session's node", async () => {
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice")));
+    await assertFails(
+      updateDoc(doc(sam(), cur("phoneA")), {
+        restart: 1,
+        answer: null,
+        offer: { type: "offer", sdp: "v=0 new" },
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it("rejects a replacing session with restart above 0 or a non-null answer", async () => {
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice")));
+    await assertFails(setDoc(doc(sam(), cur("phoneA")), session("sam", { sessionId: "s2", restart: 1 })));
+    await assertFails(
+      setDoc(doc(sam(), cur("phoneA")), session("sam", { sessionId: "s2", answer: { type: "answer", sdp: "v=0" } })),
+    );
+  });
+
+  it("rejects creating a session when the parent source is missing", async () => {
+    await assertFails(setDoc(doc(alice(), cur("ghost")), session("alice")));
+  });
+
   it("rejects an oversized offer or an unknown camera", async () => {
     const ref = doc(alice(), cur("phoneA"));
     await assertFails(setDoc(ref, session("alice", { offer: { type: "offer", sdp: "x".repeat(20001) } })));

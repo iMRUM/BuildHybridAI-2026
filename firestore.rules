@@ -34,7 +34,7 @@ rules_version = '2';
 //     createdAt (immutable), updatedAt (== request.time)
 //
 // households/{hid}/sources/{sourceId}/session/current   WebRTC signaling (P11)
-//   - sessionId: string 1..128, offer: {type: "offer", sdp: string 1..20000},
+//   - sessionId: string 1..64, offer: {type: "offer", sdp: string 1..20000},
 //     answer: null | {type: "answer", sdp: string 1..20000}, nodeUid: string (the phone),
 //     camera: "front" | "rear", restart: int 0..1000, updatedAt (== request.time)
 //   Parent source must have kind "webrtc". Any member (the phone) creates it, or replaces
@@ -44,7 +44,7 @@ rules_version = '2';
 //
 // households/{hid}/sources/{sourceId}/nodeCandidates/{id}   (phone ICE candidates)
 // households/{hid}/sources/{sourceId}/hubCandidates/{id}    (hub ICE candidates)
-//   - sessionId: string 1..128, restart: int 0..1000, candidate: string 1..1000,
+//   - sessionId: string 1..64, restart: int 0..1000, candidate: string 1..1000,
 //     sdpMid: string 0..32 | null, sdpMLineIndex: int 0..16 | null, createdAt (== request.time)
 //   Create: members (nodeCandidates) or primaries (hubCandidates). Members read and delete.
 //   Never updated.
@@ -374,7 +374,7 @@ service cloud.firestore {
     function isValidSession(d) {
       let fields = ["sessionId", "offer", "answer", "nodeUid", "camera", "restart", "updatedAt"];
       return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
-        && isText(d.sessionId, 1, 128)
+        && isText(d.sessionId, 1, 64)
         && isSdp(d.offer, "offer")
         && (d.answer == null || isSdp(d.answer, "answer"))
         && d.nodeUid is string
@@ -386,7 +386,7 @@ service cloud.firestore {
     function isValidCandidate(d) {
       let fields = ["sessionId", "restart", "candidate", "sdpMid", "sdpMLineIndex", "createdAt"];
       return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
-        && isText(d.sessionId, 1, 128)
+        && isText(d.sessionId, 1, 64)
         && isIntIn(d.restart, 0, 1000)
         && isText(d.candidate, 1, 1000)
         && (d.sdpMid == null || isText(d.sdpMid, 0, 32))
