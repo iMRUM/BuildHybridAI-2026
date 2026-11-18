@@ -3,8 +3,11 @@
 // (only while canAnswer(), i.e. this tab holds the hub lock). A new sessionId gets a new peer; a
 // higher `restart` on the same session is an ICE restart, renegotiated on the same peer (same
 // tracks, same stream). open() resolves once a video track arrived and an audio track arrived or
-// 2 s passed. While live, a new sessionId, `failed`, or `disconnected` for 10 s ends the source
-// (the phone owns recovery; the hub restarts the source and answers the next session).
+// 2 s passed. While live, a new sessionId, the doc disappearing (phone stopped), `failed`, or
+// `disconnected` for 10 s ends the source (the phone owns recovery; the hub restarts the source
+// and answers the next session). A new peer never answers an ICE-restart offer (restart > 0): its
+// DTLS/SCTP would differ, so the phone's existing "cmd" channel could never reach it. The hub waits
+// for the phone's fresh session (restart 0) instead.
 import type { Source } from "../../rules/model";
 import { StreamSource } from "../base";
 import type { LiveSource, LiveSourceFactory } from "../types";
@@ -64,9 +67,11 @@ export class WebRtcSource extends StreamSource {
     this.onStatus((s) => {
       if (s !== "live") return;
       this.wasLive = true;
+      this.waitingAt = null;
       if (this.endWhenLive) {
         this.endWhenLive = false;
-        this.markEnded();
+        // After this status emission finishes, so every listener sees "live" before "ended".
+        queueMicrotask(() => this.markEnded());
       }
     });
   }
@@ -79,6 +84,7 @@ export class WebRtcSource extends StreamSource {
     return this.wasLive;
   }
 
+  /** Non-null only while waiting for a phone again after having been live. */
   waitingSince(): number | null {
     return this.waitingAt;
   }
@@ -123,7 +129,10 @@ export class WebRtcSource extends StreamSource {
   // --- session doc ---
 
   private onSessionDoc(doc: SessionDoc | null): void {
-    if (!doc) return;
+    if (!doc) {
+      if (this.delivered) this.endLive(); // the phone stopped
+      return;
+    }
     const peer = this.peer;
     if (peer && doc.sessionId !== peer.sessionId) {
       if (this.delivered) return this.endLive();
@@ -135,6 +144,7 @@ export class WebRtcSource extends StreamSource {
       if (doc.restart > cur.restart) void this.answer(cur, doc);
       return;
     }
+    if (doc.restart > 0) return; // see header: wait for the phone's fresh session
     void this.answer(this.newPeer(doc.sessionId), doc);
   }
 
@@ -151,6 +161,7 @@ export class WebRtcSource extends StreamSource {
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       if (this.peer !== peer) return;
+      // false = the doc moved on (newer session or restart) meanwhile; its own emission handles it.
       await this.deps.signaling.setAnswer(doc.sessionId, doc.restart, { type: "answer", sdp: answer.sdp ?? "" });
     } catch (err) {
       if (this.peer !== peer) return;

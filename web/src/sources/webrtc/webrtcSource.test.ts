@@ -19,17 +19,19 @@ function setup(opts: { canAnswer?: () => boolean } = {}) {
   const now = () => clock;
   const tick = (ms: number) => (clock += ms);
   const hubPeers: FakePeer[] = [];
-  const src = new WebRtcSource(DOC, {
-    signaling: store,
-    createPeer: (cfg) => {
-      const pc = factory(cfg);
-      hubPeers.push(peers[peers.length - 1]);
-      return pc;
-    },
-    canAnswer: opts.canAnswer ?? (() => true),
-    now,
-    createStream: (tracks) => new FakeMediaStream(tracks as unknown as FakeMediaTrack[]) as unknown as MediaStream,
-  });
+  const make = () =>
+    new WebRtcSource(DOC, {
+      signaling: store,
+      createPeer: (cfg) => {
+        const pc = factory(cfg);
+        hubPeers.push(peers[peers.length - 1]);
+        return pc;
+      },
+      canAnswer: opts.canAnswer ?? (() => true),
+      now,
+      createStream: (tracks) => new FakeMediaStream(tracks as unknown as FakeMediaTrack[]) as unknown as MediaStream,
+    });
+  const src = make();
   const statuses: LiveSourceStatus[] = [];
   src.onStatus((s) => statuses.push(s));
 
@@ -53,7 +55,7 @@ function setup(opts: { canAnswer?: () => boolean } = {}) {
     nodePeer().setConnectionState("connected");
     await flush();
   };
-  return { sig, store, setAnswer, peers, hubPeers, hub, nodePeer, src, statuses, node, connect, tick };
+  return { sig, store, setAnswer, peers, hubPeers, hub, nodePeer, src, make, statuses, node, connect, tick };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -180,6 +182,7 @@ describe("WebRtcSource", () => {
     await t.connect();
     await again;
     expect(t.src.status()).toBe("live");
+    expect(t.src.waitingSince()).toBeNull();
   });
 
   it("goes ended after the peer stays disconnected for 10 s", async () => {
@@ -321,6 +324,91 @@ describe("WebRtcSource", () => {
     expect(t.setAnswer).not.toHaveBeenCalled();
     expect(t.hubPeers).toHaveLength(1);
     expect(peer.addedCandidates).toEqual([]);
+  });
+
+  it("a reloaded hub does not answer an ICE-restart offer with a new peer; it answers the fresh session", async () => {
+    const t = setup();
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    await t.connect();
+    await started;
+    t.src.stop(); // hub tab closes
+    t.nodePeer().setConnectionState("failed"); // node ICE-restarts: s1, restart 1
+    await flush();
+    expect(t.sig.current()).toMatchObject({ sessionId: "s1", restart: 1, answer: null });
+
+    const reloaded = t.make();
+    const live = reloaded.start();
+    await flush();
+    expect(t.sig.current()!.answer).toBeNull();
+    expect(t.hubPeers).toHaveLength(1);
+    expect(t.setAnswer).not.toHaveBeenCalledWith("s1", 1, expect.anything());
+
+    await vi.advanceTimersByTimeAsync(10_000); // node fallback: fresh session s2
+    expect(t.sig.current()).toMatchObject({ sessionId: "s2", restart: 0 });
+    expect(t.sig.current()!.answer).not.toBeNull();
+    expect(t.hubPeers).toHaveLength(2);
+    await t.connect();
+    await live;
+    expect(reloaded.status()).toBe("live");
+    await expect(reloaded.ping()).resolves.toBe(0);
+    expect(t.node.lastPingAt()).not.toBeNull();
+  });
+
+  it("after failed -> ended -> start(), the hub waits for the fresh session instead of answering the restart", async () => {
+    const t = setup();
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    await t.connect();
+    await started;
+    t.hub().setConnectionState("failed");
+    expect(t.src.status()).toBe("ended");
+    t.nodePeer().setConnectionState("failed"); // node ICE-restarts: s1, restart 1
+    await flush();
+    const again = t.src.start();
+    await flush();
+    expect(t.sig.current()).toMatchObject({ sessionId: "s1", restart: 1, answer: null });
+    expect(t.hubPeers).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(t.sig.current()).toMatchObject({ sessionId: "s2", restart: 0 });
+    expect(t.sig.current()!.answer).not.toBeNull();
+    await t.connect();
+    await again;
+    expect(t.src.status()).toBe("live");
+    await expect(t.src.ping()).resolves.toBe(0);
+  });
+
+  it("the phone stopping (session doc deleted) ends a live source at once", async () => {
+    const t = setup();
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    await t.connect();
+    await started;
+    const peer = t.hub();
+    await t.node.stop();
+    expect(t.sig.current()).toBeNull();
+    expect(t.src.status()).toBe("ended");
+    expect(peer.closed).toBe(true);
+  });
+
+  it("a peer that dies in the same tick the stream is delivered ends the source right after it goes live", async () => {
+    const t = setup();
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    t.hub().emitTrack("video");
+    t.hub().emitTrack("audio"); // stream delivered; the base marks it live on the next microtask
+    t.hub().setConnectionState("failed");
+    expect(t.src.status()).toBe("starting");
+    expect(t.hub().closed).toBe(true);
+    await started;
+    await flush();
+    expect(t.src.status()).toBe("ended");
+    expect(t.statuses.slice(-3)).toEqual(["starting", "live", "ended"]);
   });
 
   it("webrtcFactory builds a WebRtcSource with per-doc deps", () => {
