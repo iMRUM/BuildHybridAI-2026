@@ -64,10 +64,14 @@ export class FakeDataChannel extends Emitter {
   }
 }
 
+function invalidState(msg: string): DOMException {
+  return new DOMException(msg, "InvalidStateError");
+}
+
 export class FakePeer extends Emitter {
   connectionState: RTCPeerConnectionState = "new";
-  localDescription: RTCSessionDescriptionInit | null = null;
-  remoteDescription: RTCSessionDescriptionInit | null = null;
+  localDescription: RTCSessionDescription | null = null;
+  remoteDescription: RTCSessionDescription | null = null;
   offers: (RTCOfferOptions | undefined)[] = [];
   addedTracks: { track: FakeMediaTrack; streams: FakeMediaStream[] }[] = [];
   addedCandidates: (RTCIceCandidateInit | null | undefined)[] = [];
@@ -97,17 +101,21 @@ export class FakePeer extends Emitter {
     return { type: "offer", sdp: `fake-offer-${++this.seq}` };
   }
   async createAnswer(): Promise<RTCSessionDescriptionInit> {
+    if (this.remoteDescription?.type !== "offer") throw invalidState("createAnswer needs a remote offer");
     return { type: "answer", sdp: `fake-answer-${++this.seq}` };
   }
-  async setLocalDescription(desc: RTCSessionDescriptionInit): Promise<void> {
-    this.localDescription = desc;
+  async setLocalDescription(desc?: RTCLocalSessionDescriptionInit): Promise<void> {
+    // No argument: implicit description, an answer if a remote offer is pending, else an offer.
+    const d = desc?.type ? desc : this.remoteDescription?.type === "offer" ? await this.createAnswer() : await this.createOffer();
+    this.localDescription = d as RTCSessionDescription;
     this.maybeLink();
   }
   async setRemoteDescription(desc: RTCSessionDescriptionInit): Promise<void> {
-    this.remoteDescription = desc;
+    this.remoteDescription = desc as RTCSessionDescription;
     this.maybeLink();
   }
   async addIceCandidate(c?: RTCIceCandidateInit | null): Promise<void> {
+    if (!this.remoteDescription) throw invalidState("addIceCandidate before remote description");
     this.addedCandidates.push(c);
   }
   close(): void {
@@ -163,6 +171,27 @@ export class FakePeer extends Emitter {
     if (other) this.connect(other);
   }
 }
+
+// Compile-time check: the typed members of the fake match the real RTCPeerConnection. Members whose
+// types involve fakes (tracks, channels, events) are checked by name only.
+type PeerSubset = Pick<
+  RTCPeerConnection,
+  | "connectionState"
+  | "localDescription"
+  | "remoteDescription"
+  | "setLocalDescription"
+  | "setRemoteDescription"
+  | "addIceCandidate"
+  | "close"
+>;
+type NamedMembers = { [K in "createOffer" | "createAnswer" | "createDataChannel" | "addTrack" | "addEventListener" | "removeEventListener"]: RTCPeerConnection[K] extends (...a: any[]) => any ? (...a: any[]) => any : never };
+// createOffer/createAnswer are overloaded on the real type: check the promise form we use.
+type PromiseForms = {
+  createOffer: (o?: RTCOfferOptions) => Promise<RTCSessionDescriptionInit>;
+  createAnswer: () => Promise<RTCSessionDescriptionInit>;
+};
+export const _realPeerHasForms = (p: RTCPeerConnection): PromiseForms => p;
+export const _peerCheck = (p: FakePeer): PeerSubset & NamedMembers & PromiseForms => p;
 
 export function createFakePeerPair(): { factory(cfg: RTCConfiguration): RTCPeerConnection; peers: FakePeer[] } {
   const peers: FakePeer[] = [];

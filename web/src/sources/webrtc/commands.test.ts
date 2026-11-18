@@ -83,4 +83,88 @@ describe("CommandChannel", () => {
     });
     expect(await hub.send({ type: "boom" })).toMatchObject({ type: "error", reason: "bad" });
   });
+
+  it("treats Object.prototype names as unknown commands", async () => {
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    new CommandChannel(nodeCh, { handlers: PING_HANDLER });
+    for (const type of ["constructor", "toString", "__proto__"]) {
+      expect(await hub.send({ type })).toMatchObject({ type: "error", reason: "unknown command" });
+    }
+  });
+
+  it("still replies when an onCommand listener throws", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    const node = new CommandChannel(nodeCh, { handlers: PING_HANDLER });
+    node.onCommand(() => {
+      throw new Error("listener bug");
+    });
+    expect(await hub.send({ type: "ping", sentAt: 1 })).toMatchObject({ type: "pong", sentAt: 1 });
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it("turns an async-rejecting handler into an error reply", async () => {
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    new CommandChannel(nodeCh, { handlers: { slow: () => Promise.reject(new Error("later")) } });
+    expect(await hub.send({ type: "slow" })).toMatchObject({ type: "error", reason: "later" });
+  });
+
+  it("ignores non-JSON and malformed messages", async () => {
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    const seen: Command[] = [];
+    hub.onCommand((c) => seen.push(c));
+    nodeCh.send("not json");
+    nodeCh.send("null");
+    nodeCh.send(JSON.stringify({ type: "x" }));
+    expect(seen).toEqual([]);
+  });
+
+  it("strips a caller-supplied reply key from outgoing commands", async () => {
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    const node = new CommandChannel(nodeCh, { handlers: PING_HANDLER });
+    const seen: Command[] = [];
+    node.onCommand((c) => seen.push(c));
+    await hub.send({ type: "ping", reply: true });
+    expect(seen).toHaveLength(1);
+  });
+
+  it("ping rejects when the peer answers with an error", async () => {
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    new CommandChannel(nodeCh);
+    await expect(hub.ping()).rejects.toThrow("unknown command");
+  });
+
+  it("clears its timers after a reply and after close", async () => {
+    vi.useFakeTimers();
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    new CommandChannel(nodeCh, { handlers: PING_HANDLER });
+    await hub.send({ type: "ping" });
+    expect(vi.getTimerCount()).toBe(0);
+    const p = hub.send({ type: "slow" }).catch(() => {});
+    hub.close();
+    await p;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not throw when the channel closes before the reply is sent", async () => {
+    const [hubCh, nodeCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh);
+    new CommandChannel(nodeCh, {
+      handlers: {
+        late: async () => {
+          nodeCh.close();
+          return { type: "ok" };
+        },
+      },
+    });
+    await expect(hub.send({ type: "late" })).rejects.toThrow("channel closed");
+  });
 });

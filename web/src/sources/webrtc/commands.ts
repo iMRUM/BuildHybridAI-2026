@@ -43,7 +43,8 @@ export class CommandChannel {
       }, this.timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       try {
-        this.ch.send(JSON.stringify({ ...cmd, id }));
+        const { reply: _reply, ...rest } = cmd; // `reply` is reserved for the wire format
+        this.ch.send(JSON.stringify({ ...rest, id }));
       } catch (err) {
         clearTimeout(timer);
         this.pending.delete(id);
@@ -54,7 +55,8 @@ export class CommandChannel {
 
   async ping(): Promise<number> {
     const sentAt = this.now();
-    await this.send({ type: "ping", sentAt });
+    const r = await this.send({ type: "ping", sentAt });
+    if (r.type === "error") throw new Error(String(r.reason ?? "ping failed"));
     return this.now() - sentAt;
   }
 
@@ -94,12 +96,18 @@ export class CommandChannel {
       return;
     }
     const cmd = msg as Command;
-    for (const cb of [...this.listeners]) cb(cmd);
     void this.respond(cmd);
+    for (const cb of [...this.listeners]) {
+      try {
+        cb(cmd);
+      } catch (err) {
+        console.error("onCommand listener threw", err);
+      }
+    }
   }
 
   private async respond(cmd: Command): Promise<void> {
-    const handler = this.handlers[cmd.type];
+    const handler = Object.hasOwn(this.handlers, cmd.type) ? this.handlers[cmd.type] : undefined;
     let body: Omit<Reply, "id">;
     try {
       body = handler ? await handler(cmd) : { type: "error", reason: "unknown command" };
@@ -107,6 +115,10 @@ export class CommandChannel {
       body = { type: "error", reason: err instanceof Error ? err.message : String(err) };
     }
     if (this.ch.readyState !== "open") return;
-    this.ch.send(JSON.stringify({ ...body, id: cmd.id, reply: true }));
+    try {
+      this.ch.send(JSON.stringify({ ...body, id: cmd.id, reply: true }));
+    } catch {
+      // channel closed between handler and reply: nothing to deliver
+    }
   }
 }
