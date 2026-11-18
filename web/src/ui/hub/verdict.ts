@@ -1,0 +1,96 @@
+import type { EventDoc, Rule, Severity } from "../../rules/model";
+import { decisionPath, type PathKind } from "./decisionPath";
+import { VERDICT_OUTCOMES, type HubDecision } from "./routerPort";
+
+export type TileBadge = "on-device" | "cloud ✓" | "cloud ✗" | "cloud vision" | "audio · cloud";
+
+export type TileVerdict = {
+  text: string;
+  tone: "ok" | "warning" | "critical" | "muted";
+  badge: TileBadge | null;
+  at: number | null;
+  lastCheckFailed: boolean;
+};
+
+type SourceRef = { id: string; name: string; room: string };
+
+const NONE: TileVerdict = { text: "No checks yet", tone: "muted", badge: null, at: null, lastCheckFailed: false };
+
+const severityTone = (s: Severity | undefined): TileVerdict["tone"] => (s === "critical" ? "critical" : s === "info" ? "ok" : "warning");
+
+function forSource(d: HubDecision, s: SourceRef): boolean {
+  return d.sourceId !== undefined ? d.sourceId === s.id : d.sourceName === s.name && d.room === s.room;
+}
+
+function decisionBadge(d: HubDecision): TileBadge {
+  if (d.kind === "audio") return "audio · cloud";
+  if (d.kind === "vision") return "cloud vision";
+  if (d.kind === "confirm") return d.outcome === "dismissed" ? "cloud ✗" : "cloud ✓";
+  return "on-device";
+}
+
+function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean): TileVerdict {
+  const rule = rules.get(d.ruleIds[0] ?? "");
+  const base = { badge: decisionBadge(d), at: d.at, lastCheckFailed: failed };
+  switch (d.outcome) {
+    case "match":
+    case "confirmed":
+      return { ...base, text: `⚠ ${rule?.name ?? "Rule matched"}`, tone: severityTone(rule?.severity) };
+    case "dismissed":
+      return { ...base, text: "Cloud said no — false alarm avoided", tone: "muted" };
+    case "undecided":
+      return { ...base, text: "Cloud didn't answer", tone: "warning" };
+    case "rejected":
+      return { ...base, text: "Not confirmed", tone: "muted" };
+    case "failed":
+      return { ...base, text: "Last check failed", tone: "muted", lastCheckFailed: true };
+    default:
+      return { ...base, text: "✓ Nothing to report", tone: "ok" };
+  }
+}
+
+const PATH_BADGE: Record<PathKind, TileBadge> = {
+  device: "on-device",
+  pending: "on-device",
+  "fail-open": "on-device",
+  "device-cloud-confirmed": "cloud ✓",
+  dismissed: "cloud ✗",
+  "cloud-audio": "audio · cloud",
+  "cloud-vision": "cloud vision",
+};
+
+function fromEvent(e: EventDoc, rules: Map<string, Rule>): TileVerdict {
+  const path = decisionPath(e, rules.get(e.ruleId));
+  const at = e.createdAt ? e.createdAt.toMillis() : null;
+  const base = { badge: PATH_BADGE[path.kind], at, lastCheckFailed: false };
+  if (path.kind === "dismissed") return { ...base, text: "Cloud said no — false alarm avoided", tone: "muted" };
+  if (path.kind === "pending") return { ...base, text: "Checking in the cloud…", tone: severityTone(e.severity) };
+  return { ...base, text: `⚠ ${e.ruleName}`, tone: severityTone(e.severity) };
+}
+
+/**
+ * The last verdict for a tile. With router decisions (newest first), the newest one
+ * whose outcome is a verdict wins; housekeeping outcomes never overwrite it. Without
+ * a router (`decisions` null), the newest event for the source.
+ */
+export function tileVerdict(
+  source: SourceRef,
+  decisions: HubDecision[] | null,
+  events: EventDoc[],
+  rules: Map<string, Rule>,
+): TileVerdict {
+  if (decisions) {
+    let failed = false;
+    for (const d of decisions) {
+      if (!forSource(d, source)) continue;
+      if (d.outcome === "failed" || d.outcome === "error") {
+        failed = true;
+        continue;
+      }
+      if (VERDICT_OUTCOMES.has(d.outcome)) return fromDecision(d, rules, failed);
+    }
+    return failed ? { ...NONE, text: "Last check failed", lastCheckFailed: true } : NONE;
+  }
+  const e = events.find((x) => x.sourceId === source.id);
+  return e ? fromEvent(e, rules) : NONE;
+}

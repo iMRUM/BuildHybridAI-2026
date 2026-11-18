@@ -1,0 +1,112 @@
+import type { ComponentType } from "react";
+import type { LiveSource } from "../../sources/types";
+import type { Pipeline } from "../../triggers/pipeline";
+
+/**
+ * The hub's contract with the inference router (P08). Shaped after P08's
+ * `StatsSnapshot` / `Decision` so its adapter is a mapping, not a translation.
+ */
+export type HubOutcome =
+  | "match"
+  | "no-match"
+  | "confirmed"
+  | "dismissed"
+  | "undecided"
+  | "failed"
+  | "dropped"
+  | "paused"
+  | "capped"
+  | "cooldown"
+  | "no-rule"
+  | "rejected"
+  | "error"
+  | "skipped";
+
+/** Outcomes that say something about what a camera saw; the rest are housekeeping. */
+export const VERDICT_OUTCOMES: ReadonlySet<HubOutcome> = new Set<HubOutcome>([
+  "match",
+  "no-match",
+  "confirmed",
+  "dismissed",
+  "undecided",
+  "failed",
+  "rejected",
+]);
+
+export type HubDecision = {
+  at: number;
+  where: "device" | "cloud";
+  kind: "frame-check" | "confirm" | "audio" | "vision";
+  /** P08's Decision has no sourceId today; tiles fall back to sourceName + room. */
+  sourceId?: string;
+  sourceName: string;
+  room: string;
+  ruleIds: string[];
+  outcome: HubOutcome;
+  latencyMs: number | null;
+  reason?: string;
+  framesSent: number;
+};
+
+export type HubModelStatus =
+  | { state: "available" }
+  | { state: "downloading"; progress: number | null }
+  | { state: "downloadable" }
+  | { state: "unavailable" };
+
+export type HubRouterState = "starting" | "running" | "paused" | "cloud-vision" | "locked" | "stopped" | "off";
+
+export type Lat = { last: number | null; median: number | null; p95: number | null };
+
+export type HubRouterSnapshot = {
+  connected: boolean;
+  state: HubRouterState;
+  model: HubModelStatus;
+  device: { checks: number; matches: number; failures: number; dropped: number; latency: Lat };
+  cloud: {
+    confirmations: number;
+    confirmed: number;
+    dismissed: number;
+    undecided: number;
+    audioChecks: number;
+    visionChecks: number;
+    capped: number;
+    latency: Lat;
+  };
+  /** Video frames only, as P08 counts them. */
+  framesUploaded: { confirm: number; vision: number };
+  /** Sound clips sent to the cloud; shown separately, never folded into "frames". */
+  audioClipsUploaded: number;
+  framesUploadedWithoutCause: number;
+  queueDepth: number;
+  /** Newest first, at most 200. */
+  recent: HubDecision[];
+};
+
+export interface HubRouter {
+  snapshot(): HubRouterSnapshot;
+  /** For useSyncExternalStore. */
+  subscribe(cb: () => void): () => void;
+  attach(sourceId: string, pipeline: Pipeline, source: LiveSource): void;
+  detach(sourceId: string): void;
+  stop(): void;
+  /** Optional UI slot from P08 (pause banner + cloud-vision consent). */
+  Banner?: ComponentType;
+}
+
+const NO_LAT: Lat = { last: null, median: null, p95: null };
+
+export function emptySnapshot(model: HubModelStatus): HubRouterSnapshot {
+  return {
+    connected: false,
+    state: "off",
+    model,
+    device: { checks: 0, matches: 0, failures: 0, dropped: 0, latency: NO_LAT },
+    cloud: { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audioChecks: 0, visionChecks: 0, capped: 0, latency: NO_LAT },
+    framesUploaded: { confirm: 0, vision: 0 },
+    audioClipsUploaded: 0,
+    framesUploadedWithoutCause: 0,
+    queueDepth: 0,
+    recent: [],
+  };
+}
