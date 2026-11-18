@@ -211,7 +211,7 @@ export class WebRtcSource extends StreamSource {
           sdpMid: e.candidate.sdpMid,
           sdpMLineIndex: e.candidate.sdpMLineIndex,
         })
-        .catch(() => {});
+        .catch((err) => console.debug("webrtc: sending a hub candidate failed", err));
     };
     const onTrack = (e: RTCTrackEvent) => {
       if (this.peer === peer) this.onTrack(peer, e.track);
@@ -264,7 +264,9 @@ export class WebRtcSource extends StreamSource {
   }
 
   private applyNodeCandidate(peer: Peer, c: Cand): void {
-    peer.pc.addIceCandidate({ candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex }).catch(() => {});
+    peer.pc
+      .addIceCandidate({ candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex })
+      .catch((err) => console.debug("webrtc: applying a phone candidate failed", err));
   }
 
   private onTrack(peer: Peer, track: MediaStreamTrack): void {

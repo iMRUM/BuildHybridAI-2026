@@ -477,6 +477,19 @@ describe("WebRtcSource", () => {
     expect(t.src.status()).toBe("starting");
   });
 
+  it("a failed candidate write is logged at debug level, not thrown", async () => {
+    const t = setup();
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    vi.spyOn(t.store, "addCandidate").mockRejectedValue(new Error("offline"));
+    void t.src.start();
+    await t.node.start("rear");
+    await flush();
+    t.hub().emitCandidate("cand-hub-1");
+    await flush();
+    expect(debug).toHaveBeenCalledWith("webrtc: sending a hub candidate failed", expect.objectContaining({ message: "offline" }));
+    debug.mockRestore();
+  });
+
   it("webrtcFactory builds a WebRtcSource with per-doc deps", () => {
     const t = setup();
     const deps = vi.fn(() => ({ signaling: t.store, createPeer: () => ({}) as RTCPeerConnection, canAnswer: () => true }));

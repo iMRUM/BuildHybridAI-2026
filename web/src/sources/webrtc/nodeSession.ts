@@ -385,7 +385,11 @@ export class NodeSession {
 
   private sendLocal(peer: Peer, c: Cand): void {
     if (peer.heldLocal) peer.heldLocal.push(c);
-    else void this.deps.signaling.addCandidate("node", c).catch(() => {});
+    else {
+      void this.deps.signaling
+        .addCandidate("node", c)
+        .catch((err) => console.debug("webrtc: sending a phone candidate failed", err));
+    }
   }
 
   private releaseLocal(peer: Peer): void {
@@ -401,7 +405,9 @@ export class NodeSession {
   }
 
   private applyHubCandidate(peer: Peer, c: Cand): void {
-    peer.pc.addIceCandidate({ candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex }).catch(() => {});
+    peer.pc
+      .addIceCandidate({ candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex })
+      .catch((err) => console.debug("webrtc: applying a hub candidate failed", err));
   }
 
   // --- session doc ---
