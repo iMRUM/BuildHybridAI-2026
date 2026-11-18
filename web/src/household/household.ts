@@ -22,6 +22,15 @@ export async function ensureHousehold(
     members: { [user.uid]: "owner" },
     anonymous: user.isAnonymous,
   };
-  await setDoc(ref, { ...household, createdAt: serverTimestamp() });
+  try {
+    await setDoc(ref, { ...household, createdAt: serverTimestamp() });
+  } catch (e) {
+    // Another tab (or StrictMode's second effect) created it first; our write then
+    // counts as an update, which the rules deny. Use the household that won.
+    const again = await getDoc(ref);
+    if (!again.exists()) throw e;
+    const d = again.data() as Household;
+    return { ownerUid: d.ownerUid, members: d.members, anonymous: d.anonymous };
+  }
   return household;
 }

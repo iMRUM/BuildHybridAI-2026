@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { User } from "firebase/auth";
+
+vi.mock("../firebase/app", () => ({ db: {} }));
+vi.mock("./household", () => ({ ensureHousehold: vi.fn() }));
+
+import { ensureHousehold, type Household } from "./household";
+import { useHousehold } from "./useHousehold";
+
+const user = (uid: string) => ({ uid, isAnonymous: false }) as User;
+const hh = (uid: string): Household => ({ ownerUid: uid, members: { [uid]: "owner" }, anonymous: false });
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("useHousehold", () => {
+  it("never shows the previous user's household after an account switch", async () => {
+    const late = deferred<Household>();
+    vi.mocked(ensureHousehold)
+      .mockResolvedValueOnce(hh("u1"))
+      .mockReturnValueOnce(late.promise);
+    const seen: { uid: string; state: unknown }[] = [];
+    const { result, rerender } = renderHook(
+      ({ u }) => {
+        const state = useHousehold(u);
+        seen.push({ uid: u.uid, state });
+        return state;
+      },
+      { initialProps: { u: user("u1") } },
+    );
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+
+    rerender({ u: user("u2") });
+    // No render for u2 may carry u1's household, not even the first one before effects run.
+    expect(seen.filter((s) => s.uid === "u2").map((s) => s.state)).not.toContainEqual({
+      status: "ready",
+      household: hh("u1"),
+    });
+    expect(result.current).toEqual({ status: "loading" });
+
+    await act(async () => late.resolve(hh("u2")));
+    expect(result.current).toEqual({ status: "ready", household: hh("u2") });
+  });
+
+  it("ignores a late result for a user who is no longer signed in", async () => {
+    const slow = deferred<Household>();
+    vi.mocked(ensureHousehold).mockReturnValueOnce(slow.promise).mockResolvedValueOnce(hh("u2"));
+    const { result, rerender } = renderHook(({ u }) => useHousehold(u), { initialProps: { u: user("u1") } });
+    rerender({ u: user("u2") });
+    await waitFor(() => expect(result.current).toEqual({ status: "ready", household: hh("u2") }));
+    await act(async () => slow.resolve(hh("u1")));
+    expect(result.current).toEqual({ status: "ready", household: hh("u2") });
+  });
+
+  it("reports a failure as an error state", async () => {
+    vi.mocked(ensureHousehold).mockRejectedValueOnce(new Error("denied"));
+    const { result } = renderHook(() => useHousehold(user("u1")));
+    await waitFor(() => expect(result.current).toEqual({ status: "error", message: "denied" }));
+  });
+});

@@ -44,6 +44,23 @@ describe("ensureHousehold", () => {
     expect(h).toEqual({ ownerUid: "u1", members: { u1: "owner" }, anonymous: false });
   });
 
+  it("returns the household when a concurrent create won the race", async () => {
+    const data = { ownerUid: "u1", members: { u1: "owner" }, anonymous: false, createdAt: 1 };
+    vi.mocked(getDoc)
+      .mockResolvedValueOnce(missing as never)
+      .mockResolvedValueOnce({ exists: () => true, data: () => data } as never);
+    vi.mocked(setDoc).mockRejectedValueOnce({ code: "permission-denied" });
+    const h = await ensureHousehold(db, { uid: "u1", isAnonymous: false });
+    expect(h).toEqual({ ownerUid: "u1", members: { u1: "owner" }, anonymous: false });
+  });
+
+  it("rethrows a create failure when the household still does not exist", async () => {
+    vi.mocked(getDoc).mockResolvedValue(missing as never);
+    const err = { code: "permission-denied" };
+    vi.mocked(setDoc).mockRejectedValueOnce(err);
+    await expect(ensureHousehold(db, { uid: "u1", isAnonymous: false })).rejects.toBe(err);
+  });
+
   it("passes a read failure through", async () => {
     const err = new Error("permission-denied");
     vi.mocked(getDoc).mockRejectedValue(err);

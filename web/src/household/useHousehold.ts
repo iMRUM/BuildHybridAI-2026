@@ -8,23 +8,27 @@ export type HouseholdState =
   | { status: "ready"; household: Household }
   | { status: "error"; message: string };
 
+const LOADING: HouseholdState = { status: "loading" };
+
 export function useHousehold(user: User | null): HouseholdState {
-  const [state, setState] = useState<HouseholdState>({ status: "loading" });
+  // The state remembers which uid it belongs to, so a render for a new user never
+  // shows the previous user's household, even before the effect runs.
+  const [entry, setEntry] = useState<{ uid: string; state: HouseholdState } | null>(null);
   const uid = user?.uid;
   const isAnonymous = user?.isAnonymous ?? false;
 
   useEffect(() => {
     if (!uid) return;
     let current = true; // ignore results that arrive after the user changed
-    setState({ status: "loading" });
     ensureHousehold(db, { uid, isAnonymous }).then(
-      (household) => current && setState({ status: "ready", household }),
-      (e: unknown) => current && setState({ status: "error", message: e instanceof Error ? e.message : String(e) }),
+      (household) => current && setEntry({ uid, state: { status: "ready", household } }),
+      (e: unknown) =>
+        current && setEntry({ uid, state: { status: "error", message: e instanceof Error ? e.message : String(e) } }),
     );
     return () => {
       current = false;
     };
   }, [uid, isAnonymous]);
 
-  return state;
+  return uid && entry?.uid === uid ? entry.state : LOADING;
 }

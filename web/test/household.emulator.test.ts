@@ -28,4 +28,12 @@ describe("guest sign-in → household (emulators)", () => {
     const snap = await getDoc(doc(db, `households/${user.uid}`));
     expect(snap.data()?.createdAt).toBeDefined();
   });
+
+  it("survives two concurrent first sign-ins (two tabs, StrictMode)", async () => {
+    await signOut(auth);
+    const { user } = await signInAnonymously(auth);
+    const [a, b] = await Promise.all([ensureHousehold(db, user), ensureHousehold(db, user)]);
+    expect(a).toEqual(b);
+    expect(a.ownerUid).toBe(user.uid);
+  });
 });
