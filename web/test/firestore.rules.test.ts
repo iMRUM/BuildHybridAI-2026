@@ -492,6 +492,66 @@ describe("presence", () => {
   });
 });
 
+describe("devices and push claims", () => {
+  const seed = () =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "households/alice"), {
+        ownerUid: "alice",
+        members: { alice: "primary", bob: "secondary" },
+        anonymous: false,
+        createdAt: Timestamp.now(),
+      });
+    });
+  const dev = () => ({
+    token: "tok",
+    userAgent: "ua",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  it("lets a member register their own device", async () => {
+    await seed();
+    await assertSucceeds(setDoc(doc(google("alice"), "households/alice/members/alice/devices/t1"), dev()));
+    await assertSucceeds(setDoc(doc(google("bob"), "households/alice/members/bob/devices/t1"), dev()));
+  });
+
+  it("refuses another member's device path", async () => {
+    await seed();
+    await assertFails(setDoc(doc(google("bob"), "households/alice/members/alice/devices/t1"), dev()));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "households/alice/members/alice/devices/t1"), {
+        token: "tok", userAgent: "ua", createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+      });
+    });
+    await assertFails(getDoc(doc(google("bob"), "households/alice/members/alice/devices/t1")));
+  });
+
+  it("refuses non-members and bad shapes", async () => {
+    await seed();
+    await assertFails(setDoc(doc(google("carol"), "households/alice/members/carol/devices/t1"), dev()));
+    const db = google("alice");
+    const path = "households/alice/members/alice/devices/t1";
+    await assertFails(setDoc(doc(db, path), { ...dev(), token: "x".repeat(4097) }));
+    await assertFails(setDoc(doc(db, path), { ...dev(), x: 1 }));
+    await assertFails(setDoc(doc(db, path), { ...dev(), createdAt: Timestamp.fromMillis(1000) }));
+  });
+
+  it("allows re-registering the same device", async () => {
+    await seed();
+    const ref = doc(google("alice"), "households/alice/members/alice/devices/t1");
+    await assertSucceeds(setDoc(ref, dev()));
+    await assertSucceeds(updateDoc(ref, { updatedAt: serverTimestamp(), token: "tok2" }));
+    await assertFails(updateDoc(ref, { updatedAt: serverTimestamp(), createdAt: Timestamp.fromMillis(1000) }));
+  });
+
+  it("denies all client access to pushClaims", async () => {
+    await seed();
+    const ref = doc(google("alice"), "households/alice/pushClaims/e1");
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, { a: 1 }));
+  });
+});
+
 describe("other paths under a household", () => {
   beforeEach(seed);
   it("are denied", async () => {
