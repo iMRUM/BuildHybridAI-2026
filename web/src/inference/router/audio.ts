@@ -1,0 +1,142 @@
+// Audio events go straight to the cloud (spec §5.3): one classifyAudio call per sound for
+// all active audio rules on that mic. A smoke-alarm match needs the T3/T4 beep pattern
+// (P06 harness: appliance beeps and kettles fool the model).
+import type { CooldownGate } from "../../rules/cooldown";
+import { rulesForSource } from "../../rules/merge";
+import type { Rule, Source } from "../../rules/model";
+import type { AudioTriggerEvent } from "../../triggers";
+import { decide, type CloudResult, type CloudVerifier } from "../cloud";
+import type { Decision } from "./stats";
+
+export const ALARM_HOLD_MS = 6_000;
+const CLIP_MS = 5_000;
+const KEY_TTL_MS = 60_000;
+const SMOKE_ALARM = "smoke-alarm";
+
+export type AudioWrite = { rule: Rule; result: Extract<CloudResult, { ok: true }> };
+
+export type AudioDeps = {
+  classify: CloudVerifier["classifyAudio"];
+  tryCall: (at: number) => boolean;
+  cooldown: CooldownGate;
+  now: () => number;
+  setTimer: (fn: () => void, ms: number) => unknown;
+  write: (w: AudioWrite, source: Source) => Promise<void>;
+  log: (d: Decision) => void;
+  addTokens: (n: number) => void;
+  blobToBase64: (b: Blob) => Promise<string>;
+};
+
+type Held = { write: AudioWrite; done: boolean };
+type Entry = { at: number; pattern: AudioTriggerEvent["alarmPattern"]; held: Held | null };
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export class AudioCoordinator {
+  private entries = new Map<string, Entry>();
+
+  constructor(private readonly deps: AudioDeps) {}
+
+  handle(source: Source, rules: Rule[], e: AudioTriggerEvent): void {
+    const now = this.deps.now();
+    for (const [k, v] of this.entries) if (now - v.at > KEY_TTL_MS) this.entries.delete(k);
+
+    const key = `${source.id}|${e.at}`;
+    const existing = this.entries.get(key);
+    if (existing) {
+      if (e.alarmPattern) existing.pattern = e.alarmPattern;
+      if (existing.pattern && existing.held && !existing.held.done) {
+        existing.held.done = true;
+        void this.write(existing.held.write, source, e.at);
+      }
+      return;
+    }
+
+    const audioRules = rulesForSource(rules, source).filter((r) => r.modality === "audio");
+    if (audioRules.length === 0) return;
+    const entry: Entry = { at: e.at, pattern: e.alarmPattern, held: null };
+    this.entries.set(key, entry);
+
+    const base = { at: e.at, where: "cloud" as const, kind: "audio" as const, sourceName: source.name, room: source.room, framesSent: 0 };
+    const ruleIds = audioRules.map((r) => r.id);
+    if (!this.deps.tryCall(now)) {
+      this.deps.log({ ...base, ruleIds, outcome: "skipped", latencyMs: null, reason: "daily cloud cap" });
+      return;
+    }
+    void this.run(source, audioRules, e, entry, base);
+  }
+
+  private async run(
+    source: Source,
+    audioRules: Rule[],
+    e: AudioTriggerEvent,
+    entry: Entry,
+    base: Omit<Decision, "ruleIds" | "outcome" | "latencyMs">,
+  ): Promise<void> {
+    const ruleIds = audioRules.map((r) => r.id);
+    let results: CloudResult[];
+    try {
+      const blob = await e.clip();
+      const data = await this.deps.blobToBase64(blob);
+      results = await this.deps.classify({
+        rules: audioRules,
+        clip: { mimeType: blob.type || "audio/wav", data, durationMs: CLIP_MS },
+        room: source.room,
+        sourceName: source.name,
+      });
+    } catch (err) {
+      this.deps.log({ ...base, ruleIds, outcome: "error", latencyMs: null, reason: message(err) });
+      return;
+    }
+
+    const usage = results[0]?.usage;
+    if (usage) this.deps.addTokens(usage.inputTokens + usage.outputTokens);
+    const outcomes = results.map((r) => decide(r));
+    const failed = results.find((r) => !r.ok);
+    const outcome = outcomes.includes("confirmed")
+      ? "match"
+      : outcomes.every((o) => o === "undecided")
+        ? "undecided"
+        : "no-match";
+    this.deps.log({
+      ...base,
+      ruleIds,
+      outcome,
+      latencyMs: results[0]?.latencyMs ?? null,
+      ...(failed && !failed.ok ? { reason: failed.reason } : {}),
+    });
+
+    results.forEach((r, i) => {
+      if (outcomes[i] !== "confirmed" || !r.ok) return;
+      const rule = audioRules.find((x) => x.id === r.ruleId);
+      if (!rule) return;
+      const w: AudioWrite = { rule, result: r };
+      if (rule.id !== SMOKE_ALARM || entry.pattern) {
+        void this.write(w, source, e.at);
+        return;
+      }
+      const held: Held = { write: w, done: false };
+      entry.held = held;
+      const wait = Math.max(0, e.at + ALARM_HOLD_MS - this.deps.now());
+      this.deps.setTimer(() => {
+        if (held.done) return;
+        held.done = true;
+        if (entry.pattern) void this.write(w, source, e.at);
+        else this.deps.log({ ...base, ruleIds: [rule.id], outcome: "rejected", latencyMs: null, reason: "no alarm pattern" });
+      }, wait);
+    });
+  }
+
+  private async write(w: AudioWrite, source: Source, at: number): Promise<void> {
+    const base = { at, where: "cloud" as const, kind: "audio" as const, sourceName: source.name, room: source.room, framesSent: 0, ruleIds: [w.rule.id], latencyMs: null };
+    if (!this.deps.cooldown.allow(w.rule, source.id, at)) {
+      this.deps.log({ ...base, outcome: "cooldown" });
+      return;
+    }
+    try {
+      await this.deps.write(w, source);
+    } catch (err) {
+      this.deps.log({ ...base, outcome: "error", reason: message(err) });
+    }
+  }
+}
