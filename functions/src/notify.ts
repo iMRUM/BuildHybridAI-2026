@@ -67,13 +67,48 @@ const LEASE_MS = 60_000;
 
 type Claim = { state?: string; leaseUntil?: Timestamp };
 
+export type NotifyResult = "skipped" | "already-sent" | "claimed-elsewhere" | "sent" | "no-devices";
+
+/**
+ * For the trigger: a live lease held by another invocation (which may have crashed)
+ * must not end the trigger successfully, or Eventarc stops retrying and the push is
+ * lost. Throwing keeps it retrying until the lease expires and it can re-claim, or
+ * until the push is sent (then it sees `already-sent`).
+ */
+export function throwIfUnsettled(result: NotifyResult): void {
+  if (result === "claimed-elsewhere") {
+    throw new Error("push claim held by another invocation; retrying");
+  }
+}
+
+/**
+ * Releases a lease only if it is still this invocation's: state `sending` and the exact
+ * `leaseUntil` it wrote. A slow invocation never deletes a newer claim or a `sent` one.
+ */
+export async function releaseLease(
+  db: Firestore,
+  claimRef: DocumentReference,
+  myLease: Timestamp,
+): Promise<void> {
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(claimRef);
+    const claim = snap.data() as Claim | undefined;
+    if (claim?.state === "sending" && claim.leaseUntil?.isEqual(myLease)) {
+      tx.delete(claimRef);
+    }
+  });
+}
+
 /**
  * Sends the push for one event at most once.
  *
  * A transaction claims `pushClaims/{eventId}` with a 60 s lease, so concurrent or
  * redelivered invocations do not double-send. Dead tokens are pruned. Success (or no
  * devices at all) stamps `notifiedAt` and marks the claim `sent`. If every send fails,
- * the lease is released and the error is thrown so the trigger's retry tries again.
+ * this invocation's lease is released and the error is thrown so the trigger retries.
+ *
+ * Returns `already-sent` when the claim is `sent` or `notifiedAt` is set, and
+ * `claimed-elsewhere` while another invocation holds a live `sending` lease.
  */
 export async function notifyEvent(
   db: Firestore,
@@ -81,24 +116,29 @@ export async function notifyEvent(
   hid: string,
   eventId: string,
   now = Date.now(),
-): Promise<"skipped" | "claimed-elsewhere" | "sent" | "no-devices"> {
+): Promise<NotifyResult> {
   const household = db.doc(`households/${hid}`);
   const eventRef = household.collection("events").doc(eventId);
   const claimRef = household.collection("pushClaims").doc(eventId);
 
+  const myLease = Timestamp.fromMillis(now + LEASE_MS);
   const claimed = await db.runTransaction(async (tx) => {
     const [evSnap, claimSnap] = await Promise.all([tx.get(eventRef), tx.get(claimRef)]);
     const claim = claimSnap.data() as Claim | undefined;
-    if (claim?.state === "sent" || (claim?.leaseUntil && claim.leaseUntil.toMillis() > now)) {
+    const ev = evSnap.data() as EventLike | undefined;
+    if (claim?.state === "sent" || ev?.notifiedAt != null) {
+      return { outcome: "already-sent" as const };
+    }
+    if (claim?.state === "sending" && claim.leaseUntil && claim.leaseUntil.toMillis() > now) {
       return { outcome: "claimed-elsewhere" as const };
     }
-    const ev = evSnap.data() as EventLike | undefined;
     if (!shouldNotify(ev)) return { outcome: "skipped" as const };
-    tx.set(claimRef, { state: "sending", leaseUntil: Timestamp.fromMillis(now + LEASE_MS) });
+    tx.set(claimRef, { state: "sending", leaseUntil: myLease });
     return { outcome: "claimed" as const, ev: ev! };
   });
   if (claimed.outcome !== "claimed") return claimed.outcome;
   const ev = claimed.ev;
+  const release = () => releaseLease(db, claimRef, myLease);
 
   const markSent = async () => {
     const batch = db.batch();
@@ -121,7 +161,7 @@ export async function notifyEvent(
         typeof d.token === "string" && d.token.length > 0,
       );
   } catch (err) {
-    await claimRef.delete();
+    await release();
     throw err;
   }
 
@@ -135,7 +175,7 @@ export async function notifyEvent(
   try {
     res = await send(buildMessage(ev, hid, eventId, devices.map((d) => d.token)));
   } catch (err) {
-    await claimRef.delete();
+    await release();
     throw err;
   }
 
@@ -158,6 +198,6 @@ export async function notifyEvent(
     return "sent";
   }
   // Release the lease so the trigger's retry (which may come sooner than 60 s) can re-claim.
-  await claimRef.delete();
+  await release();
   throw new Error("all sends failed");
 }

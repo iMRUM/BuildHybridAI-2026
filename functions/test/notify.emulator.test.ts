@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { BatchResponse, MulticastMessage } from "firebase-admin/messaging";
-import { notifyEvent } from "../src/notify.js";
+import { notifyEvent, releaseLease } from "../src/notify.js";
 
 const PROJECT = "hearthguard-2026";
 let db: Firestore;
@@ -74,16 +74,27 @@ describe("notifyEvent", () => {
     const claim = await db.doc("households/h1/pushClaims/e1").get();
     expect(claim.get("state")).toBe("sent");
 
-    expect(await notifyEvent(db, send, "h1", "e1")).toBe("claimed-elsewhere");
+    expect(await notifyEvent(db, send, "h1", "e1")).toBe("already-sent");
     expect(calls).toHaveLength(1);
   });
 
   it("concurrent invocations send once", async () => {
-    const { send, calls } = fakeSend();
-    const results = await Promise.all([
-      notifyEvent(db, send, "h1", "e1"),
-      notifyEvent(db, send, "h1", "e1"),
-    ]);
+    const { send: base, calls } = fakeSend();
+    // Hold the winner's send until the loser has returned, so the loser always meets a
+    // live `sending` lease (not a finished `sent` claim). The emulator's locking can
+    // otherwise make the loser wait out the whole winner.
+    let loserDone!: () => void;
+    const loserReturned = new Promise<void>((r) => (loserDone = r));
+    const send = async (m: MulticastMessage) => {
+      await loserReturned;
+      return base(m);
+    };
+    const run = () =>
+      notifyEvent(db, send, "h1", "e1").then((r) => {
+        if (r !== "sent") loserDone();
+        return r;
+      });
+    const results = await Promise.all([run(), run()]);
     expect(calls).toHaveLength(1);
     expect([...results].sort()).toEqual(["claimed-elsewhere", "sent"]);
   });
@@ -131,5 +142,91 @@ describe("notifyEvent", () => {
     expect(await notifyEvent(db, send, "h1", "e1")).toBe("skipped");
     expect(calls).toHaveLength(0);
     expect((await db.doc("households/h1/pushClaims/e1").get()).exists).toBe(false);
+  });
+
+  it("returns already-sent when notifiedAt is set even without a claim", async () => {
+    await db.doc("households/h1/events/e1").update({ notifiedAt: Timestamp.now() });
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1")).toBe("already-sent");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("returns claimed-elsewhere for a live sending lease", async () => {
+    const now = Date.now();
+    await db.doc("households/h1/pushClaims/e1").set({
+      state: "sending",
+      leaseUntil: Timestamp.fromMillis(now + 30_000),
+    });
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", now)).toBe("claimed-elsewhere");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("send throwing releases the lease, and an immediate retry re-claims", async () => {
+    const now = Date.now();
+    const boom = async (): Promise<BatchResponse> => {
+      throw new Error("network down");
+    };
+    await expect(notifyEvent(db, boom, "h1", "e1", now)).rejects.toThrow("network down");
+    expect((await db.doc("households/h1/pushClaims/e1").get()).exists).toBe(false);
+    expect((await db.doc("households/h1/events/e1").get()).get("notifiedAt")).toBeNull();
+
+    const ok = fakeSend();
+    expect(await notifyEvent(db, ok.send, "h1", "e1", now + 1)).toBe("sent");
+    expect(ok.calls).toHaveLength(1);
+  });
+
+  it("re-claims and sends over a stale sending claim whose lease expired", async () => {
+    const now = Date.now();
+    await db.doc("households/h1/pushClaims/e1").set({
+      state: "sending",
+      leaseUntil: Timestamp.fromMillis(now - 1),
+    });
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", now)).toBe("sent");
+    expect(calls).toHaveLength(1);
+    expect((await db.doc("households/h1/pushClaims/e1").get()).get("state")).toBe("sent");
+  });
+
+  it("a stale owner's failure does not delete a newer sent claim", async () => {
+    const t0 = Date.now();
+    const newer = fakeSend();
+    // A's send is slow: while it is in flight, A's lease expires and B re-claims and sends.
+    const slowFailing = async (m: MulticastMessage): Promise<BatchResponse> => {
+      expect(await notifyEvent(db, newer.send, "h1", "e1", t0 + 61_000)).toBe("sent");
+      return fakeSend(() => "messaging/internal-error").send(m);
+    };
+    await expect(notifyEvent(db, slowFailing, "h1", "e1", t0)).rejects.toThrow();
+    const claim = await db.doc("households/h1/pushClaims/e1").get();
+    expect(claim.get("state")).toBe("sent");
+    expect(newer.calls).toHaveLength(1);
+  });
+});
+
+describe("releaseLease", () => {
+  const ref = () => db.doc("households/h1/pushClaims/e1");
+
+  it("deletes the claim when this owner's lease is still the current one", async () => {
+    const mine = Timestamp.fromMillis(1_000_000);
+    await ref().set({ state: "sending", leaseUntil: mine });
+    await releaseLease(db, ref(), mine);
+    expect((await ref().get()).exists).toBe(false);
+  });
+
+  it("leaves a newer sending claim intact", async () => {
+    const mine = Timestamp.fromMillis(1_000_000);
+    const theirs = Timestamp.fromMillis(2_000_000);
+    await ref().set({ state: "sending", leaseUntil: theirs });
+    await releaseLease(db, ref(), mine);
+    const snap = await ref().get();
+    expect(snap.get("state")).toBe("sending");
+    expect((snap.get("leaseUntil") as Timestamp).isEqual(theirs)).toBe(true);
+  });
+
+  it("never deletes a sent claim, even with a matching lease", async () => {
+    const mine = Timestamp.fromMillis(1_000_000);
+    await ref().set({ state: "sent", leaseUntil: mine });
+    await releaseLease(db, ref(), mine);
+    expect((await ref().get()).get("state")).toBe("sent");
   });
 });

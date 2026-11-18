@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildMessage, primaryUids, shouldNotify, type EventLike } from "./notify.js";
+import {
+  buildMessage,
+  primaryUids,
+  shouldNotify,
+  throwIfUnsettled,
+  type EventLike,
+} from "./notify.js";
 
 const base: EventLike = {
   status: "confirmed",
@@ -61,5 +67,16 @@ describe("primaryUids", () => {
   });
   it("returns [] for undefined", () => {
     expect(primaryUids(undefined)).toEqual([]);
+  });
+});
+
+describe("throwIfUnsettled", () => {
+  it("throws on claimed-elsewhere so the trigger keeps retrying", () => {
+    expect(() => throwIfUnsettled("claimed-elsewhere")).toThrow();
+  });
+  it("does not throw on settled results", () => {
+    for (const r of ["sent", "no-devices", "already-sent", "skipped"] as const) {
+      expect(() => throwIfUnsettled(r)).not.toThrow();
+    }
   });
 });
