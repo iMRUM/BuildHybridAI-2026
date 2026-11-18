@@ -1,0 +1,483 @@
+import { describe, expect, it, vi } from "vitest";
+import { BUILTINS } from "../../rules/builtins";
+import type { CloudVerdict, EventInput, PresenceDoc, Rule } from "../../rules/model";
+import type { LiveSource } from "../../sources/types";
+import type { AudioTriggerEvent, FrameCandidate, Pipeline } from "../../triggers";
+import type { CloudResult, CloudVerifier, VisualInput } from "../cloud";
+import type { KV } from "./cap";
+import { DEVICE_TIMEOUT_MS, type FrameRunner, type NanoAvailability } from "./deviceModel";
+import { createRouter, type RouterRepos } from "./router";
+
+const WINDOW_MS = 120_000;
+
+// ---- fakes -------------------------------------------------------------
+
+function memKV(): KV {
+  const m = new Map<string, string>();
+  return { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v), remove: (k) => void m.delete(k) };
+}
+
+type Handlers = { [K in "frame-candidate" | "audio-event"]?: ((e: never) => void)[] };
+
+function fakePipeline() {
+  const handlers: Handlers = {};
+  const boost = vi.fn();
+  const p = {
+    on(type: "frame-candidate" | "audio-event", cb: (e: never) => void) {
+      (handlers[type] ??= []).push(cb);
+      return () => {
+        handlers[type] = handlers[type]!.filter((x) => x !== cb);
+      };
+    },
+    boost,
+  } as unknown as Pipeline;
+  const emit = (type: "frame-candidate" | "audio-event", e: unknown) =>
+    handlers[type]?.forEach((cb) => cb(e as never));
+  return { p, boost, emit };
+}
+
+function fakeSource(id: string, room = "Kitchen", modalities: ("video" | "audio")[] = ["video"]): LiveSource {
+  return {
+    id,
+    name: `${id} cam`,
+    room,
+    kind: "file",
+    modalities,
+    status: () => "live",
+    start: async () => ({}) as MediaStream,
+    stop: () => {},
+    onStatus: () => () => {},
+  };
+}
+
+const jpeg = (tag: string) => new Blob([tag], { type: "image/jpeg" });
+
+function candidate(sourceId: string, at: number, reason: "motion" | "heartbeat" = "heartbeat", room = "Kitchen"): FrameCandidate {
+  return {
+    sourceId,
+    sourceName: `${sourceId} cam`,
+    room,
+    reason,
+    at,
+    jpeg: jpeg(`${sourceId}@${at}`),
+    changedFraction: null,
+    recentFrames: () => [jpeg("f1"), jpeg("f2"), jpeg("f3")],
+  };
+}
+
+/** Reply with the fire question (q1, the only one with BUILTINS visual rules except person-fallen q2). */
+const reply = (fire: boolean, personPresent: boolean) =>
+  JSON.stringify({
+    personPresent,
+    answers: [
+      { q: 1, match: fire, confidence: fire ? 0.96 : 0.02, note: fire ? "flames on the stove" : "" },
+      { q: 2, match: false, confidence: 0.01, note: "" },
+    ],
+  });
+
+const cloudOk = (ruleId: string, match: boolean): CloudResult => ({
+  ruleId,
+  ok: true,
+  match,
+  confidence: match ? 0.99 : 0.02,
+  alertText: match ? "Smoke near the stove in the Kitchen and no one is in the room." : "",
+  note: "cloud note",
+  latencyMs: 1800,
+  model: "gemini-3.5-flash-lite",
+  promptVersion: 2,
+  usage: { inputTokens: 1000, outputTokens: 30 },
+});
+
+const cloudFail = (ruleId: string): CloudResult => ({
+  ruleId,
+  ok: false,
+  reason: "timeout",
+  message: "slow",
+  latencyMs: 15000,
+  model: "m",
+  promptVersion: 2,
+  usage: null,
+});
+
+function setup(opts: { avail?: NanoAvailability; rules?: Rule[]; kv?: KV; visual?: (i: VisualInput) => Promise<CloudResult> } = {}) {
+  let now = 200_000;
+  const timers: { fn: () => void; at: number; id: number }[] = [];
+  let tid = 0;
+  const events: (EventInput & { id: string })[] = [];
+  const verdicts: { id: string; cloud: CloudVerdict; status: string; alertText?: string }[] = [];
+  const failOpen: { id: string; alertText: string }[] = [];
+  const presenceSaves: PresenceDoc[][] = [];
+  const repos: RouterRepos = {
+    createEvent: vi.fn(async (input: EventInput) => {
+      const id = `e${events.length + 1}`;
+      events.push({ ...input, id });
+      return id;
+    }),
+    recordCloudVerdict: vi.fn(async (id, cloud, status, alertText) => void verdicts.push({ id, cloud, status, alertText })),
+    failOpenEvent: vi.fn(async (id, alertText) => void failOpen.push({ id, alertText })),
+    savePresence: vi.fn(async (docs) => void presenceSaves.push(docs)),
+    loadPresence: vi.fn(async () => []),
+  };
+  let deviceReply = reply(false, false);
+  const device = vi.fn<FrameRunner>(async () => ({ text: deviceReply, tokens: null }));
+  const cloudVision = vi.fn<FrameRunner>(async () => ({ text: deviceReply, tokens: 500 }));
+  const verifier = {
+    verifyVisual: vi.fn(opts.visual ?? (async (i: VisualInput) => cloudOk(i.rule.id, true))),
+    classifyAudio: vi.fn(async (i: { rules: Rule[] }) => i.rules.map((r) => cloudOk(r.id, r.id === "baby-crying"))),
+  } as unknown as CloudVerifier & { verifyVisual: ReturnType<typeof vi.fn>; classifyAudio: ReturnType<typeof vi.fn> };
+  let avail: NanoAvailability = opts.avail ?? "available";
+  const router = createRouter({
+    repos,
+    verifier,
+    device,
+    cloudVision,
+    availability: async () => avail,
+    kv: opts.kv ?? memKV(),
+    now: () => now,
+    setTimer: ((fn: () => void, ms: number) => {
+      timers.push({ fn, at: now + ms, id: ++tid });
+      return tid;
+    }) as unknown as typeof setTimeout,
+    clearTimer: ((id: number) => {
+      const i = timers.findIndex((t) => t.id === id);
+      if (i >= 0) timers.splice(i, 1);
+    }) as unknown as typeof clearTimeout,
+    blobToBase64: async () => "AAAA",
+  });
+  router.setRules(opts.rules ?? [...BUILTINS]);
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+  };
+  const advance = async (to: number) => {
+    now = to;
+    for (const t of timers.filter((t) => t.at <= to).sort((a, b) => a.at - b.at)) {
+      timers.splice(timers.indexOf(t), 1);
+      t.fn();
+    }
+    await flush();
+  };
+  const src = fakeSource("cam1");
+  const pipe = fakePipeline();
+  return {
+    router,
+    repos,
+    device,
+    cloudVision,
+    verifier,
+    events,
+    verdicts,
+    failOpen,
+    presenceSaves,
+    flush,
+    advance,
+    src,
+    pipe,
+    getNow: () => now,
+    setNow: (v: number) => (now = v),
+    setReply: (r: string) => (deviceReply = r),
+    setAvail: (a: NanoAvailability) => (avail = a),
+    attach: () => router.attach({ source: src, pipeline: pipe.p }),
+  };
+}
+
+// ---- tests ---------------------------------------------------------------
+
+describe("createRouter: on-device path", () => {
+  it("unattended fire: device match → pending event → cloud confirmed", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS); // past the start-up floor: nobody seen since the hub started
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+
+    expect(t.events).toHaveLength(1);
+    expect(t.events[0]).toMatchObject({
+      ruleId: "unattended-fire",
+      severity: "critical",
+      status: "pending",
+      unattended: true,
+      cloud: null,
+      sourceId: "cam1",
+      room: "Kitchen",
+    });
+    expect(t.events[0].device).toMatchObject({ match: true, personPresent: false });
+    expect(t.verifier.verifyVisual).toHaveBeenCalledTimes(1);
+    const vin = t.verifier.verifyVisual.mock.calls[0][0] as VisualInput;
+    expect(vin.frames).toHaveLength(3);
+    expect(vin.unattended).toBe(true);
+    expect(t.verdicts).toEqual([
+      expect.objectContaining({ id: "e1", status: "confirmed", alertText: expect.stringContaining("Kitchen") }),
+    ]);
+    const s = t.router.stats.snapshot();
+    expect(s.device.checks).toBe(1);
+    expect(s.cloud.confirmed).toBe(1);
+    expect(s.framesUploaded.confirm).toBe(3);
+    expect(s.cloud.tokens).toBe(1030);
+  });
+
+  it("person present in the frame → fire-attended event", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, true));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.events.map((e) => e.ruleId)).toEqual(["fire-attended"]);
+    expect(t.events[0].unattended).toBe(false);
+  });
+
+  it("cloud says no → dismissed", async () => {
+    const t = setup({ visual: async (i) => cloudOk(i.rule.id, false) });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS); // past the start-up floor: nobody seen since the hub started
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verdicts).toEqual([expect.objectContaining({ status: "dismissed" })]);
+    expect(t.router.stats.snapshot().cloud.dismissed).toBe(1);
+  });
+
+  it("cloud undecided → failOpenEvent with the local text", async () => {
+    const t = setup({ visual: async (i) => cloudFail(i.rule.id) });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS); // past the start-up floor: nobody seen since the hub started
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verdicts).toEqual([]);
+    expect(t.failOpen).toEqual([
+      { id: "e1", alertText: "Possible fire or smoke in the Kitchen, and no one has been seen there for 2 minutes." },
+    ]);
+    expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({
+      outcome: "undecided",
+      reason: "timeout",
+    });
+  });
+
+  it("daily call cap reached → fail open without a cloud call", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 0, calls: 500 }));
+    const t = setup({ kv });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS); // past the start-up floor: nobody seen since the hub started
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+    expect(t.failOpen).toHaveLength(1);
+    expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ reason: "daily cloud cap" });
+  });
+
+  it("a motion candidate overtakes a queued heartbeat while the worker is busy", async () => {
+    const t = setup();
+    await t.router.start();
+    let release!: () => void;
+    const order: string[] = [];
+    t.device.mockImplementation(async ({ jpeg }) => {
+      order.push(await jpeg.text());
+      if (order.length === 1) await new Promise<void>((r) => (release = r));
+      return { text: reply(false, false), tokens: null };
+    });
+    const pipes = ["a", "b", "c"].map((id) => {
+      const pipe = fakePipeline();
+      t.router.attach({ source: fakeSource(id), pipeline: pipe.p });
+      return pipe;
+    });
+    pipes[0].emit("frame-candidate", candidate("a", t.getNow()));
+    await t.flush();
+    pipes[1].emit("frame-candidate", candidate("b", t.getNow(), "heartbeat"));
+    pipes[2].emit("frame-candidate", candidate("c", t.getNow(), "motion"));
+    expect(t.router.stats.snapshot().queueDepth).toBe(2);
+    release();
+    await t.flush();
+    expect(order.map((o) => o.split("@")[0])).toEqual(["a", "c", "b"]);
+  });
+
+  it("a failed check is counted and the worker continues", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply("not json");
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    t.setReply(reply(false, false));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + 1));
+    await t.flush();
+    const s = t.router.stats.snapshot();
+    expect(s.device.checks).toBe(2);
+    expect(s.device.failures).toBe(1);
+  });
+
+  it("a device timeout frees the worker", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.device.mockImplementationOnce(() => new Promise(() => {}));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    await t.advance(t.getNow() + DEVICE_TIMEOUT_MS);
+    expect(t.router.stats.snapshot().log[0]).toMatchObject({ outcome: "failed", reason: expect.stringContaining("timed out") });
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.device).toHaveBeenCalledTimes(2);
+  });
+
+  it("an event write failure is logged and the router keeps going", async () => {
+    const t = setup();
+    (t.repos.createEvent as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("permission-denied"));
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS); // past the start-up floor: nobody seen since the hub started
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.router.stats.snapshot().log.some((d) => d.outcome === "error" && d.reason === "permission-denied")).toBe(true);
+    expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+  });
+
+  it("a match calls pipeline.boost and saves presence", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, true));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.pipe.boost).toHaveBeenCalledTimes(1);
+    expect(t.presenceSaves.flat()).toContainEqual({ room: "Kitchen", lastPersonSeenAt: t.getNow(), lastSourceId: "cam1" });
+    expect(t.router.lastFrame("cam1")).toMatchObject({ personPresent: true });
+  });
+
+  it("does nothing with frames when no visual rule is active", async () => {
+    const t = setup({ rules: BUILTINS.map((b) => ({ ...b, enabled: b.modality === "audio" })) });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.device).not.toHaveBeenCalled();
+    expect(t.router.stats.snapshot().log).toEqual([]);
+  });
+});
+
+describe("createRouter: without Nano", () => {
+  it("pauses visual checks without consent", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.device).not.toHaveBeenCalled();
+    expect(t.cloudVision).not.toHaveBeenCalled();
+    const s = t.router.stats.snapshot();
+    expect(s.state).toBe("paused");
+    expect(s.device.paused).toBe(1);
+  });
+
+  it("after consent runs cloud vision at most once per 10 s per camera", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    expect(t.router.stats.snapshot().state).toBe("cloud-vision");
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.setNow(t.getNow() + WINDOW_MS); // past the start-up floor: nobody seen since the hub started
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + 5_000));
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(1);
+    expect(t.device).not.toHaveBeenCalled();
+    expect(t.events[0]).toMatchObject({ ruleId: "unattended-fire", status: "confirmed", device: null });
+    expect(t.events[0].cloud).toMatchObject({ match: true, confidence: 0.96 });
+    expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+    const s = t.router.stats.snapshot();
+    expect(s.device.checks).toBe(0);
+    expect(s.cloud.vision).toBe(2);
+    expect(s.cloud.capped).toBe(1);
+    expect(s.framesUploaded.vision).toBe(1);
+  });
+
+  it("Nano returning ends cloud vision and clears consent", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.setAvail("available");
+    await t.advance(t.getNow() + 60_000);
+    expect(t.router.availability()).toBe("available");
+    expect(t.router.consent.get()).toBeNull();
+    expect(t.router.stats.snapshot().state).toBe("running");
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.device).toHaveBeenCalledTimes(1);
+    expect(t.cloudVision).not.toHaveBeenCalled();
+  });
+
+  it("revoking consent pauses again", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.router.consent.give();
+    t.router.consent.revoke();
+    expect(t.router.stats.snapshot().state).toBe("paused");
+  });
+});
+
+describe("createRouter: audio", () => {
+  it("sends an audio event to classifyAudio and writes a confirmed event", async () => {
+    const t = setup();
+    await t.router.start();
+    const mic = fakeSource("mic1", "Nursery", ["audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: mic, pipeline: pipe.p });
+    const e: AudioTriggerEvent = {
+      sourceId: "mic1",
+      sourceName: "mic1 cam",
+      room: "Nursery",
+      reason: "sustained",
+      at: t.getNow(),
+      levelDbfs: -20,
+      floorDbfs: -50,
+      alarmPattern: null,
+      clip: async () => new Blob(["wav"], { type: "audio/wav" }),
+    };
+    pipe.emit("audio-event", e);
+    await t.flush();
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(1);
+    expect(t.events).toEqual([
+      expect.objectContaining({ ruleId: "baby-crying", status: "confirmed", device: null, modality: "audio", room: "Nursery" }),
+    ]);
+    expect(t.router.stats.snapshot().cloud.audio).toBe(1);
+  });
+});
+
+describe("createRouter: lifecycle", () => {
+  it("restores presence on start", async () => {
+    const t = setup();
+    (t.repos.loadPresence as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { room: "Kitchen", lastPersonSeenAt: t.getNow() + WINDOW_MS - 10_000, lastSourceId: "camX" },
+    ]);
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS); // past the start-up floor: nobody seen since the hub started
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.events[0].ruleId).toBe("fire-attended");
+  });
+
+  it("stop detaches and ignores later frames", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.router.stop();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.device).not.toHaveBeenCalled();
+    expect(t.router.stats.snapshot().state).toBe("stopped");
+  });
+});
