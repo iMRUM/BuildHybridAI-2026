@@ -1,22 +1,10 @@
 import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import { GoogleAuthProvider, signInAnonymously, signInWithPopup } from "firebase/auth";
+import { signInAnonymously } from "firebase/auth";
 import { auth } from "../firebase/app";
 import { useAuth } from "./AuthProvider";
+import { describeSignInError, signInWithGoogle } from "./google";
 import { safeReturnTo } from "./returnTo";
-
-const MESSAGES: Record<string, string> = {
-  "auth/popup-closed-by-user": "The sign-in window was closed before finishing.",
-  "auth/cancelled-popup-request": "The sign-in window was closed before finishing.",
-  "auth/popup-blocked": "The browser blocked the sign-in window. Allow pop-ups for this site and try again.",
-  "auth/network-request-failed": "No network connection. Check it and try again.",
-};
-
-function describe(e: unknown): string {
-  const code = (e as { code?: string })?.code;
-  if (code && MESSAGES[code]) return MESSAGES[code];
-  return `Sign-in failed: ${(e as { message?: string })?.message ?? String(e)}`;
-}
 
 type Props = {
   signInGoogle?: () => Promise<unknown>;
@@ -24,7 +12,7 @@ type Props = {
 };
 
 export function SignIn({
-  signInGoogle = () => signInWithPopup(auth, new GoogleAuthProvider()),
+  signInGoogle = signInWithGoogle,
   signInGuest = () => signInAnonymously(auth),
 }: Props) {
   const { user, loading } = useAuth();
@@ -40,7 +28,7 @@ export function SignIn({
     try {
       await fn();
     } catch (e) {
-      setError(describe(e));
+      setError(describeSignInError(e));
     } finally {
       setBusy(false);
     }

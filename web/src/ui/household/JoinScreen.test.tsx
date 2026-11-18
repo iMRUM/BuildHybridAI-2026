@@ -11,21 +11,22 @@ vi.mock("../../household/useHousehold", () => ({ useHousehold: vi.fn(), retryHou
 
 const err = (code: string) => ({ code: "functions/failed-precondition", details: { code } });
 
-function setup(opts: { anonymous?: boolean; preview?: unknown; accept?: unknown } = {}) {
+function setup(opts: { anonymous?: boolean; preview?: unknown; accept?: unknown; signInWithGoogle?: unknown } = {}) {
   const preview = vi.fn(async () => opts.preview ?? { state: "open", ownerName: "Ada" });
   const accept = (opts.accept as ReturnType<typeof vi.fn>) ?? vi.fn(async () => ({ hid: "o", role: "secondary" }));
   const navigate = vi.fn();
+  const signInWithGoogle = (opts.signInWithGoogle as ReturnType<typeof vi.fn>) ?? vi.fn(async () => ({}));
   const user = { uid: "u2", isAnonymous: !!opts.anonymous } as User;
   render(
     <AuthProvider value={{ user, loading: false }}>
       <MemoryRouter initialEntries={["/join/o/abc"]}>
         <Routes>
-          <Route path="/join/:hid/:inviteId" element={<JoinScreen deps={{ preview: preview as never, accept: accept as never, navigate }} />} />
+          <Route path="/join/:hid/:inviteId" element={<JoinScreen deps={{ preview: preview as never, accept: accept as never, navigate, signInWithGoogle: signInWithGoogle as never }} />} />
         </Routes>
       </MemoryRouter>
     </AuthProvider>,
   );
-  return { preview, accept, navigate };
+  return { preview, accept, navigate, signInWithGoogle };
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -34,8 +35,23 @@ describe("JoinScreen", () => {
   it("asks an anonymous user to sign in without previewing", () => {
     const { preview } = setup({ anonymous: true });
     expect(screen.getByText("Sign in with Google to accept")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /sign in/i }).getAttribute("href")).toBe("/signin?next=%2Fjoin%2Fo%2Fabc");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
     expect(preview).not.toHaveBeenCalled();
+  });
+
+  it("signs a guest in with Google in place instead of bouncing through /signin", async () => {
+    const { signInWithGoogle, navigate } = setup({ anonymous: true });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(signInWithGoogle).toHaveBeenCalledTimes(1));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows an inline sentence when the guest's Google sign-in fails", async () => {
+    setup({ anonymous: true, signInWithGoogle: vi.fn(async () => Promise.reject({ code: "auth/popup-closed-by-user" })) });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The sign-in window was closed before finishing.");
+    expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("offers an open invite", async () => {

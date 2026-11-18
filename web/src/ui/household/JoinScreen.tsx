@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
-import { signInPath } from "../../auth/returnTo";
+import { describeSignInError, signInWithGoogle } from "../../auth/google";
 import {
   acceptInvite,
   MEMBER_ERROR_TEXT,
@@ -16,6 +16,7 @@ export type JoinDeps = {
   preview?: typeof previewInvite;
   accept?: typeof acceptInvite;
   navigate?: (to: string) => void;
+  signInWithGoogle?: () => Promise<unknown>;
 };
 
 type View =
@@ -37,17 +38,19 @@ const TRANSIENT = new Set<MemberErrorKey>(["offline", "other", "bad-request"]);
 export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   const { user } = useAuth();
   const { hid = "", inviteId = "" } = useParams();
-  const location = useLocation();
   const routerNavigate = useNavigate();
   const navigate = deps.navigate ?? routerNavigate;
   const preview = deps.preview ?? previewInvite;
   const accept = deps.accept ?? acceptInvite;
+  const googleSignIn = deps.signInWithGoogle ?? signInWithGoogle;
   const anonymous = !user || user.isAnonymous;
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [acceptError, setAcceptError] = useState<MemberErrorKey | null>(null);
   const [attempt, setAttempt] = useState(0);
   const accepting = useRef(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState<string | null>(null);
 
   useEffect(() => {
     if (anonymous) return;
@@ -72,12 +75,26 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   }, [anonymous, hid, inviteId, preview, attempt]);
 
   if (anonymous) {
+    // Sign in right here: /signin would see a signed-in guest and bounce straight back.
+    // Once the Google user replaces the guest, this screen re-renders and previews.
+    const onSignIn = async () => {
+      setSigningIn(true);
+      setSignInError(null);
+      try {
+        await googleSignIn();
+      } catch (e) {
+        setSignInError(describeSignInError(e));
+      } finally {
+        setSigningIn(false);
+      }
+    };
     return (
       <section className="join">
         <p>Sign in with Google to accept</p>
-        <Link className="button" to={signInPath(location.pathname + location.search)}>
+        <button type="button" className="button" disabled={signingIn} onClick={onSignIn}>
           Sign in
-        </Link>
+        </button>
+        {signInError && <p role="alert">{signInError}</p>}
       </section>
     );
   }
