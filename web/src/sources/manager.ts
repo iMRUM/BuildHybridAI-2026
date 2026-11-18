@@ -1,0 +1,117 @@
+import type { Firestore } from "firebase/firestore";
+import type { Source, SourceKind } from "../rules/model";
+import { deleteSource, listSources, saveSource } from "../rules/sourcesRepo";
+import { UnavailableSource } from "./base";
+import { loadBindings, removeBinding, saveBinding } from "./bindings";
+import { createFileSource, setFileSourceInput } from "./file";
+import { createLocalSource } from "./local";
+import type { LiveSource, LiveSourceFactory, SourceBinding } from "./types";
+
+export type SourcesRepo = {
+  list(): Promise<Source[]>;
+  save(s: Omit<Source, "id"> & { id?: string }): Promise<string>;
+  remove(id: string): Promise<void>;
+};
+
+export function firestoreSourcesRepo(db: Firestore, hid: string): SourcesRepo {
+  return {
+    list: () => listSources(db, hid),
+    save: (s) => saveSource(db, hid, s),
+    remove: (id) => deleteSource(db, hid, id),
+  };
+}
+
+const DEFAULT_FACTORIES: Partial<Record<SourceKind, LiveSourceFactory>> = {
+  local: (doc, b) => createLocalSource(doc, b),
+  file: createFileSource,
+};
+
+/** Source docs (shared, Firestore) + this hub's bindings (localStorage) → live sources. */
+export class SourceManager {
+  private readonly factories: Partial<Record<SourceKind, LiveSourceFactory>>;
+  private readonly storage: Storage | undefined;
+  private sources: LiveSource[] = [];
+
+  constructor(
+    private readonly repo: SourcesRepo,
+    opts: { storage?: Storage; factories?: Partial<Record<SourceKind, LiveSourceFactory>> } = {},
+  ) {
+    this.storage = opts.storage;
+    this.factories = { ...DEFAULT_FACTORIES, ...opts.factories };
+  }
+
+  /** P11/P17 plug their kinds in here. */
+  registerKind(kind: SourceKind, factory: LiveSourceFactory): void {
+    this.factories[kind] = factory;
+  }
+
+  private build(doc: Source, binding: SourceBinding | undefined): LiveSource {
+    const f = this.factories[doc.kind];
+    return f ? f(doc, binding) : new UnavailableSource(doc, `${doc.kind} sources are not supported yet`);
+  }
+
+  async load(): Promise<LiveSource[]> {
+    const docs = await this.repo.list();
+    const bindings = loadBindings(this.storage);
+    this.sources.forEach((s) => s.stop());
+    this.sources = docs.map((d) => this.build(d, bindings[d.id]));
+    return this.sources;
+  }
+
+  list(): LiveSource[] {
+    return [...this.sources];
+  }
+
+  private async add(fields: Omit<Source, "id">, binding: SourceBinding): Promise<LiveSource> {
+    const id = await this.repo.save(fields);
+    saveBinding(id, binding, this.storage);
+    const s = this.build({ id, ...fields }, binding);
+    this.sources.push(s);
+    return s;
+  }
+
+  async addLocal(input: { name: string; room: string; videoDeviceId?: string; audioDeviceId?: string }): Promise<LiveSource> {
+    const { name, room, videoDeviceId, audioDeviceId } = input;
+    if (!videoDeviceId && !audioDeviceId) throw new Error("pick a camera or a mic");
+    const modalities: ("video" | "audio")[] = [];
+    if (videoDeviceId) modalities.push("video");
+    if (audioDeviceId) modalities.push("audio");
+    const binding: SourceBinding = {};
+    if (videoDeviceId) binding.videoDeviceId = videoDeviceId;
+    if (audioDeviceId) binding.audioDeviceId = audioDeviceId;
+    return this.add({ name, room, kind: "local", modalities }, binding);
+  }
+
+  async addFile(input: { name: string; room: string; file?: File; url?: string }): Promise<LiveSource> {
+    const { name, room, file, url } = input;
+    if (!file && !url) throw new Error("pick a video file or give a URL");
+    const fields: Omit<Source, "id"> = { name, room, kind: "file", modalities: ["video", "audio"] };
+    const id = await this.repo.save(fields);
+    if (file) setFileSourceInput(id, file);
+    const binding: SourceBinding = url ? { fileUrl: url } : { fileName: file!.name };
+    saveBinding(id, binding, this.storage);
+    const s = this.build({ id, ...fields }, binding);
+    this.sources.push(s);
+    return s;
+  }
+
+  /** Re-supply the file for a picked-file source after a reload. */
+  provideFile(id: string, file: File): LiveSource | null {
+    const i = this.sources.findIndex((s) => s.id === id);
+    if (i < 0) return null;
+    const old = this.sources[i];
+    setFileSourceInput(id, file);
+    const doc: Source = { id, name: old.name, room: old.room, kind: old.kind, modalities: old.modalities };
+    old.stop();
+    this.sources[i] = this.build(doc, loadBindings(this.storage)[id]);
+    return this.sources[i];
+  }
+
+  async remove(id: string): Promise<void> {
+    const s = this.sources.find((x) => x.id === id);
+    s?.stop();
+    await this.repo.remove(id);
+    removeBinding(id, this.storage);
+    this.sources = this.sources.filter((x) => x.id !== id);
+  }
+}
