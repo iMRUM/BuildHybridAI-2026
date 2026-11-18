@@ -139,6 +139,20 @@ describe("resolveHousehold", () => {
     expect(h.id).toBe("s");
   });
 
+  it("falls back when the users doc read is permission-denied", async () => {
+    vi.mocked(getDoc)
+      .mockRejectedValueOnce(denied)
+      .mockResolvedValueOnce(snap({ ownerUid: "s", members: { s: "primary" }, anonymous: false }) as never);
+    const h = await resolveHousehold(db, { uid: "s", isAnonymous: false });
+    expect(h).toMatchObject({ id: "s", myRole: "primary" });
+  });
+
+  it("propagates other errors on the users doc read", async () => {
+    const offline = Object.assign(new Error("offline"), { code: "unavailable" });
+    vi.mocked(getDoc).mockRejectedValueOnce(offline);
+    await expect(resolveHousehold(db, { uid: "s", isAnonymous: false })).rejects.toBe(offline);
+  });
+
   it("falls back when not a member of the joined household", async () => {
     vi.mocked(getDoc)
       .mockResolvedValueOnce(snap({ householdId: "o" }) as never)

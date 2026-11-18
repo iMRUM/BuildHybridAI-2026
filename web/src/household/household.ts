@@ -85,18 +85,24 @@ export async function resolveHousehold(
   db: Firestore,
   user: { uid: string; isAnonymous: boolean },
 ): Promise<Household> {
-  const link = await getDoc(doc(db, `users/${user.uid}`));
-  const hid = link.exists() ? (link.data().householdId as unknown) : undefined;
+  const denied = (e: unknown) => (e as { code?: unknown } | null)?.code === "permission-denied";
+  let hid: unknown;
+  try {
+    const link = await getDoc(doc(db, `users/${user.uid}`));
+    hid = link.exists() ? (link.data().householdId as unknown) : undefined;
+  } catch (e) {
+    if (!denied(e)) throw e; // a denied users read counts as a missing doc
+  }
   if (typeof hid === "string" && hid && hid !== user.uid) {
     try {
       const snap = await getDoc(doc(db, `households/${hid}`));
       if (snap.exists()) {
         const h = fromData(hid, "primary", snap.data());
-        const role = h.members[user.uid];
+        const role = Object.hasOwn(h.members, user.uid) ? h.members[user.uid] : undefined;
         if (role) return { ...h, myRole: role };
       }
     } catch (e) {
-      if ((e as { code?: unknown } | null)?.code !== "permission-denied") throw e;
+      if (!denied(e)) throw e;
     }
   }
   return ensureHousehold(db, user);
