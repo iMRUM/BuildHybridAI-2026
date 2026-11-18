@@ -12,7 +12,7 @@ vi.mock("firebase/auth", () => ({
   signOut: vi.fn(async () => undefined),
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
-vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn() }));
+vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn(), retryHousehold: vi.fn() }));
 // The hub's own behaviour is covered in ui/hub; here it only needs to be a routable page.
 vi.mock("./ui/hub/HubScreen", () => ({ HubScreen: () => <h1>Hub</h1> }));
 // Likewise the alerts feed (ui/alerts); it would reach for Firebase messaging.
@@ -20,7 +20,7 @@ vi.mock("./ui/alerts/AlertsScreen", () => ({ AlertsScreen: () => <h1>Alerts</h1>
 vi.mock("./ui/alerts/AlertDetail", () => ({ AlertDetail: () => <h1>Alert</h1> }));
 
 import { signInAnonymously, signInWithPopup } from "firebase/auth";
-import { useHousehold, type HouseholdState } from "./household/useHousehold";
+import { retryHousehold, useHousehold, type HouseholdState } from "./household/useHousehold";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
 import { DEFAULT_SETTINGS } from "./rules/model";
@@ -138,10 +138,15 @@ describe("sign-in return", () => {
 });
 
 describe("header", () => {
-  it("shows a household error", () => {
-    vi.mocked(useHousehold).mockReturnValue({ status: "error", message: "denied" });
+  it("shows a household error in plain words with Retry", async () => {
+    vi.mocked(useHousehold).mockReturnValue({ status: "error", kind: "denied", message: "x" });
     render(tree("/hub", { user: user(), loading: false }));
-    expect(screen.getByText("Household error: denied")).toBeInTheDocument();
+    expect(
+      screen.getByText("This device couldn't be verified. Reload the page, or try another browser."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Household error/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retryHousehold).toHaveBeenCalledTimes(1);
   });
 
   it("labels a guest", () => {
