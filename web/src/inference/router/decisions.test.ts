@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import { BUILTINS } from "../../rules/builtins";
+import { CooldownGate } from "../../rules/cooldown";
+import { DEFAULT_SETTINGS, type CustomRule, type Rule, type Source } from "../../rules/model";
+import { PresenceTracker } from "../../rules/presence";
+import { StillnessTracker } from "../../rules/stillness";
+import { buildQuestions, type DeviceAnswer, type ParsedDevice } from "./devicePrompt";
+import { localAlertText, STILL_GAP_MS, VisualDecider } from "./decisions";
+
+const cat: CustomRule = {
+  id: "cat",
+  kind: "custom",
+  name: "Cat on the counter",
+  modality: "visual",
+  detect: "A cat on the kitchen counter",
+  sources: "all",
+  severity: "info",
+  actions: [{ type: "sound", sound: "bark", on: "detecting" }],
+  cooldownSec: 30,
+  confirmInCloud: false,
+  enabled: true,
+};
+const source: Source = { id: "cam1", name: "Kitchen cam", room: "Kitchen", kind: "file", modalities: ["video"] };
+const settings = DEFAULT_SETTINGS; // 120 s window
+
+function setup(rules: Rule[] = [...BUILTINS, cat]) {
+  const presence = new PresenceTracker(0);
+  const decider = new VisualDecider({ presence, stillness: new StillnessTracker(), cooldown: new CooldownGate() });
+  const visual = rules.filter((r) => r.enabled && r.modality === "visual");
+  const questions = buildQuestions(visual);
+  const qOf = (ruleId: string) => questions.find((q) => q.ruleIds.includes(ruleId))!.q;
+  const run = (at: number, personPresent: boolean, matched: string[], omit: number[] = []) => {
+    const answers = new Map<number, DeviceAnswer>();
+    for (const q of questions) {
+      if (omit.includes(q.q)) continue;
+      const m = q.ruleIds.some((id) => matched.includes(id));
+      answers.set(q.q, { q: q.q, match: m, confidence: m ? 0.95 : 0.02, note: m ? "seen" : "" });
+    }
+    const parsed: ParsedDevice = { personPresent, answers };
+    return decider.decide({ source, rules, questions, parsed, at, latencyMs: 5000, settings });
+  };
+  return { presence, run, qOf };
+}
+
+describe("VisualDecider", () => {
+  it("fire with nobody seen for the window → unattended-fire", () => {
+    const { run } = setup();
+    const out = run(120_000, false, ["unattended-fire"]);
+    expect(out.anyMatch).toBe(true);
+    expect(out.candidates).toHaveLength(1);
+    expect(out.candidates[0].rule.id).toBe("unattended-fire");
+    expect(out.candidates[0].unattended).toBe(true);
+    expect(out.candidates[0].device).toEqual({
+      match: true,
+      confidence: 0.95,
+      personPresent: false,
+      note: "seen",
+      latencyMs: 5000,
+    });
+    expect(out.candidates[0].localText).toBe(
+      "Possible fire or smoke in the Kitchen, and no one has been seen there for 2 minutes.",
+    );
+  });
+
+  it("fire with a person in the same frame → fire-attended", () => {
+    const { run } = setup();
+    const out = run(120_000, true, ["unattended-fire"]);
+    expect(out.candidates.map((c) => c.rule.id)).toEqual(["fire-attended"]);
+    expect(out.candidates[0].unattended).toBe(false);
+  });
+
+  it("fire with a person seen by another camera in the room 10 s ago → fire-attended", () => {
+    const { run, presence } = setup();
+    presence.observe("Kitchen", "cam2", true, 110_000);
+    const out = run(120_000, false, ["unattended-fire"]);
+    expect(out.candidates.map((c) => c.rule.id)).toEqual(["fire-attended"]);
+  });
+
+  it("fire rule not covering this camera → skipped no-rule", () => {
+    const rules = BUILTINS.map((b) => (b.id === "unattended-fire" ? { ...b, sources: ["other"] } : b));
+    const { run } = setup(rules);
+    const out = run(120_000, false, ["fire-attended"]);
+    expect(out.candidates).toEqual([]);
+    expect(out.skipped).toEqual([{ ruleIds: ["unattended-fire", "fire-attended"], outcome: "no-rule" }]);
+  });
+
+  it("person-fallen needs an unbroken 30 s run", () => {
+    const { run } = setup();
+    expect(run(0, true, ["person-fallen"]).candidates).toEqual([]);
+    expect(run(20_000, true, ["person-fallen"]).candidates).toEqual([]);
+    const out = run(30_000, true, ["person-fallen"]);
+    expect(out.candidates.map((c) => c.rule.id)).toEqual(["person-fallen"]);
+    expect(out.candidates[0].unattended).toBeNull();
+  });
+
+  it("a gap over 60 s resets the still run", () => {
+    const { run } = setup();
+    run(0, true, ["person-fallen"]);
+    expect(run(STILL_GAP_MS + 1, true, ["person-fallen"]).candidates).toEqual([]);
+    expect(run(STILL_GAP_MS + 1 + 30_000, true, ["person-fallen"]).candidates).toHaveLength(1);
+  });
+
+  it("an unanswered fall question does not reset the still run", () => {
+    const { run, qOf } = setup();
+    run(0, true, ["person-fallen"]);
+    // At 15 s the reply skipped the fall question: that is not a "no".
+    expect(run(15_000, true, [], [qOf("person-fallen")]).candidates).toEqual([]);
+    expect(run(30_000, true, ["person-fallen"]).candidates.map((c) => c.rule.id)).toEqual(["person-fallen"]);
+  });
+
+  it("a second match within the cooldown is skipped", () => {
+    const { run } = setup();
+    expect(run(0, false, ["cat"]).candidates).toHaveLength(1);
+    const out = run(10_000, false, ["cat"]);
+    expect(out.candidates).toEqual([]);
+    expect(out.skipped).toEqual([{ ruleIds: ["cat"], outcome: "cooldown" }]);
+    expect(out.anyMatch).toBe(true);
+  });
+
+  it("custom rule match is a candidate with a plain alert text", () => {
+    const { run } = setup();
+    const out = run(0, false, ["cat"]);
+    expect(out.candidates[0].localText).toBe("Cat on the counter in the Kitchen.");
+  });
+
+  it("observes presence even without any match", () => {
+    const { run, presence } = setup();
+    const out = run(5_000, true, []);
+    expect(out.anyMatch).toBe(false);
+    expect(presence.lastSeen("Kitchen")).toBe(5_000);
+  });
+});
+
+describe("localAlertText", () => {
+  const fire = BUILTINS.find((b) => b.id === "unattended-fire")!;
+  const attended = BUILTINS.find((b) => b.id === "fire-attended")!;
+  it("words the window in minutes or seconds", () => {
+    expect(localAlertText(fire, "Kitchen", true, 120)).toContain("for 2 minutes.");
+    expect(localAlertText(fire, "Kitchen", true, 60)).toContain("for 1 minute.");
+    expect(localAlertText(fire, "Kitchen", true, 30)).toContain("for 30 seconds.");
+    expect(localAlertText(fire, "Kitchen", true, 90)).toContain("for 90 seconds.");
+  });
+  it("attended fire mentions people in the room", () => {
+    expect(localAlertText(attended, "Kitchen", false, 120)).toBe(
+      "Possible fire or smoke in the Kitchen. People are in the room.",
+    );
+  });
+});

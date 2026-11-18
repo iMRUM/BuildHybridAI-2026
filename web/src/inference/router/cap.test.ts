@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  browserKV,
+  CloudCaps,
+  DAILY_CLOUD_CALLS,
+  DAILY_CLOUD_FRAMES,
+  localDay,
+  VISION_INTERVAL_MS,
+  VisionConsent,
+  type KV,
+} from "./cap";
+
+function memKV(): KV {
+  const m = new Map<string, string>();
+  return { get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v), remove: (k) => void m.delete(k) };
+}
+
+const DAY = new Date(2026, 10, 18, 9, 0, 0).getTime();
+
+describe("CloudCaps", () => {
+  it("admits a vision frame at most once per 10 s per camera", () => {
+    const c = new CloudCaps(memKV());
+    expect(c.tryVisionFrame("A", DAY)).toBe(true);
+    expect(c.tryVisionFrame("A", DAY + VISION_INTERVAL_MS - 1)).toBe(false);
+    expect(c.tryVisionFrame("A", DAY + VISION_INTERVAL_MS)).toBe(true);
+    expect(c.tryVisionFrame("B", DAY + 1)).toBe(true);
+    expect(c.counts(DAY + VISION_INTERVAL_MS)).toEqual({ frames: 3, calls: 3 });
+  });
+
+  it("holds the daily frame cap", () => {
+    const c = new CloudCaps(memKV());
+    for (let i = 0; i < DAILY_CLOUD_FRAMES; i++) expect(c.tryVisionFrame(`cam${i}`, DAY + i)).toBe(true);
+    expect(c.tryVisionFrame("fresh", DAY + DAILY_CLOUD_FRAMES)).toBe(false);
+  });
+
+  it("holds the daily call cap across tryCall and vision", () => {
+    const c = new CloudCaps(memKV());
+    for (let i = 0; i < DAILY_CLOUD_CALLS - 1; i++) expect(c.tryCall(DAY)).toBe(true);
+    expect(c.tryVisionFrame("A", DAY)).toBe(true);
+    expect(c.tryCall(DAY)).toBe(false);
+    expect(c.tryVisionFrame("B", DAY)).toBe(false);
+  });
+
+  it("resets counts on a new local day", () => {
+    const c = new CloudCaps(memKV());
+    c.tryCall(DAY);
+    const tomorrow = new Date(2026, 10, 19, 0, 0, 1).getTime();
+    expect(c.counts(tomorrow)).toEqual({ frames: 0, calls: 0 });
+    expect(c.tryCall(tomorrow)).toBe(true);
+  });
+
+  it("counts survive a new CloudCaps on the same storage", () => {
+    const kv = memKV();
+    new CloudCaps(kv).tryVisionFrame("A", DAY);
+    expect(new CloudCaps(kv).counts(DAY)).toEqual({ frames: 1, calls: 1 });
+  });
+
+  it("treats corrupt stored counts as empty", () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", "{bad");
+    expect(new CloudCaps(kv).counts(DAY)).toEqual({ frames: 0, calls: 0 });
+  });
+
+  it("localDay is the local calendar date", () => {
+    expect(localDay(DAY)).toBe("2026-11-18");
+  });
+});
+
+describe("VisionConsent", () => {
+  it("round-trips give, get and clear", () => {
+    const c = new VisionConsent(memKV());
+    expect(c.get()).toBeNull();
+    c.give(DAY);
+    expect(c.get()).toEqual({ givenAt: DAY });
+    c.clear();
+    expect(c.get()).toBeNull();
+  });
+});
+
+describe("browserKV", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("survives a throwing localStorage", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const kv = browserKV();
+    expect(kv.get("x")).toBeNull();
+    expect(() => kv.set("x", "1")).not.toThrow();
+    expect(() => kv.remove("x")).not.toThrow();
+  });
+});

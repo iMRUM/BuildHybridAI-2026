@@ -138,3 +138,29 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** wire the router adapter as soon as P08 merges. P15 is closer: it still needs P12.
 - **Owner owes:** nothing (the webcam check was done on 2026-11-18, see the P09 Log).
+
+## 2026-11-18: P08 on-device router and hybrid loop done
+
+- **Changed:** `web/src/inference/router/` is the hybrid core: one batched Nano check per frame, cloud confirmation for `confirmInCloud` rules (fail open on `undecided`), audio straight to `classifyAudio`, and a pause plus consented, capped cloud vision when Nano is missing. Every decision is attributed and counted. Usage: `web/src/inference/router/README.md`. Debug page: `/debug/router`.
+- **Verified live:** all four Done-when on the emulators with real Nano and cloud calls. See the P08 item Log.
+- **For later items:**
+  - **P09:**
+    - Mount `createFirebaseRouter(hid)` behind `acquireHubLock(hid)`, attach every pipeline, and use `NanoPauseBanner` and `HybridCounter` (`useRouterStats` for everything else).
+    - Fix the debug page's minors in the real hub page: release the lock if router creation throws, and check `cancelled` after each await so cameras stop on unmount.
+    - `router.stop()` does not cancel in-flight checks or confirmations.
+  - **P12:** events carry `actions`; act on `confirmed` events (and `pending` → `confirmed` updates).
+  - **P14/P19:** rooms count as *attended* for the first unattended window after the hub starts (P05 start floor). In the demo, start the hub at least 2 minutes before the fire scene, or the first fire is the "people present" warning. A live fire clip keeps the fire camera busy; presence cameras still get a turn via aging (6 s).
+  - **P16:** on-device prompts live in code (`DEVICE_PROMPT_VERSION = 2`); Nano's yes/no "person present" was unreliable, and a strict people count works. Nano's `confidence` on "no" answers is confidence in "no", so only `match && confidence ≥ 0.5` counts.
+- **Gotchas:**
+  - Each new worktree's dev tab generates a new App Check debug token; register it, or copy the root `web/.env.local` with a registered token.
+  - Another session's emulator tests can wipe the shared Firestore emulator mid-test.
+- **Deferred minors (final review):**
+  - The cooldown is consumed before `createEvent`, so a failed write suppresses the next detection.
+  - The Nano timeout does not cancel the underlying prompt.
+  - A cloud-vision frame counts against the daily cap at enqueue.
+  - `framesUploadedWithoutCause` is 0 by construction, not measured.
+- **Blockers:** none.
+- **Next:** P12 (needs P11), P14 (needs P04) and P16 are now unblocked on P08's side. P09, P10, P11 and P21 remain open.
+- **Owner owes:**
+  - (optional) Play `assets/demo/smoke-alarm.mp3` near the hub mic and check that a T3 is detected. The router drops cloud smoke-alarm matches that have no T3/T4.
+  - (optional) Revoke `p08-dev` when done.
