@@ -30,7 +30,7 @@ P10 built `uploadEventSnapshot` and the Storage rules, but the hub never calls t
    - Nano match, no cloud confirm (`confirmed` at once): `c.jpeg`, the frame Nano checked.
    - Nano match with cloud confirm (`pending`, then confirmed or dismissed): `c.jpeg`. The upload starts right after `createEvent` and runs alongside the cloud check, so it usually lands before the push. A dismissed event keeps its snapshot, because its rule asked for one. *(Builder's call: matches the P10 rules, which allow the upload once the event exists with push or escalate.)*
    - Cloud vision: `c.jpeg`, the frame the cloud judged.
-   - Audio: `AudioTriggerEvent` gains `frame: Blob | null`, the newest ring frame at or before `at`. The pipeline fills it in at emit time for sources with video, and leaves it `null` otherwise. The audio write uploads it when it is non-null.
+   - Audio: `AudioTriggerEvent` gains `frame: Blob | null`, the ring frame nearest `at` (ties go to the earlier one). The pipeline fills it in at emit time for sources with video, and leaves it `null` otherwise. The audio write uploads it when it is non-null.
 2. **Router dependency:** `RouterDeps` gains an optional `uploadSnapshot(eventId, actions, blob): Promise<string | null>`. After each `createEvent` that returns an id, the router calls it without awaiting. It skips the call when `shouldUploadSnapshot(rule.actions)` is false or there is no frame. The helper refuses those cases anyway. Checking first avoids a pointless call and a false counter bump.
 3. **Failures:** a rejected upload is recorded as a `Decision` with the new kind `snapshot`, outcome `error`, and reason `snapshot: <message>`. The event and its push are untouched. Nothing is retried.
 4. **Counter:**
