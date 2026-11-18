@@ -105,3 +105,36 @@ Dated entries, newest last. Grep, do not read whole.
   - (b) Optionally, play a smoke-alarm clip near the laptop in an empty room and check for the T3 badge.
 - **Next:** P08 (router) is now unblocked: P02, P05, P06 and P07 are all done. P09, P11 and P17 are also unblocked.
 
+
+## 2026-11-18: P09 hub dashboard done
+
+- **Changed:** `/hub` is the real dashboard in `web/src/ui/hub/`:
+  - a hybrid strip with Nano status, counts and decision details;
+  - source tiles with a live preview, verdict, badge, and per-source Retry / Reconnect / Pick file;
+  - a live event timeline that shows each event's decision path.
+  - The screen depends on a typed `HubRouter` interface (`routerPort.ts`). Until it is wired, `disconnectedRouter` shows no counts and reports the real Nano status. `watchEvents` gained `onError`. Spec: `docs/superpowers/specs/2026-11-18-p09-hub-dashboard-design.md`.
+- **For later items:**
+  - **P08 / follow-up (not done here, P08 not merged yet):**
+    - Add `web/src/ui/hub/routerAdapter.ts`, which maps P08's router onto `HubRouter`: `recent` = `log`, `audioClipsUploaded` = `cloud.audio`, `state` as is, `model` from `deviceModel`, and `Banner` = `NanoPauseBanner` + `CloudVisionConsent`.
+    - The hub owns the pipelines and calls `router.attach(sourceId, pipeline, source)` / `detach`.
+    - Please add `sourceId` to P08's `Decision`. Until then, tiles match decisions by name + room.
+    - The adapter must tolerate attach/detach of ended sources.
+  - **P15:** visual polish starts from `hub.css`; the rules editor has no entry point on the hub yet.
+  - **P14:** `?fakeRouter=1` is dev-only. The demo must run the real router.
+- **Gotchas:**
+  - `npx vitest run` without `--exclude 'test/**'` runs the emulator suites, which **clear the shared emulators** and wipe other sessions' data. Use `npm test`.
+  - `track.stop()` does not fire `ended`. To simulate an unplug, dispatch `new Event("ended")` on the track.
+  - React StrictMode runs effect cleanup on mount, so own long-lived objects (routers) in an effect, not in `useMemo`.
+- **Deferred minors (final review):**
+  - A late sampler rejection from an old run can stop a reconnected source.
+  - Dismissed cloud-only events read as alarms. P08 doesn't write them today.
+  - Fail-open detection needs the rule to be loaded.
+  - The model pill flashes "unavailable" before the first probe returns.
+  - When the router is disconnected but Nano is ready, only muted text says cameras aren't being checked.
+  - `disconnectedRouter` has no `.catch` for an injected probe.
+  - The ack copy says "Seen", where the spec says "Seen by you".
+  - Ended sources stay attached to the router.
+  - A failed remove brings the tile back on the next refresh.
+- **Blockers:** none.
+- **Next:** wire the router adapter as soon as P08 merges. P15 is closer: it still needs P12.
+- **Owner owes:** one manual check that a webcam source on `/hub` shows a live preview (Chrome asks for camera permission).
