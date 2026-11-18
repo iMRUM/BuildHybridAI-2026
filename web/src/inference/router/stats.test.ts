@@ -36,6 +36,18 @@ describe("RouterStats", () => {
     expect(v.latency.last).toBe(100);
   });
 
+  it("snapshot decisions count as frames that left the home and nothing else", () => {
+    const { s } = setup();
+    s.record(d({ where: "cloud", kind: "snapshot", outcome: "confirmed", framesSent: 1, latencyMs: null }));
+    s.record(d({ where: "cloud", kind: "snapshot", outcome: "confirmed", framesSent: 1, latencyMs: null }));
+    s.record(d({ where: "cloud", kind: "snapshot", outcome: "error", framesSent: 0, latencyMs: null, reason: "snapshot: x" }));
+    const snap = s.snapshot();
+    expect(snap.framesUploaded).toEqual({ confirm: 0, vision: 0, snapshot: 2 });
+    expect(snap.cloud).toMatchObject({ confirmations: 0, confirmed: 0, audio: 0, vision: 0 });
+    expect(snap.cloud.latency.median).toBeNull();
+    expect(counterText(snap)).toContain("2 frames uploaded");
+  });
+
   it("splits confirm outcomes and adds framesSent to framesUploaded.confirm", () => {
     const { s } = setup();
     s.record(d({ where: "cloud", kind: "confirm", outcome: "confirmed", framesSent: 3 }));
@@ -43,7 +55,7 @@ describe("RouterStats", () => {
     s.record(d({ where: "cloud", kind: "confirm", outcome: "undecided", framesSent: 2 }));
     const snap = s.snapshot();
     expect(snap.cloud).toMatchObject({ confirmations: 3, confirmed: 1, dismissed: 1, undecided: 1 });
-    expect(snap.framesUploaded).toEqual({ confirm: 10, vision: 0 });
+    expect(snap.framesUploaded).toEqual({ confirm: 10, vision: 0, snapshot: 0 });
     expect(snap.framesUploadedWithoutCause).toBe(0);
   });
 

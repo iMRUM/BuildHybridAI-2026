@@ -15,7 +15,7 @@ const connected = (): HubRouterSnapshot => ({
   state: "running",
   device: { checks: 312, matches: 3, failures: 0, dropped: 2, latency: { last: 5000, median: 5400, p95: 9000 } },
   cloud: { ...emptySnapshot({ state: "available" }).cloud, confirmations: 4, dismissed: 1 },
-  framesUploaded: { confirm: 3, vision: 2 },
+  framesUploaded: { confirm: 3, vision: 2, snapshot: 0 },
   audioClipsUploaded: 1,
   recent: Array.from({ length: 12 }, (_, i) => ({
     at: 1000 + i,
@@ -59,6 +59,10 @@ describe("HybridStrip", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("on-device 5.4 s median · cloud — median")).toBeInTheDocument();
   });
+  it("frames sum confirm, vision and snapshot", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploaded: { confirm: 1, vision: 1, snapshot: 1 } }} />);
+    expect(screen.getByText(/3 frames left the home, all with a reason/)).toBeInTheDocument();
+  });
   it("never claims 'all with a reason' when some frames had none", () => {
     render(<HybridStrip snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
     expect(
@@ -70,7 +74,7 @@ describe("HybridStrip", () => {
     const s = connected();
     render(
       <HybridStrip
-        snap={{ ...s, device: { ...s.device, checks: 1 }, cloud: { ...s.cloud, confirmations: 1 }, framesUploaded: { confirm: 1, vision: 0 }, audioClipsUploaded: 1 }}
+        snap={{ ...s, device: { ...s.device, checks: 1 }, cloud: { ...s.cloud, confirmations: 1 }, framesUploaded: { confirm: 1, vision: 0, snapshot: 0 }, audioClipsUploaded: 1 }}
       />,
     );
     expect(

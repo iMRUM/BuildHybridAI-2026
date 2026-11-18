@@ -107,4 +107,17 @@ describe("tileVerdict: the rule the router decided (P23)", () => {
   it("decided unattended fire shows the critical alarm", () => {
     expect(tileVerdict(src, match(["unattended-fire"]), [], builtins)).toMatchObject({ text: "⚠ Unattended fire", tone: "critical" });
   });
+  it("a snapshot decision never changes the tile verdict", () => {
+    const v = tileVerdict(
+      src,
+      [
+        d({ where: "cloud", kind: "snapshot", outcome: "confirmed", at: 300, framesSent: 1, latencyMs: null }),
+        d({ where: "cloud", kind: "snapshot", outcome: "error", at: 200, latencyMs: null, reason: "snapshot: x" }),
+        d({ at: 100 }),
+      ],
+      [],
+      rules,
+    );
+    expect(v).toMatchObject({ text: "✓ Nothing to report", lastCheckFailed: false, at: 100 });
+  });
 });

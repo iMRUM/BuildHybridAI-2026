@@ -41,7 +41,7 @@ const time = (at: number) => new Date(at).toLocaleTimeString();
 export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; fake?: boolean }) {
   const [open, setOpen] = useState(false);
   const model = modelText(snap);
-  const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision;
+  const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
 
   return (
     <section className="hub-strip" aria-label="Hybrid AI status">

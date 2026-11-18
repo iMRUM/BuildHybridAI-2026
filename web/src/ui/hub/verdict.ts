@@ -94,7 +94,8 @@ export function tileVerdict(
     let failed = false;
     let held: HubDecision | null = null;
     for (const d of decisions) {
-      if (!forSource(d, source)) continue;
+      // An alert snapshot upload says nothing about what the camera saw (P24).
+      if (!forSource(d, source) || d.kind === "snapshot") continue;
       if (d.outcome === "failed" || d.outcome === "error") {
         failed = true;
         continue;

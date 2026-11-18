@@ -107,7 +107,7 @@ describe("toHubSnapshot", () => {
     expect(h.audioClipsUploaded).toBe(3);
     expect(h.cloud.audioChecks).toBe(3);
     expect(h.cloud.visionChecks).toBe(2);
-    expect(h.framesUploaded).toEqual({ confirm: 0, vision: 2 });
+    expect(h.framesUploaded).toEqual({ confirm: 0, vision: 2, snapshot: 0 });
     expect(h.device.checks).toBe(1);
     expect(h.device.latency.last).toBe(5000);
     expect(h.recent).toBe(s.log);

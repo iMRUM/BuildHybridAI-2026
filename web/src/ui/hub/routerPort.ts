@@ -37,7 +37,7 @@ export const VERDICT_OUTCOMES: ReadonlySet<HubOutcome> = new Set<HubOutcome>([
 export type HubDecision = {
   at: number;
   where: "device" | "cloud";
-  kind: "frame-check" | "confirm" | "audio" | "vision";
+  kind: "frame-check" | "confirm" | "audio" | "vision" | "snapshot";
   /** Unset for hub-wide errors (and in old fakes); tiles then fall back to sourceName + room. */
   sourceId?: string;
   sourceName: string;
@@ -78,8 +78,8 @@ export type HubRouterSnapshot = {
     capped: number;
     latency: Lat;
   };
-  /** Video frames only, as P08 counts them. */
-  framesUploaded: { confirm: number; vision: number };
+  /** Video frames that left the home: cloud confirmation, cloud vision, alert snapshots. */
+  framesUploaded: { confirm: number; vision: number; snapshot: number };
   /** Sound clips sent to the cloud; shown separately, never folded into "frames". */
   audioClipsUploaded: number;
   framesUploadedWithoutCause: number;
@@ -112,7 +112,7 @@ export function emptySnapshot(model: HubModelStatus): HubRouterSnapshot {
     model,
     device: { checks: 0, matches: 0, failures: 0, dropped: 0, latency: NO_LAT },
     cloud: { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audioChecks: 0, visionChecks: 0, capped: 0, latency: NO_LAT },
-    framesUploaded: { confirm: 0, vision: 0 },
+    framesUploaded: { confirm: 0, vision: 0, snapshot: 0 },
     audioClipsUploaded: 0,
     framesUploadedWithoutCause: 0,
     queueDepth: 0,
