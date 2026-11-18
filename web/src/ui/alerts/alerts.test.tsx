@@ -19,6 +19,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function feed(events: EventDoc[], extra: AlertsDeps = {}) {
   const deps: AlertsDeps = {
+    hid: "u1",
     watchEvents: ((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
       cb(events);
       return () => {};
@@ -44,6 +45,7 @@ function detail(path: string, ev: EventDoc | null | (() => EventDoc | null), ext
   let push: (e: EventDoc | null) => void = () => {};
   const ack = vi.fn(async () => {});
   const deps = {
+    hid: "u1",
     watchEvent: ((_db: unknown, _h: string, _id: string, cb: (e: EventDoc | null) => void) => {
       push = cb;
       cb(typeof ev === "function" ? ev() : ev);
@@ -247,6 +249,7 @@ describe("detail", () => {
       let n = 0;
       let tick = 0;
       const deps = {
+        hid: "u1",
         watchEvent: ((_d: unknown, _h: string, _i: string, cb: (e: EventDoc | null) => void) => {
           cb(ev);
           return () => {};
@@ -309,5 +312,76 @@ describe("detail", () => {
     a.unmount();
     detail("/alerts/u1/e1", null);
     expect(await screen.findByText("This alert no longer exists.")).toBeTruthy();
+  });
+});
+
+describe("joined household", () => {
+  const sAuth = { user: { uid: "s" } as User, loading: false };
+
+  it("feed watches the owner's household and registers push as the member", async () => {
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const refreshPush = vi.fn(async () => {});
+    render(
+      <AuthProvider value={sAuth}>
+        <MemoryRouter>
+          <AlertsScreen
+            deps={{
+              hid: "o",
+              watchEvents: watchEvents as never,
+              messaging,
+              pushSupport: (() => "granted") as never,
+              enablePush: vi.fn(async () => "granted" as PushSupport),
+              refreshPush: refreshPush as never,
+              onForeground: async () => () => {},
+              now: clock,
+            }}
+          />
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(refreshPush).toHaveBeenCalledWith("o", "s"));
+    expect(watchEvents.mock.calls[0][1]).toBe("o");
+  });
+
+  function detailAs(path: string) {
+    render(
+      <AuthProvider value={sAuth}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route
+              path="/alerts/:hid/:eventId"
+              element={
+                <AlertDetail
+                  deps={{
+                    hid: "o",
+                    watchEvent: ((_d: unknown, _h: string, _i: string, cb: (e: EventDoc | null) => void) => {
+                      cb(event());
+                      return () => {};
+                    }) as never,
+                    ack: vi.fn(async () => {}),
+                    loadSnapshot: async () => ({ kind: "expired" as const }),
+                    now: clock,
+                  }}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+  }
+
+  it("detail opens the owner's alert for a member", async () => {
+    detailAs("/alerts/o/e1");
+    expect(await screen.findByRole("button", { name: "Seen it" })).toBeTruthy();
+    expect(screen.queryByText("This alert belongs to another household.")).toBeNull();
+  });
+
+  it("detail still refuses a different household", async () => {
+    detailAs("/alerts/x/e1");
+    expect(await screen.findByText("This alert belongs to another household.")).toBeTruthy();
   });
 });
