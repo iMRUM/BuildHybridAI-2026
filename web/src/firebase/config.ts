@@ -9,4 +9,8 @@ export const firebaseConfig = {
   appId: "1:766983788223:web:c5da62afc757df015d980a",
 };
 
-export const RECAPTCHA_SITE_KEY = "6LcyIyUuAAAAAJNTzyahRtFl7B_85C0jt8lT2TH8";
+// Web push (VAPID) public key; not a secret.
+export const VAPID_KEY =
+  "BDOQmEQxe5nmAdrJ_a_YQj2nAwkU61u2kbPKafomHVmHSWElqbR8A_QOwafHHzr2khLS6WiOEk87w1yZrfchTlk";
+
+export const RECAPTCHA_SITE_KEY ="6LcyIyUuAAAAAJNTzyahRtFl7B_85C0jt8lT2TH8";
