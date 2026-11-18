@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../firebase/app", () => ({ functions: {}, db: {} }));
 
@@ -11,6 +11,22 @@ describe("memberErrorCode", () => {
   it("maps unavailable to offline", () => {
     expect(memberErrorCode({ code: "functions/unavailable" })).toBe("offline");
   });
+  describe("with navigator.onLine", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const stub = (onLine: boolean) => vi.stubGlobal("navigator", { onLine });
+    it("treats a failed fetch while offline as offline", () => {
+      stub(false);
+      expect(memberErrorCode({ code: "functions/internal" })).toBe("offline");
+    });
+    it("treats the same error while online as other", () => {
+      stub(true);
+      expect(memberErrorCode({ code: "functions/internal" })).toBe("other");
+    });
+    it("lets a known details.code win while offline", () => {
+      stub(false);
+      expect(memberErrorCode({ code: "functions/failed-precondition", details: { code: "invite-used" } })).toBe("invite-used");
+    });
+  });
   it("falls back to other", () => {
     expect(memberErrorCode(new Error("x"))).toBe("other");
     expect(memberErrorCode({ details: { code: "nonsense" } })).toBe("other");
@@ -18,8 +34,9 @@ describe("memberErrorCode", () => {
   });
   it("has text for every code", () => {
     expect(MEMBER_ERROR_TEXT["invite-expired"]).toBe("This invite has expired. Ask for a new link.");
-    expect(MEMBER_ERROR_TEXT.offline).toBeTruthy();
-    expect(MEMBER_ERROR_TEXT.other).toBeTruthy();
+    for (const [k, v] of Object.entries(MEMBER_ERROR_TEXT)) {
+      expect(v, k).toMatch(/^[A-Z].*[.!?]$/);
+    }
   });
 });
 

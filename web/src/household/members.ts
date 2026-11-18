@@ -73,9 +73,12 @@ export function memberErrorCode(e: unknown): MemberErrorKey {
   const err = e as { code?: unknown; details?: { code?: unknown } } | null;
   if (err?.code === "functions/unavailable") return "offline";
   const c = err?.details?.code;
-  return typeof c === "string" && Object.prototype.hasOwnProperty.call(MEMBER_ERROR_TEXT, c) && c !== "offline" && c !== "other"
-    ? (c as MemberErrorCode)
-    : "other";
+  if (typeof c === "string" && Object.prototype.hasOwnProperty.call(MEMBER_ERROR_TEXT, c) && c !== "offline" && c !== "other") {
+    return c as MemberErrorCode;
+  }
+  // The SDK reports a failed fetch (status 0) as functions/internal, so use the browser's own signal.
+  if (c === undefined && globalThis.navigator?.onLine === false) return "offline";
+  return "other";
 }
 
 export const inviteLink = (origin: string, hid: string, inviteId: string) => `${origin}/join/${hid}/${inviteId}`;
