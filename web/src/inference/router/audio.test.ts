@@ -115,6 +115,27 @@ describe("AudioCoordinator", () => {
     expect(log.some((d) => d.outcome === "rejected" && d.reason === "no alarm pattern")).toBe(true);
   });
 
+  it("a write carries the sound's camera frame (P24)", async () => {
+    const frames: (Blob | null)[] = [];
+    const crib = new Blob(["crib"], { type: "image/jpeg" });
+    const { a, flush } = setup(["baby-crying"], { write: async (w) => void frames.push(w.frame) });
+    a.handle(mic, rules, ev({ frame: crib }));
+    await flush();
+    expect(frames).toEqual([crib]);
+  });
+
+  it("a held smoke-alarm write carries the onset's frame, not the follow-up's (P24)", async () => {
+    const frames: (Blob | null)[] = [];
+    const onset = new Blob(["onset"], { type: "image/jpeg" });
+    const { a, flush, advance } = setup(["smoke-alarm"], { write: async (w) => void frames.push(w.frame) });
+    a.handle(mic, rules, ev({ frame: onset }));
+    await flush();
+    await advance(4000);
+    a.handle(mic, rules, ev({ reason: "alarm-pattern", alarmPattern: "t3", frame: new Blob(["later"]) }));
+    await flush();
+    expect(frames).toEqual([onset]);
+  });
+
   it("classifies a standalone alarm-pattern event with a new at", async () => {
     const { a, classify, writes, flush } = setup(["smoke-alarm"]);
     a.handle(mic, rules, ev({ reason: "alarm-pattern", at: 50_000, alarmPattern: "t3" }));

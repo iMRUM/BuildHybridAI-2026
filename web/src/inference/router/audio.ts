@@ -13,7 +13,8 @@ const CLIP_MS = 5_000;
 const KEY_TTL_MS = 60_000;
 const SMOKE_ALARM = "smoke-alarm";
 
-export type AudioWrite = { rule: Rule; result: Extract<CloudResult, { ok: true }> };
+/** `frame`: the camera frame nearest the sound's onset, for the alert snapshot (P24). */
+export type AudioWrite = { rule: Rule; result: Extract<CloudResult, { ok: true }>; frame: Blob | null };
 
 export type AudioDeps = {
   classify: CloudVerifier["classifyAudio"];
@@ -110,7 +111,7 @@ export class AudioCoordinator {
       if (outcomes[i] !== "confirmed" || !r.ok) return;
       const rule = audioRules.find((x) => x.id === r.ruleId);
       if (!rule) return;
-      const w: AudioWrite = { rule, result: r };
+      const w: AudioWrite = { rule, result: r, frame: e.frame };
       if (rule.id !== SMOKE_ALARM || entry.pattern) {
         void this.write(w, source, e.at);
         return;

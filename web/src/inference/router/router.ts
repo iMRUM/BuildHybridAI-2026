@@ -1,10 +1,12 @@
 // The hybrid loop (spec §5.3): trigger → one batched on-device check per frame → cloud
 // confirmation for confirmInCloud rules → event. Audio goes straight to the cloud. Without
 // Nano, visual checks pause until the user consents to capped cloud vision.
+import { shouldUploadSnapshot } from "../../alerts/snapshots";
 import { CooldownGate } from "../../rules/cooldown";
 import { rulesForSource } from "../../rules/merge";
 import {
   DEFAULT_SETTINGS,
+  type Action,
   roomKey,
   type CloudVerdict,
   type EventInput,
@@ -49,6 +51,11 @@ export type RouterDeps = {
   setTimer?: typeof setTimeout;
   clearTimer?: typeof clearTimeout;
   blobToBase64?: (b: Blob) => Promise<string>;
+  /**
+   * Uploads an event's alert snapshot and sets its snapshotPath (P24); null when refused.
+   * Called without awaiting, after createEvent, only for push or escalate rules.
+   */
+  uploadSnapshot?: (eventId: string, actions: Action[], blob: Blob) => Promise<string | null>;
 };
 
 export type Attached = { source: LiveSource; pipeline: Pipeline };
@@ -157,18 +164,35 @@ export function createRouter(deps: RouterDeps): Router {
     now,
     setTimer: (fn, ms) => setTimer(fn, ms),
     write: async (w, source) => {
-      await repos.createEvent({
+      const id = await repos.createEvent({
         ...eventBase(w.rule, source, null),
         device: null,
         cloud: toCloudVerdict(w.result),
         status: "confirmed",
         alertText: w.result.alertText || `${w.rule.name} in the ${source.room}.`,
       });
+      snap(id, w.rule, source, w.frame);
     },
     log: record,
     addTokens: (n) => stats.addTokens(n),
     blobToBase64: toB64,
   });
+
+  /**
+   * The alert snapshot (P24): fire-and-forget after the event exists, so the alert never
+   * waits on Storage. Only push or escalate rules; a failure is logged, never retried.
+   */
+  function snap(eventId: string, rule: Rule, source: Source, blob: Blob | null): void {
+    const upload = deps.uploadSnapshot;
+    if (!upload || !blob || !shouldUploadSnapshot(rule.actions)) return;
+    const d = { at: now(), where: "cloud" as const, kind: "snapshot" as const, sourceId: source.id, sourceName: source.name, room: source.room, ruleIds: [rule.id], latencyMs: null };
+    upload(eventId, rule.actions, blob).then(
+      (path) => {
+        if (path !== null) record({ ...d, outcome: "confirmed", framesSent: 1 });
+      },
+      (err) => record({ ...d, outcome: "error", reason: `snapshot: ${message(err)}`, framesSent: 0 }),
+    );
+  }
 
   function eventBase(rule: Rule, source: Source, unattended: boolean | null) {
     return {
@@ -312,14 +336,15 @@ export function createRouter(deps: RouterDeps): Router {
     try {
       if (vision) {
         const { personPresent: _p, ...cloud } = device;
-        await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText });
+        snap(await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText }), rule, source, c.jpeg);
         return;
       }
       if (!rule.confirmInCloud) {
-        await repos.createEvent({ ...ev, device, cloud: null, status: "confirmed", alertText: localText });
+        snap(await repos.createEvent({ ...ev, device, cloud: null, status: "confirmed", alertText: localText }), rule, source, c.jpeg);
         return;
       }
       const id = await repos.createEvent({ ...ev, device, cloud: null, status: "pending", alertText: localText });
+      snap(id, rule, source, c.jpeg);
       // No event stays pending: if confirming throws, fall back to the device outcome.
       runCloud(() =>
         confirm(id, cand, source, c, recent).catch(async (err) => {

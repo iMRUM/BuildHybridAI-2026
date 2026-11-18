@@ -99,7 +99,15 @@ const cloudFail = (ruleId: string): CloudResult => ({
   usage: null,
 });
 
-function setup(opts: { avail?: NanoAvailability; rules?: Rule[]; kv?: KV; visual?: (i: VisualInput) => Promise<CloudResult> } = {}) {
+function setup(
+  opts: {
+    avail?: NanoAvailability;
+    rules?: Rule[];
+    kv?: KV;
+    visual?: (i: VisualInput) => Promise<CloudResult>;
+    uploadSnapshot?: (id: string, actions: Rule["actions"], blob: Blob) => Promise<string | null>;
+  } = {},
+) {
   let now = 200_000;
   const timers: { fn: () => void; at: number; id: number }[] = [];
   let tid = 0;
@@ -126,8 +134,10 @@ function setup(opts: { avail?: NanoAvailability; rules?: Rule[]; kv?: KV; visual
     classifyAudio: vi.fn(async (i: { rules: Rule[] }) => i.rules.map((r) => cloudOk(r.id, r.id === "baby-crying"))),
   } as unknown as CloudVerifier & { verifyVisual: ReturnType<typeof vi.fn>; classifyAudio: ReturnType<typeof vi.fn> };
   let avail: NanoAvailability = opts.avail ?? "available";
+  const uploadSnapshot = vi.fn(opts.uploadSnapshot ?? (async (id: string) => `households/h/events/${id}/snapshot.jpg`));
   const router = createRouter({
     repos,
+    uploadSnapshot,
     verifier,
     device,
     cloudVision,
@@ -161,6 +171,7 @@ function setup(opts: { avail?: NanoAvailability; rules?: Rule[]; kv?: KV; visual
   return {
     router,
     repos,
+    uploadSnapshot,
     device,
     cloudVision,
     verifier,
@@ -609,5 +620,161 @@ describe("createRouter: decided rule on the decision", () => {
     t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
     await t.flush();
     expect(checkDecision(t)).toMatchObject({ kind: "vision", outcome: "match", decidedRuleIds: ["unattended-fire"] });
+  });
+});
+
+describe("createRouter: snapshots (P24)", () => {
+  const PUSH_ONLY: Rule["actions"] = [{ type: "push" }];
+  const BARK: Rule["actions"] = [{ type: "sound", sound: "bark", on: "detecting" }];
+  /** fire-attended (person present) with chosen actions and cloud confirmation. */
+  const attendedFire = (actions: Rule["actions"], confirmInCloud: boolean): Rule[] =>
+    BUILTINS.map((r) => (r.id === "fire-attended" ? { ...r, actions, confirmInCloud } : r));
+  const snapLog = (t: ReturnType<typeof setup>) => t.router.stats.snapshot().log.filter((d) => d.kind === "snapshot");
+
+  async function attendedFireEvent(t: ReturnType<typeof setup>) {
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, true));
+    const c = candidate("cam1", t.getNow());
+    t.pipe.emit("frame-candidate", c);
+    await t.flush();
+    return c;
+  }
+
+  it("device-only push rule uploads the checked frame once, after the event is written", async () => {
+    const t = setup({ rules: attendedFire(PUSH_ONLY, false) });
+    const c = await attendedFireEvent(t);
+    expect(t.events).toEqual([expect.objectContaining({ id: "e1", ruleId: "fire-attended", status: "confirmed" })]);
+    expect(t.uploadSnapshot).toHaveBeenCalledTimes(1);
+    expect(t.uploadSnapshot).toHaveBeenCalledWith("e1", PUSH_ONLY, c.jpeg);
+    const create = (t.repos.createEvent as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0];
+    expect(t.uploadSnapshot.mock.invocationCallOrder[0]).toBeGreaterThan(create);
+    expect(t.router.stats.snapshot().framesUploaded.snapshot).toBe(1);
+    expect(snapLog(t)).toEqual([expect.objectContaining({ where: "cloud", outcome: "confirmed", framesSent: 1, latencyMs: null, sourceId: "cam1", ruleIds: ["fire-attended"] })]);
+  });
+
+  it("pending fire event uploads once, then the cloud dismisses it", async () => {
+    const t = setup({ visual: async (i) => cloudOk(i.rule.id, false) });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    const c = candidate("cam1", t.getNow());
+    t.pipe.emit("frame-candidate", c);
+    await t.flush();
+    expect(t.events[0]).toMatchObject({ id: "e1", status: "pending" });
+    expect(t.uploadSnapshot).toHaveBeenCalledTimes(1);
+    expect(t.uploadSnapshot).toHaveBeenCalledWith("e1", t.events[0].actions, c.jpeg);
+    expect(t.verdicts).toEqual([expect.objectContaining({ id: "e1", status: "dismissed" })]);
+  });
+
+  it("fail-open keeps a single upload", async () => {
+    const t = setup({ visual: async (i) => cloudFail(i.rule.id) });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.failOpen).toHaveLength(1);
+    expect(t.uploadSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it("cloud-vision push event uploads the judged frame", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    const c = candidate("cam1", t.getNow());
+    t.pipe.emit("frame-candidate", c);
+    await t.flush();
+    expect(t.events[0]).toMatchObject({ ruleId: "unattended-fire", status: "confirmed", device: null });
+    expect(t.uploadSnapshot).toHaveBeenCalledWith("e1", t.events[0].actions, c.jpeg);
+    const s = t.router.stats.snapshot();
+    expect(s.framesUploaded).toEqual({ confirm: 0, vision: 1, snapshot: 1 });
+  });
+
+  it("sound-only rule uploads nothing", async () => {
+    const t = setup({ rules: attendedFire(BARK, false) });
+    await attendedFireEvent(t);
+    expect(t.events).toHaveLength(1);
+    expect(t.uploadSnapshot).not.toHaveBeenCalled();
+    expect(snapLog(t)).toEqual([]);
+  });
+
+  const babyCry = (t: ReturnType<typeof setup>, frame: Blob | null): AudioTriggerEvent => ({
+    sourceId: "mic1",
+    sourceName: "mic1 cam",
+    room: "Nursery",
+    reason: "sustained",
+    at: t.getNow(),
+    levelDbfs: -20,
+    floorDbfs: -50,
+    alarmPattern: null,
+    frame,
+    clip: async () => new Blob(["wav"], { type: "audio/wav" }),
+  });
+
+  async function audioEvent(t: ReturnType<typeof setup>, frame: Blob | null) {
+    await t.router.start();
+    const mic = fakeSource("mic1", "Nursery", ["video", "audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: mic, pipeline: pipe.p });
+    pipe.emit("audio-event", babyCry(t, frame));
+    await t.flush();
+  }
+
+  it("audio push rule uploads the event's camera frame", async () => {
+    const t = setup();
+    const crib = jpeg("crib");
+    await audioEvent(t, crib);
+    expect(t.events).toEqual([expect.objectContaining({ id: "e1", ruleId: "baby-crying", status: "confirmed" })]);
+    expect(t.uploadSnapshot).toHaveBeenCalledTimes(1);
+    expect(t.uploadSnapshot).toHaveBeenCalledWith("e1", t.events[0].actions, crib);
+    expect(snapLog(t)).toEqual([expect.objectContaining({ outcome: "confirmed", sourceId: "mic1", ruleIds: ["baby-crying"] })]);
+  });
+
+  it("audio event without a frame uploads nothing", async () => {
+    const t = setup();
+    await audioEvent(t, null);
+    expect(t.events).toHaveLength(1);
+    expect(t.uploadSnapshot).not.toHaveBeenCalled();
+    expect(snapLog(t)).toEqual([]);
+  });
+
+  it("upload failure is logged and the event still confirms", async () => {
+    const t = setup({ rules: attendedFire(PUSH_ONLY, false), uploadSnapshot: async () => Promise.reject(new Error("storage/unauthorized")) });
+    await attendedFireEvent(t);
+    expect(t.events).toEqual([expect.objectContaining({ status: "confirmed" })]);
+    expect(snapLog(t)).toEqual([expect.objectContaining({ outcome: "error", reason: "snapshot: storage/unauthorized", framesSent: 0 })]);
+    expect(t.router.stats.snapshot().framesUploaded.snapshot).toBe(0);
+  });
+
+  it("a pending event's upload failure does not stop the cloud verdict", async () => {
+    const t = setup({ uploadSnapshot: async () => Promise.reject(new Error("storage/unauthorized")) });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verdicts).toEqual([expect.objectContaining({ id: "e1", status: "confirmed" })]);
+    expect(snapLog(t)).toEqual([expect.objectContaining({ outcome: "error" })]);
+  });
+
+  it("a resolved null (the helper refused) records nothing", async () => {
+    const t = setup({ rules: attendedFire(PUSH_ONLY, false), uploadSnapshot: async () => null });
+    await attendedFireEvent(t);
+    expect(t.uploadSnapshot).toHaveBeenCalledTimes(1);
+    expect(snapLog(t)).toEqual([]);
+  });
+
+  it("createEvent rejecting means no upload", async () => {
+    const t = setup({ rules: attendedFire(PUSH_ONLY, false) });
+    (t.repos.createEvent as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("permission-denied"));
+    await attendedFireEvent(t);
+    expect(t.uploadSnapshot).not.toHaveBeenCalled();
   });
 });
