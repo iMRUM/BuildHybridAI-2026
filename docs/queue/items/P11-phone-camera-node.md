@@ -30,3 +30,5 @@ What are the pairing and reconnect flow and the signaling schema? Is TURN needed
 
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
+
+- 2026-11-18 note: P21 makes sign-in return to the deep link it came from (path + query). If P11 is picked before P21 is done, the QR join link lands on `/` after sign-in; either do P21 first or handle it here and tell P21.
