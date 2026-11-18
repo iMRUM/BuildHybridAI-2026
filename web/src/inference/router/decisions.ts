@@ -1,0 +1,111 @@
+// From one on-device (or cloud-vision) answer to event candidates (spec §5.2, §5.3):
+// presence first, then fire resolution by room presence, the still timer for falls,
+// and the per-rule cooldown.
+import { CooldownGate } from "../../rules/cooldown";
+import { resolveFireRule, rulesForSource } from "../../rules/merge";
+import type { DeviceVerdict, HouseholdSettings, Rule, Source } from "../../rules/model";
+import { PresenceTracker } from "../../rules/presence";
+import { StillnessTracker } from "../../rules/stillness";
+import { isDeviceMatch, type ParsedDevice, type Question } from "./devicePrompt";
+
+/** A still run is reset when a source's checks are further apart than this (missed heartbeats). */
+export const STILL_GAP_MS = 60_000;
+
+export type VisualCandidate = { rule: Rule; device: DeviceVerdict; unattended: boolean | null; localText: string };
+export type VisualOutcome = {
+  candidates: VisualCandidate[];
+  skipped: { ruleIds: string[]; outcome: "cooldown" | "no-rule" }[];
+  anyMatch: boolean;
+};
+
+function windowWords(sec: number): string {
+  if (sec >= 60 && sec % 60 === 0) {
+    const m = sec / 60;
+    return `${m} minute${m === 1 ? "" : "s"}`;
+  }
+  return `${sec} seconds`;
+}
+
+export function localAlertText(rule: Rule, room: string, unattended: boolean | null, windowSec: number): string {
+  const isFire = rule.kind === "builtin" && rule.detectGroup === "fire";
+  if (isFire && unattended)
+    return `Possible fire or smoke in the ${room}, and no one has been seen there for ${windowWords(windowSec)}.`;
+  if (isFire) return `Possible fire or smoke in the ${room}. People are in the room.`;
+  return `${rule.name} in the ${room}.`;
+}
+
+export class VisualDecider {
+  private lastCheck = new Map<string, number>();
+
+  constructor(private readonly deps: { presence: PresenceTracker; stillness: StillnessTracker; cooldown: CooldownGate }) {}
+
+  decide(args: {
+    source: Source;
+    rules: Rule[];
+    questions: Question[];
+    parsed: ParsedDevice;
+    at: number;
+    latencyMs: number;
+    settings: HouseholdSettings;
+  }): VisualOutcome {
+    const { source, rules, questions, parsed, at, latencyMs, settings } = args;
+    const { presence, stillness, cooldown } = this.deps;
+    presence.observe(source.room, source.id, parsed.personPresent, at);
+
+    const prev = this.lastCheck.get(source.id);
+    this.lastCheck.set(source.id, at);
+    const gap = prev !== undefined && at - prev > STILL_GAP_MS;
+
+    const mine = rulesForSource(rules, source);
+    const out: VisualOutcome = { candidates: [], skipped: [], anyMatch: false };
+
+    for (const q of questions) {
+      const ans = parsed.answers.get(q.q);
+      const matched = isDeviceMatch(ans);
+      if (matched) out.anyMatch = true;
+      const device: DeviceVerdict = {
+        match: ans?.match ?? false,
+        confidence: ans?.confidence ?? 0,
+        personPresent: parsed.personPresent,
+        note: ans?.note ?? "",
+        latencyMs,
+      };
+
+      const consider = (rule: Rule, unattended: boolean | null) => {
+        if (!cooldown.allow(rule, source.id, at)) {
+          out.skipped.push({ ruleIds: [rule.id], outcome: "cooldown" });
+          return;
+        }
+        out.candidates.push({
+          rule,
+          device,
+          unattended,
+          localText: localAlertText(rule, source.room, unattended, settings.unattendedWindowSec),
+        });
+      };
+
+      if (q.group === "fire") {
+        if (!matched) continue;
+        const unattended = presence.isUnattended(source.room, at, settings.unattendedWindowSec);
+        const rule = resolveFireRule(mine, unattended);
+        if (!rule) out.skipped.push({ ruleIds: q.ruleIds, outcome: "no-rule" });
+        else consider(rule, unattended);
+        continue;
+      }
+
+      for (const id of q.ruleIds) {
+        const rule = mine.find((r) => r.id === id);
+        if (!rule) continue;
+        const still = rule.kind === "builtin" ? rule.stillForSec : undefined;
+        if (still !== undefined) {
+          if (gap) stillness.reset(source.id);
+          stillness.observe(source.id, matched, at);
+          if (matched && stillness.isStill(source.id, at, still)) consider(rule, null);
+        } else if (matched) {
+          consider(rule, null);
+        }
+      }
+    }
+    return out;
+  }
+}
