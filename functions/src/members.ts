@@ -46,6 +46,8 @@ export class MemberError extends Error {
 export type Caller = { uid: string; anonymous: boolean };
 export type Role = "primary" | "secondary";
 export type InviteState = "open" | "expired" | "used" | "revoked" | "missing";
+/** What preview tells the caller: the invite's state, or that they already belong here. */
+export type PreviewState = InviteState | "owner" | "member";
 
 export const INVITE_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_OPEN_INVITES = 5;
@@ -103,6 +105,11 @@ function role(data: unknown): Role {
 
 type Household = { ownerUid?: string; members?: Record<string, string> };
 
+/** Own-property check, so names like `constructor` never count as members. */
+function isMember(h: Household, uid: string): boolean {
+  return !!h.members && Object.hasOwn(h.members, uid);
+}
+
 function isPrimary(roleValue: string | undefined): boolean {
   return roleValue === "primary" || roleValue === "owner";
 }
@@ -134,7 +141,9 @@ async function readHousehold(tx: Transaction, ref: DocumentReference): Promise<H
 
 async function requirePrimary(tx: Transaction, db: Firestore, hid: string, uid: string) {
   const h = await readHousehold(tx, householdRef(db, hid));
-  if (!h || !isPrimary(h.members?.[uid])) throw new MemberError("not-primary");
+  if (!h || !isMember(h, uid) || !isPrimary(h.members?.[uid])) {
+    throw new MemberError("not-primary");
+  }
   return h;
 }
 
@@ -179,8 +188,8 @@ export async function previewInvite(
   caller: Caller | null,
   data: unknown,
   now = Date.now(),
-): Promise<{ state: InviteState; ownerName: string }> {
-  requireCaller(caller);
+): Promise<{ state: PreviewState; ownerName: string }> {
+  const { uid } = requireCaller(caller);
   const hid = id(data, "hid");
   const inviteId = id(data, "inviteId");
 
@@ -189,7 +198,15 @@ export async function previewInvite(
     inviteRef(db, hid, inviteId).get(),
   ]);
   if (!hSnap.exists) return { state: "missing", ownerName: DEFAULT_OWNER_NAME };
-  const state = inviteState(invSnap.data(), now);
+  // Same order as acceptInvite: a missing invite first, then the caller's own relationship
+  // to the household, then the invite's state. So a member reopening their used link, or
+  // the owner opening their own, is told so instead of "used"/"open".
+  const h = hSnap.data() as Household;
+  let state: PreviewState = inviteState(invSnap.data(), now);
+  if (state !== "missing") {
+    if (h.ownerUid === uid) state = "owner";
+    else if (isMember(h, uid)) state = "member";
+  }
 
   let ownerName = DEFAULT_OWNER_NAME;
   const ownerUid = hSnap.get("ownerUid");
@@ -242,7 +259,7 @@ export async function acceptInvite(
     if (!inv || !hSnap.exists) throw new MemberError("invite-missing");
     const h = hSnap.data() as Household;
     if (h.ownerUid === uid) throw new MemberError("is-owner");
-    if (h.members && uid in h.members) throw new MemberError("already-member");
+    if (isMember(h, uid)) throw new MemberError("already-member");
 
     const state = inviteState(inv, now);
     if (state === "revoked") throw new MemberError("invite-revoked");
@@ -284,7 +301,7 @@ export async function setMemberRole(
     const h = hSnap.data() as Household | undefined;
     if (!h || h.ownerUid !== callerUid) throw new MemberError("not-owner");
     if (uid === h.ownerUid) throw new MemberError("cannot-change-owner");
-    if (!h.members || !(uid in h.members)) throw new MemberError("not-member");
+    if (!isMember(h, uid)) throw new MemberError("not-member");
 
     tx.update(hRef, memberField(uid), newRole);
     const joined = uSnap.get("householdId");
@@ -317,7 +334,7 @@ export async function removeMember(
     if (!h) throw new MemberError("not-member");
     if (uid === h.ownerUid) throw new MemberError("cannot-change-owner");
     if (callerUid !== h.ownerUid && callerUid !== uid) throw new MemberError("not-owner");
-    if (!h.members || !(uid in h.members)) throw new MemberError("not-member");
+    if (!isMember(h, uid)) throw new MemberError("not-member");
 
     const devices = await tx.get(profileRef.collection("devices"));
 

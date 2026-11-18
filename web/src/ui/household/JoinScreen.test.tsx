@@ -140,6 +140,22 @@ describe("JoinScreen", () => {
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
   });
 
+  it("sends a member reopening their used invite to alerts", async () => {
+    const { navigate, accept } = setup({ preview: { state: "member", ownerName: "Ada" } });
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/alerts"));
+    expect(retryHousehold).toHaveBeenCalledTimes(1);
+    expect(accept).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("tells the owner it is their own household, without Accept", async () => {
+    const { navigate } = setup({ preview: { state: "owner", ownerName: "Ada" } });
+    expect((await screen.findByRole("alert")).textContent).toBe("This is your own household.");
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    expect(screen.queryByText(/Join Ada's household/)).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("goes home on Not now", async () => {
     const { navigate } = setup();
     fireEvent.click(await screen.findByRole("button", { name: "Not now" }));

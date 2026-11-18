@@ -23,9 +23,11 @@ export type MemberErrorCode =
   | "cannot-change-owner";
 
 export type InviteState = "open" | "expired" | "used" | "revoked" | "missing";
+/** Preview's answer: the invite's state, or that the caller already owns or belongs to it. */
+export type PreviewState = InviteState | "owner" | "member";
 
 export type InviteResult = { inviteId: string; expiresAt: number };
-export type InvitePreview = { state: InviteState; ownerName: string };
+export type InvitePreview = { state: PreviewState; ownerName: string };
 export type AcceptResult = { hid: string; role: "secondary" };
 
 const call = <I, O>(name: string) => {
@@ -59,7 +61,7 @@ export const MEMBER_ERROR_TEXT: Record<MemberErrorKey, string> = {
   "invite-expired": "This invite has expired. Ask for a new link.",
   "invite-used": "This invite has already been used. Ask for a new link.",
   "invite-revoked": "This invite was cancelled. Ask for a new link.",
-  "is-owner": "The household owner cannot be removed.",
+  "is-owner": "This is your own household.",
   "already-member": "You are already in this household.",
   "in-another-household": "You are already in another household. Leave it before joining this one.",
   "owns-household": "You own a household with other members. Remove them before joining another.",

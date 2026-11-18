@@ -144,6 +144,28 @@ describe("previewInvite", () => {
     expect((await previewInvite(db, T, { hid: "o", inviteId })).state).toBe("revoked");
   });
 
+  it("tells the owner the link is for their own household", async () => {
+    const { inviteId } = await createInvite(db, O, { hid: "o" });
+    expect(await previewInvite(db, O, { hid: "o", inviteId })).toEqual({
+      state: "owner",
+      ownerName: "Ada",
+    });
+  });
+
+  it("tells a member reopening their used invite that they are a member", async () => {
+    const used = await joinS();
+    expect(await previewInvite(db, S, { hid: "o", inviteId: used })).toEqual({
+      state: "member",
+      ownerName: "Ada",
+    });
+  });
+
+  it("does not treat an inherited property name as membership", async () => {
+    const { inviteId } = await createInvite(db, O, { hid: "o" });
+    const p = await previewInvite(db, as("constructor"), { hid: "o", inviteId });
+    expect(p.state).toBe("open");
+  });
+
   it("falls back to a generic owner name without a profile", async () => {
     await db.doc("households/o/members/o").delete();
     const { inviteId } = await createInvite(db, O, { hid: "o" });
@@ -286,6 +308,13 @@ describe("setMemberRole", () => {
       "not-member",
     );
   });
+
+  it("refuses an inherited property name as a target with not-member", async () => {
+    expect(
+      await codeOf(setMemberRole(db, O, { hid: "o", uid: "constructor", role: "primary" })),
+    ).toBe("not-member");
+    expect(Object.hasOwn(await members(), "constructor")).toBe(false);
+  });
 });
 
 describe("removeMember", () => {
@@ -332,6 +361,9 @@ describe("removeMember", () => {
 
   it("refuses a non-member target with not-member", async () => {
     expect(await codeOf(removeMember(db, O, { hid: "o", uid: "t" }))).toBe("not-member");
+    expect(await codeOf(removeMember(db, O, { hid: "o", uid: "constructor" }))).toBe(
+      "not-member",
+    );
   });
 
   it("leaves a users doc that points at another household", async () => {

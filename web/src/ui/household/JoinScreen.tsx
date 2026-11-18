@@ -28,6 +28,7 @@ const PREVIEW_ERROR = {
   used: "invite-used",
   revoked: "invite-revoked",
   missing: "invite-missing",
+  owner: "is-owner",
 } as const;
 
 const TRANSIENT = new Set<MemberErrorKey>(["offline", "other", "bad-request"]);
@@ -55,6 +56,12 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
     preview(hid, inviteId).then(
       (p) => {
         if (!live) return;
+        if (p.state === "member") {
+          // Already joined (for example, reopening a used link): same as accepting twice.
+          retryHousehold();
+          navigate("/alerts");
+          return;
+        }
         setView(p.state === "open" ? { kind: "open", ownerName: p.ownerName } : { kind: "error", code: PREVIEW_ERROR[p.state] });
       },
       (e) => live && setView({ kind: "error", code: memberErrorCode(e), retryPreview: true }),
@@ -101,10 +108,9 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   if (view.kind === "loading") return <p className="muted">Checking the invite…</p>;
 
   if (view.kind === "error") {
-    const text = view.code === "is-owner" ? "This is your own household." : MEMBER_ERROR_TEXT[view.code];
     return (
       <section className="join">
-        <p role="alert">{text}</p>
+        <p role="alert">{MEMBER_ERROR_TEXT[view.code]}</p>
         {view.code === "in-another-household" && <Link to="/household">Go to your household</Link>}
         {view.retryPreview && (
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>
