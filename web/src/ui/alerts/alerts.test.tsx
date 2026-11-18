@@ -153,6 +153,7 @@ describe("detail", () => {
     const { ack, push } = detail("/alerts/u1/e1", event());
     fireEvent.click(await screen.findByRole("button", { name: "Seen it" }));
     expect(ack).toHaveBeenCalledWith("u1", "e1", "seen");
+    expect(ack).toHaveBeenCalledTimes(1);
     await waitFor(() => expect((screen.getByRole("button", { name: "Seen it" }) as HTMLButtonElement).disabled).toBe(false));
     push(event({ ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }));
     expect(screen.queryByRole("button", { name: "Seen it" })).toBeNull();
@@ -183,6 +184,70 @@ describe("detail", () => {
     expect(revoke).not.toHaveBeenCalled();
     v.unmount();
     expect(revoke).toHaveBeenCalledWith("blob:abc");
+  });
+
+  it("loads the snapshot once even when the loader is unstable and the screen re-renders", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      const calls = vi.fn();
+      const ev = event({ snapshotPath: "households/u1/events/e1/snapshot.jpg" });
+      let n = 0;
+      let tick = 0;
+      const deps = {
+        watchEvent: ((_d: unknown, _h: string, _i: string, cb: (e: EventDoc | null) => void) => {
+          cb(ev);
+          return () => {};
+        }) as never,
+        ack: vi.fn(async () => {}),
+        get loadSnapshot() {
+          // a new function on every read, like the inline default in production
+          return async (p: string) => {
+            calls(p);
+            return { kind: "loaded" as const, url: `blob:${n++}` };
+          };
+        },
+        now: () => NOW + 1000 * ++tick, // moves each tick so the screen really re-renders
+      };
+      render(
+        <AuthProvider value={auth}>
+          <MemoryRouter initialEntries={["/alerts/u1/e1"]}>
+            <Routes>
+              <Route path="/alerts/:hid/:eventId" element={<AlertDetail deps={deps} />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>,
+      );
+      await act(async () => {});
+      expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:0");
+      await act(async () => {
+        vi.advanceTimersByTime(30_000);
+      });
+      expect(calls).toHaveBeenCalledTimes(1);
+      expect(revoke).not.toHaveBeenCalled();
+      expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:0");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("flips uploading to the image when snapshotPath arrives live", async () => {
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const loadSnapshot = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:live" }));
+    const push = { type: "push" } as never;
+    const at = Timestamp.fromMillis(NOW - 5_000);
+    const v = detail("/alerts/u1/e1", event({ actions: [push], createdAt: at }), { loadSnapshot });
+    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    v.push(event({ actions: [push], createdAt: at, snapshotPath: "households/u1/events/e1/snapshot.jpg" }));
+    await waitFor(() => expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:live"));
+    expect(screen.queryByText("Snapshot uploading…")).toBeNull();
+  });
+
+  it("shows an error when the snapshot loader rejects", async () => {
+    detail("/alerts/u1/e1", event({ snapshotPath: "households/u1/events/e1/snapshot.jpg" }), {
+      loadSnapshot: async () => Promise.reject(new Error("offline")),
+    });
+    expect(await screen.findByText(/Couldn't load the snapshot: offline/)).toBeTruthy();
   });
 
   it("refuses another household and missing events", async () => {

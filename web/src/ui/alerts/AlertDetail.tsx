@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { loadSnapshot as loadSnapshotFn, snapshotPlaceholder, type SnapshotState } from "../../alerts/snapshots";
 import { useAuth } from "../../auth/AuthProvider";
@@ -100,20 +100,27 @@ function Body({ event: ev, now, ack, load, hid }: BodyProps) {
 function useSnapshot(ev: EventDoc, now: number, load: (path: string) => Promise<SnapshotState>): SnapshotState {
   const path = ev.snapshotPath;
   const [loaded, setLoaded] = useState<{ path: string; state: SnapshotState } | null>(null);
+  // The loader is often a fresh closure per render; keep the latest in a ref so the
+  // effect (and the object URL it owns) depends only on the path.
+  const loadRef = useRef(load);
+  loadRef.current = load;
   useEffect(() => {
     if (!path) return;
     let live = true;
     let url: string | null = null;
-    void load(path).then((s) => {
-      if (s.kind === "loaded") url = s.url;
-      if (live) setLoaded({ path, state: s });
-      else if (url) URL.revokeObjectURL(url);
-    });
+    loadRef
+      .current(path)
+      .catch((e: unknown): SnapshotState => ({ kind: "error", message: e instanceof Error ? e.message : String(e) }))
+      .then((s) => {
+        if (s.kind === "loaded") url = s.url;
+        if (live) setLoaded({ path, state: s });
+        else if (url) URL.revokeObjectURL(url);
+      });
     return () => {
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [path, load]);
+  }, [path]);
 
   if (!path) return { kind: snapshotPlaceholder(ev, now) };
   if (loaded && loaded.path === path) return loaded.state;
