@@ -37,6 +37,12 @@ describe("HybridStrip", () => {
     expect(screen.getByText("Gemini Nano ready")).toBeInTheDocument();
     expect(screen.queryByText(/on-device checks/)).toBeNull();
   });
+  it("starting: says the loop is starting, no model verdict yet", () => {
+    render(<HybridStrip snap={{ ...emptySnapshot({ state: "unavailable" }), state: "starting" }} />);
+    expect(screen.getByText("Starting the hybrid loop…")).toBeInTheDocument();
+    expect(screen.getByText("Checking on-device AI…")).toBeInTheDocument();
+    expect(screen.queryByText(/cameras paused/)).toBeNull();
+  });
   it("connected: counter, latencies with — for null", () => {
     render(<HybridStrip snap={connected()} />);
     expect(

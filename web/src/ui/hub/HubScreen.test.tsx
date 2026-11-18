@@ -4,6 +4,7 @@ import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import type { EventDoc, Rule } from "../../rules/model";
 import { HubScreen } from "./HubScreen";
 import { disconnectedRouter } from "./disconnectedRouter";
+import { emptySnapshot, type HubRouter } from "./routerPort";
 import type { HubSourceManager } from "./useHubSources";
 import { event, rule } from "./fixtures.test-util";
 
@@ -69,5 +70,27 @@ describe("HubScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Add" }));
     expect(screen.getByRole("button", { name: "Scan devices" })).toBeInTheDocument();
     router.stop();
+  });
+
+  it("shows why the router could not start, and passes household settings to it", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const snap = { ...emptySnapshot({ state: "unavailable" }), state: "off" as const, error: "rc down" };
+    const setSettings = vi.fn();
+    const router: HubRouter = { snapshot: () => snap, subscribe: () => () => {}, attach() {}, detach() {}, stop() {}, setSettings };
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const settings = { unattendedWindowSec: 120, escalateAfterSec: 60 };
+    render(<HubScreen deps={{ manager, router, hid: "h1", settings, watchEvents: none as never, watchRules: none as never }} />);
+    expect(await screen.findByText("Couldn't start the hub: rc down")).toBeInTheDocument();
+    expect(setSettings).toHaveBeenCalledWith(settings);
   });
 });

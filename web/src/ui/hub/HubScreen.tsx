@@ -3,7 +3,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
-import type { EventDoc, Severity } from "../../rules/model";
+import type { EventDoc, HouseholdSettings, Severity } from "../../rules/model";
 import type { watchRules as watchRulesFn } from "../../rules/rulesRepo";
 import type { scanDevices } from "../../sources/local";
 import { firestoreSourcesRepo, SourceManager } from "../../sources/manager";
@@ -24,6 +24,7 @@ type Deps = {
   manager: HubSourceManager;
   router: HubRouter;
   hid: string;
+  settings?: HouseholdSettings;
   start?: typeof startPipeline;
   watchEvents?: typeof watchEventsFn;
   watchRules?: typeof watchRulesFn;
@@ -43,10 +44,10 @@ function WithHousehold() {
   const household = useHousehold(user);
   const uid = user?.uid;
   const manager = useMemo(() => (uid ? new SourceManager(firestoreSourcesRepo(db, uid)) : null), [uid]);
-  const router = useOwnedRouter(() => pickRouter(window.location.search), uid);
+  const router = useOwnedRouter(() => pickRouter(window.location.search, uid!), uid);
   if (household.status === "error") return <p className="error">Household error: {household.message}</p>;
   if (household.status !== "ready" || !manager || !router || !uid) return <p className="muted">Loading household…</p>;
-  return <HubBody manager={manager} router={router} hid={uid} />;
+  return <HubBody manager={manager} router={router} hid={uid} settings={household.household.settings} />;
 }
 
 function useHidden(): boolean {
@@ -76,8 +77,11 @@ function alertFor(sourceId: string, events: EventDoc[], now: number): Severity |
   return now - at <= ALERT_WINDOW_MS ? e.severity : null;
 }
 
-function HubBody({ manager, router, hid, start, watchEvents, watchRules, scan }: Deps) {
+function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan }: Deps) {
   const snap = useHubRouter(router);
+  useEffect(() => {
+    if (settings) router.setSettings?.(settings);
+  }, [router, settings]);
   const hub = useHubSources(manager, router, start);
   const events = useEvents(hid, watchEvents);
   const rules = useRuleIndex(hid, watchRules);
@@ -98,6 +102,7 @@ function HubBody({ manager, router, hid, start, watchEvents, watchRules, scan }:
       <div className="hub-banners">
         {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
         {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
+        {snap.error && <p className="banner error">Couldn't start the hub: {snap.error}</p>}
         {hub.loadError && <p className="banner error">Couldn't load sources: {hub.loadError}</p>}
         {error && (
           <p className="banner error">

@@ -4,6 +4,7 @@ import type { HubModelStatus, HubRouterSnapshot } from "./routerPort";
 
 function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn" | "bad" } {
   if (snap.state === "cloud-vision") return { text: "Cloud vision mode", tone: "warn" };
+  if (snap.state === "starting") return { text: "Checking on-device AI…", tone: "warn" };
   const m: HubModelStatus = snap.model;
   switch (m.state) {
     case "available":
@@ -54,6 +55,8 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
             </strong>
             <span className="muted">{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
           </>
+        ) : snap.state === "starting" ? (
+          <span className="muted">Starting the hybrid loop…</span>
         ) : (
           <span className="muted">Router not connected yet — counts appear when the hybrid loop is running.</span>
         )}
