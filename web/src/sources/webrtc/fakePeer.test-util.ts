@@ -21,9 +21,11 @@ class Emitter {
   }
 }
 
-export class FakeMediaTrack {
+export class FakeMediaTrack extends Emitter {
   readyState: "live" | "ended" = "live";
-  constructor(readonly kind: "video" | "audio" = "video") {}
+  constructor(readonly kind: "video" | "audio" = "video") {
+    super();
+  }
   stop(): void {
     this.readyState = "ended";
   }

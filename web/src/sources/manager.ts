@@ -95,6 +95,12 @@ export class SourceManager {
     return s;
   }
 
+  /** A phone camera: it pairs by QR and streams over WebRTC, so this hub keeps no binding for it. */
+  async addWebRtc(input: { name: string; room: string }): Promise<LiveSource> {
+    const { name, room } = input;
+    return this.add({ name, room, kind: "webrtc", modalities: ["video", "audio"] }, {});
+  }
+
   /** Re-supply the file for a picked-file source after a reload. */
   provideFile(id: string, file: File): LiveSource | null {
     const i = this.sources.findIndex((s) => s.id === id);

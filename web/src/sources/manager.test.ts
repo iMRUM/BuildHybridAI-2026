@@ -55,6 +55,20 @@ describe("SourceManager", () => {
     expect((await m.load())[1]).toBe(fake);
   });
 
+  it("addWebRtc saves a video+audio webrtc doc and builds it via the registered factory", async () => {
+    const repo = memRepo();
+    const m = new SourceManager(repo, { storage: memStorage() });
+    const fake = { id: "x", status: () => "idle" } as unknown as LiveSource;
+    const factory = vi.fn(() => fake);
+    m.registerKind("webrtc", factory);
+    const s = await m.addWebRtc({ name: "Kitchen phone", room: "Kitchen" });
+    expect(s).toBe(fake);
+    const [id] = [...repo.docs.keys()];
+    expect(repo.docs.get(id)).toEqual({ name: "Kitchen phone", room: "Kitchen", kind: "webrtc", modalities: ["video", "audio"] });
+    expect(factory).toHaveBeenCalledWith({ id, name: "Kitchen phone", room: "Kitchen", kind: "webrtc", modalities: ["video", "audio"] }, {});
+    expect(m.list()).toEqual([fake]);
+  });
+
   it("remove stops the source and deletes the doc and binding", async () => {
     const repo = memRepo();
     const storage = memStorage();

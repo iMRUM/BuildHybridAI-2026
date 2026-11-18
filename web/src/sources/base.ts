@@ -57,7 +57,7 @@ export abstract class StreamSource implements LiveSource {
         }
         this.stream = stream;
         this.starting = null;
-        for (const t of stream.getTracks()) t.addEventListener("ended", () => this.onTrackEnded(), { once: true });
+        for (const t of stream.getTracks()) t.addEventListener("ended", () => this.markEnded(), { once: true });
         this.setStatus("live");
         return stream;
       },
@@ -82,7 +82,8 @@ export abstract class StreamSource implements LiveSource {
     if (this._status === "live" || this._status === "starting" || this._status === "ended") this.setStatus("idle");
   }
 
-  private onTrackEnded(): void {
+  /** The stream is gone (a track ended, or a subclass saw its peer die): release it and go `ended`. */
+  protected markEnded(): void {
     if (this._status !== "live") return;
     // One track gone (camera unplugged): release the rest (the mic) too.
     this.stream?.getTracks().forEach((t) => t.stop());

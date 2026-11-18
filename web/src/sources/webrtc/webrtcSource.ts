@@ -1,0 +1,302 @@
+// Hub side of the P11 WebRTC link: the answerer, exposed as an ordinary LiveSource.
+// open() watches the source's session doc and answers any session whose answer is still null
+// (only while canAnswer(), i.e. this tab holds the hub lock). A new sessionId gets a new peer; a
+// higher `restart` on the same session is an ICE restart, renegotiated on the same peer (same
+// tracks, same stream). open() resolves once a video track arrived and an audio track arrived or
+// 2 s passed. While live, a new sessionId, `failed`, or `disconnected` for 10 s ends the source
+// (the phone owns recovery; the hub restarts the source and answers the next session).
+import type { Source } from "../../rules/model";
+import { StreamSource } from "../base";
+import type { LiveSource, LiveSourceFactory } from "../types";
+import { CommandChannel, type Reply } from "./commands";
+import { ICE_SERVERS, type Cand, type SessionDoc, type SignalingStore } from "./signaling";
+
+export type WebRtcDeps = {
+  signaling: SignalingStore;
+  createPeer(cfg: RTCConfiguration): RTCPeerConnection;
+  /** True while this tab may answer (it holds the hub lock). */
+  canAnswer(): boolean;
+  now?: () => number;
+  /** Builds the remote stream; defaults to `new MediaStream(tracks)` (absent in jsdom). */
+  createStream?: (tracks: MediaStreamTrack[]) => MediaStream;
+};
+
+const END_AFTER_DISCONNECTED_MS = 10_000;
+const AUDIO_GRACE_MS = 2_000;
+
+/** Everything tied to one RTCPeerConnection (one sessionId). */
+type Peer = {
+  pc: RTCPeerConnection;
+  sessionId: string;
+  /** Highest restart claimed for answering; -1 = none yet. */
+  restart: number;
+  /** Restart whose offer is applied as the remote description; -1 = none yet. */
+  appliedRestart: number;
+  /** Node candidates waiting for the remote description of their restart. */
+  heldNode: Cand[];
+  tracks: MediaStreamTrack[];
+  channel: RTCDataChannel | null;
+  cmd: CommandChannel | null;
+  off: (() => void)[];
+  disconnectTimer: ReturnType<typeof setTimeout> | null;
+  audioTimer: ReturnType<typeof setTimeout> | null;
+};
+
+export class WebRtcSource extends StreamSource {
+  private readonly deps: WebRtcDeps;
+  private readonly now: () => number;
+  private peer: Peer | null = null;
+  private unwatch: (() => void) | null = null;
+  /** Resolves the pending open(); null once delivered or closed. */
+  private deliver: ((s: MediaStream) => void) | null = null;
+  /** The current peer's stream was handed to the base (live or about to be). */
+  private delivered = false;
+  /** The peer died between delivering the stream and the base marking it live. */
+  private endWhenLive = false;
+  private rtt: number | null = null;
+  private wasLive = false;
+  private waitingAt: number | null = null;
+
+  constructor(doc: Source, deps: WebRtcDeps) {
+    super(doc, "idle");
+    this.deps = deps;
+    this.now = deps.now ?? (() => Date.now());
+    this.onStatus((s) => {
+      if (s !== "live") return;
+      this.wasLive = true;
+      if (this.endWhenLive) {
+        this.endWhenLive = false;
+        this.markEnded();
+      }
+    });
+  }
+
+  lastRttMs(): number | null {
+    return this.rtt;
+  }
+
+  everLive(): boolean {
+    return this.wasLive;
+  }
+
+  waitingSince(): number | null {
+    return this.waitingAt;
+  }
+
+  async ping(): Promise<number> {
+    const rtt = await this.openChannel().ping();
+    this.rtt = rtt;
+    return rtt;
+  }
+
+  send(cmd: { type: string; [k: string]: unknown }): Promise<Reply> {
+    try {
+      return this.openChannel().send(cmd);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
+  private openChannel(): CommandChannel {
+    const p = this.peer;
+    if (!p?.cmd || p.channel?.readyState !== "open") throw new Error("phone not connected");
+    return p.cmd;
+  }
+
+  protected open(): Promise<MediaStream> {
+    this.waitingAt = this.wasLive ? this.now() : null;
+    this.delivered = false;
+    this.endWhenLive = false;
+    return new Promise<MediaStream>((resolve) => {
+      this.deliver = resolve;
+      this.unwatch = this.deps.signaling.watchSession((d) => this.onSessionDoc(d));
+    });
+  }
+
+  protected override close(): void {
+    this.unwatch?.();
+    this.unwatch = null;
+    this.deliver = null;
+    this.dropPeer();
+  }
+
+  // --- session doc ---
+
+  private onSessionDoc(doc: SessionDoc | null): void {
+    if (!doc) return;
+    const peer = this.peer;
+    if (peer && doc.sessionId !== peer.sessionId) {
+      if (this.delivered) return this.endLive();
+      this.dropPeer(); // the phone gave up on the session we were setting up
+    }
+    if (doc.answer !== null || !this.deps.canAnswer()) return;
+    const cur = this.peer;
+    if (cur) {
+      if (doc.restart > cur.restart) void this.answer(cur, doc);
+      return;
+    }
+    void this.answer(this.newPeer(doc.sessionId), doc);
+  }
+
+  private async answer(peer: Peer, doc: SessionDoc): Promise<void> {
+    peer.restart = doc.restart; // claim it so a repeat emission does not answer twice
+    const { pc } = peer;
+    try {
+      await pc.setRemoteDescription({ type: "offer", sdp: doc.offer.sdp });
+      if (this.peer !== peer) return;
+      peer.appliedRestart = doc.restart;
+      const ready = peer.heldNode.filter((c) => c.restart === doc.restart);
+      peer.heldNode = peer.heldNode.filter((c) => c.restart > doc.restart);
+      ready.forEach((c) => this.applyNodeCandidate(peer, c));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      if (this.peer !== peer) return;
+      await this.deps.signaling.setAnswer(doc.sessionId, doc.restart, { type: "answer", sdp: answer.sdp ?? "" });
+    } catch (err) {
+      if (this.peer !== peer) return;
+      console.warn("webrtc: answering failed", err);
+      // Not live yet: drop the half-set-up peer so the next offer starts clean. While live, the
+      // phone's own fallback (a fresh session) ends this source.
+      if (!this.delivered) this.dropPeer();
+    }
+  }
+
+  // --- peer ---
+
+  private newPeer(sessionId: string): Peer {
+    const { signaling, createPeer } = this.deps;
+    const pc = createPeer({ iceServers: ICE_SERVERS });
+    const peer: Peer = {
+      pc,
+      sessionId,
+      restart: -1,
+      appliedRestart: -1,
+      heldNode: [],
+      tracks: [],
+      channel: null,
+      cmd: null,
+      off: [],
+      disconnectTimer: null,
+      audioTimer: null,
+    };
+    this.peer = peer;
+    const onIce = (e: RTCPeerConnectionIceEvent) => {
+      if (!e.candidate || this.peer !== peer) return; // null = end of candidates
+      void signaling
+        .addCandidate("hub", {
+          sessionId,
+          restart: peer.restart,
+          candidate: e.candidate.candidate,
+          sdpMid: e.candidate.sdpMid,
+          sdpMLineIndex: e.candidate.sdpMLineIndex,
+        })
+        .catch(() => {});
+    };
+    const onTrack = (e: RTCTrackEvent) => {
+      if (this.peer === peer) this.onTrack(peer, e.track);
+    };
+    const onChannel = (e: RTCDataChannelEvent) => {
+      if (this.peer !== peer || e.channel.label !== "cmd") return;
+      peer.cmd?.close();
+      peer.channel = e.channel;
+      peer.cmd = new CommandChannel(e.channel, { now: this.now });
+    };
+    const onConn = () => {
+      if (this.peer === peer) this.onConnectionState(peer);
+    };
+    pc.addEventListener("icecandidate", onIce);
+    pc.addEventListener("track", onTrack);
+    pc.addEventListener("datachannel", onChannel);
+    pc.addEventListener("connectionstatechange", onConn);
+    peer.off.push(
+      () => pc.removeEventListener("icecandidate", onIce),
+      () => pc.removeEventListener("track", onTrack),
+      () => pc.removeEventListener("datachannel", onChannel),
+      () => pc.removeEventListener("connectionstatechange", onConn),
+    );
+    peer.off.push(signaling.watchCandidates("node", sessionId, (c) => this.onNodeCandidate(peer, c)));
+    return peer;
+  }
+
+  private dropPeer(): void {
+    const peer = this.peer;
+    if (!peer) return;
+    this.peer = null;
+    peer.off.forEach((f) => f());
+    if (peer.disconnectTimer) clearTimeout(peer.disconnectTimer);
+    if (peer.audioTimer) clearTimeout(peer.audioTimer);
+    peer.cmd?.close();
+    peer.pc.close();
+  }
+
+  private onNodeCandidate(peer: Peer, c: Cand): void {
+    if (this.peer !== peer || c.restart < peer.appliedRestart) return;
+    if (c.restart === peer.appliedRestart) this.applyNodeCandidate(peer, c);
+    else peer.heldNode.push(c);
+  }
+
+  private applyNodeCandidate(peer: Peer, c: Cand): void {
+    peer.pc.addIceCandidate({ candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex }).catch(() => {});
+  }
+
+  private onTrack(peer: Peer, track: MediaStreamTrack): void {
+    if (this.delivered) return;
+    peer.tracks.push(track);
+    const hasVideo = peer.tracks.some((t) => t.kind === "video");
+    if (!hasVideo) return;
+    if (peer.tracks.some((t) => t.kind === "audio")) return this.deliverStream(peer);
+    peer.audioTimer ??= setTimeout(() => {
+      peer.audioTimer = null;
+      if (this.peer === peer) this.deliverStream(peer);
+    }, AUDIO_GRACE_MS);
+  }
+
+  private deliverStream(peer: Peer): void {
+    if (peer.audioTimer) clearTimeout(peer.audioTimer);
+    peer.audioTimer = null;
+    const deliver = this.deliver;
+    if (!deliver || this.delivered) return;
+    this.delivered = true;
+    this.deliver = null;
+    const make = this.deps.createStream ?? ((tracks: MediaStreamTrack[]) => new MediaStream(tracks));
+    deliver(make(peer.tracks));
+  }
+
+  private onConnectionState(peer: Peer): void {
+    const s = peer.pc.connectionState;
+    if (s === "connected") {
+      if (peer.disconnectTimer) clearTimeout(peer.disconnectTimer);
+      peer.disconnectTimer = null;
+    } else if (s === "disconnected") {
+      peer.disconnectTimer ??= setTimeout(() => {
+        peer.disconnectTimer = null;
+        if (this.peer === peer) this.peerDead();
+      }, END_AFTER_DISCONNECTED_MS);
+    } else if (s === "failed") {
+      this.peerDead();
+    }
+  }
+
+  /** Not live yet: wait for the phone's next offer on a fresh peer. Live: end. */
+  private peerDead(): void {
+    if (this.delivered) this.endLive();
+    else this.dropPeer();
+  }
+
+  private endLive(): void {
+    if (this.status() === "live") this.markEnded();
+    else {
+      // Delivered but the base has not marked it live yet (same tick): end once it does.
+      this.dropPeer();
+      this.endWhenLive = true;
+    }
+  }
+}
+
+export function isWebRtcSource(s: LiveSource): s is WebRtcSource {
+  return s instanceof WebRtcSource;
+}
+
+export function webrtcFactory(deps: (doc: Source) => WebRtcDeps): LiveSourceFactory {
+  return (doc) => new WebRtcSource(doc, deps(doc));
+}
