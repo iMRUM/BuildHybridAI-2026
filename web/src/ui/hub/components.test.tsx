@@ -40,9 +40,20 @@ describe("HybridStrip", () => {
   it("connected: counter, latencies with — for null", () => {
     render(<HybridStrip snap={connected()} />);
     expect(
-      screen.getByText("312 on-device checks · 4 cloud confirmations · 5 frames left the home, all with a reason · 1 sound clips checked in the cloud"),
+      screen.getByText("312 on-device checks · 4 cloud confirmations · 5 frames left the home, all with a reason · 1 sound clip checked in the cloud"),
     ).toBeInTheDocument();
     expect(screen.getByText("on-device 5.4 s median · cloud — median")).toBeInTheDocument();
+  });
+  it("singular counts read naturally", () => {
+    const s = connected();
+    render(
+      <HybridStrip
+        snap={{ ...s, device: { ...s.device, checks: 1 }, cloud: { ...s.cloud, confirmations: 1 }, framesUploaded: { confirm: 1, vision: 0 }, audioClipsUploaded: 1 }}
+      />,
+    );
+    expect(
+      screen.getByText("1 on-device check · 1 cloud confirmation · 1 frame left the home, with a reason · 1 sound clip checked in the cloud"),
+    ).toBeInTheDocument();
   });
   it("model states", () => {
     const { rerender } = render(<HybridStrip snap={emptySnapshot({ state: "downloading", progress: 0.42 })} />);

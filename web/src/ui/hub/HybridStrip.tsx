@@ -17,6 +17,17 @@ function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn"
   }
 }
 
+const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+function counterText(checks: number, confirmations: number, frames: number, clips: number): string {
+  return [
+    n(checks, "on-device check", "on-device checks"),
+    n(confirmations, "cloud confirmation", "cloud confirmations"),
+    n(frames, "frame left the home, with a reason", "frames left the home, all with a reason"),
+    n(clips, "sound clip checked in the cloud", "sound clips checked in the cloud"),
+  ].join(" · ");
+}
+
 const time = (at: number) => new Date(at).toLocaleTimeString();
 
 /** Always-visible one-line hybrid story: model status, counts, latencies; details on demand. */
@@ -35,7 +46,7 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
         {snap.connected ? (
           <>
             <strong>
-              {`${snap.device.checks} on-device checks · ${snap.cloud.confirmations} cloud confirmations · ${frames} frames left the home, all with a reason · ${snap.audioClipsUploaded} sound clips checked in the cloud`}
+              {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded)}
             </strong>
             <span className="muted">{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
           </>
