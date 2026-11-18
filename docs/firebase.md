@@ -125,3 +125,29 @@ gcloud storage buckets describe gs://hearthguard-2026.firebasestorage.app --form
 ```
 
 Storage rules (`storage.rules`) allow a snapshot only for events whose actions include push or escalate, written once by the household primary, under 2 MB, jpeg or png. They read Firestore, so the Storage service agent needs Firestore access (Firebase grants this when rules are deployed from the CLI).
+
+## Cloud Functions and push alerts (P10)
+
+`onEventWritten` (us-central1, 2nd gen, nodejs22) sends a web push when an event is `confirmed`, its actions include `{type:"push"}` and `notifiedAt` is null. Deploy (never include `remoteconfig`):
+
+```
+npx -y firebase-tools@latest deploy --project hearthguard-2026 --only functions,hosting,firestore,storage
+```
+
+The first Storage rules deploy prompts for the Storage to Firestore IAM grant; accept it. Function logs: `npx -y firebase-tools@latest functions:log --only onEventWritten`.
+
+### Push test tool
+
+`functions/scripts/push-test.mjs` writes a confirmed event as the hub does (event first, then the snapshot upload, then `snapshotPath`). It uses Application Default Credentials and project `hearthguard-2026`. The household id is the owner's uid.
+
+```
+node functions/scripts/push-test.mjs --hid <uid>               # push + snapshot
+node functions/scripts/push-test.mjs --hid <uid> --no-snapshot # push only
+node functions/scripts/push-test.mjs --hid <uid> --sound-only  # sound action: no push, no snapshot
+```
+
+It prints the event id and the ISO write time. `--emulator` targets the test emulators (Firestore 8180, Storage 9289), e.g. `npx -y firebase-tools@latest emulators:exec --config firebase.test.json --project hearthguard-2026 --only firestore,storage "node functions/scripts/push-test.mjs --emulator --hid h1"`. `functions/scripts/test-snapshot.jpg` is an original generated gradient.
+
+### Push on Pixel 7a
+
+TODO: record measured results (latency target under 5 s) after owner testing: screen locked, screen unlocked with the app closed, installed app vs browser tab, and the notification tap opening `/alerts/<hid>/<eventId>`.
