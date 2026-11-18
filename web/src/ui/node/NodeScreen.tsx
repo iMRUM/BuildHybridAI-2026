@@ -1,8 +1,221 @@
-export function NodeScreen() {
+import { doc, getDoc } from "firebase/firestore";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router";
+import { useAuth } from "../../auth/AuthProvider";
+import { db } from "../../firebase/app";
+import { setLastMode } from "../../modes";
+import type { Camera } from "../../sources/webrtc";
+import { firestoreSignaling, NodeSession, type NodeState } from "../../sources/webrtc";
+import { clearPairing, loadPairing, parsePairing, savePairing, type Pairing } from "../../sources/webrtc/pairing";
+import { useWakeLock } from "./useWakeLock";
+import "./node.css";
+
+type SourceInfo = { name: string; room: string };
+type ReadSource = (p: Pairing) => Promise<SourceInfo | "denied" | "missing">;
+type Deps = { session?: (p: Pairing) => NodeSession; readSource?: ReadSource };
+
+const defaultReadSource: ReadSource = async (p) => {
+  try {
+    const snap = await getDoc(doc(db, `households/${p.hid}/sources/${p.sourceId}`));
+    if (!snap.exists()) return "missing";
+    const d = snap.data() as { name?: string; room?: string };
+    return { name: d.name ?? "Camera", room: d.room ?? "" };
+  } catch (e) {
+    if ((e as { code?: string }).code === "permission-denied") return "denied";
+    throw e;
+  }
+};
+
+const STATUS: Record<NodeState, string> = {
+  idle: "",
+  connecting: "Connecting…",
+  live: "Live",
+  reconnecting: "Reconnecting…",
+  "hub-not-answering": "Hub not answering",
+  "taken-over": "Another phone took over this camera",
+  error: "",
+};
+const RUNNING: readonly NodeState[] = ["connecting", "live", "reconnecting", "hub-not-answering"];
+
+type Loaded =
+  | { status: "loading" }
+  | { status: "ready"; info: SourceInfo }
+  | { status: "denied" }
+  | { status: "missing" }
+  | { status: "failed"; message: string };
+
+function useNow(everyMs = 3000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
+  return now;
+}
+
+export function NodeScreen({ deps }: { deps?: Deps } = {}) {
+  const { search } = useLocation();
+  const [forgotten, setForgotten] = useState(false);
+  const pairing = useMemo(() => (forgotten ? null : (parsePairing(search) ?? loadPairing())), [search, forgotten]);
+  const hid = pairing?.hid;
+  const sourceId = pairing?.sourceId;
+
+  useEffect(() => {
+    setLastMode("node");
+  }, []);
+  useEffect(() => {
+    if (hid && sourceId) savePairing({ hid, sourceId });
+  }, [hid, sourceId]);
+
+  if (!hid || !sourceId) {
+    return (
+      <div className="node">
+        <h1>Camera node</h1>
+        <p>Scan the QR code on the hub</p>
+      </div>
+    );
+  }
   return (
-    <>
+    <PairedNode
+      key={`${hid}/${sourceId}`}
+      pairing={{ hid, sourceId }}
+      deps={deps}
+      onForget={() => {
+        clearPairing();
+        setForgotten(true);
+      }}
+    />
+  );
+}
+
+function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps; onForget: () => void }) {
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const readSource = deps?.readSource ?? defaultReadSource;
+  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setLoaded({ status: "loading" });
+    readSource(pairing)
+      .then((r) => {
+        if (!alive) return;
+        setLoaded(r === "denied" ? { status: "denied" } : r === "missing" ? { status: "missing" } : { status: "ready", info: r });
+      })
+      .catch((e) => alive && setLoaded({ status: "failed", message: e instanceof Error ? e.message : String(e) }));
+    return () => {
+      alive = false;
+    };
+    // readSource is a stable default or an injected test double.
+  }, [pairing.hid, pairing.sourceId, attempt]);
+
+  if (loaded.status === "loading") return <div className="node"><h1>Camera node</h1><p className="muted">Loading…</p></div>;
+  if (loaded.status === "denied")
+    return (
+      <div className="node">
+        <h1>Camera node</h1>
+        <p>This phone is signed in to a different account than the hub.</p>
+      </div>
+    );
+  if (loaded.status === "missing")
+    return (
+      <div className="node">
+        <h1>Camera node</h1>
+        <p>This camera was removed on the hub.</p>
+        <button type="button" onClick={onForget}>Forget</button>
+      </div>
+    );
+  if (loaded.status === "failed")
+    return (
+      <div className="node">
+        <h1>Camera node</h1>
+        <p>Couldn't load this camera: {loaded.message}</p>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+      </div>
+    );
+  return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} />;
+}
+
+function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: string; info: SourceInfo; makeSession?: (p: Pairing) => NodeSession }) {
+  const session = useMemo(
+    () =>
+      makeSession
+        ? makeSession(pairing)
+        : new NodeSession({
+            signaling: firestoreSignaling(db, pairing.hid, pairing.sourceId),
+            uid: uid ?? "",
+            getMedia: (c) =>
+              navigator.mediaDevices.getUserMedia({ video: { facingMode: c === "rear" ? "environment" : "user" }, audio: true }),
+            createPeer: (cfg) => new RTCPeerConnection(cfg),
+            newId: () => crypto.randomUUID(),
+          }),
+    // One session per pairing; deps are fixed for the life of the screen.
+    [pairing.hid, pairing.sourceId, uid],
+  );
+
+  const [camera, setCamera] = useState<Camera>("rear");
+  const [st, setSt] = useState<{ state: NodeState; err?: string }>({ state: session.state() });
+  const [stream, setStream] = useState<MediaStream | null>(session.stream());
+  const [startError, setStartError] = useState<string | null>(null);
+  const [, bump] = useState(0);
+  const now = useNow();
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    setSt({ state: session.state() });
+    setStream(session.stream());
+    const offs = [
+      session.onState((state, err) => setSt({ state, err })),
+      session.onStream(setStream),
+      session.onPing(() => bump((n) => n + 1)),
+    ];
+    return () => {
+      offs.forEach((off) => off());
+      void session.stop();
+    };
+  }, [session]);
+
+  useEffect(() => {
+    if (video.current) video.current.srcObject = stream;
+  }, [stream, st.state]);
+
+  const running = RUNNING.includes(st.state);
+  const wake = useWakeLock(running);
+
+  const start = useCallback(() => {
+    setStartError(null);
+    session.start(camera).catch((e) => setStartError(e instanceof Error ? e.message : String(e)));
+  }, [session, camera]);
+
+  const errorText = st.state === "error" ? (st.err ?? startError ?? "unknown error") : startError;
+  const ping = session.lastPingAt();
+  const ago = ping == null ? null : Math.max(0, Math.round((now - ping) / 1000));
+
+  return (
+    <div className="node">
       <h1>Camera node</h1>
-      <p>This phone will pick a camera and microphone, stream them to the hub, stay awake, and play sounds when the hub asks.</p>
-    </>
+      <p>{info.name} · {info.room}</p>
+      <fieldset className="choice" disabled={running}>
+        <legend className="sr-only">Camera</legend>
+        <label><input type="radio" name="camera" checked={camera === "rear"} onChange={() => setCamera("rear")} /> Rear</label>
+        <label><input type="radio" name="camera" checked={camera === "front"} onChange={() => setCamera("front")} /> Front</label>
+      </fieldset>
+      {running ? (
+        <>
+          <video ref={video} autoPlay muted playsInline />
+          <p className="status" role="status">{STATUS[st.state]}</p>
+          <p className="small">{wake.state === "on" ? "Screen stays on" : "Screen may turn off: keep this page open"}</p>
+          {ago != null && <p className="small">Last ping {ago} s ago</p>}
+          <button type="button" onClick={() => void session.stop()}>Stop</button>
+        </>
+      ) : (
+        <>
+          {st.state === "taken-over" && <p className="status" role="status">{STATUS["taken-over"]}</p>}
+          {errorText != null && <p className="status" role="alert">Something went wrong: {errorText}</p>}
+          <button type="button" onClick={start}>Start</button>
+        </>
+      )}
+    </div>
   );
 }
