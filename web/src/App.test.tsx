@@ -18,8 +18,12 @@ import { signInWithPopup } from "firebase/auth";
 import { useHousehold, type HouseholdState } from "./household/useHousehold";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
+import { DEFAULT_SETTINGS } from "./rules/model";
 
-const ready: HouseholdState = { status: "ready", household: { ownerUid: "u1", members: { u1: "owner" }, anonymous: false } };
+const ready: HouseholdState = {
+  status: "ready",
+  household: { ownerUid: "u1", members: { u1: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS },
+};
 const user = (uid = "u1", isAnonymous = false) => ({ uid, isAnonymous, displayName: "Ada" }) as User;
 
 function tree(path: string, auth: { user: User | null; loading: boolean }) {

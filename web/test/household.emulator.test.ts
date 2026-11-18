@@ -5,6 +5,7 @@ import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInAnonymously, signOut } from "firebase/auth";
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, terminate } from "firebase/firestore";
 import { ensureHousehold } from "../src/household/household";
+import { DEFAULT_SETTINGS } from "../src/rules/model";
 
 const app = initializeApp({ apiKey: "demo-key", projectId: "hearthguard-2026" }, "emulator-test");
 const auth = getAuth(app);
@@ -22,7 +23,12 @@ describe("guest sign-in → household (emulators)", () => {
   it("creates the guest's household once and reads it back", async () => {
     const { user } = await signInAnonymously(auth);
     const first = await ensureHousehold(db, user);
-    expect(first).toEqual({ ownerUid: user.uid, members: { [user.uid]: "owner" }, anonymous: true });
+    expect(first).toEqual({
+      ownerUid: user.uid,
+      members: { [user.uid]: "primary" },
+      anonymous: true,
+      settings: DEFAULT_SETTINGS,
+    });
     const again = await ensureHousehold(db, user);
     expect(again).toEqual(first);
     const snap = await getDoc(doc(db, `households/${user.uid}`));

@@ -1,36 +1,68 @@
-import { doc, getDoc, serverTimestamp, setDoc, type Firestore } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from "firebase/firestore";
+import { DEFAULT_SETTINGS, type HouseholdSettings, type Role } from "../rules/model";
 
 export type Household = {
   ownerUid: string;
-  members: Record<string, "owner">;
+  members: Record<string, Role>;
   anonymous: boolean;
+  settings: HouseholdSettings;
 };
 
-/** Reads households/{uid}, creating it (caller as the only member) when it is missing. */
+/** P03 households store the owner as "owner"; that role is read as "primary". */
+export function normaliseRole(v: unknown): Role | null {
+  if (v === "owner" || v === "primary") return "primary";
+  if (v === "secondary") return "secondary";
+  return null;
+}
+
+function fromData(d: Record<string, unknown>): Household {
+  const members: Record<string, Role> = {};
+  for (const [uid, raw] of Object.entries((d.members as Record<string, unknown>) ?? {})) {
+    const role = normaliseRole(raw);
+    if (role) members[uid] = role;
+  }
+  return {
+    ownerUid: d.ownerUid as string,
+    members,
+    anonymous: d.anonymous as boolean,
+    settings: { ...DEFAULT_SETTINGS, ...((d.settings as Partial<HouseholdSettings>) ?? {}) },
+  };
+}
+
+/** Reads households/{uid}, creating it (caller as the only, primary member) when it is missing. */
 export async function ensureHousehold(
   db: Firestore,
   user: { uid: string; isAnonymous: boolean },
 ): Promise<Household> {
   const ref = doc(db, `households/${user.uid}`);
   const snap = await getDoc(ref);
-  if (snap.exists()) {
-    const d = snap.data() as Household;
-    return { ownerUid: d.ownerUid, members: d.members, anonymous: d.anonymous };
-  }
-  const household: Household = {
-    ownerUid: user.uid,
-    members: { [user.uid]: "owner" },
-    anonymous: user.isAnonymous,
-  };
+  if (snap.exists()) return fromData(snap.data());
+  const created = { ownerUid: user.uid, members: { [user.uid]: "primary" as Role }, anonymous: user.isAnonymous };
   try {
-    await setDoc(ref, { ...household, createdAt: serverTimestamp() });
+    await setDoc(ref, { ...created, createdAt: serverTimestamp() });
   } catch (e) {
     // Another tab (or StrictMode's second effect) created it first; our write then
     // counts as an update, which the rules deny. Use the household that won.
     const again = await getDoc(ref);
     if (!again.exists()) throw e;
-    const d = again.data() as Household;
-    return { ownerUid: d.ownerUid, members: d.members, anonymous: d.anonymous };
+    return fromData(again.data());
   }
-  return household;
+  return { ...created, settings: { ...DEFAULT_SETTINGS } };
+}
+
+/** Primaries only (rules). Writes just the given settings. */
+export async function updateSettings(db: Firestore, hid: string, patch: Partial<HouseholdSettings>): Promise<void> {
+  const fields: Record<string, number> = {};
+  for (const [k, v] of Object.entries(patch)) if (v !== undefined) fields[`settings.${k}`] = v;
+  await updateDoc(doc(db, `households/${hid}`), fields);
+}
+
+/** A member's own display profile; the role lives only in the household's members map. */
+export async function saveMemberProfile(
+  db: Firestore,
+  hid: string,
+  uid: string,
+  profile: { displayName: string; email: string | null },
+): Promise<void> {
+  await setDoc(doc(db, `households/${hid}/members/${uid}`), { ...profile, updatedAt: serverTimestamp() });
 }

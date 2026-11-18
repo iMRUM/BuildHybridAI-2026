@@ -7,9 +7,10 @@ vi.mock("./household", () => ({ ensureHousehold: vi.fn() }));
 
 import { ensureHousehold, type Household } from "./household";
 import { useHousehold } from "./useHousehold";
+import { DEFAULT_SETTINGS } from "../rules/model";
 
 const user = (uid: string) => ({ uid, isAnonymous: false }) as User;
-const hh = (uid: string): Household => ({ ownerUid: uid, members: { [uid]: "owner" }, anonymous: false });
+const hh = (uid: string): Household => ({ ownerUid: uid, members: { [uid]: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS });
 
 function deferred<T>() {
   let resolve!: (v: T) => void;
