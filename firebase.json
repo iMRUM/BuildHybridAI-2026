@@ -6,11 +6,18 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "public": "hosting",
+    "public": "web/dist",
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
+    ],
+    "rewrites": [
+      { "source": "**", "destination": "/index.html" }
+    ],
+    "predeploy": [
+      "npm --prefix web ci",
+      "npm --prefix web run build"
     ]
   },
   "auth": {
