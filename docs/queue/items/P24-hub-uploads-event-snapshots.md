@@ -37,3 +37,27 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-18: Added during P10 (new work found). The item was added in P10's branch because that session could not write to the root checkout; it reaches master with P10's merge.
+- 2026-11-18: **Done.**
+  - **Spec:** `docs/superpowers/specs/2026-11-18-p24-hub-uploads-event-snapshots-design.md`
+  - **Plan:** `docs/superpowers/plans/2026-11-18-p24-hub-uploads-event-snapshots.md`
+  - **Changed:** the router (`createRouter`) gained an optional `uploadSnapshot` dependency. It is called fire-and-forget right after `createEvent`, on every path: on-device only, on-device then cloud confirm (`pending`), cloud vision, and audio. It runs only when `shouldUploadSnapshot(rule.actions)` holds and a frame exists.
+  - **Which frame:**
+    - Visual events: `FrameCandidate.jpeg`, the frame that was checked.
+    - Audio events (owner's choice A): the new `AudioTriggerEvent.frame`, the camera ring frame nearest the sound. It is `null` without video, or when the nearest frame is more than 6 s away (a stalled camera).
+  - **Recording:**
+    - Each upload is recorded as a decision of kind `snapshot`: `confirmed`/1 frame, or `error` with the reason `snapshot: …` and no retry.
+    - It adds to `framesUploaded.snapshot`, which is part of "frames that left the home" (headline and Details row "Alert snapshots sent to phones").
+    - Tile verdicts ignore it.
+  - **Wiring:** `createFirebaseRouter` wires it to `uploadEventSnapshot`.
+  - **Done when, verified:**
+    1. **Pixel 7a:** a real hub event ("Fire or smoke (people present)", a lighter, on-device match 98%, cloud confirmed 99%) shows its snapshot on the alert detail. Hosting was deployed from this branch to hearthguard-2026 for the check.
+    2. **Sound-only:** the emulator test "a cat → bark event uploads nothing" passes: `snapshotPath` is null and there is no Storage object.
+    3. **Upload failure:** the unit tests "upload failure is logged and the event still confirms" and "a pending event's upload failure does not stop the cloud verdict" pass.
+  - **Tests:**
+    - `cd web && npm test`: 57 files, 499 tests passed.
+    - `cd web && npm run test:rules`: 5 files, 92 tests passed. The push test was checked to fail without `uploadSnapshot`.
+    - `npm run build`: OK.
+  - **Final review (fresh reviewer):** no Critical or Important findings.
+    - Fixed two minors with tests: the Details rows now add up, and a stalled camera no longer sends a stale frame.
+    - Deferred: an injected `uploadSnapshot` that throws synchronously would skip the cloud confirm. The real helper is async.
+

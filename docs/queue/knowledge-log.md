@@ -223,3 +223,23 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P24, P21, P11, P13.
 - **Owner owes:** nothing.
+
+## 2026-11-18: P24 hub uploads event snapshots done
+
+- **Changed:** real push alerts now carry the picture.
+  - After each event whose rule pushes or escalates, the hub router uploads the triggering frame through P10's `uploadEventSnapshot`. The upload is fire-and-forget, so the alert never waits.
+  - Audio alerts (baby crying, smoke alarm) send the camera frame nearest the sound, from the same device.
+  - Uploads count in "frames that left the home" (`framesUploaded.snapshot`).
+  - Failures are logged as `snapshot` decisions and never retried.
+- **Verified:** on the Pixel 7a, the alert detail showed the frame of a lit lighter (on-device 98%, cloud confirmed 99%). Tests: 499 unit, 92 emulator.
+- **Deployed:** hosting only, from the P24 branch, to hearthguard-2026, for the live check. Master gets the same code when P24 merges.
+- **Gotchas:**
+  - A new worktree has no `web/.env.local`, so a hosting build from it lacks the production config. Copy it from the root checkout before deploying from a worktree.
+  - `getBlob` does not run in Node emulator tests. Use `getMetadata` there.
+- **For later items:**
+  - **P13:** escalated events already upload their snapshot (the `escalate` action). Only the clip remains.
+  - **P14:** the demo household's bundled clips go through the same router. Demo push rules will upload snapshots, so the demo hid needs Storage access under the rules.
+- **Deferred minor:** an injected `uploadSnapshot` that throws synchronously would skip the cloud confirm. The real helper is async.
+- **Blockers:** none.
+- **Next:** P21, P11, P13.
+
