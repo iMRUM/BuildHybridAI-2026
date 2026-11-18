@@ -2,6 +2,10 @@ import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from 
 import { DEFAULT_SETTINGS, type HouseholdSettings, type Role } from "../rules/model";
 
 export type Household = {
+  /** The household's document id (the owner's uid). */
+  id: string;
+  /** The signed-in user's role in this household. */
+  myRole: Role;
   ownerUid: string;
   members: Record<string, Role>;
   anonymous: boolean;
@@ -15,13 +19,15 @@ export function normaliseRole(v: unknown): Role | null {
   return null;
 }
 
-function fromData(d: Record<string, unknown>): Household {
+function fromData(id: string, myRole: Role, d: Record<string, unknown>): Household {
   const members: Record<string, Role> = {};
   for (const [uid, raw] of Object.entries((d.members as Record<string, unknown>) ?? {})) {
     const role = normaliseRole(raw);
     if (role) members[uid] = role;
   }
   return {
+    id,
+    myRole,
     ownerUid: d.ownerUid as string,
     members,
     anonymous: d.anonymous as boolean,
@@ -36,7 +42,7 @@ export async function ensureHousehold(
 ): Promise<Household> {
   const ref = doc(db, `households/${user.uid}`);
   const snap = await getDoc(ref);
-  if (snap.exists()) return fromData(snap.data());
+  if (snap.exists()) return fromData(user.uid, "primary", snap.data());
   const created = { ownerUid: user.uid, members: { [user.uid]: "primary" as Role }, anonymous: user.isAnonymous };
   try {
     await setDoc(ref, { ...created, createdAt: serverTimestamp() });
@@ -45,9 +51,9 @@ export async function ensureHousehold(
     // counts as an update, which the rules deny. Use the household that won.
     const again = await getDoc(ref);
     if (!again.exists()) throw e;
-    return fromData(again.data());
+    return fromData(user.uid, "primary", again.data());
   }
-  return { ...created, settings: { ...DEFAULT_SETTINGS } };
+  return { id: user.uid, myRole: "primary", ...created, settings: { ...DEFAULT_SETTINGS } };
 }
 
 /** Primaries only (rules). Writes just the given settings. */
@@ -68,4 +74,42 @@ export async function saveMemberProfile(
   profile: { displayName: string },
 ): Promise<void> {
   await setDoc(doc(db, `households/${hid}/members/${uid}`), { ...profile, updatedAt: serverTimestamp() });
+}
+
+/**
+ * The household this user works in: the one named by users/{uid} when they are still a
+ * member of it, otherwise their own. A missing users doc, a permission-denied read or a
+ * removed membership all mean "not joined"; other errors (offline) propagate.
+ */
+export async function resolveHousehold(
+  db: Firestore,
+  user: { uid: string; isAnonymous: boolean },
+): Promise<Household> {
+  const link = await getDoc(doc(db, `users/${user.uid}`));
+  const hid = link.exists() ? (link.data().householdId as unknown) : undefined;
+  if (typeof hid === "string" && hid && hid !== user.uid) {
+    try {
+      const snap = await getDoc(doc(db, `households/${hid}`));
+      if (snap.exists()) {
+        const h = fromData(hid, "primary", snap.data());
+        const role = h.members[user.uid];
+        if (role) return { ...h, myRole: role };
+      }
+    } catch (e) {
+      if ((e as { code?: unknown } | null)?.code !== "permission-denied") throw e;
+    }
+  }
+  return ensureHousehold(db, user);
+}
+
+/** Writes the caller's display profile, only when they do not have one yet. */
+export async function ensureProfile(
+  db: Firestore,
+  hid: string,
+  user: { uid: string; displayName: string | null; isAnonymous: boolean },
+): Promise<void> {
+  const ref = doc(db, `households/${hid}/members/${user.uid}`);
+  if ((await getDoc(ref)).exists()) return;
+  const name = user.displayName?.trim().slice(0, 60);
+  await saveMemberProfile(db, hid, user.uid, { displayName: name || (user.isAnonymous ? "Guest" : "Member") });
 }

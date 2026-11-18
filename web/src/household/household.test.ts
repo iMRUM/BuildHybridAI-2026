@@ -13,7 +13,7 @@ vi.mock("firebase/firestore", () => ({
 import { getDoc, setDoc, updateDoc } from "firebase/firestore";
 import type { Firestore } from "firebase/firestore";
 import { DEFAULT_SETTINGS } from "../rules/model";
-import { ensureHousehold, normaliseRole, saveMemberProfile, updateSettings } from "./household";
+import { ensureHousehold, ensureProfile, normaliseRole, resolveHousehold, saveMemberProfile, updateSettings } from "./household";
 
 const db = {} as Firestore;
 const missing = { exists: () => false, data: () => undefined };
@@ -29,7 +29,7 @@ describe("ensureHousehold", () => {
       { path: "households/u1" },
       { ownerUid: "u1", members: { u1: "primary" }, anonymous: false, createdAt: SENTINEL },
     );
-    expect(h).toEqual({ ownerUid: "u1", members: { u1: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS });
+    expect(h).toEqual({ id: "u1", myRole: "primary", ownerUid: "u1", members: { u1: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS });
   });
 
   it("flags an anonymous owner", async () => {
@@ -44,6 +44,8 @@ describe("ensureHousehold", () => {
     const h = await ensureHousehold(db, { uid: "u1", isAnonymous: false });
     expect(setDoc).not.toHaveBeenCalled();
     expect(h).toEqual({
+      id: "u1",
+      myRole: "primary",
       ownerUid: "u1",
       members: { u1: "primary", s1: "secondary" },
       anonymous: false,
@@ -65,7 +67,7 @@ describe("ensureHousehold", () => {
       .mockResolvedValueOnce({ exists: () => true, data: () => data } as never);
     vi.mocked(setDoc).mockRejectedValueOnce({ code: "permission-denied" });
     const h = await ensureHousehold(db, { uid: "u1", isAnonymous: false });
-    expect(h).toEqual({ ownerUid: "u1", members: { u1: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS });
+    expect(h).toEqual({ id: "u1", myRole: "primary", ownerUid: "u1", members: { u1: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS });
   });
 
   it("rethrows a create failure when the household still does not exist", async () => {
@@ -102,5 +104,73 @@ describe("saveMemberProfile", () => {
   it("writes the caller's profile with a server timestamp", async () => {
     await saveMemberProfile(db, "h1", "u2", { displayName: "Sam" });
     expect(setDoc).toHaveBeenCalledWith({ path: "households/h1/members/u2" }, { displayName: "Sam", updatedAt: SENTINEL });
+  });
+});
+
+const snap = (data: Record<string, unknown> | undefined) => ({ exists: () => data !== undefined, data: () => data });
+const denied = Object.assign(new Error("denied"), { code: "permission-denied" });
+
+describe("resolveHousehold", () => {
+  const joined = { ownerUid: "o", members: { o: "primary", s: "secondary" }, anonymous: false };
+
+  it("returns the joined household with my role", async () => {
+    vi.mocked(getDoc)
+      .mockResolvedValueOnce(snap({ householdId: "o", role: "secondary" }) as never)
+      .mockResolvedValueOnce(snap(joined) as never);
+    const h = await resolveHousehold(db, { uid: "s", isAnonymous: false });
+    expect(h).toMatchObject({ id: "o", myRole: "secondary", ownerUid: "o" });
+    expect(setDoc).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the own household without a users doc", async () => {
+    vi.mocked(getDoc)
+      .mockResolvedValueOnce(snap(undefined) as never)
+      .mockResolvedValueOnce(snap({ ownerUid: "s", members: { s: "primary" }, anonymous: false }) as never);
+    const h = await resolveHousehold(db, { uid: "s", isAnonymous: false });
+    expect(h).toMatchObject({ id: "s", myRole: "primary" });
+  });
+
+  it("falls back when the joined household is permission-denied", async () => {
+    vi.mocked(getDoc)
+      .mockResolvedValueOnce(snap({ householdId: "o" }) as never)
+      .mockRejectedValueOnce(denied)
+      .mockResolvedValueOnce(snap({ ownerUid: "s", members: { s: "primary" }, anonymous: false }) as never);
+    const h = await resolveHousehold(db, { uid: "s", isAnonymous: false });
+    expect(h.id).toBe("s");
+  });
+
+  it("falls back when not a member of the joined household", async () => {
+    vi.mocked(getDoc)
+      .mockResolvedValueOnce(snap({ householdId: "o" }) as never)
+      .mockResolvedValueOnce(snap({ ownerUid: "o", members: { o: "primary" }, anonymous: false }) as never)
+      .mockResolvedValueOnce(snap({ ownerUid: "s", members: { s: "primary" }, anonymous: false }) as never);
+    const h = await resolveHousehold(db, { uid: "s", isAnonymous: false });
+    expect(h.id).toBe("s");
+  });
+
+  it("propagates other errors such as offline", async () => {
+    const offline = Object.assign(new Error("offline"), { code: "unavailable" });
+    vi.mocked(getDoc).mockResolvedValueOnce(snap({ householdId: "o" }) as never).mockRejectedValueOnce(offline);
+    await expect(resolveHousehold(db, { uid: "s", isAnonymous: false })).rejects.toBe(offline);
+  });
+});
+
+describe("ensureProfile", () => {
+  it("writes a trimmed name when no profile exists", async () => {
+    vi.mocked(getDoc).mockResolvedValue(snap(undefined) as never);
+    await ensureProfile(db, "h", { uid: "u", displayName: "x".repeat(80), isAnonymous: false });
+    expect(setDoc).toHaveBeenCalledWith({ path: "households/h/members/u" }, { displayName: "x".repeat(60), updatedAt: SENTINEL });
+  });
+  it("uses Guest or Member when there is no name", async () => {
+    vi.mocked(getDoc).mockResolvedValue(snap(undefined) as never);
+    await ensureProfile(db, "h", { uid: "u", displayName: null, isAnonymous: true });
+    await ensureProfile(db, "h", { uid: "u", displayName: "", isAnonymous: false });
+    expect(vi.mocked(setDoc).mock.calls[0][1]).toMatchObject({ displayName: "Guest" });
+    expect(vi.mocked(setDoc).mock.calls[1][1]).toMatchObject({ displayName: "Member" });
+  });
+  it("does nothing when a profile exists", async () => {
+    vi.mocked(getDoc).mockResolvedValue(snap({ displayName: "A" }) as never);
+    await ensureProfile(db, "h", { uid: "u", displayName: "B", isAnonymous: false });
+    expect(setDoc).not.toHaveBeenCalled();
   });
 });

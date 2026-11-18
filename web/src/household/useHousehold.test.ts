@@ -3,14 +3,14 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { User } from "firebase/auth";
 
 vi.mock("../firebase/app", () => ({ db: {} }));
-vi.mock("./household", () => ({ ensureHousehold: vi.fn() }));
+vi.mock("./household", () => ({ resolveHousehold: vi.fn(), ensureProfile: vi.fn(async () => undefined) }));
 
-import { ensureHousehold, type Household } from "./household";
+import { resolveHousehold as ensureHousehold, type Household } from "./household";
 import { retryHousehold, useHousehold } from "./useHousehold";
 import { DEFAULT_SETTINGS } from "../rules/model";
 
 const user = (uid: string) => ({ uid, isAnonymous: false }) as User;
-const hh = (uid: string): Household => ({ ownerUid: uid, members: { [uid]: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS });
+const hh = (uid: string): Household => ({ id: uid, myRole: "primary", ownerUid: uid, members: { [uid]: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS });
 
 function deferred<T>() {
   let resolve!: (v: T) => void;
