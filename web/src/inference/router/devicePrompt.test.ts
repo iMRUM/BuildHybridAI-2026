@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { BUILTINS, FIRE_DETECT } from "../../rules/builtins";
+import type { Rule } from "../../rules/model";
+import {
+  buildDevicePrompt,
+  buildQuestions,
+  DEVICE_JSON_SCHEMA,
+  isDeviceMatch,
+  parseDeviceReply,
+} from "./devicePrompt";
+
+const byId = (id: string) => BUILTINS.find((b) => b.id === id) as Rule;
+const visual = [byId("unattended-fire"), byId("fire-attended"), byId("person-fallen")];
+const reply = (o: unknown) => JSON.stringify(o);
+
+describe("buildQuestions", () => {
+  it("collapses both fire rules into one question", () => {
+    const qs = buildQuestions(visual);
+    expect(qs).toHaveLength(2);
+    expect(qs[0]).toEqual({ q: 1, group: "fire", text: FIRE_DETECT, ruleIds: ["unattended-fire", "fire-attended"] });
+    expect(qs[1]).toMatchObject({ q: 2, group: null, ruleIds: ["person-fallen"] });
+  });
+
+  it("puts fire first even when listed after other rules", () => {
+    const qs = buildQuestions([byId("person-fallen"), byId("unattended-fire")]);
+    expect(qs.map((q) => q.group)).toEqual(["fire", null]);
+  });
+
+  it("with no rules returns []", () => {
+    expect(buildQuestions([])).toEqual([]);
+  });
+});
+
+describe("buildDevicePrompt", () => {
+  it("numbers every question and defines confidence and personPresent", () => {
+    const p = buildDevicePrompt(buildQuestions(visual));
+    expect(p).toContain("1. " + FIRE_DETECT);
+    expect(p).toContain("2. ");
+    expect(p).toContain("probability");
+    expect(p).toContain("personPresent");
+    expect(p).toContain("any person is visible");
+  });
+});
+
+describe("DEVICE_JSON_SCHEMA", () => {
+  it("requires personPresent and answers", () => {
+    const s = DEVICE_JSON_SCHEMA as {
+      required: string[];
+      properties: { answers: { items: { required: string[] } } };
+    };
+    expect(s.required).toEqual(["personPresent", "answers"]);
+    expect(s.properties.answers.items.required).toEqual(["q", "match", "confidence", "note"]);
+  });
+});
+
+describe("parseDeviceReply", () => {
+  const qs = buildQuestions(visual);
+
+  it("parses a valid reply", () => {
+    const r = parseDeviceReply(
+      reply({ personPresent: false, answers: [{ q: 1, match: true, confidence: 0.97, note: "flames" }] }),
+      qs,
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.personPresent).toBe(false);
+    expect(r.value.answers.get(1)?.match).toBe(true);
+    expect(r.unanswered).toEqual([2]);
+  });
+
+  it("rejects non-JSON, missing personPresent and non-array answers", () => {
+    expect(parseDeviceReply("nope", qs).ok).toBe(false);
+    expect(parseDeviceReply(reply({ answers: [] }), qs).ok).toBe(false);
+    expect(parseDeviceReply(reply({ personPresent: true, answers: {} }), qs).ok).toBe(false);
+    expect(parseDeviceReply(reply([]), qs).ok).toBe(false);
+  });
+
+  it("ignores out-of-range q and keeps the first duplicate", () => {
+    const r = parseDeviceReply(
+      reply({
+        personPresent: true,
+        answers: [
+          { q: 9, match: true, confidence: 1, note: "" },
+          { q: 1, match: true, confidence: 0.9, note: "first" },
+          { q: 1, match: false, confidence: 0.1, note: "second" },
+        ],
+      }),
+      qs,
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.answers.has(9)).toBe(false);
+    expect(r.value.answers.get(1)?.note).toBe("first");
+  });
+
+  it("skips malformed answer entries", () => {
+    const r = parseDeviceReply(reply({ personPresent: true, answers: [{ q: 1, match: "yes" }] }), qs);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.unanswered).toEqual([1, 2]);
+  });
+
+  it("clamps confidence to 0..1 and truncates note to 120 chars", () => {
+    const r = parseDeviceReply(
+      reply({
+        personPresent: true,
+        answers: [
+          { q: 1, match: true, confidence: 7, note: "x".repeat(500) },
+          { q: 2, match: false, confidence: -1, note: "" },
+        ],
+      }),
+      qs,
+    );
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.value.answers.get(1)?.confidence).toBe(1);
+    expect(r.value.answers.get(1)?.note).toHaveLength(120);
+    expect(r.value.answers.get(2)?.confidence).toBe(0);
+  });
+});
+
+describe("isDeviceMatch", () => {
+  it("needs match and confidence >= 0.5", () => {
+    expect(isDeviceMatch({ q: 1, match: true, confidence: 0.5, note: "" })).toBe(true);
+    expect(isDeviceMatch({ q: 1, match: true, confidence: 0.49, note: "" })).toBe(false);
+    expect(isDeviceMatch({ q: 1, match: false, confidence: 0.99, note: "" })).toBe(false);
+    expect(isDeviceMatch(undefined)).toBe(false);
+  });
+});

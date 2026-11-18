@@ -1,0 +1,117 @@
+// Batched on-device check (spec §5.3): every active visual rule on a camera becomes one
+// numbered question in a single Nano prompt per frame. P02 lessons: define confidence as
+// P(yes), and ask personPresent once at top level.
+import { Schema, type ObjectSchema } from "firebase/ai";
+import { FIRE_DETECT } from "../../rules/builtins";
+import type { Rule } from "../../rules/model";
+
+export const DEVICE_PROMPT_VERSION = 1;
+export const DEVICE_THRESHOLD = 0.5;
+const MAX_NOTE = 120;
+
+export type Question = { q: number; text: string; ruleIds: string[]; group: "fire" | null };
+export type DeviceAnswer = { q: number; match: boolean; confidence: number; note: string };
+export type ParsedDevice = { personPresent: boolean; answers: Map<number, DeviceAnswer> };
+
+const groupOf = (r: Rule): "fire" | null => (r.kind === "builtin" && r.detectGroup === "fire" ? "fire" : null);
+
+/** Fire rules collapse into one question (asked first); other rules keep input order. */
+export function buildQuestions(visualRules: Rule[]): Question[] {
+  const fire = visualRules.filter((r) => groupOf(r) === "fire");
+  const rest = visualRules.filter((r) => groupOf(r) === null);
+  const out: Omit<Question, "q">[] = [];
+  if (fire.length > 0) out.push({ text: FIRE_DETECT, ruleIds: fire.map((r) => r.id), group: "fire" });
+  for (const r of rest) out.push({ text: r.detect, ruleIds: [r.id], group: null });
+  return out.map((x, i) => ({ q: i + 1, ...x }));
+}
+
+export function buildDevicePrompt(questions: Question[]): string {
+  const list = questions.length > 0 ? questions.map((x) => `${x.q}. ${x.text}`).join("\n") : "(none)";
+  return [
+    "You are a home-safety camera checker. Look at the attached camera frame.",
+    "For each numbered question, decide whether it is true for this frame.",
+    "`confidence` is the probability (0 to 1) that the answer is yes.",
+    "`personPresent` is whether any person is visible anywhere in the frame.",
+    "`note` says what you see, in at most 12 words.",
+    "",
+    "Questions:",
+    list,
+    "",
+    'Answer with JSON only: {"personPresent": true|false, "answers": [{"q": <question number>, "match": true|false, "confidence": 0..1, "note": "..."}]}, one answer per question.',
+  ].join("\n");
+}
+
+export const DEVICE_JSON_SCHEMA: object = {
+  type: "object",
+  properties: {
+    personPresent: { type: "boolean" },
+    answers: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          q: { type: "integer" },
+          match: { type: "boolean" },
+          confidence: { type: "number", minimum: 0, maximum: 1 },
+          note: { type: "string" },
+        },
+        required: ["q", "match", "confidence", "note"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["personPresent", "answers"],
+  additionalProperties: false,
+};
+
+/** The same shape for the cloud model (cloud vision mode). */
+export function deviceCloudSchema(): ObjectSchema {
+  return Schema.object({
+    properties: {
+      personPresent: Schema.boolean(),
+      answers: Schema.array({
+        items: Schema.object({
+          properties: {
+            q: Schema.integer(),
+            match: Schema.boolean(),
+            confidence: Schema.number({ minimum: 0, maximum: 1 }),
+            note: Schema.string(),
+          },
+        }),
+      }),
+    },
+  });
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+export function parseDeviceReply(
+  text: string,
+  questions: Question[],
+): { ok: true; value: ParsedDevice; unanswered: number[] } | { ok: false; message: string } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, message: "reply is not JSON" };
+  }
+  if (!isObj(raw)) return { ok: false, message: "reply is not an object" };
+  if (typeof raw.personPresent !== "boolean") return { ok: false, message: "personPresent missing" };
+  if (!Array.isArray(raw.answers)) return { ok: false, message: "answers is not a list" };
+  const valid = new Set(questions.map((x) => x.q));
+  const answers = new Map<number, DeviceAnswer>();
+  for (const a of raw.answers) {
+    if (!isObj(a) || typeof a.q !== "number" || typeof a.match !== "boolean" || typeof a.confidence !== "number")
+      continue;
+    if (!valid.has(a.q) || answers.has(a.q)) continue;
+    const confidence = Number.isFinite(a.confidence) ? Math.min(1, Math.max(0, a.confidence)) : 0;
+    const note = typeof a.note === "string" ? a.note.slice(0, MAX_NOTE) : "";
+    answers.set(a.q, { q: a.q, match: a.match, confidence, note });
+  }
+  const unanswered = questions.map((x) => x.q).filter((q) => !answers.has(q));
+  return { ok: true, value: { personPresent: raw.personPresent, answers }, unanswered };
+}
+
+export function isDeviceMatch(a: DeviceAnswer | undefined): boolean {
+  return !!a && a.match && a.confidence >= DEVICE_THRESHOLD;
+}
