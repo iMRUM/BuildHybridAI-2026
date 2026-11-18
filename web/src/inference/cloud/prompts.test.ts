@@ -70,6 +70,15 @@ describe("cloud prompts", () => {
     expect(CLOUD_PROMPTS[1].audio(input)).not.toMatch(/microwave/i);
   });
 
+  it("v3 adds a beep-pattern checklist for the smoke alarm only when that rule is asked", () => {
+    const base = { clip: { mimeType: "audio/webm", data: "AAAA", durationMs: 5000 }, room: "Hall", sourceName: "Mic" };
+    const withAlarm = CLOUD_PROMPTS[3].audio({ ...base, rules: [rule("smoke-alarm"), rule("baby-crying")] });
+    expect(withAlarm).toMatch(/continuous/i);
+    expect(withAlarm).toMatch(/keeps? (going|repeating)/i);
+    expect(CLOUD_PROMPTS[3].audio({ ...base, rules: [rule("baby-crying")] })).not.toMatch(/beeps? pattern checklist/i);
+    expect(CLOUD_PROMPTS[3].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
+  });
+
   it("v2 keeps the v1 visual wording", () => {
     expect(CLOUD_PROMPTS[2].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
   });

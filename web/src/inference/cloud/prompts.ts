@@ -88,9 +88,7 @@ const AUDIO_LOOKALIKES: Readonly<Record<string, string>> = {
   "call-for-help": "NOT a call for help: normal talking, children playing, cheering, a TV or radio.",
 };
 
-const v2: CloudPrompt = {
-  visual: v1.visual,
-  audio(input) {
+function lookalikeAudio(input: AudioInput, extra: string[] = []): string {
     const { rules, clip, room, sourceName } = input;
     const hints = rules.flatMap((r) => (r.kind === "builtin" && AUDIO_LOOKALIKES[r.id] ? [`- ${r.id}: ${AUDIO_LOOKALIKES[r.id]}`] : []));
     return [
@@ -101,6 +99,7 @@ const v2: CloudPrompt = {
       "For each rule below, decide whether the audio contains it:",
       ...rules.map((r) => `- ${r.id}: ${r.detect}`),
       ...(hints.length ? ["", "Easily confused sounds:", ...hints] : []),
+      ...extra,
       "",
       'Answer with JSON only: {"results": [...]}, exactly one object per rule id above, each with:',
       '"ruleId": the rule id;',
@@ -109,8 +108,24 @@ const v2: CloudPrompt = {
       alertLine(room, null),
       '"note": at most 15 words naming the sound source you heard.',
     ].join("\n");
-  },
+}
+
+const v2: CloudPrompt = { visual: v1.visual, audio: (input) => lookalikeAudio(input) };
+
+// v3 (2026-11-18 harness): flash-lite with v2 still matched microwave beeps and a kettle
+// whistle as a smoke alarm at 0.99. Adds an explicit beep-pattern checklist.
+const SMOKE_ALARM_CHECKLIST = [
+  "",
+  "Smoke-alarm beep pattern checklist (all must be true for smoke-alarm to match):",
+  "1. The sound is separate beeps with silence between them, not one continuous or wavering tone (a whistle is continuous).",
+  "2. The beeps are very loud and piercing, like a siren-pitched electronic shriek, not a soft appliance chime or bleep.",
+  "3. The beeping keeps repeating in a regular pattern for most of the clip, rather than a few beeps that then stop.",
+  "If any point fails, set match to false for smoke-alarm.",
+];
+const v3: CloudPrompt = {
+  visual: v1.visual,
+  audio: (input) => lookalikeAudio(input, input.rules.some((r) => r.id === "smoke-alarm") ? SMOKE_ALARM_CHECKLIST : []),
 };
 
-export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2 };
-export const LATEST_PROMPT_VERSION = 2;
+export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3 };
+export const LATEST_PROMPT_VERSION = 3;
