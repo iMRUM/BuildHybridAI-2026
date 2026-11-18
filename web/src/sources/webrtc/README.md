@@ -1,0 +1,43 @@
+# WebRTC camera node (P11)
+
+A phone streams its camera to the hub tab over WebRTC. Signaling goes through Firestore.
+
+## Architecture
+- The phone (`nodeSession.ts`) is the offerer and owns recovery. `disconnected` for 3 s or `failed` triggers an ICE restart (same session, `restart + 1`). Not `connected` 10 s later, it starts a fresh session (new `sessionId`).
+- A fresh session also follows `online`, the page becoming visible (only while not `live`), or the session doc disappearing. Errors retry with backoff 2/5/10/15 s.
+- The hub (`webrtcSource.ts`) is the answerer, exposed as a `LiveSource`. Only the tab holding the hub lock answers.
+- A new peer on the hub never answers an ICE-restart offer (`restart > 0`): its DTLS/SCTP would differ and the phone's `cmd` channel could not reach it. The hub waits for the phone's fresh session instead.
+- On the hub, a new `sessionId`, the doc disappearing, `failed`, or `disconnected` for 10 s ends the source. The hub then auto-restarts it and answers the next session.
+- Last writer wins: a second phone pairing the same source replaces the session, and the first shows "Another phone took over this camera".
+- Commands (`commands.ts`) are JSON request/reply over the `cmd` data channel. `ping` is built in.
+
+## Signaling schema (see `firestore.rules`)
+- `households/{hid}/sources/{sourceId}` must have `kind: "webrtc"`.
+- `.../session/current`: `sessionId`, `offer {type, sdp}`, `answer null | {type, sdp}`, `nodeUid`, `camera "front"|"rear"`, `restart 0..1000`, `updatedAt`. The phone creates or replaces it (answer null, restart 0). Same `sessionId`: the phone may ICE-restart, a primary (hub) may only set `answer`. Members read and delete.
+- `.../nodeCandidates/{id}` (phone) and `.../hubCandidates/{id}` (hub): `sessionId`, `restart`, `candidate`, `sdpMid`, `sdpMLineIndex`, `createdAt`. Create-only; members read and delete.
+
+## Timings
+| Event | Wait |
+| --- | --- |
+| phone `disconnected` -> ICE restart | 3 s |
+| ICE restart not `connected` -> fresh session | 10 s |
+| phone: no hub answer -> "hub-not-answering" | 15 s |
+| hub `disconnected` -> source ends, auto-restart | 10 s |
+| hub audio grace when opening | 2 s |
+
+## Pixel (phone) setup
+1. Laptop and phone on the same Wi-Fi. Start the emulators from the repo root: `npx firebase-tools@latest emulators:start --only auth,firestore,storage --project hearthguard-2026` (bound to `0.0.0.0`).
+2. In `web/`: `npm run dev:lan`. Use the `Network:` URL Vite prints (`http://<laptop-ip>:<port>`); the app reaches the emulators on that same hostname.
+3. On the phone in Chrome open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<laptop-ip>:<port>`, enable, relaunch (the camera needs a secure context).
+4. Sign in on the phone with the same emulator account as the hub. Scan the QR from the hub's "Add source" panel, then tap Start.
+
+## Manual checklist (Pixel 7a)
+- [ ] (a) Scan the QR, sign in, Start: the hub tile goes live; motion near the phone triggers on the tile/debug.
+- [ ] (b) Hub Ping shows RTT; the phone shows the last ping.
+- [ ] (c) 30 min of streaming with the screen on.
+- [ ] (d) Phone Wi-Fi off for 5 s, then on: the hub tile is live again without a click.
+- [ ] (e) Reload the hub tab: the phone recovers.
+- [ ] (f) Switch to Front: the hub tile restarts by itself.
+
+## P12 hand-off
+The hub sends commands with `WebRtcSource.send({ type: "play-sound", ... })`. The node answers unknown types with an error reply, so P12 adds a handler on the node side through the `handlers` option of `CommandChannel` (next to `PING_HANDLER`, used in `nodeSession.ts`).
