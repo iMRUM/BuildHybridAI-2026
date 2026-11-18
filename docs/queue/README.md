@@ -78,7 +78,7 @@ short label for grouping.
 | P07 | [Sources and triggers](items/P07-sources-and-triggers.md) | done | P03 | web/src/sources, web/src/triggers | B |
 | P08 | [On-device router and hybrid loop](items/P08-on-device-router-and-hybrid-loop.md) | done | P02, P05, P06, P07 | web/src/inference/router | B |
 | P09 | [Hub dashboard](items/P09-hub-dashboard.md) | done | P05, P07 | web/src/ui/hub | B |
-| P22 | [Wire the router into the hub](items/P22-wire-the-router-into-the-hub.md) | todo | P08, P09 | web/src/ui/hub | B |
+| P22 | [Wire the router into the hub](items/P22-wire-the-router-into-the-hub.md) | done | P08, P09 | web/src/ui/hub | B |
 | P10 | [Push alerts and alerts view](items/P10-push-alerts-and-alerts-view.md) | todo | P05 | functions/, web/src/ui/alerts, firestore.rules, hosted:firebase | C |
 | P21 | [Sign-in return and shell polish](items/P21-sign-in-return-and-shell-polish.md) | todo |  | web/src/auth, web/src/ui/shell | C |
 | P11 | [Phone camera node](items/P11-phone-camera-node.md) | todo | P07 | web/src/ui/node, web/src/sources/webrtc | C |

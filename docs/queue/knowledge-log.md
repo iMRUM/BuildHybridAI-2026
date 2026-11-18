@@ -164,3 +164,21 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:**
   - (optional) Play `assets/demo/smoke-alarm.mp3` near the hub mic and check that a T3 is detected. The router drops cloud smoke-alarm matches that have no T3/T4.
   - (optional) Revoke `p08-dev` when done.
+
+## 2026-11-18: P22 router wired into the hub done
+
+- **Changed:** `/hub` runs P08's real router through `web/src/ui/hub/routerAdapter.tsx`, so the hybrid strip, decision log, Nano status and pause/consent banner are live. P08's `Decision` now carries `sourceId`, and tiles match decisions by id.
+- **Verified live:** all Done-when in the owner's Chrome on the emulators with a real Nano check and a real cloud confirmation. See the P22 Log.
+- **Gotchas:**
+  - `p08-dev` is revoked (App Check 403). The owner registered a new debug token; it lives in the git-ignored `.worktrees/P22/web/.env.local`. Copy it to the root `web/.env.local` for later sessions.
+  - After the emulators restart, a stale guest sign-in shows "Household error: … client is offline". Sign out, then continue as guest.
+- **Deferred minors (final review):**
+  - No retry after "Running in another tab" or a failed start; a reload is needed.
+  - `watchRules` has no error callback, so a denied rules read leaves the hub "running" with zero rules (a P05 gap).
+  - A second hub tab still opens its cameras and pipelines.
+- **New work (owner to decide):**
+  - In the first 2 minutes after the hub starts (P05 start floor), the tile said "Unattended fire" while the written event was "Fire or smoke (people present)". The tile verdict (`ui/hub/verdict.ts`) reads the shared FIRE_DETECT match, not the event outcome. P15 or a small item could align them.
+- **Blockers:** none.
+- **Next:** P10 (in progress elsewhere), P21, P11. P14 still waits on P04.
+- **Owner owes:**
+  - (optional) Revoke the debug token in the App Check console when the hackathon ends.
