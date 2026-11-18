@@ -18,6 +18,7 @@ type Props = {
   /** Household id and origin for the phone's join link (Show QR). */
   hid?: string;
   origin?: string;
+  toDataUrl?: (text: string) => Promise<string>;
 };
 
 const PHONE_RECONNECT_MS = 30_000;
@@ -25,10 +26,10 @@ const PHONE_RECONNECT_MS = 30_000;
 /** What a phone tile says while no video is flowing; null for anything but a waiting phone. */
 export function phoneStatusText(v: HubSourceView, now: number): string | null {
   const s = v.source;
-  if (!isWebRtcSource(s) || (v.status !== "starting" && v.status !== "idle")) return null;
+  if (!isWebRtcSource(s) || v.status === "live") return null;
+  if (!s.everLive()) return "Waiting for phone";
   const since = s.waitingSince();
-  if (since === null) return s.everLive() ? "Phone disconnected" : "Waiting for phone";
-  return now - since < PHONE_RECONNECT_MS ? "Reconnecting…" : "Phone disconnected";
+  return since === null || now - since < PHONE_RECONNECT_MS ? "Reconnecting…" : "Phone disconnected";
 }
 
 const KIND_ICON = { local: "📷", file: "🎞", webrtc: "📱", rtsp: "📹" } as const;
@@ -89,6 +90,14 @@ function Body({ view: v, onRetry, onPickFile, now }: Pick<Props, "view" | "onRet
         </div>
       );
     case "ended":
+      // The hub restarts a phone by itself, so there is nothing for the user to press.
+      if (isWebRtcSource(v.source)) {
+        return (
+          <div className="tile-media tile-state">
+            <p className="muted">{phoneStatusText(v, now)}</p>
+          </div>
+        );
+      }
       return (
         <div className="tile-media tile-state">
           <p>{endedText(v)}</p>
@@ -126,7 +135,7 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin = location.origin }: Props) {
+export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin = location.origin, toDataUrl }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
@@ -152,7 +161,7 @@ export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove
             <span className="error">{`Checks stopped: ${view.error}`}</span> <button onClick={onRetry}>Retry</button>
           </div>
         )}
-        {showQr && hid && <PairPhoneQr url={joinUrl(origin, { hid, sourceId: s.id })} />}
+        {showQr && hid && <PairPhoneQr url={joinUrl(origin, { hid, sourceId: s.id })} toDataUrl={toDataUrl} />}
         <div className="tile-actions">
           {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
           {isWebRtcSource(s) && hid && (

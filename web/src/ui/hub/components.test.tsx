@@ -218,6 +218,10 @@ describe("phone tile", () => {
     expect(phoneStatusText(phoneView("starting", phone()), NOW)).toBe("Waiting for phone");
     expect(phoneStatusText(phoneView("idle", phone({ everLive: true, waitingSince: NOW - 10_000 })), NOW)).toBe("Reconnecting…");
     expect(phoneStatusText(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 31_000 })), NOW)).toBe("Phone disconnected");
+    expect(phoneStatusText(phoneView("ended", phone({ everLive: true, waitingSince: null })), NOW)).toBe("Reconnecting…");
+    expect(phoneStatusText(phoneView("idle", phone({ everLive: true, waitingSince: NOW - 1 })), NOW)).toBe("Reconnecting…");
+    expect(phoneStatusText(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 29_999 })), NOW)).toBe("Reconnecting…");
+    expect(phoneStatusText(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 30_000 })), NOW)).toBe("Phone disconnected");
     expect(phoneStatusText(phoneView("live", phone()), NOW)).toBeNull();
     expect(phoneStatusText(view("starting"), NOW)).toBeNull();
   });
@@ -232,6 +236,11 @@ describe("phone tile", () => {
     tile(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 31_000 })), { now: NOW });
     expect(screen.getByText("Phone disconnected")).toBeInTheDocument();
   });
+  it("ended: says reconnecting and has no Reconnect button", () => {
+    tile(phoneView("ended", phone({ everLive: true })), { now: NOW });
+    expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
+  });
   it("live: Ping shows the round trip", async () => {
     tile(phoneView("live", phone({ ping: async () => 42 })));
     fireEvent.click(screen.getByRole("button", { name: "Ping" }));
@@ -243,7 +252,7 @@ describe("phone tile", () => {
     expect(await screen.findByText("Ping failed: phone not connected")).toBeInTheDocument();
   });
   it("Show QR opens the pairing code for this phone", async () => {
-    const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test" });
+    const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test", toDataUrl: async () => "data:image/png;base64,AAAA" });
     fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
     expect(screen.getByText("https://hub.test/node?hid=h1&source=p1")).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector("img")).not.toBeNull());

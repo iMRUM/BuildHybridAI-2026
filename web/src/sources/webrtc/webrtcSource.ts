@@ -65,6 +65,7 @@ export class WebRtcSource extends StreamSource {
     this.deps = deps;
     this.now = deps.now ?? (() => Date.now());
     this.onStatus((s) => {
+      if (s === "ended" && this.wasLive && this.waitingAt === null) this.waitingAt = this.now();
       if (s !== "live") return;
       this.wasLive = true;
       this.waitingAt = null;
@@ -84,7 +85,7 @@ export class WebRtcSource extends StreamSource {
     return this.wasLive;
   }
 
-  /** Non-null only while waiting for a phone again after having been live. */
+  /** When the phone was lost after having been live; kept through ended, idle and starting, cleared when live again. */
   waitingSince(): number | null {
     return this.waitingAt;
   }
@@ -110,7 +111,7 @@ export class WebRtcSource extends StreamSource {
   }
 
   protected open(): Promise<MediaStream> {
-    this.waitingAt = this.wasLive ? this.now() : null;
+    if (this.wasLive && this.waitingAt === null) this.waitingAt = this.now();
     this.delivered = false;
     this.endWhenLive = false;
     return new Promise<MediaStream>((resolve) => {

@@ -8,12 +8,12 @@ import type { EventDoc, HouseholdSettings, Severity } from "../../rules/model";
 import type { watchRules as watchRulesFn } from "../../rules/rulesRepo";
 import type { scanDevices } from "../../sources/local";
 import { firestoreSourcesRepo, SourceManager } from "../../sources/manager";
-import { firestoreSignaling, webrtcFactory } from "../../sources/webrtc";
 import type { startPipeline } from "../../triggers/pipeline";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip } from "./HybridStrip";
+import { canPairPhone, registerPhoneSources } from "./phoneSources";
 import type { HubRouter } from "./routerPort";
 import { SourceTile } from "./SourceTile";
 import { useEvents, useRuleIndex } from "./useEvents";
@@ -53,14 +53,7 @@ function WithHousehold() {
   const manager = useMemo(() => {
     if (!uid) return null;
     const m = new SourceManager(firestoreSourcesRepo(db, uid));
-    m.registerKind(
-      "webrtc",
-      webrtcFactory((doc) => ({
-        signaling: firestoreSignaling(db, uid, doc.id),
-        createPeer: (c) => new RTCPeerConnection(c),
-        canAnswer: () => routerState.current !== "locked",
-      })),
-    );
+    registerPhoneSources(m, { db, uid, routerState });
     return m;
   }, [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid!), uid);
@@ -72,7 +65,7 @@ function WithHousehold() {
       router={router}
       hid={uid}
       settings={household.household.settings}
-      canPairPhone={!household.household.anonymous}
+      canPairPhone={canPairPhone(household.household)}
       routerState={routerState}
     />
   );
@@ -105,7 +98,7 @@ function alertFor(sourceId: string, events: EventDoc[], now: number): Severity |
   return now - at <= ALERT_WINDOW_MS ? e.severity : null;
 }
 
-function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan, canPairPhone = true, routerState }: Deps) {
+function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan, canPairPhone: canPair = true, routerState }: Deps) {
   const snap = useHubRouter(router);
   useEffect(() => {
     if (routerState) routerState.current = snap.state;
@@ -149,7 +142,7 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
             {!adding && <button onClick={() => setAdding(true)}>+ Add</button>}
           </div>
           {adding && (
-            <AddSourcePanel manager={manager} scan={scan} hid={hid} canPairPhone={canPairPhone} onAdded={hub.refresh} onError={setError} onClose={() => setAdding(false)} />
+            <AddSourcePanel manager={manager} scan={scan} hid={hid} canPairPhone={canPair} onAdded={hub.refresh} onError={setError} onClose={() => setAdding(false)} />
           )}
           {hub.sources.length === 0 && !adding && (
             <p className="muted">No cameras or mics yet. Add this laptop's camera, or a video file, to start watching.</p>

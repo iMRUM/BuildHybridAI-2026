@@ -168,13 +168,14 @@ describe("WebRtcSource", () => {
     await t.node.start("front"); // camera switch = fresh session s2
     await flush();
     expect(t.src.status()).toBe("ended");
+    expect(t.src.waitingSince()).toBe(1000); // stamped when it left live
     expect(old.closed).toBe(true);
     expect(stream.getTracks().every((x) => x.readyState === "ended")).toBe(true);
     expect(t.sig.current()!.answer).toBeNull(); // ended: not watching until restarted
 
     t.tick(5000);
     const again = t.src.start();
-    expect(t.src.waitingSince()).toBe(6000);
+    expect(t.src.waitingSince()).toBe(1000); // not restamped by the restart
     await flush();
     expect(t.sig.current()!.sessionId).toBe("s2");
     expect(t.sig.current()!.answer).not.toBeNull();

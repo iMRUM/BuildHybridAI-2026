@@ -98,21 +98,21 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
       </div>
       {!phone && (
         <>
-      <div className="add-row">
-        <button type="button" onClick={() => scan().then(setDevices, (e: unknown) => onError(String(e)))}>
-          Scan devices
-        </button>
-        {select("Camera", cam, setCam, devices?.cameras ?? [])}
-        {select("Mic", mic, setMic, devices?.mics ?? [])}
-      </div>
-      <div className="add-row">
-        <label>
-          or a video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <label>
-          or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
-        </label>
-      </div>
+          <div className="add-row">
+            <button type="button" onClick={() => scan().then(setDevices, (e: unknown) => onError(String(e)))}>
+              Scan devices
+            </button>
+            {select("Camera", cam, setCam, devices?.cameras ?? [])}
+            {select("Mic", mic, setMic, devices?.mics ?? [])}
+          </div>
+          <div className="add-row">
+            <label>
+              or a video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+            <label>
+              or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
+            </label>
+          </div>
         </>
       )}
       <div className="add-row">
