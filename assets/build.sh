@@ -68,4 +68,13 @@ want sounds/chime.mp3 && tone sounds/chime.mp3 1.5 \
 want demo/smoke-alarm.mp3 && tone demo/smoke-alarm.mp3 9 \
   '0.6*sin(2*PI*3100*t)*lt(mod(t,4.5),3)*lt(mod(mod(t,4.5),1),0.5)'
 
+# --- Third-party audio (CC0) ------------------------------------------------
+want demo/baby-crying.mp3 && audio "$(fetch \
+  'https://upload.wikimedia.org/wikipedia/commons/2/2b/Crying_newborn_baby.ogg' baby-crying.ogg)" \
+  demo/baby-crying.mp3 8.5 11
+want sounds/bark.mp3 && audio "$(fetch \
+  'https://cdn.freesound.org/previews/163/163459_2965892-hq.mp3' bark.mp3)" sounds/bark.mp3 0 3
+want sounds/clap.mp3 && audio "$(fetch \
+  'https://cdn.freesound.org/previews/208/208875_3899586-hq.mp3' clap.mp3)" sounds/clap.mp3 0 1
+
 echo "done"
