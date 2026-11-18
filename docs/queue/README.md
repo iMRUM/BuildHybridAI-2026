@@ -76,7 +76,7 @@ short label for grouping.
 | P05 | [Rules and events model](items/P05-rules-and-events-model.md) | done | P03 | web/src/rules, firestore.rules | B |
 | P06 | [Cloud verifier and audio rules](items/P06-cloud-verifier-and-audio-rules.md) | done | P02, P05 | web/src/inference/cloud, tools/harness | C |
 | P07 | [Sources and triggers](items/P07-sources-and-triggers.md) | done | P03 | web/src/sources, web/src/triggers | B |
-| P08 | [On-device router and hybrid loop](items/P08-on-device-router-and-hybrid-loop.md) | todo | P02, P05, P06, P07 | web/src/inference/router | B |
+| P08 | [On-device router and hybrid loop](items/P08-on-device-router-and-hybrid-loop.md) | done | P02, P05, P06, P07 | web/src/inference/router | B |
 | P09 | [Hub dashboard](items/P09-hub-dashboard.md) | todo | P05, P07 | web/src/ui/hub | B |
 | P10 | [Push alerts and alerts view](items/P10-push-alerts-and-alerts-view.md) | todo | P05 | functions/, web/src/ui/alerts, firestore.rules, hosted:firebase | C |
 | P21 | [Sign-in return and shell polish](items/P21-sign-in-return-and-shell-polish.md) | todo |  | web/src/auth, web/src/ui/shell | C |
