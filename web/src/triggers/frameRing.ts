@@ -5,8 +5,8 @@ export class FrameRing {
   private frames: { jpeg: Blob; at: number }[] = [];
 
   constructor(
-    private readonly max = TRIGGER_DEFAULTS.frameRingMax,
-    private readonly maxAgeMs = TRIGGER_DEFAULTS.frameRingSec * 1000,
+    private readonly max: number = TRIGGER_DEFAULTS.frameRingMax,
+    private readonly maxAgeMs: number = TRIGGER_DEFAULTS.frameRingSec * 1000,
   ) {}
 
   push(jpeg: Blob, at: number): void {
