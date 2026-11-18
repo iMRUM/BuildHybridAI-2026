@@ -44,12 +44,14 @@ type Loaded =
   | { status: "missing" }
   | { status: "failed"; message: string };
 
-function useNow(everyMs = 3000): number {
+function useNow(enabled: boolean, everyMs = 3000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (!enabled) return;
+    setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), everyMs);
     return () => clearInterval(t);
-  }, [everyMs]);
+  }, [enabled, everyMs]);
   return now;
 }
 
@@ -116,6 +118,7 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
       <div className="node">
         <h1>Camera node</h1>
         <p>This phone is signed in to a different account than the hub.</p>
+        <button type="button" onClick={onForget}>Forget</button>
       </div>
     );
   if (loaded.status === "missing")
@@ -157,9 +160,7 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
   const [camera, setCamera] = useState<Camera>("rear");
   const [st, setSt] = useState<{ state: NodeState; err?: string }>({ state: session.state() });
   const [stream, setStream] = useState<MediaStream | null>(session.stream());
-  const [startError, setStartError] = useState<string | null>(null);
   const [, bump] = useState(0);
-  const now = useNow();
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -182,13 +183,14 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
 
   const running = RUNNING.includes(st.state);
   const wake = useWakeLock(running);
+  const now = useNow(running);
 
   const start = useCallback(() => {
-    setStartError(null);
-    session.start(camera).catch((e) => setStartError(e instanceof Error ? e.message : String(e)));
+    // Real failures arrive as the session's "error" state; a rejection after Stop is not one.
+    session.start(camera).catch(() => {});
   }, [session, camera]);
 
-  const errorText = st.state === "error" ? (st.err ?? startError ?? "unknown error") : startError;
+  const errorText = st.state === "error" ? (st.err ?? "unknown error") : null;
   const ping = session.lastPingAt();
   const ago = ping == null ? null : Math.max(0, Math.round((now - ping) / 1000));
 
@@ -205,7 +207,13 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
         <>
           <video ref={video} autoPlay muted playsInline />
           <p className="status" role="status">{STATUS[st.state]}</p>
-          <p className="small">{wake.state === "on" ? "Screen stays on" : "Screen may turn off: keep this page open"}</p>
+          <p className="small">
+            {wake.state === "on"
+              ? "Screen stays on"
+              : wake.state === "unsupported" || wake.state === "denied"
+                ? "Screen may turn off: keep this page open"
+                : "Keeping screen on…"}
+          </p>
           {ago != null && <p className="small">Last ping {ago} s ago</p>}
           <button type="button" onClick={() => void session.stop()}>Stop</button>
         </>

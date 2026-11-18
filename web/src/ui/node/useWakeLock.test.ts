@@ -53,6 +53,62 @@ describe("useWakeLock", () => {
     await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
   });
 
+  it("releases the lock on unmount", async () => {
+    const release = vi.fn(async () => {});
+    const { doc } = fakeDoc();
+    const nav = navWith(async () => ({ release }));
+    const { result, unmount } = renderHook(() => useWakeLock(true, nav, doc));
+    await waitFor(() => expect(result.current.state).toBe("on"));
+    unmount();
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases a sentinel that resolves after unmount", async () => {
+    const release = vi.fn(async () => {});
+    let resolve: (s: { release(): Promise<void> }) => void = () => {};
+    const nav = navWith(() => new Promise((r) => (resolve = r)));
+    const { doc } = fakeDoc();
+    const { unmount } = renderHook(() => useWakeLock(true, nav, doc));
+    unmount();
+    await act(async () => resolve({ release }));
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes off when the system releases the lock, and re-requests on visible", async () => {
+    let fire: () => void = () => {};
+    const request = vi.fn(async () => ({
+      release: async () => {},
+      addEventListener: (_: string, cb: () => void) => (fire = cb),
+    }));
+    const { doc, set } = fakeDoc();
+    const nav = navWith(request as never);
+    const { result } = renderHook(() => useWakeLock(true, nav, doc));
+    await waitFor(() => expect(result.current.state).toBe("on"));
+    act(() => fire());
+    expect(result.current.state).toBe("off");
+    act(() => set("visible"));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.state).toBe("on"));
+  });
+
+  it("does not stack requests while one is in flight, and releases the replaced sentinel", async () => {
+    const release = vi.fn(async () => {});
+    const request = vi.fn(() => new Promise<{ release(): Promise<void> }>(() => {}));
+    const { doc, set } = fakeDoc();
+    renderHook(() => useWakeLock(true, navWith(request), doc));
+    act(() => set("visible"));
+    expect(request).toHaveBeenCalledTimes(1);
+
+    const ok = vi.fn(async () => ({ release }));
+    const nav2 = navWith(ok);
+    const d2 = fakeDoc();
+    const { result } = renderHook(() => useWakeLock(true, nav2, d2.doc));
+    await waitFor(() => expect(result.current.state).toBe("on"));
+    act(() => d2.set("visible"));
+    await waitFor(() => expect(ok).toHaveBeenCalledTimes(2));
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
   it("reports unsupported without navigator.wakeLock", () => {
     const { doc } = fakeDoc();
     const nav = {} as Navigator;

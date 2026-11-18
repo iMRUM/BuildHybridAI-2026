@@ -16,6 +16,7 @@ function fakeSession() {
   let ping: number | null = null;
   const stateCbs = new Set<(s: NodeState, e?: string) => void>();
   const pingCbs = new Set<() => void>();
+  const streamCbs = new Set<(m: MediaStream) => void>();
   const set = (n: NodeState, e?: string) => {
     st = n;
     stateCbs.forEach((cb) => cb(n, e));
@@ -31,9 +32,10 @@ function fakeSession() {
     lastPingAt: () => ping,
     onPing: (cb: () => void) => (pingCbs.add(cb), () => pingCbs.delete(cb)),
     stream: () => null,
-    onStream: () => () => {},
+    onStream: (cb: (m: MediaStream) => void) => (streamCbs.add(cb), () => streamCbs.delete(cb)),
   };
   return {
+    emitStream: (m: MediaStream) => streamCbs.forEach((cb) => cb(m)),
     session: s as unknown as NodeSession,
     s,
     emit: set,
@@ -152,6 +154,68 @@ describe("NodeScreen", () => {
     act(() => f.emit("error", "Permission denied"));
     expect(screen.getByText("Something went wrong: Permission denied")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start" })).toBeEnabled();
+  });
+
+  it("does not show an error when Stop supersedes a pending start", async () => {
+    const f = fakeSession();
+    let reject: (e: Error) => void = () => {};
+    f.s.start.mockImplementationOnce(() => {
+      f.emit("connecting");
+      return new Promise<MediaStream>((_, rej) => (reject = rej));
+    });
+    setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
+    await screen.findByText("Kitchen cam · Kitchen");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    await act(async () => reject(new Error("start superseded")));
+    expect(screen.queryByText(/Something went wrong/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Start" })).toBeInTheDocument();
+  });
+
+  it("does not warn about the screen while the wake lock is being requested", async () => {
+    const f = fakeSession();
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: () => new Promise(() => {}) } });
+    setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
+    await screen.findByText("Kitchen cam · Kitchen");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await screen.findByText("Keeping screen on…");
+    expect(screen.queryByText(/Screen may turn off/)).toBeNull();
+    delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
+  });
+
+  it("URL params beat a stored pairing and are saved", async () => {
+    savePairing({ hid: "old", sourceId: "old" });
+    const readSource = vi.fn(source);
+    setup("/node?hid=h1&source=s1", { session: () => fakeSession().session, readSource });
+    await screen.findByText("Kitchen cam · Kitchen");
+    expect(readSource).toHaveBeenCalledWith({ hid: "h1", sourceId: "s1" });
+    expect(loadPairing()).toEqual({ hid: "h1", sourceId: "s1" });
+  });
+
+  it("remembers node as the last mode", () => {
+    setup("/node", { session: () => fakeSession().session, readSource: source });
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("node");
+  });
+
+  it("lets a different-account phone forget the pairing", async () => {
+    setup("/node?hid=h1&source=s1", { session: () => fakeSession().session, readSource: async () => "denied" });
+    fireEvent.click(await screen.findByRole("button", { name: "Forget" }));
+    expect(loadPairing()).toBeNull();
+  });
+
+  it("follows the session's stream in the self-preview", async () => {
+    const f = fakeSession();
+    setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
+    await screen.findByText("Kitchen cam · Kitchen");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await screen.findByText("Connecting…");
+    const video = document.querySelector("video") as HTMLVideoElement;
+    const a = { id: "a" } as unknown as MediaStream;
+    const b = { id: "b" } as unknown as MediaStream;
+    act(() => f.emitStream(a));
+    expect(video.srcObject).toBe(a);
+    act(() => f.emitStream(b));
+    expect(video.srcObject).toBe(b);
   });
 
   it("stops the session on unmount", async () => {
