@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { HouseholdSettings } from "../../rules/model";
 import type { LiveSource } from "../../sources/types";
 import type { Pipeline } from "../../triggers/pipeline";
 
@@ -81,6 +82,8 @@ export type HubRouterSnapshot = {
   queueDepth: number;
   /** Newest first, at most 200. */
   recent: HubDecision[];
+  /** Why the router could not start (state "off"). */
+  error?: string;
 };
 
 export interface HubRouter {
@@ -90,6 +93,8 @@ export interface HubRouter {
   attach(sourceId: string, pipeline: Pipeline, source: LiveSource): void;
   detach(sourceId: string): void;
   stop(): void;
+  /** Household settings (unattended window etc.); routers that don't need them omit it. */
+  setSettings?(s: HouseholdSettings): void;
   /** Optional UI slot from P08 (pause banner + cloud-vision consent). */
   Banner?: ComponentType;
 }
