@@ -613,6 +613,19 @@ describe("webrtc sessions", () => {
     await assertSucceeds(updateDoc(doc(alice(), cur("phoneA")), answerPatch()));
   });
 
+  it("rejects a second answer on an answered session; the restart path still works", async () => {
+    const ref = doc(sam(), cur("phoneA"));
+    await assertSucceeds(setDoc(ref, session("sam")));
+    await assertSucceeds(updateDoc(doc(alice(), cur("phoneA")), answerPatch()));
+    await assertFails(
+      updateDoc(doc(alice(), cur("phoneA")), { answer: { type: "answer", sdp: "v=0 other" }, updatedAt: serverTimestamp() }),
+    );
+    await assertSucceeds(
+      updateDoc(ref, { restart: 1, answer: null, offer: { type: "offer", sdp: "v=0 new" }, updatedAt: serverTimestamp() }),
+    );
+    await assertSucceeds(updateDoc(doc(alice(), cur("phoneA")), answerPatch()));
+  });
+
   it("hides sessions and candidates from non-members", async () => {
     await assertSucceeds(setDoc(doc(sam(), cur("phoneA")), session("sam")));
     await assertSucceeds(getDoc(doc(alice(), cur("phoneA"))));

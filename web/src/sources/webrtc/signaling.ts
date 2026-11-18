@@ -26,7 +26,8 @@ export interface SignalingStore {
   startSession(s: Omit<SessionDoc, "answer" | "restart">): Promise<void>;
   /** Same session, new offer: answer -> null, restart -> given. No-op if current is another session. */
   restartSession(sessionId: string, offer: Sdp, restart: number, camera: Camera): Promise<void>;
-  /** Transaction: writes the answer only if current.sessionId === sessionId and current.restart === restart; returns whether it wrote. */
+  /** Transaction: writes the answer only if current.sessionId === sessionId, current.restart === restart and
+   * current.answer is still null (first writer wins); returns whether it wrote. */
   setAnswer(sessionId: string, restart: number, answer: Sdp): Promise<boolean>;
   /** An empty `candidate` (end-of-candidates marker) is skipped: nothing is written. */
   addCandidate(side: Side, c: Cand): Promise<void>;

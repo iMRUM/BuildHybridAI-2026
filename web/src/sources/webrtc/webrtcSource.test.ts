@@ -323,6 +323,22 @@ describe("WebRtcSource", () => {
     expect(t.hub().remoteDescription?.sdp).toBe("o9");
   });
 
+  it("losing the answer race (another tab answered first) drops the peer before going live", async () => {
+    const t = setup();
+    const write = t.sig.store.setAnswer;
+    t.setAnswer.mockImplementationOnce(async (sessionId, restart, answer) => {
+      await write(sessionId, restart, { type: "answer", sdp: "other-tab" });
+      return write(sessionId, restart, answer);
+    });
+    void t.src.start();
+    await t.node.start("rear");
+    await flush();
+    expect(t.sig.current()!.answer).toEqual({ type: "answer", sdp: "other-tab" });
+    expect(t.hubPeers).toHaveLength(1);
+    expect(t.hub().closed).toBe(true);
+    expect(t.src.status()).toBe("starting");
+  });
+
   it("a new session before going live replaces the waiting peer without ending", async () => {
     const t = setup();
     const started = t.src.start();

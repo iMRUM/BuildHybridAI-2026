@@ -45,6 +45,14 @@ describe("fake signaling store", () => {
     expect(f.current()).toMatchObject({ answer, restart: 1, camera: "front" });
   });
 
+  it("setAnswer is first-writer-wins: a second answer returns false and keeps the first", async () => {
+    const f = createFakeSignaling();
+    await f.store.startSession(start("s1"));
+    expect(await f.store.setAnswer("s1", 0, answer)).toBe(true);
+    expect(await f.store.setAnswer("s1", 0, { type: "answer", sdp: "b" })).toBe(false);
+    expect(f.current()?.answer).toEqual(answer);
+  });
+
   it("restartSession clears the answer", async () => {
     const f = createFakeSignaling();
     await f.store.startSession(start("s1"));

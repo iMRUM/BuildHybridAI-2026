@@ -78,7 +78,7 @@ export function firestoreSignaling(db: Firestore, hid: string, sourceId: string)
     async setAnswer(sessionId, restart, answer) {
       return runTransaction(db, async (tx) => {
         const v = (await tx.get(currentRef)).data();
-        if (!v || v.sessionId !== sessionId || v.restart !== restart) return false;
+        if (!v || v.sessionId !== sessionId || v.restart !== restart || v.answer != null) return false;
         tx.update(currentRef, { answer, updatedAt: serverTimestamp() });
         return true;
       });

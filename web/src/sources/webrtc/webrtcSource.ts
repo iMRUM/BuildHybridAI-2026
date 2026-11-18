@@ -164,8 +164,11 @@ export class WebRtcSource extends StreamSource {
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       if (this.peer !== peer) return;
-      // false = the doc moved on (newer session or restart) meanwhile; its own emission handles it.
-      await this.deps.signaling.setAnswer(doc.sessionId, doc.restart, { type: "answer", sdp: answer.sdp ?? "" });
+      const wrote = await this.deps.signaling.setAnswer(doc.sessionId, doc.restart, { type: "answer", sdp: answer.sdp ?? "" });
+      // Not written: another tab answered first, or the doc moved on. Before going live, drop the
+      // peer (it would never connect) unless a newer emission already took it over: a new session
+      // replaced it, or a newer restart was claimed on it.
+      if (!wrote && !this.delivered && this.peer === peer && peer.restart === doc.restart) this.dropPeer();
     } catch (err) {
       if (this.peer !== peer) return;
       console.warn("webrtc: answering failed", err);

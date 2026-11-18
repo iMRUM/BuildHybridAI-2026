@@ -33,7 +33,7 @@ export function createFakeSignaling(): {
       emitSession();
     },
     async setAnswer(sessionId, restart, answer) {
-      if (!cur || cur.sessionId !== sessionId || cur.restart !== restart) return false;
+      if (!cur || cur.sessionId !== sessionId || cur.restart !== restart || cur.answer !== null) return false;
       cur = { ...cur, answer: structuredClone(answer) };
       emitSession();
       return true;

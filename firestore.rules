@@ -40,7 +40,8 @@ rules_version = '2';
 //   Parent source must have kind "webrtc". Any member (the phone) creates it, or replaces
 //   it with a new sessionId (last writer wins), as itself (nodeUid == auth uid, answer null,
 //   restart 0). Same sessionId: the node may ICE-restart (offer, answer -> null, restart up,
-//   camera, updatedAt); a primary (the hub) may only set answer. Members read and delete.
+//   camera, updatedAt); a primary (the hub) may only set answer, and only while it is null
+//   (first answer wins). Members read and delete.
 //
 // households/{hid}/sources/{sourceId}/nodeCandidates/{id}   (phone ICE candidates)
 // households/{hid}/sources/{sourceId}/hubCandidates/{id}    (hub ICE candidates)
@@ -417,11 +418,12 @@ service cloud.firestore {
         && d.restart > resource.data.restart;
     }
 
-    // Hub answering the current offer.
+    // Hub answering the current offer; the first answer wins (an ICE restart resets it to null).
     function isHubAnswer(hid) {
       let d = request.resource.data;
       return isPrimaryOf(hid)
         && isValidSession(d)
+        && resource.data.answer == null
         && d.sessionId == resource.data.sessionId
         && changed().hasOnly(["answer", "updatedAt"])
         && d.answer != null;
