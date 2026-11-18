@@ -61,6 +61,8 @@ export type Router = {
   setRules(rules: Rule[]): void;
   setSettings(s: HouseholdSettings): void;
   availability(): NanoAvailability;
+  /** Check Nano now (after a download) instead of waiting for the next 60 s poll. */
+  refreshAvailability(): Promise<void>;
   onAvailability(cb: (a: NanoAvailability) => void): () => void;
   consent: { get(): Consent; give(): void; revoke(): void };
   lastFrame(sourceId: string): { personPresent: boolean; answers: DeviceAnswer[]; at: number } | null;
@@ -399,6 +401,11 @@ export function createRouter(deps: RouterDeps): Router {
       settings = s;
     },
     availability: () => avail,
+    async refreshAvailability() {
+      if (pollTimer !== undefined) clearTimer(pollTimer);
+      pollTimer = undefined;
+      await poll();
+    },
     onAvailability(cb) {
       availSubs.add(cb);
       return () => availSubs.delete(cb);
