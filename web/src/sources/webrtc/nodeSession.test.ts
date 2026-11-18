@@ -430,6 +430,37 @@ describe("NodeSession", () => {
       expect(again).not.toBe(first);
       expect(t.getMedia).toHaveBeenCalledTimes(3);
     });
+
+    it("a pending retry is dropped once the old peer recovers by itself", async () => {
+      const t = setup();
+      await t.session.start("rear");
+      await t.goLive();
+      t.spies.restartSession.mockRejectedValueOnce(new Error("offline"));
+      t.node().setConnectionState("failed");
+      await flush();
+      expect(t.session.state()).toBe("reconnecting");
+      t.node().setConnectionState("connected");
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(t.session.state()).toBe("live");
+      expect(t.sig.current()?.sessionId).toBe("s1");
+      expect(t.peers).toHaveLength(1);
+    });
+
+    it("a new ICE restart drops a pending retry, so only one fresh session follows", async () => {
+      const t = setup();
+      await t.session.start("rear");
+      await t.goLive();
+      t.spies.restartSession.mockRejectedValueOnce(new Error("offline"));
+      t.node().setConnectionState("failed");
+      await flush(); // retry armed for 2 s
+      t.node().setConnectionState("connected");
+      t.node().setConnectionState("failed"); // second restart arms its own 10 s fallback
+      await flush();
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(t.spies.startSession).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(t.spies.startSession).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe("races", () => {
@@ -460,6 +491,21 @@ describe("NodeSession", () => {
       await expect(a).rejects.toThrow("start superseded");
       expect(t.session.state()).not.toBe("taken-over");
       expect(t.sig.current()).toMatchObject({ sessionId: "s3", camera: "front" });
+    });
+
+    it("if removing a superseded late write fails, a retry recovers the session", async () => {
+      const t = setup();
+      const releaseA = t.holdNextStart();
+      const a = t.session.start("rear");
+      a.catch(() => {});
+      await flush();
+      await t.session.start("front"); // s2 written
+      t.spies.endSession.mockRejectedValueOnce(new Error("offline"));
+      await releaseA(); // s1 lands late and cannot be removed
+      expect(t.sig.current()?.sessionId).toBe("s1");
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(t.sig.current()).toMatchObject({ sessionId: "s3", camera: "front" });
+      expect(t.session.state()).toBe("reconnecting");
     });
 
     it("stop during an in-flight session write leaves no session behind", async () => {

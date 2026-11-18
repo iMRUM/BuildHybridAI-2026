@@ -284,7 +284,12 @@ export class NodeSession {
       this.pendingWrites--;
       // Superseded (stop, camera switch, newer session) after the write landed: remove it if it is
       // still current, so no orphan session is left for the hub. A no-op if a newer one replaced it.
-      if (wrote && gen !== this.gen) void signaling.endSession(sessionId).catch(() => {});
+      // If that removal fails (offline), the stale doc would stall the hub: retry unless live.
+      if (wrote && gen !== this.gen) {
+        void signaling.endSession(sessionId).catch((err) => {
+          if (this.running && this.st !== "live" && !this.starting) this.scheduleRetry(err);
+        });
+      }
     }
   }
 
@@ -391,6 +396,7 @@ export class NodeSession {
     if (s === "connected") {
       this.clear("disconnectTimer");
       this.clear("fallbackTimer");
+      this.clear("retryTimer"); // the old peer recovered by itself: no fresh session needed
       this.retries = 0;
       this.setState("live");
     } else if (s === "disconnected") {
@@ -413,6 +419,7 @@ export class NodeSession {
     if (!peer || !sessionId || this.starting) return;
     const gen = this.gen;
     const restart = this.restart + 1;
+    this.clear("retryTimer"); // this restart's own fallback takes over
     this.waitingLabel = "reconnecting";
     this.setState("reconnecting");
     this.fallbackTimer = setTimeout(() => {
