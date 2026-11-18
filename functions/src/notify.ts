@@ -275,22 +275,24 @@ export async function notifyEvent(
 
 /**
  * Gives up on an escalation (e.g. after repeated failures) so the sweep stops retrying it.
- * A claim that is already `sent` is left alone.
+ * A claim that is already `sent` or `abandoned` is left alone. Returns whether it changed anything.
  */
 export async function abandonEscalation(
   db: Firestore,
   hid: string,
   eventId: string,
-): Promise<void> {
+): Promise<boolean> {
   const claimRef = db
     .doc(`households/${hid}`)
     .collection("pushClaims")
     .doc(KINDS.escalation.claimId(eventId));
   const changed = await db.runTransaction(async (tx) => {
     const snap = await tx.get(claimRef);
-    if ((snap.data() as Claim | undefined)?.state === "sent") return false;
+    const state = (snap.data() as Claim | undefined)?.state;
+    if (state === "sent" || state === "abandoned") return false;
     tx.set(claimRef, { state: "abandoned" });
     return true;
   });
   if (changed) logger.error("escalation-abandoned", { hid, eventId });
+  return changed;
 }

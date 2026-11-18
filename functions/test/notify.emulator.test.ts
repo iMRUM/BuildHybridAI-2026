@@ -311,6 +311,17 @@ describe("notifyEvent escalation", () => {
     );
   });
 
+  it("abandonEscalation twice changes and logs only once", async () => {
+    const spy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    expect(await abandonEscalation(db, "h1", "e1")).toBe(true);
+    expect(await abandonEscalation(db, "h1", "e1")).toBe(false);
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
+      "abandoned",
+    );
+  });
+
   it("no secondaries gives no-devices and stamps escalatedAt", async () => {
     await db.doc("households/h1").set({ members: { u1: "primary" } });
     const { send, calls } = fakeSend();

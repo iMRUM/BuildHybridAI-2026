@@ -94,15 +94,16 @@ export async function runSweep(
     }
   };
 
-  for (const c of plan.abandon) {
+  // Runs alongside the sends so stale events never delay fresh escalations. Only a real
+  // change counts: an already-abandoned (or sent) claim is left alone.
+  const abandon = async (c: Due) => {
     try {
-      await abandonEscalation(db, c.hid, c.eventId);
-      counts.abandoned++;
+      if (await abandonEscalation(db, c.hid, c.eventId)) counts.abandoned++;
     } catch (err) {
       counts.failed++;
       logger.error("escalation-abandon-failed", { hid: c.hid, eventId: c.eventId, err: String(err) });
     }
-  }
+  };
 
   const waiting = [...plan.wait].sort((a, b) => a.dueAt - b.dueAt);
   const waitLoop = (async () => {
@@ -117,6 +118,6 @@ export async function runSweep(
     }
   })();
 
-  await Promise.all([...plan.now.map(attempt), waitLoop]);
+  await Promise.all([...plan.now.map(attempt), ...plan.abandon.map(abandon), waitLoop]);
   return counts;
 }

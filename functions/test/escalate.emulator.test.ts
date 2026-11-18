@@ -175,6 +175,20 @@ describe("runSweep", () => {
     expect(await escalatedAt("e1")).toBeNull();
   });
 
+  it("does not re-abandon a stale event on the next run", async () => {
+    await seedHousehold();
+    await seedEvent("e1", 60_000 + 660_000);
+    const { send, calls } = fakeSend();
+    expect(await runSweep(db, send, fakeClock())).toMatchObject({ abandoned: 1 });
+    expect(await runSweep(db, send, fakeClock())).toEqual({
+      sent: 0,
+      skipped: 0,
+      abandoned: 0,
+      failed: 0,
+    });
+    expect(calls).toHaveLength(0);
+  });
+
   it("counts a failing send and still sends the other event", async () => {
     await seedHousehold();
     await seedEvent("bad", 70_000);
