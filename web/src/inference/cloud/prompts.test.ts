@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { BUILTINS } from "../../rules/builtins";
+import type { Rule } from "../../rules/model";
+import { CLOUD_PROMPTS, LATEST_PROMPT_VERSION } from "./prompts";
+import type { AudioInput, Frame, VisualInput } from "./types";
+
+const rule = (id: string): Rule => {
+  const r = BUILTINS.find((b) => b.id === id);
+  if (!r) throw new Error(id);
+  return r;
+};
+const frames: Frame[] = [1000, 1500, 2000, 2500].map((atMs) => ({ mimeType: "image/jpeg", data: "AAAA", atMs }));
+const visual = (over: Partial<VisualInput> = {}): VisualInput => ({
+  rule: rule("unattended-fire"),
+  frames,
+  device: null,
+  room: "Kitchen",
+  sourceName: "Laptop camera",
+  unattended: true,
+  ...over,
+});
+const prompt = CLOUD_PROMPTS[LATEST_PROMPT_VERSION];
+
+describe("cloud prompts", () => {
+  it("has the latest version registered", () => {
+    expect(prompt).toBeDefined();
+  });
+
+  it("visual fire prompt includes the candle lesson, room and unattended phrase", () => {
+    const p = prompt.visual(visual());
+    expect(p).toContain("including a candle");
+    expect(p).toContain("Kitchen");
+    expect(p).toContain("no one is in the room");
+  });
+
+  it("omits the unattended phrase when the room is attended", () => {
+    expect(prompt.visual(visual({ unattended: false }))).not.toContain("no one is in the room");
+  });
+
+  it("gives frame offsets relative to the first frame", () => {
+    const p = prompt.visual(visual());
+    expect(p).toContain("0.0 s");
+    expect(p).toContain("1.5 s");
+  });
+
+  it("includes the on-device note only when present", () => {
+    const withDevice = prompt.visual(
+      visual({ device: { match: true, confidence: 0.8, personPresent: false, note: "orange glow by stove", latencyMs: 5000 } }),
+    );
+    expect(withDevice).toContain("orange glow by stove");
+    expect(prompt.visual(visual())).not.toMatch(/on-device/i);
+  });
+
+  it("asks about the whole sequence for a fallen person", () => {
+    const p = prompt.visual(visual({ rule: rule("person-fallen"), unattended: null }));
+    expect(p).toMatch(/bending down/i);
+  });
+
+  it("audio prompt lists every rule id and detect text", () => {
+    const input: AudioInput = {
+      rules: [rule("smoke-alarm"), rule("baby-crying")],
+      clip: { mimeType: "audio/webm", data: "AAAA", durationMs: 5000 },
+      room: "Nursery",
+      sourceName: "Hub mic",
+    };
+    const p = prompt.audio(input);
+    for (const r of input.rules) {
+      expect(p).toContain(r.id);
+      expect(p).toContain(r.detect);
+    }
+    expect(p).toContain("Nursery");
+  });
+});
