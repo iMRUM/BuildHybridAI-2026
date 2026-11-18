@@ -1,0 +1,91 @@
+import { useState } from "react";
+import { ms } from "./format";
+import type { HubModelStatus, HubRouterSnapshot } from "./routerPort";
+
+function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn" | "bad" } {
+  if (snap.state === "cloud-vision") return { text: "Cloud vision mode", tone: "warn" };
+  const m: HubModelStatus = snap.model;
+  switch (m.state) {
+    case "available":
+      return { text: "Gemini Nano ready", tone: "ok" };
+    case "downloading":
+      return { text: `Downloading model…${m.progress !== null ? ` ${Math.round(m.progress * 100)}%` : ""}`, tone: "warn" };
+    case "downloadable":
+      return { text: "Gemini Nano can be downloaded", tone: "warn" };
+    default:
+      return { text: "On-device AI unavailable — cameras paused", tone: "bad" };
+  }
+}
+
+const time = (at: number) => new Date(at).toLocaleTimeString();
+
+/** Always-visible one-line hybrid story: model status, counts, latencies; details on demand. */
+export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; fake?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const model = modelText(snap);
+  const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision;
+
+  return (
+    <section className="hub-strip" aria-label="Hybrid AI status">
+      <span className={`pill pill-${model.tone}`}>
+        <span aria-hidden="true">●</span> {model.text}
+      </span>
+      {fake && <span className="pill pill-fake">FAKE DATA</span>}
+      <div className="hub-strip-counts">
+        {snap.connected ? (
+          <>
+            <strong>
+              {`${snap.device.checks} on-device checks · ${snap.cloud.confirmations} cloud confirmations · ${frames} frames left the home, all with a reason · ${snap.audioClipsUploaded} sound clips checked in the cloud`}
+            </strong>
+            <span className="muted">{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
+          </>
+        ) : (
+          <span className="muted">Router not connected yet — counts appear when the hybrid loop is running.</span>
+        )}
+      </div>
+      {snap.connected && (
+        <button className="hub-strip-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Hide details ▴" : "Details ▾"}
+        </button>
+      )}
+      {snap.state === "locked" && <p className="hub-notice">The hub is already running in another tab.</p>}
+      {open && snap.connected && (
+        <div className="hub-strip-details">
+          <dl>
+            <dt>Frames sent to confirm</dt>
+            <dd>{snap.framesUploaded.confirm}</dd>
+            <dt>Frames sent in cloud vision mode</dt>
+            <dd>{snap.framesUploaded.vision}</dd>
+            <dt>Frames sent without a reason</dt>
+            <dd>{snap.framesUploadedWithoutCause}</dd>
+            <dt>Sound clips checked in the cloud</dt>
+            <dd>{snap.audioClipsUploaded}</dd>
+            <dt>False alarms avoided</dt>
+            <dd>{snap.cloud.dismissed}</dd>
+            <dt>Dropped / capped / failed checks</dt>
+            <dd>{`${snap.device.dropped} / ${snap.cloud.capped} / ${snap.device.failures}`}</dd>
+            <dt>Queue</dt>
+            <dd>{snap.queueDepth}</dd>
+            <dt>p95 latency</dt>
+            <dd>{`on-device ${ms(snap.device.latency.p95)} · cloud ${ms(snap.cloud.latency.p95)}`}</dd>
+          </dl>
+          <table className="hub-decisions">
+            <caption>Last 10 decisions</caption>
+            <tbody>
+              {snap.recent.slice(0, 10).map((d, i) => (
+                <tr key={`${d.at}-${i}`} data-testid="decision-row">
+                  <td>{time(d.at)}</td>
+                  <td>{d.where === "device" ? "on-device" : "cloud"}</td>
+                  <td>{d.kind}</td>
+                  <td>{`${d.room} · ${d.sourceName}`}</td>
+                  <td>{d.outcome}</td>
+                  <td>{ms(d.latencyMs)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
