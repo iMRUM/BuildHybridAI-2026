@@ -1,0 +1,4 @@
+.join { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+.join p { margin: 0; }
+.join-buttons { display: flex; gap: 0.75rem; }
+.join a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card); color: var(--fg); text-decoration: none; }

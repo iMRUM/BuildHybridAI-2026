@@ -7,6 +7,7 @@ import { HubScreen } from "./ui/hub/HubScreen";
 import { NodeScreen } from "./ui/node/NodeScreen";
 import { AlertsScreen } from "./ui/alerts/AlertsScreen";
 import { AlertDetail } from "./ui/alerts/AlertDetail";
+import { JoinScreen } from "./ui/household/JoinScreen";
 import { TriggerDebugScreen } from "./triggers/debug/TriggerDebugScreen";
 import { RouterDebugScreen } from "./inference/router/debug/RouterDebugScreen";
 
@@ -27,6 +28,7 @@ export function AppRoutes() {
         <Route path="node" element={<NodeScreen />} />
         <Route path="alerts" element={<AlertsScreen />} />
         <Route path="alerts/:hid/:eventId" element={<AlertDetail />} />
+        <Route path="join/:hid/:inviteId" element={<JoinScreen />} />
         <Route path="debug/triggers" element={<TriggerDebugScreen />} />
         <Route path="debug/router" element={<RouterDebugScreen />} />
       </Route>
