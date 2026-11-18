@@ -1,17 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { scanDevices, type DeviceOption } from "../../sources/local";
+import { joinUrl } from "../../sources/webrtc/pairing";
+import { PairPhoneQr } from "./PairPhoneQr";
 import type { HubSourceManager } from "./useHubSources";
 
 type Props = {
   manager: HubSourceManager;
   scan?: typeof scanDevices;
+  hid: string;
+  canPairPhone: boolean;
+  toDataUrl?: (text: string) => Promise<string>;
   onAdded(): void;
   onError(msg: string): void;
   onClose(): void;
 };
 
-/** Add a camera / mic on this laptop, or a looping video file or URL. */
-export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, onClose }: Props) {
+/** Add a camera / mic on this laptop, a looping video file or URL, or pair a phone camera. */
+export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, onAdded, onError, onClose }: Props) {
+  const [phone, setPhone] = useState(false);
+  const [pairing, setPairing] = useState<string | null>(null);
   const [devices, setDevices] = useState<{ cameras: DeviceOption[]; mics: DeviceOption[] } | null>(null);
   const [name, setName] = useState("");
   const [room, setRoom] = useState("");
@@ -25,6 +32,12 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
     e.preventDefault();
     setBusy(true);
     try {
+      if (phone) {
+        const added = await manager.addWebRtc({ name, room });
+        onAdded();
+        setPairing(joinUrl(location.origin, { hid, sourceId: added.id }));
+        return;
+      }
       if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
       else await manager.addLocal({ name, room, videoDeviceId: cam || undefined, audioDeviceId: mic || undefined });
       onAdded();
@@ -50,6 +63,20 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
     </label>
   );
 
+  if (pairing) {
+    return (
+      <div className="add-source card" role="group" aria-label="Pair a phone">
+        <PairPhoneQr url={pairing} toDataUrl={toDataUrl} />
+        <p className="muted">Waiting for phone…</p>
+        <div className="add-row">
+          <button type="button" className="primary" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <form className="add-source card" onSubmit={submit} aria-label="Add a source">
       <div className="add-row">
@@ -60,6 +87,17 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
           Room <input value={room} onChange={(e) => setRoom(e.target.value)} required maxLength={40} placeholder="Kitchen" />
         </label>
       </div>
+      <div className="add-row" role="radiogroup" aria-label="Kind of source">
+        <label className="add-choice">
+          <input type="radio" name="kind" checked={!phone} onChange={() => setPhone(false)} /> This laptop or a video
+        </label>
+        <label className="add-choice">
+          <input type="radio" name="kind" checked={phone} disabled={!canPairPhone} onChange={() => setPhone(true)} /> Phone camera
+        </label>
+        {!canPairPhone && <span className="muted small">Sign in with Google to pair a phone</span>}
+      </div>
+      {!phone && (
+        <>
       <div className="add-row">
         <button type="button" onClick={() => scan().then(setDevices, (e: unknown) => onError(String(e)))}>
           Scan devices
@@ -75,6 +113,8 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
           or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
         </label>
       </div>
+        </>
+      )}
       <div className="add-row">
         <button type="submit" className="primary" disabled={busy}>
           Add source

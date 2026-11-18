@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
@@ -8,6 +8,7 @@ import type { EventDoc, HouseholdSettings, Severity } from "../../rules/model";
 import type { watchRules as watchRulesFn } from "../../rules/rulesRepo";
 import type { scanDevices } from "../../sources/local";
 import { firestoreSourcesRepo, SourceManager } from "../../sources/manager";
+import { firestoreSignaling, webrtcFactory } from "../../sources/webrtc";
 import type { startPipeline } from "../../triggers/pipeline";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
@@ -30,6 +31,10 @@ type Deps = {
   watchEvents?: typeof watchEventsFn;
   watchRules?: typeof watchRulesFn;
   scan?: typeof scanDevices;
+  /** False for a guest household (default true). */
+  canPairPhone?: boolean;
+  /** Mirrors the router state so only the tab holding the hub lock answers a phone. */
+  routerState?: RefObject<string>;
 };
 
 const ALERT_WINDOW_MS = 10 * 60_000;
@@ -44,11 +49,33 @@ function WithHousehold() {
   const { user } = useAuth();
   const household = useHousehold(user);
   const uid = user?.uid;
-  const manager = useMemo(() => (uid ? new SourceManager(firestoreSourcesRepo(db, uid)) : null), [uid]);
+  const routerState = useRef("");
+  const manager = useMemo(() => {
+    if (!uid) return null;
+    const m = new SourceManager(firestoreSourcesRepo(db, uid));
+    m.registerKind(
+      "webrtc",
+      webrtcFactory((doc) => ({
+        signaling: firestoreSignaling(db, uid, doc.id),
+        createPeer: (c) => new RTCPeerConnection(c),
+        canAnswer: () => routerState.current !== "locked",
+      })),
+    );
+    return m;
+  }, [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid!), uid);
   if (household.status === "error") return <HouseholdError state={household} />;
   if (household.status !== "ready" || !manager || !router || !uid) return <p className="muted">Loading household…</p>;
-  return <HubBody manager={manager} router={router} hid={uid} settings={household.household.settings} />;
+  return (
+    <HubBody
+      manager={manager}
+      router={router}
+      hid={uid}
+      settings={household.household.settings}
+      canPairPhone={!household.household.anonymous}
+      routerState={routerState}
+    />
+  );
 }
 
 function useHidden(): boolean {
@@ -78,8 +105,11 @@ function alertFor(sourceId: string, events: EventDoc[], now: number): Severity |
   return now - at <= ALERT_WINDOW_MS ? e.severity : null;
 }
 
-function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan }: Deps) {
+function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan, canPairPhone = true, routerState }: Deps) {
   const snap = useHubRouter(router);
+  useEffect(() => {
+    if (routerState) routerState.current = snap.state;
+  }, [routerState, snap.state]);
   useEffect(() => {
     if (settings) router.setSettings?.(settings);
   }, [router, settings]);
@@ -119,7 +149,7 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
             {!adding && <button onClick={() => setAdding(true)}>+ Add</button>}
           </div>
           {adding && (
-            <AddSourcePanel manager={manager} scan={scan} onAdded={hub.refresh} onError={setError} onClose={() => setAdding(false)} />
+            <AddSourcePanel manager={manager} scan={scan} hid={hid} canPairPhone={canPairPhone} onAdded={hub.refresh} onError={setError} onClose={() => setAdding(false)} />
           )}
           {hub.sources.length === 0 && !adding && (
             <p className="muted">No cameras or mics yet. Add this laptop's camera, or a video file, to start watching.</p>
@@ -132,6 +162,7 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
                 verdict={tileVerdict(v.source, decisions, evs, rules)}
                 alert={alertFor(v.source.id, evs, now)}
                 now={now}
+                hid={hid}
                 onRetry={() => hub.retry(v.source.id)}
                 onPickFile={(f) => hub.provideFile(v.source.id, f)}
                 onRemove={() => void hub.remove(v.source.id).catch((e: unknown) => setError(String(e)))}

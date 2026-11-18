@@ -95,4 +95,26 @@ describe("HubScreen", () => {
     expect(await screen.findByText("Couldn't start the hub: rc down")).toBeInTheDocument();
     expect(setSettings).toHaveBeenCalledWith(settings);
   });
+
+  it("a guest household cannot pair a phone", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    render(<HubScreen deps={{ manager, router, hid: "h1", canPairPhone: false, watchEvents: none as never, watchRules: none as never }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add" }));
+    expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
+    expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
+    router.stop();
+  });
 });
