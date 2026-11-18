@@ -12,7 +12,9 @@ export default defineConfig({
   // page fetches them through the `clips` middleware below instead.
   server: { port: 5180, strictPort: true, fs: { allow: [repoRoot] } },
   resolve: { dedupe: ["firebase", "@firebase/app", "@firebase/ai"] },
-  envDir: fileURLToPath(new URL("../../web", import.meta.url)),
+  // VITE_APPCHECK_DEBUG_TOKEN comes from web/.env.local (gitignored), or from the
+  // directory named by HARNESS_ENV_DIR (e.g. the main checkout's web/ when in a worktree).
+  envDir: process.env.HARNESS_ENV_DIR || fileURLToPath(new URL("../../web", import.meta.url)),
   plugins: [
     {
       name: "repo-files",

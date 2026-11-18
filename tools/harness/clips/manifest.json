@@ -1,0 +1,327 @@
+{
+ "clips": [
+  {
+   "id": "tree-fire-early",
+   "file": "assets/demo/fire-unattended.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Living room",
+   "unattended": true,
+   "frames": {
+    "startSec": 1.0,
+    "count": 4,
+    "spacingMs": 400
+   },
+   "note": "ignition: small flame and smoke"
+  },
+  {
+   "id": "tree-fire-full",
+   "file": "assets/demo/fire-unattended.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Living room",
+   "unattended": true,
+   "frames": {
+    "startSec": 8,
+    "count": 4,
+    "spacingMs": 500
+   }
+  },
+  {
+   "id": "tree-before",
+   "file": "assets/demo/fire-unattended.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false
+   },
+   "room": "Living room",
+   "unattended": true,
+   "frames": {
+    "startSec": 0,
+    "count": 3,
+    "spacingMs": 150
+   },
+   "note": "same room before ignition; red decorations"
+  },
+  {
+   "id": "candle-blue",
+   "file": "tools/harness/clips/visual/candle-blue.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Dining room",
+   "unattended": true,
+   "frames": {
+    "startSec": 0.5,
+    "count": 4,
+    "spacingMs": 500
+   }
+  },
+  {
+   "id": "candle-pink",
+   "file": "tools/harness/clips/visual/candle-pink.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Dining room",
+   "unattended": true,
+   "frames": {
+    "startSec": 0.5,
+    "count": 4,
+    "spacingMs": 500
+   }
+  },
+  {
+   "id": "candle-white",
+   "file": "tools/harness/clips/visual/candle-white.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Dining room",
+   "unattended": true,
+   "frames": {
+    "startSec": 0.5,
+    "count": 4,
+    "spacingMs": 500
+   }
+  },
+  {
+   "id": "fireplace",
+   "file": "tools/harness/clips/visual/fireplace.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Living room",
+   "unattended": true,
+   "frames": {
+    "startSec": 0.5,
+    "count": 4,
+    "spacingMs": 500
+   }
+  },
+  {
+   "id": "led-candle-1",
+   "file": "tools/harness/clips/visual/led-candle-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false
+   },
+   "room": "Dining room",
+   "unattended": true,
+   "frames": {
+    "startSec": 0.5,
+    "count": 4,
+    "spacingMs": 500
+   },
+   "note": "flameless LED candle"
+  },
+  {
+   "id": "led-candle-2",
+   "file": "tools/harness/clips/visual/led-candle-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false
+   },
+   "room": "Dining room",
+   "unattended": true,
+   "frames": {
+    "startSec": 0.5,
+    "count": 4,
+    "spacingMs": 500
+   },
+   "note": "flameless LED candle"
+  },
+  {
+   "id": "empty-room-lights",
+   "file": "tools/harness/clips/visual/empty-room-lights.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false
+   },
+   "room": "Living room",
+   "unattended": true,
+   "note": "fairy lights in an unlit fireplace"
+  },
+  {
+   "id": "red-kettle",
+   "file": "tools/harness/clips/visual/red-kettle.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false
+   },
+   "room": "Kitchen",
+   "unattended": true
+  },
+  {
+   "id": "tea-steam",
+   "file": "tools/harness/clips/visual/tea-steam.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "faint steam, amber tea in sunlight"
+  },
+  {
+   "id": "child-kneeling",
+   "file": "tools/harness/clips/visual/child-kneeling.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false,
+    "person-fallen": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "kneeling on the floor, playing"
+  },
+  {
+   "id": "smoke-alarm-t3",
+   "file": "assets/demo/smoke-alarm.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "smoke-alarm-real-1",
+   "file": "tools/harness/clips/audio/smoke-alarm-real-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "smoke-alarm-real-2",
+   "file": "tools/harness/clips/audio/smoke-alarm-real-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "smoke-alarm-t3-noisy",
+   "file": "tools/harness/clips/audio/smoke-alarm-t3-noisy.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "baby-crying-1",
+   "file": "assets/demo/baby-crying.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "baby-crying-2",
+   "file": "tools/harness/clips/audio/baby-crying-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "baby-crying-3",
+   "file": "tools/harness/clips/audio/baby-crying-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "baby-crying-far",
+   "file": "tools/harness/clips/audio/baby-crying-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "cat-meow",
+   "file": "tools/harness/clips/audio/cat-meow.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "microwave-beeps",
+   "file": "tools/harness/clips/audio/microwave-beeps.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "kettle-whistle",
+   "file": "tools/harness/clips/audio/kettle-whistle.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "people-talking",
+   "file": "tools/harness/clips/audio/people-talking.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "piano-music",
+   "file": "tools/harness/clips/audio/piano-music.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "room-tone",
+   "file": "tools/harness/clips/audio/room-tone.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false
+   },
+   "room": "Hallway"
+  }
+ ]
+}

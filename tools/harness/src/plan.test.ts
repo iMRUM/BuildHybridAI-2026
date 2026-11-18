@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import type { ClipEntry } from "./manifest";
+import { estimateRunUsd, planJobs } from "./plan";
+
+const fireClip: ClipEntry = {
+  id: "candle",
+  file: "x.mp4",
+  modality: "visual",
+  labels: { "unattended-fire": true },
+  room: "R",
+  unattended: true,
+  frames: { startSec: 0, count: 4, spacingMs: 500 },
+};
+const attendedFire: ClipEntry = { ...fireClip, id: "att", labels: { "fire-attended": true }, unattended: false };
+const kneel: ClipEntry = { ...fireClip, id: "kneel", file: "k.jpg", frames: undefined, labels: { "unattended-fire": false, "person-fallen": false } };
+const audio: ClipEntry = { id: "a", file: "a.mp3", modality: "audio", labels: { "smoke-alarm": true, "baby-crying": false }, room: "H" };
+const all = ["unattended-fire", "fire-attended", "person-fallen", "smoke-alarm", "baby-crying"];
+
+describe("planJobs", () => {
+  it("asks one fire question per visual clip, scored against its fire label", () => {
+    const jobs = planJobs([fireClip, attendedFire], all, 1);
+    expect(jobs.map((j) => [j.clipId, j.kind, j.callRuleIds, j.score])).toEqual([
+      ["candle", "visual", ["unattended-fire"], { "unattended-fire": true }],
+      ["att", "visual", ["fire-attended"], { "fire-attended": true }],
+    ]);
+  });
+
+  it("adds a separate fall call when the clip is labelled for it", () => {
+    const jobs = planJobs([kneel], all, 1);
+    expect(jobs.map((j) => j.callRuleIds[0])).toEqual(["unattended-fire", "person-fallen"]);
+    expect(jobs[0].frames).toBe(1);
+  });
+
+  it("makes one audio call with every selected audio rule", () => {
+    const [j] = planJobs([audio], all, 1);
+    expect(j.callRuleIds).toEqual(["smoke-alarm", "baby-crying"]);
+    expect(j.score).toEqual({ "smoke-alarm": true, "baby-crying": false });
+  });
+
+  it("skips rules that are not selected and repeats jobs", () => {
+    expect(planJobs([audio], ["smoke-alarm"], 1)[0].callRuleIds).toEqual(["smoke-alarm"]);
+    expect(planJobs([audio], ["smoke-alarm"], 1)[0].score).toEqual({ "smoke-alarm": true });
+    expect(planJobs([fireClip], ["smoke-alarm"], 1)).toEqual([]);
+    expect(planJobs([fireClip, audio], all, 3)).toHaveLength(6);
+  });
+});
+
+describe("estimateRunUsd", () => {
+  it("sums per-call estimates for a priced model and throws for an unknown one", () => {
+    const jobs = planJobs([fireClip, audio], all, 1);
+    expect(estimateRunUsd(jobs, "gemini-3.5-flash-lite")).toBeGreaterThan(0);
+    expect(() => estimateRunUsd(jobs, "nope")).toThrow();
+  });
+});

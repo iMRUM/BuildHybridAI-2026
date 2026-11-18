@@ -1,0 +1,35 @@
+# Harness clip licences
+
+Every clip the harness uses is listed here with its source and licence. Only CC0, public-domain, Public Domain Mark (applied by the author) and generated media are used. No file shows third-party logos.
+
+- Rebuild the extras with `bash tools/harness/clips/build.sh`.
+- Licences were checked on each source page on 2026-11-18.
+- The three `assets/demo/*` files come from P04 and are also listed in P04's `assets/LICENSES.md` once that lands.
+
+| File | Title | Author | Source | Licence | Changes |
+|---|---|---|---|---|---|
+| `assets/demo/fire-unattended.mp4` | Christmas Tree Fire: Watered Tree vs. Dry Tree | National Institute of Standards and Technology (NIST) | https://commons.wikimedia.org/wiki/File:Christmas_Tree_Fire_Watered_Tree_vs._Dry_Tree.webm | Public domain (US government work) | P04: cropped right half, 0:10–0:28, no audio |
+| `assets/demo/baby-crying.mp3` | Crying newborn baby | the_yura | https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg | CC0 1.0 | P04: trimmed 8.5–19.5 s, mono |
+| `assets/demo/smoke-alarm.mp3` | Smoke-alarm T3 beep | Hearthguard (ffmpeg) | P04 `assets/build.sh` | generated | 3100 Hz T3 pattern, 9 s |
+| `visual/candle-blue.mp4` | Blue candle burning | Jahobr | https://commons.wikimedia.org/wiki/File:Blue_candle_burning.webm | CC0 1.0 | 2–6 s, ≤640 px, H.264, no audio |
+| `visual/candle-pink.mp4` | Pink candle burning | Jahobr | https://commons.wikimedia.org/wiki/File:Pink_candle_burning.webm | CC0 1.0 | 2–6 s, ≤640 px, H.264, no audio |
+| `visual/candle-white.mp4` | White candle video | Jahobr | https://commons.wikimedia.org/wiki/File:White_candle_video.webm | CC0 1.0 | 2–6 s, ≤640 px, H.264, no audio |
+| `visual/fireplace.mp4` | ABOedit2015-Video-Fire | BrillLyle | https://commons.wikimedia.org/wiki/File:ABOedit2015-Video-Fire.webm | CC0 1.0 | 0–4 s, ≤640 px, H.264, no audio |
+| `visual/led-candle-1.mp4` | Flameless candle 1 | Bastenbas (derivative work) | https://commons.wikimedia.org/wiki/File:Flameless_candle_1.webm | CC0 1.0 | 1–5 s, ≤640 px, H.264, no audio |
+| `visual/led-candle-2.mp4` | Flameless candle 2 | Bastenbas (derivative work) | https://commons.wikimedia.org/wiki/File:Flameless_candle_2.webm | CC0 1.0 | 1–5 s, ≤640 px, H.264, no audio |
+| `visual/empty-room-lights.jpg` | Clean and empty living room, front window | Wonderlane | https://www.flickr.com/photos/71401718@N00/5490154356 | CC0 1.0 | ≤640 px |
+| `visual/red-kettle.jpg` | Project 365 #291: Steam Machine | comedy_nose | https://www.flickr.com/photos/23408922@N07/14946566483 | Public Domain Mark 1.0 (by the author) | ≤640 px |
+| `visual/tea-steam.jpg` | Tea on the countertop | freestocks.org | https://www.flickr.com/photos/135396164@N05/34419804081 | CC0 1.0 | ≤640 px |
+| `visual/child-kneeling.jpg` | Game Child | Kristin Hardwick | https://stocksnap.io/photo/game-child-COUUDH0SZ0 | CC0 1.0 (StockSnap) | ≤640 px |
+| `audio/smoke-alarm-real-1.mp3` | smoke alarm | opalmirage | https://freesound.org/people/opalmirage/sounds/666761/ | CC0 1.0 | from HQ preview, 2–8 s, mono |
+| `audio/smoke-alarm-real-2.mp3` | LOUD Smoke Alarm unplug.wav | LiftPizzas | https://freesound.org/people/LiftPizzas/sounds/557484/ | CC0 1.0 | from HQ preview, 0–6 s, mono |
+| `audio/smoke-alarm-t3-noisy.mp3` | Smoke-alarm T3 beep, far away | Hearthguard (ffmpeg) | `assets/demo/smoke-alarm.mp3` | generated | volume 0.3 + pink noise |
+| `audio/baby-crying-2.mp3` | 01 baby crying hard.wav | PickleJones | https://freesound.org/people/PickleJones/sounds/151085/ | CC0 1.0 | from HQ preview, 1–7 s, mono |
+| `audio/baby-crying-3.mp3` | baby crying loud | organicmanpl | https://freesound.org/people/organicmanpl/sounds/436915/ | CC0 1.0 | from HQ preview, 1–7 s, mono |
+| `audio/baby-crying-far.mp3` | Crying newborn baby, far away | the_yura / Hearthguard | `assets/demo/baby-crying.mp3` | CC0 1.0 | volume 0.25 + pink noise |
+| `audio/cat-meow.mp3` | cat meowing | nekoninja | https://freesound.org/people/nekoninja/sounds/414042/ | CC0 1.0 | from HQ preview, 0–6 s, mono |
+| `audio/microwave-beeps.mp3` | Microwave Beeps | joe_anderson22 | https://freesound.org/people/joe_anderson22/sounds/389214/ | CC0 1.0 | from HQ preview, 0–6 s, mono |
+| `audio/kettle-whistle.mp3` | Kettle whistle | long9999999 | https://freesound.org/people/long9999999/sounds/659281/ | CC0 1.0 | from HQ preview, 4–10 s, mono |
+| `audio/people-talking.mp3` | People (talking).wav | ZyryTSounds | https://freesound.org/people/ZyryTSounds/sounds/222993/ | CC0 1.0 | from HQ preview, 2–8 s, mono |
+| `audio/piano-music.mp3` | Piano Remix.mp3 | cheesepuff | https://freesound.org/people/cheesepuff/sounds/112071/ | CC0 1.0 | from HQ preview, 10–16 s, mono |
+| `audio/room-tone.mp3` | Quiet room tone | Hearthguard (ffmpeg) | `build.sh` | generated | brown noise, 6 s |

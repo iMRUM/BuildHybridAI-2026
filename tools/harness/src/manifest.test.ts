@@ -1,4 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { BUILTIN_IDS } from "../../../web/src/rules/builtins";
 import { validateManifest } from "./manifest";
 
 const known = ["unattended-fire", "fire-attended", "person-fallen", "smoke-alarm", "baby-crying"];
@@ -40,5 +44,25 @@ describe("validateManifest", () => {
 
   it("rejects a non-object manifest", () => {
     expect(validateManifest(42, known).errors).not.toEqual([]);
+  });
+});
+
+describe("repo manifest", () => {
+  const repo = fileURLToPath(new URL("../../..", import.meta.url));
+  const json = JSON.parse(readFileSync(join(repo, "tools/harness/clips/manifest.json"), "utf8"));
+  const r = validateManifest(json, BUILTIN_IDS as string[]);
+
+  it("is valid and every file exists", () => {
+    expect(r.errors).toEqual([]);
+    expect(r.clips.length).toBeGreaterThan(0);
+    for (const c of r.clips) expect(existsSync(join(repo, c.file)), c.file).toBe(true);
+  });
+
+  it("has at least 3 positives and 3 negatives for fire, smoke alarm and baby crying", () => {
+    for (const id of ["unattended-fire", "smoke-alarm", "baby-crying"]) {
+      const labels = r.clips.flatMap((c) => (id in c.labels ? [c.labels[id]] : []));
+      expect(labels.filter(Boolean).length, id).toBeGreaterThanOrEqual(3);
+      expect(labels.filter((l) => !l).length, id).toBeGreaterThanOrEqual(3);
+    }
   });
 });
