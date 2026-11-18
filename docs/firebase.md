@@ -108,4 +108,4 @@ Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shap
 - Console → App Check → APIs → Cloud Firestore: **Enforced** (2026-11-18). Auth and Storage stay unenforced.
 - Hosted app: "Continue as guest" and "Sign in with Google" each reach the mode picker with "Household ready"; mode screens load and survive a refresh.
 - Negative: a dev build pointed at production with an unregistered debug token gets `AppCheck ... HTTP status: 403` and "Household error: Missing or insufficient permissions".
-- Console request metrics were still empty right after enforcement (they lag); recheck later.
+- Console App Check metrics (checked ~30 min later): Cloud Firestore 94% verified / 6% unverified (the 6% is the deliberate bad-token test), Enforced; AI Logic 100% verified. Authentication shows "Monitoring" 78% / 22%.

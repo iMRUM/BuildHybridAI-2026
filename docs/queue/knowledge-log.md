@@ -22,3 +22,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P03 (app shell) is the other unblocked phase-A item; P06/P08 can use these prompt lessons.
 - **Owner owes:** nothing new. Optional: real-flame and real-cat frames for P04 footage, since phone photos of a flame were weak.
+
+## 2026-11-18: P03 app shell and deploy done
+
+- **Changed:** https://hearthguard-2026.web.app now serves the `web/` app (Vite + React 19 + React Router 8). Google and guest sign-in, mode picker, three placeholder screens, `households/{uid}` created on first sign-in. Base `firestore.rules`: own household only. **Firestore is App Check-enforced** (Auth monitoring, Storage unenforced).
+- **For later items:** import `app`/`auth`/`db` from `web/src/firebase/app.ts` and create `getAI(app, …)` from the same `app` (App Check is already initialised). Put code under `web/src/<area>/`; route screens live in `web/src/ui/{hub,node,alerts}`. `npm --prefix web test` (unit, jsdom) and `npm --prefix web run test:rules` (emulators: rules + integration tests in `web/test/`). A dev build against production needs a registered debug token because Firestore is enforced.
+- **Gotchas:** the `firebase:firestore-rules-author` subagent cannot start in this Claude Code build (tool names don't match): author rules inline with the `firebase:firestore-rules-creation` skill. `.env*` files are blocked by the owner's permission rules; pass env vars in the shell or a `web/.env.local` the owner creates. Console App Check metrics lag ~15–30 min after first traffic.
+- **New work (not queued yet):** cleanup of guest households (every "Continue as guest" leaves a `households/{uid}` doc; P14's demo household should replace this); sign-in should return to the deep link it came from (P11 QR join link); small shell polish (sign-out error, friendly household error + Retry).
+- **Blockers:** none.
+- **Next:** P05 (rules and events model) and P07 (sources and triggers) are unblocked.
+- **Owner owes:** nothing new.
