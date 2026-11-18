@@ -67,7 +67,7 @@ describe("parseAudio", () => {
 
 describe("audioSchema", () => {
   it("restricts ruleId to the asked ids", () => {
-    const json = JSON.parse(JSON.stringify(audioSchema(["a", "b"]).toJSON()));
+    const json = JSON.parse(JSON.stringify(audioSchema(["a", "b"])));
     expect(json.properties.results.items.properties.ruleId.enum).toEqual(["a", "b"]);
   });
 });

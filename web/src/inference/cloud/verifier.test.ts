@@ -1,0 +1,124 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AIError } from "firebase/ai";
+import { BUILTINS } from "../../rules/builtins";
+import type { Rule } from "../../rules/model";
+import type { CloudConfig } from "./config";
+import type { Frame, VisualInput } from "./types";
+import { classifyError, createCloudVerifier, type ModelCall } from "./verifier";
+
+const rule = (id: string): Rule => BUILTINS.find((b) => b.id === id)!;
+const config: CloudConfig = { modelName: "test-model", promptVersion: 1, source: "default" };
+const frame = (atMs: number): Frame => ({ mimeType: "image/jpeg", data: `F${atMs}`, atMs });
+const visual = (frames: Frame[]): VisualInput => ({
+  rule: rule("unattended-fire"),
+  frames,
+  device: null,
+  room: "Kitchen",
+  sourceName: "Cam",
+  unattended: true,
+});
+const reply = (o: Record<string, unknown> = {}) =>
+  JSON.stringify({ match: true, confidence: 0.9, alertText: "Fire in the Kitchen.", note: "flame", ...o });
+const usage = { inputTokens: 1000, outputTokens: 50 };
+const fake = (impl: ModelCall) => vi.fn(impl);
+
+afterEach(() => vi.useRealTimers());
+
+describe("verifyVisual", () => {
+  it("returns an ok result with config metadata and usage", async () => {
+    const call = fake(async () => ({ text: reply(), usage }));
+    const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0), frame(500), frame(1000), frame(1500)]));
+    expect(r).toMatchObject({ ok: true, ruleId: "unattended-fire", match: true, model: "test-model", promptVersion: 1, usage });
+    expect(call.mock.calls[0][0].parts).toHaveLength(4);
+    expect(call.mock.calls[0][0].model).toBe("test-model");
+  });
+
+  it("keeps the 5 most recent frames in time order", async () => {
+    const call = fake(async () => ({ text: reply(), usage: null }));
+    await createCloudVerifier({ call, config }).verifyVisual(visual([700, 100, 600, 200, 500, 300, 400].map(frame)));
+    expect(call.mock.calls[0][0].parts.map((p) => p.inlineData.data)).toEqual(["F300", "F400", "F500", "F600", "F700"]);
+  });
+
+  it("throws on zero frames without calling the model", async () => {
+    const call = fake(async () => ({ text: reply(), usage: null }));
+    await expect(createCloudVerifier({ call, config }).verifyVisual(visual([]))).rejects.toThrow(RangeError);
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("maps HTTP 429 to quota", async () => {
+    const call = fake(async () => {
+      throw new AIError("fetch-error", "Too many requests", { status: 429 });
+    });
+    const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]));
+    expect(r).toMatchObject({ ok: false, reason: "quota" });
+  });
+
+  it("maps an App Check failure to unavailable", async () => {
+    const call = fake(async () => {
+      throw new Error("AI: Firebase App Check token is invalid (HTTP 403)");
+    });
+    expect(await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]))).toMatchObject({
+      ok: false,
+      reason: "unavailable",
+    });
+  });
+
+  it("maps a non-JSON reply to invalid_response", async () => {
+    const call = fake(async () => ({ text: "not json", usage }));
+    const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]));
+    expect(r).toMatchObject({ ok: false, reason: "invalid_response", usage });
+  });
+
+  it("resolves with timeout when the call hangs", async () => {
+    vi.useFakeTimers();
+    const call = fake(() => new Promise(() => {}));
+    const p = createCloudVerifier({ call, config, timeoutMs: 15000 }).verifyVisual(visual([frame(0)]));
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(await p).toMatchObject({ ok: false, reason: "timeout" });
+  });
+});
+
+describe("classifyAudio", () => {
+  const clip = { mimeType: "audio/webm", data: "AUD", durationMs: 5000 };
+  const rules = [rule("smoke-alarm"), rule("baby-crying")];
+  const input = { rules, clip, room: "Hall", sourceName: "Mic" };
+
+  it("makes one call and returns results in input order, missing rules invalid", async () => {
+    const call = fake(async () => ({
+      text: JSON.stringify({ results: [{ ruleId: "smoke-alarm", match: true, confidence: 0.95, alertText: "Smoke alarm in the Hall.", note: "beeps" }] }),
+      usage,
+    }));
+    const rs = await createCloudVerifier({ call, config }).classifyAudio(input);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(call.mock.calls[0][0].parts[0].inlineData).toEqual({ mimeType: "audio/webm", data: "AUD" });
+    expect(rs.map((r) => [r.ruleId, r.ok])).toEqual([
+      ["smoke-alarm", true],
+      ["baby-crying", false],
+    ]);
+    expect(rs[1]).toMatchObject({ reason: "invalid_response" });
+    expect(rs[0].usage).toEqual(usage);
+    expect(rs[1].usage).toBeNull();
+  });
+
+  it("gives every rule the failure reason when the call fails", async () => {
+    const call = fake(async () => {
+      throw new AIError("fetch-error", "quota", { status: 429 });
+    });
+    const rs = await createCloudVerifier({ call, config }).classifyAudio(input);
+    expect(rs.map((r) => (r.ok ? "ok" : r.reason))).toEqual(["quota", "quota"]);
+  });
+
+  it("throws on an empty rule list", async () => {
+    const call = fake(async () => ({ text: "{}", usage: null }));
+    await expect(createCloudVerifier({ call, config }).classifyAudio({ ...input, rules: [] })).rejects.toThrow(RangeError);
+  });
+});
+
+describe("classifyError", () => {
+  it("recognises timeouts", () => {
+    expect(classifyError(new Error("Request timeout")).reason).toBe("timeout");
+  });
+  it("treats parse failures as invalid_response", () => {
+    expect(classifyError(new AIError("parse-failed", "bad")).reason).toBe("invalid_response");
+  });
+});

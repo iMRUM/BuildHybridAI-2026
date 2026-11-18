@@ -1,0 +1,146 @@
+// Cloud verifier (spec §5.1). Pure: it never writes Firestore and never rejects for
+// model or network problems; failures come back as typed `ok: false` results.
+import {
+  AIError,
+  getGenerativeModel,
+  InferenceMode,
+  ThinkingLevel,
+  type AI,
+  type ObjectSchema,
+} from "firebase/ai";
+import type { CloudConfig } from "./config";
+import { CLOUD_PROMPTS } from "./prompts";
+import { audioSchema, parseAudio, parseVisual, visualSchema } from "./schema";
+import type { AudioInput, CloudFailReason, CloudResult, ParsedVerdict, Usage, VisualInput } from "./types";
+
+export type ModelCall = (args: {
+  model: string;
+  prompt: string;
+  parts: { inlineData: { mimeType: string; data: string } }[];
+  schema: ObjectSchema;
+  timeoutMs: number;
+}) => Promise<{ text: string; usage: Usage | null }>;
+
+export const DEFAULT_TIMEOUT_MS = 15_000;
+export const MAX_FRAMES = 5;
+
+/** The real call through Firebase AI Logic, cloud only. Built per call so the model can change. */
+export function firebaseModelCall(ai: AI): ModelCall {
+  return async ({ model, prompt, parts, schema, timeoutMs }) => {
+    const gm = getGenerativeModel(
+      ai,
+      {
+        mode: InferenceMode.ONLY_IN_CLOUD,
+        inCloudParams: {
+          model,
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: schema,
+            temperature: 0,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          },
+        },
+      },
+      { timeout: timeoutMs },
+    );
+    const res = await gm.generateContent([prompt, ...parts.map((p) => ({ type: "inlineData" as const, ...p }))]);
+    const u = res.response.usageMetadata;
+    return {
+      text: res.response.text(),
+      usage: u ? { inputTokens: u.promptTokenCount, outputTokens: u.candidatesTokenCount + (u.thoughtsTokenCount ?? 0) } : null,
+    };
+  };
+}
+
+export function classifyError(err: unknown): { reason: CloudFailReason; message: string } {
+  const message = err instanceof Error ? err.message : String(err);
+  const status = err instanceof AIError ? err.customErrorData?.status : undefined;
+  if (status === 429 || /quota|resource.?exhausted|\b429\b/i.test(message)) return { reason: "quota", message };
+  if (/timeout|timed out|abort/i.test(message)) return { reason: "timeout", message };
+  if (err instanceof AIError && (err.code === "parse-failed" || err.code === "response-error"))
+    return { reason: "invalid_response", message };
+  return { reason: "unavailable", message };
+}
+
+class TimeoutError extends Error {}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const t = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new TimeoutError(`Cloud call timeout after ${ms} ms`)), ms);
+  });
+  return Promise.race([p, t]).finally(() => clearTimeout(timer));
+}
+
+export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig; timeoutMs?: number }) {
+  const { call, config } = opts;
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const prompt = CLOUD_PROMPTS[config.promptVersion];
+  if (!prompt) throw new RangeError(`No cloud prompt version ${config.promptVersion}`);
+  const meta = { model: config.modelName, promptVersion: config.promptVersion };
+
+  async function run(promptText: string, parts: { inlineData: { mimeType: string; data: string } }[], schema: ObjectSchema) {
+    const t0 = performance.now();
+    try {
+      const out = await withTimeout(call({ model: config.modelName, prompt: promptText, parts, schema, timeoutMs }), timeoutMs);
+      return { ok: true as const, ...out, latencyMs: Math.round(performance.now() - t0) };
+    } catch (err) {
+      return { ok: false as const, ...classifyError(err), latencyMs: Math.round(performance.now() - t0) };
+    }
+  }
+
+  const okResult = (v: ParsedVerdict, latencyMs: number, usage: Usage | null): CloudResult => ({
+    ok: true,
+    ...v,
+    latencyMs,
+    usage,
+    ...meta,
+  });
+  const failResult = (ruleId: string, reason: CloudFailReason, message: string, latencyMs: number, usage: Usage | null): CloudResult => ({
+    ok: false,
+    ruleId,
+    reason,
+    message,
+    latencyMs,
+    usage,
+    ...meta,
+  });
+
+  return {
+    config,
+
+    async verifyVisual(input: VisualInput): Promise<CloudResult> {
+      if (input.frames.length === 0) throw new RangeError("verifyVisual needs at least one frame");
+      const frames = [...input.frames].sort((a, b) => a.atMs - b.atMs).slice(-MAX_FRAMES);
+      const r = await run(
+        prompt.visual({ ...input, frames }),
+        frames.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })),
+        visualSchema(),
+      );
+      const id = input.rule.id;
+      if (!r.ok) return failResult(id, r.reason, r.message, r.latencyMs, null);
+      const v = parseVisual(r.text, id);
+      return v ? okResult(v, r.latencyMs, r.usage) : failResult(id, "invalid_response", r.text.slice(0, 200), r.latencyMs, r.usage);
+    },
+
+    async classifyAudio(input: AudioInput): Promise<CloudResult[]> {
+      if (input.rules.length === 0) throw new RangeError("classifyAudio needs at least one rule");
+      const ids = input.rules.map((x) => x.id);
+      const r = await run(
+        prompt.audio(input),
+        [{ inlineData: { mimeType: input.clip.mimeType, data: input.clip.data } }],
+        audioSchema(ids),
+      );
+      // Usage rides on the first entry only, so totals are not double-counted.
+      if (!r.ok) return ids.map((id) => failResult(id, r.reason, r.message, r.latencyMs, null));
+      const parsed = parseAudio(r.text, ids);
+      return ids.map((id, i) => {
+        const usage = i === 0 ? r.usage : null;
+        const v = parsed.get(id);
+        return v ? okResult(v, r.latencyMs, usage) : failResult(id, "invalid_response", "rule missing from reply", r.latencyMs, usage);
+      });
+    },
+  };
+}
+
+export type CloudVerifier = ReturnType<typeof createCloudVerifier>;
