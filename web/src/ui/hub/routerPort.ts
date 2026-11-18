@@ -37,7 +37,7 @@ export type HubDecision = {
   at: number;
   where: "device" | "cloud";
   kind: "frame-check" | "confirm" | "audio" | "vision";
-  /** P08's Decision has no sourceId today; tiles fall back to sourceName + room. */
+  /** Unset for hub-wide errors (and in old fakes); tiles then fall back to sourceName + room. */
   sourceId?: string;
   sourceName: string;
   room: string;

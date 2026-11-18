@@ -81,7 +81,7 @@ describe("AudioCoordinator", () => {
     a.handle(mic, rules, ev());
     await flush();
     expect(writes).toEqual(["baby-crying"]);
-    expect(log[0]).toMatchObject({ where: "cloud", kind: "audio", outcome: "match", latencyMs: 900 });
+    expect(log[0]).toMatchObject({ where: "cloud", kind: "audio", outcome: "match", latencyMs: 900, sourceId: "mic1" });
     expect(deps.addTokens).toHaveBeenCalledWith(120);
   });
 
@@ -157,7 +157,7 @@ describe("AudioCoordinator", () => {
     await flush();
     expect(clip).not.toHaveBeenCalled();
     expect(classify).not.toHaveBeenCalled();
-    expect(log[0]).toMatchObject({ outcome: "skipped", reason: "daily cloud cap" });
+    expect(log[0]).toMatchObject({ outcome: "skipped", reason: "daily cloud cap", sourceId: "mic1" });
   });
 
   it("ignores a mic with no active audio rules", async () => {

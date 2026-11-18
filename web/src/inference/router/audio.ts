@@ -57,7 +57,7 @@ export class AudioCoordinator {
     const entry: Entry = { at: e.at, pattern: e.alarmPattern, held: null };
     this.entries.set(key, entry);
 
-    const base = { at: e.at, where: "cloud" as const, kind: "audio" as const, sourceName: source.name, room: source.room, framesSent: 0 };
+    const base = { at: e.at, where: "cloud" as const, kind: "audio" as const, sourceId: source.id, sourceName: source.name, room: source.room, framesSent: 0 };
     const ruleIds = audioRules.map((r) => r.id);
     if (!this.deps.tryCall(now)) {
       this.deps.log({ ...base, ruleIds, outcome: "skipped", latencyMs: null, reason: "daily cloud cap" });
@@ -128,7 +128,7 @@ export class AudioCoordinator {
   }
 
   private async write(w: AudioWrite, source: Source, at: number): Promise<void> {
-    const base = { at, where: "cloud" as const, kind: "audio" as const, sourceName: source.name, room: source.room, framesSent: 0, ruleIds: [w.rule.id], latencyMs: null };
+    const base = { at, where: "cloud" as const, kind: "audio" as const, sourceId: source.id, sourceName: source.name, room: source.room, framesSent: 0, ruleIds: [w.rule.id], latencyMs: null };
     if (!this.deps.cooldown.allow(w.rule, source.id, at)) {
       this.deps.log({ ...base, outcome: "cooldown" });
       return;

@@ -108,8 +108,9 @@ export function createRouter(deps: RouterDeps): Router {
   const cloudWaiting: (() => Promise<void>)[] = [];
 
   const record = (d: Decision) => stats.record(d);
-  const base = (c: { sourceName: string; room: string; at: number }) => ({
+  const base = (c: { sourceId: string; sourceName: string; room: string; at: number }) => ({
     at: c.at,
+    sourceId: c.sourceId,
     sourceName: c.sourceName,
     room: c.room,
   });

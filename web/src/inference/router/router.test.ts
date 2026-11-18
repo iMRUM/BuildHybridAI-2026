@@ -215,6 +215,7 @@ describe("createRouter: on-device path", () => {
     expect(s.cloud.confirmed).toBe(1);
     expect(s.framesUploaded.confirm).toBe(3);
     expect(s.cloud.tokens).toBe(1030);
+    expect(s.log.every((d) => d.sourceId === "cam1")).toBe(true);
   });
 
   it("confirms with the frames captured when the candidate arrived, not after the device check", async () => {

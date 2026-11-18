@@ -23,6 +23,8 @@ export type Decision = {
   at: number;
   where: Where;
   kind: DecisionKind;
+  /** The camera or mic this decision is about; unset for hub-wide errors. */
+  sourceId?: string;
   sourceName: string;
   room: string;
   ruleIds: string[];
