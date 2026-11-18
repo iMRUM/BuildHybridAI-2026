@@ -1,0 +1,30 @@
+import { Navigate, Route, Routes } from "react-router";
+import { RequireAuth } from "./auth/RequireAuth";
+import { SignIn } from "./auth/SignIn";
+import { Layout } from "./ui/shell/Layout";
+import { ModePicker } from "./ui/shell/ModePicker";
+import { HubScreen } from "./ui/hub/HubScreen";
+import { NodeScreen } from "./ui/node/NodeScreen";
+import { AlertsScreen } from "./ui/alerts/AlertsScreen";
+
+/** Route table without a router, so tests can wrap it in MemoryRouter. */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/signin" element={<SignIn />} />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<ModePicker />} />
+        <Route path="hub" element={<HubScreen />} />
+        <Route path="node" element={<NodeScreen />} />
+        <Route path="alerts" element={<AlertsScreen />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

@@ -1,4 +1,17 @@
 import "./firebase/app"; // must stay first: App Check before anything else
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
+import { AuthProvider } from "./auth/AuthProvider";
+import { AppRoutes } from "./App";
+import "./styles.css";
 
-createRoot(document.getElementById("root")!).render(<h1>Hearthguard</h1>);
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
+  </StrictMode>,
+);

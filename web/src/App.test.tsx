@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import type { User } from "firebase/auth";
+
+vi.mock("./firebase/app", () => ({ auth: {}, db: {} }));
+vi.mock("firebase/auth", () => ({
+  GoogleAuthProvider: class {},
+  signInWithPopup: vi.fn(),
+  signInAnonymously: vi.fn(),
+  signOut: vi.fn(async () => undefined),
+  onAuthStateChanged: vi.fn(() => () => undefined),
+}));
+vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn() }));
+
+import { signInWithPopup } from "firebase/auth";
+import { useHousehold, type HouseholdState } from "./household/useHousehold";
+import { AuthProvider } from "./auth/AuthProvider";
+import { AppRoutes } from "./App";
+
+const ready: HouseholdState = { status: "ready", household: { ownerUid: "u1", members: { u1: "owner" }, anonymous: false } };
+const user = (uid = "u1", isAnonymous = false) => ({ uid, isAnonymous, displayName: "Ada" }) as User;
+
+function tree(path: string, auth: { user: User | null; loading: boolean }) {
+  return (
+    <AuthProvider value={auth}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AuthProvider>
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  vi.mocked(useHousehold).mockReturnValue(ready);
+});
+
+describe("routing", () => {
+  it("sends a signed-out visitor to sign-in", () => {
+    render(tree("/hub", { user: null, loading: false }));
+    expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue as guest" })).toBeInTheDocument();
+  });
+
+  it("waits for auth before redirecting, then keeps the deep link", () => {
+    const { rerender } = render(tree("/node", { user: null, loading: true }));
+    expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();
+    rerender(tree("/node", { user: user(), loading: false }));
+    expect(screen.getByRole("heading", { level: 1, name: "Camera node" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Hub", "hub"],
+    ["Camera node", "node"],
+    ["Alerts", "alerts"],
+  ])("mode picker opens %s and remembers it", async (label, mode) => {
+    render(tree("/", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("link", { name: new RegExp(label) }));
+    expect(screen.getByRole("heading", { level: 1, name: label })).toBeInTheDocument();
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe(mode);
+  });
+
+  it("sends an unknown path to the mode picker", () => {
+    render(tree("/nope", { user: user(), loading: false }));
+    expect(screen.getAllByRole("link", { name: /Hub|Camera node|Alerts/ })).toHaveLength(3);
+  });
+
+  it("marks the last used mode", () => {
+    localStorage.setItem("hearthguard.lastMode", "alerts");
+    render(tree("/", { user: user(), loading: false }));
+    expect(screen.getByRole("link", { name: /Alerts/ })).toHaveTextContent("Last used on this device");
+  });
+});
+
+describe("sign-in", () => {
+  it("shows an error when the Google popup is closed and re-enables the button", async () => {
+    vi.mocked(signInWithPopup).mockRejectedValue({ code: "auth/popup-closed-by-user", message: "closed" });
+    render(tree("/signin", { user: null, loading: false }));
+    const button = screen.getByRole("button", { name: "Sign in with Google" });
+    await userEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/closed/i);
+    expect(button).toBeEnabled();
+  });
+});
+
+describe("header", () => {
+  it("shows a household error", () => {
+    vi.mocked(useHousehold).mockReturnValue({ status: "error", message: "denied" });
+    render(tree("/hub", { user: user(), loading: false }));
+    expect(screen.getByText("Household error: denied")).toBeInTheDocument();
+  });
+
+  it("labels a guest", () => {
+    render(tree("/hub", { user: user("g1", true), loading: false }));
+    expect(screen.getByText("Guest")).toBeInTheDocument();
+  });
+
+  it("loads the new user's household after an account switch", () => {
+    const { rerender } = render(tree("/hub", { user: user("u1"), loading: false }));
+    rerender(tree("/hub", { user: user("u2"), loading: false }));
+    expect(vi.mocked(useHousehold).mock.lastCall?.[0]?.uid).toBe("u2");
+  });
+});
