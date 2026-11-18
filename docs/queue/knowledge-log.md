@@ -32,3 +32,23 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P05 (rules and events model) and P07 (sources and triggers) are unblocked.
 - **Owner owes:** nothing new.
+
+## 2026-11-18: P05 rules and events model done
+
+- **Changed:** the shared data layer is in `web/src/rules/`: types, 7 built-ins with first-draft prompts, merge, cooldown, stillness, presence/unattended logic and Firestore repos. Household roles are now `primary`/`secondary` (P03's `"owner"` is read as primary by code and rules). `firestore.rules` covers `households/{hid}/{members,sources,rules,events,presence}`. Spec: `docs/superpowers/specs/2026-11-18-p05-rules-and-events-model-design.md`.
+- **For later items:**
+  - **P08:** call `rulesForSource`, `resolveFireRule` (fire is one Nano question, `FIRE_DETECT`), `PresenceTracker` (`dirtyRooms` → `savePresence`), `StillnessTracker` and `CooldownGate`.
+  - **P06/P08:** write events through `createEvent` / `recordCloudVerdict`. The spec calls the second one `updateEventVerdict`, but the code name wins. Both bound model output to the rules' limits. A verdict and a pending→final status change are allowed once only.
+  - **P10/P13:** `notifiedAt`/`escalatedAt` are Admin-SDK-only, and secondaries can only set `ack`. Membership changes are still denied to clients: P13 owns invites and where invite emails live (member profiles hold no email).
+  - **P15:** built-in overrides are partial (`setBuiltinOverride` merges).
+- **Deferred minors (for the owning items):**
+  - P15: add a `resetBuiltinOverride` (deleteField) helper.
+  - P08: `StillnessTracker` ignores long gaps between frames; reset the run after about 2 missed heartbeats.
+  - P09/P10: `watchRules`/`watchEvents` have no `onError` callback.
+  - P09/P15: `updateSettings`/`saveSource` don't validate client-side.
+  - Rules accept duplicate `modalities`.
+  - A `cloud` verdict may be added to an event created as `confirmed`.
+  - P13 or later: remove the legacy `{uid:"owner"}` household-create path from the rules.
+- **Blockers:** none. The new rules are not deployed yet; the next `hosted:firebase` deploy carries them.
+- **Next:** P06 (needs P02 and P05) and P09 (needs P05 and P07) move closer; P10 (needs only P05) is unblocked now.
+- **Owner owes:** nothing new. Optional: review the 7 first-draft prompts in `web/src/rules/builtins.ts`.
