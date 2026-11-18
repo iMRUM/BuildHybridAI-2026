@@ -25,4 +25,16 @@ describe("FrameRing", () => {
     for (let i = 0; i < 4; i++) r.push(jpeg(i), i * 1000);
     expect(await text(r.recent(5, 2000))).toEqual(["0", "1", "2"]);
   });
+
+  it("nearest picks the frame closest to the time", async () => {
+    const r = new FrameRing();
+    expect(r.nearest(1000)).toBeNull();
+    r.push(new Blob(["a"]), 1000);
+    r.push(new Blob(["b"]), 2000);
+    r.push(new Blob(["c"]), 3000);
+    expect(await r.nearest(2100)!.text()).toBe("b");
+    expect(await r.nearest(2500)!.text()).toBe("b"); // a tie goes to the earlier frame
+    expect(await r.nearest(9000)!.text()).toBe("c");
+    expect(await r.nearest(0)!.text()).toBe("a");
+  });
 });

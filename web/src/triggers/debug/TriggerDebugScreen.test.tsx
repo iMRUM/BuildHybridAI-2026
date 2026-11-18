@@ -92,7 +92,7 @@ describe("TriggerDebugScreen", () => {
     });
     handlers["audio-event"]!({
       sourceId: "s1", sourceName: "Laptop cam", room: "Living room", reason: "spike", at: Date.now(),
-      levelDbfs: -20, floorDbfs: -60, alarmPattern: "t3", clip: async () => blob,
+      levelDbfs: -20, floorDbfs: -60, alarmPattern: "t3", clip: async () => blob, frame: null,
     });
     expect(await screen.findByText(/motion 0\.050/)).toBeInTheDocument();
     expect(screen.getByText("2 frames")).toBeInTheDocument();

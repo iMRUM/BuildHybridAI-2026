@@ -32,6 +32,7 @@ const ev = (over: Partial<AudioTriggerEvent> = {}): AudioTriggerEvent => ({
   levelDbfs: -10,
   floorDbfs: -50,
   alarmPattern: null,
+  frame: null,
   clip: () => Promise.resolve(new Blob(["wav"], { type: "audio/wav" })),
   ...over,
 });

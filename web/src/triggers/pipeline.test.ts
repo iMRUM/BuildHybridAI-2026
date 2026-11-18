@@ -94,6 +94,29 @@ describe("startPipeline", () => {
     expect(clip.type).toBe("audio/wav");
   });
 
+  it("an audio event carries the ring frame nearest the sound", async () => {
+    const { fx, audio } = await setup();
+    fx.emitGrey(flat(), 0);
+    fx.emitGrey(block(), 333);
+    await flush();
+    fx.emitPcm(concat(noise(4, 0.002, 1), tone(1000, 1, 0.3)), 0);
+    expect(audio.length).toBeGreaterThan(0);
+    expect(audio[0].frame).toBeInstanceOf(Blob);
+    expect(audio[0].frame!.type).toBe("image/jpeg");
+  });
+
+  it("an audio-only source's audio event has no frame", async () => {
+    const { src } = fakeSource();
+    (src as { modalities: string[] }).modalities = ["audio"];
+    const fx = fakeSamplers();
+    const p = await startPipeline(src, { samplers: { audio: async () => fx.audio }, now: () => 0 });
+    const audio: AudioTriggerEvent[] = [];
+    p.on("audio-event", (e) => audio.push(e));
+    fx.emitPcm(concat(noise(4, 0.002, 1), tone(1000, 1, 0.3)), 0);
+    expect(audio.length).toBeGreaterThan(0);
+    expect(audio[0].frame).toBeNull();
+  });
+
   it("forceHeartbeat emits a heartbeat candidate", async () => {
     const { p, frames } = await setup();
     await p.forceHeartbeat();

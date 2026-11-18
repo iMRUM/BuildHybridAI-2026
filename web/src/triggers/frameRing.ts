@@ -21,4 +21,11 @@ export class FrameRing {
       .slice(-n)
       .map((f) => f.jpeg);
   }
+
+  /** The frame closest to `at` (ties go to the earlier one), or null when the ring is empty. */
+  nearest(at: number): Blob | null {
+    let best: { jpeg: Blob; at: number } | null = null;
+    for (const f of this.frames) if (!best || Math.abs(f.at - at) < Math.abs(best.at - at)) best = f;
+    return best?.jpeg ?? null;
+  }
 }

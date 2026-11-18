@@ -486,6 +486,7 @@ describe("createRouter: audio", () => {
       levelDbfs: -20,
       floorDbfs: -50,
       alarmPattern: null,
+      frame: null,
       clip: async () => new Blob(["wav"], { type: "audio/wav" }),
     };
     pipe.emit("audio-event", e);

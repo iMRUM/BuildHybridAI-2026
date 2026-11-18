@@ -30,6 +30,8 @@ export type AudioTriggerEvent = {
   alarmPattern: AlarmPattern;
   /** WAV of [at − 4 s, at + 1 s]; resolves once the tail is captured, rejects after ~5 s ("clip expired"). */
   clip(): Promise<Blob>;
+  /** The camera frame nearest the sound, captured at emit time; null for a source without video (P24). */
+  frame: Blob | null;
 };
 
 export type PipelineEvents = {
@@ -123,7 +125,7 @@ export async function startPipeline(source: LiveSource, opts: PipelineOptions = 
     if (lvl) emit("level", { levelDbfs: lvl.levelDbfs, floorDbfs: lvl.floorDbfs, at: endAt });
     for (const ev of events) {
       audioEvents++;
-      emit("audio-event", { ...base, ...ev, clip: () => engine.clip(ev.at) });
+      emit("audio-event", { ...base, ...ev, clip: () => engine.clip(ev.at), frame: video ? ring.nearest(ev.at) : null });
     }
   });
 
