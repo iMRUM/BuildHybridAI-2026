@@ -43,6 +43,8 @@ export type HubDecision = {
   sourceName: string;
   room: string;
   ruleIds: string[];
+  /** The rules the router decided for a frame/vision check (P23); empty = matched, nothing decided yet. */
+  decidedRuleIds?: string[];
   outcome: HubOutcome;
   latencyMs: number | null;
   reason?: string;

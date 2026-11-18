@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { BUILTINS } from "../../rules/builtins";
+import type { Rule } from "../../rules/model";
 import { tileVerdict } from "./verdict";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -69,5 +71,23 @@ describe("tileVerdict", () => {
   });
   it("pending event", () => {
     expect(tileVerdict(src, null, [event({ status: "pending" })], rules).text).toBe("Checking in the cloud…");
+  });
+});
+
+describe("tileVerdict: the rule the router decided (P23)", () => {
+  const builtins = new Map<string, Rule>(BUILTINS.map((r) => [r.id, r]));
+  const asked = ["unattended-fire", "fire-attended", "person-fallen"];
+  const match = (decidedRuleIds: string[]) => [d({ outcome: "match", ruleIds: asked, decidedRuleIds })];
+
+  it("start floor: shows the attended fire rule the router decided", () => {
+    const v = tileVerdict(src, match(["fire-attended"]), [], builtins);
+    expect(v).toMatchObject({ text: "⚠ Fire or smoke (people present)", tone: "warning", badge: "on-device" });
+    expect(v.text).not.toContain("Unattended");
+  });
+  it("fall match on a fire camera with nothing decided shows Watching…", () => {
+    expect(tileVerdict(src, match([]), [], builtins)).toMatchObject({ text: "Watching…", tone: "muted", badge: "on-device" });
+  });
+  it("decided unattended fire shows the critical alarm", () => {
+    expect(tileVerdict(src, match(["unattended-fire"]), [], builtins)).toMatchObject({ text: "⚠ Unattended fire", tone: "critical" });
   });
 });

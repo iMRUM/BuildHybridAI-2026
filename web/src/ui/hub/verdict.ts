@@ -30,10 +30,15 @@ function decisionBadge(d: HubDecision): TileBadge {
 }
 
 function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean): TileVerdict {
-  const rule = rules.get(d.ruleIds[0] ?? "");
+  // A check's `ruleIds` are every rule it asked about; the router's decided rule is the
+  // one the timeline will show. Older routers don't send it.
+  const decided = d.outcome === "match" ? d.decidedRuleIds : undefined;
+  const rule = rules.get((decided ?? d.ruleIds)[0] ?? "");
   const base = { badge: decisionBadge(d), at: d.at, lastCheckFailed: failed };
   switch (d.outcome) {
     case "match":
+      if (decided && decided.length === 0) return { ...base, text: "Watching…", tone: "muted" };
+      return { ...base, text: `⚠ ${rule?.name ?? "Rule matched"}`, tone: severityTone(rule?.severity) };
     case "confirmed":
       return { ...base, text: `⚠ ${rule?.name ?? "Rule matched"}`, tone: severityTone(rule?.severity) };
     case "dismissed":
