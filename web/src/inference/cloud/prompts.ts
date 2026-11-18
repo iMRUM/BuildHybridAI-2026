@@ -74,5 +74,43 @@ const v1: CloudPrompt = {
   },
 };
 
-export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1 };
-export const LATEST_PROMPT_VERSION = 1;
+// v2 (2026-11-18 harness): v1 audio gave 0.98–0.99 false matches for microwave beeps and
+// a kettle whistle (smoke alarm) and a cat meow (baby). It adds lookalike guidance per
+// built-in audio rule and asks the model to name the sound source first. Visual is unchanged.
+const AUDIO_LOOKALIKES: Readonly<Record<string, string>> = {
+  "smoke-alarm":
+    "A smoke or CO alarm is a piercing electronic beep (around 3 kHz) that repeats in a steady pattern and keeps going: three beeps, a pause, three beeps, or four quick beeps, a pause. " +
+    "NOT an alarm: a microwave or oven timer (a few beeps that end), a kettle whistle (one continuous whistling tone, not separate beeps), a phone ringtone, a doorbell or a single low-battery chirp.",
+  "baby-crying":
+    "A baby cry is a human infant's voice: rhythmic wails or sobs with breaths between them. " +
+    "NOT a baby: a cat meowing (short nasal 'meow' or 'mrow' calls), other animals, adults or children talking or laughing, singing, or music.",
+  "glass-breaking": "NOT glass breaking: dishes being stacked, cutlery, a door closing or music.",
+  "call-for-help": "NOT a call for help: normal talking, children playing, cheering, a TV or radio.",
+};
+
+const v2: CloudPrompt = {
+  visual: v1.visual,
+  audio(input) {
+    const { rules, clip, room, sourceName } = input;
+    const hints = rules.flatMap((r) => (r.kind === "builtin" && AUDIO_LOOKALIKES[r.id] ? [`- ${r.id}: ${AUDIO_LOOKALIKES[r.id]}`] : []));
+    return [
+      `You verify alerts for a home-safety microphone called "${sourceName}" in the room "${room}".`,
+      `The attached audio is about ${(clip.durationMs / 1000).toFixed(0)} seconds long.`,
+      "First work out what is actually making each sound you hear (an appliance, an animal, a person, music). Only then decide the rules.",
+      "",
+      "For each rule below, decide whether the audio contains it:",
+      ...rules.map((r) => `- ${r.id}: ${r.detect}`),
+      ...(hints.length ? ["", "Easily confused sounds:", ...hints] : []),
+      "",
+      'Answer with JSON only: {"results": [...]}, exactly one object per rule id above, each with:',
+      '"ruleId": the rule id;',
+      '"match": true only if that exact sound is clearly present;',
+      CONFIDENCE_LINE,
+      alertLine(room, null),
+      '"note": at most 15 words naming the sound source you heard.',
+    ].join("\n");
+  },
+};
+
+export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2 };
+export const LATEST_PROMPT_VERSION = 2;

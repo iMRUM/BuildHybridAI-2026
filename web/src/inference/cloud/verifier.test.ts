@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AIError } from "firebase/ai";
+import { AIError, ThinkingLevel } from "firebase/ai";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import type { CloudConfig } from "./config";
 import type { Frame, VisualInput } from "./types";
-import { classifyError, createCloudVerifier, type ModelCall } from "./verifier";
+import { classifyError, createCloudVerifier, thinkingLevelFor, withThinkingFallback, type ModelCall } from "./verifier";
 
 const rule = (id: string): Rule => BUILTINS.find((b) => b.id === id)!;
 const config: CloudConfig = { modelName: "test-model", promptVersion: 1, source: "default" };
@@ -111,6 +111,35 @@ describe("classifyAudio", () => {
   it("throws on an empty rule list", async () => {
     const call = fake(async () => ({ text: "{}", usage: null }));
     await expect(createCloudVerifier({ call, config }).classifyAudio({ ...input, rules: [] })).rejects.toThrow(RangeError);
+  });
+});
+
+describe("thinking level", () => {
+  it("uses MINIMAL only for flash-lite models", () => {
+    expect(thinkingLevelFor("gemini-3.5-flash-lite")).toBe(ThinkingLevel.MINIMAL);
+    expect(thinkingLevelFor("gemini-3.8-flash")).toBe(ThinkingLevel.LOW);
+  });
+
+  it("retries once without a thinking level when the model rejects it", async () => {
+    const seen: (string | undefined)[] = [];
+    const out = await withThinkingFallback("gemini-3.8-flash", async (level) => {
+      seen.push(level);
+      if (level) throw new AIError("fetch-error", "[400 ] Thinking level LOW is not supported for this model.");
+      return "ok";
+    });
+    expect(out).toBe("ok");
+    expect(seen).toEqual([ThinkingLevel.LOW, undefined]);
+  });
+
+  it("does not retry other errors", async () => {
+    let calls = 0;
+    await expect(
+      withThinkingFallback("gemini-3.8-flash", async () => {
+        calls++;
+        throw new AIError("fetch-error", "quota", { status: 429 });
+      }),
+    ).rejects.toThrow("quota");
+    expect(calls).toBe(1);
   });
 });
 

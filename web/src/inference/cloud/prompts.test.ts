@@ -56,6 +56,24 @@ describe("cloud prompts", () => {
     expect(p).toMatch(/bending down/i);
   });
 
+  it("v2 audio prompt warns about lookalike sounds for built-in rules", () => {
+    const input: AudioInput = {
+      rules: [rule("smoke-alarm"), rule("baby-crying")],
+      clip: { mimeType: "audio/webm", data: "AAAA", durationMs: 5000 },
+      room: "Hall",
+      sourceName: "Mic",
+    };
+    const p = CLOUD_PROMPTS[2].audio(input);
+    expect(p).toMatch(/microwave/i);
+    expect(p).toMatch(/kettle/i);
+    expect(p).toMatch(/cat/i);
+    expect(CLOUD_PROMPTS[1].audio(input)).not.toMatch(/microwave/i);
+  });
+
+  it("v2 keeps the v1 visual wording", () => {
+    expect(CLOUD_PROMPTS[2].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
+  });
+
   it("audio prompt lists every rule id and detect text", () => {
     const input: AudioInput = {
       rules: [rule("smoke-alarm"), rule("baby-crying")],

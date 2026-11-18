@@ -24,26 +24,47 @@ export type ModelCall = (args: {
 export const DEFAULT_TIMEOUT_MS = 15_000;
 export const MAX_FRAMES = 5;
 
+/**
+ * Lowest thinking level a model accepts. gemini-3.8-flash rejects MINIMAL with HTTP 400
+ * (harness, 2026-11-18); flash-lite accepts it.
+ */
+export function thinkingLevelFor(model: string): string {
+  return /flash-lite/i.test(model) ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
+}
+
+/** Runs with the model's thinking level; if the model rejects the level, retries once without one. */
+export async function withThinkingFallback<T>(model: string, run: (level: string | undefined) => Promise<T>): Promise<T> {
+  try {
+    return await run(thinkingLevelFor(model));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (!/thinking.?level/i.test(message)) throw err;
+    return run(undefined);
+  }
+}
+
 /** The real call through Firebase AI Logic, cloud only. Built per call so the model can change. */
 export function firebaseModelCall(ai: AI): ModelCall {
   return async ({ model, prompt, parts, schema, timeoutMs }) => {
-    const gm = getGenerativeModel(
-      ai,
-      {
-        mode: InferenceMode.ONLY_IN_CLOUD,
-        inCloudParams: {
-          model,
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: schema,
-            temperature: 0,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+    const content = [prompt, ...parts.map((p) => ({ type: "inlineData" as const, ...p }))];
+    const res = await withThinkingFallback(model, (level) =>
+      getGenerativeModel(
+        ai,
+        {
+          mode: InferenceMode.ONLY_IN_CLOUD,
+          inCloudParams: {
+            model,
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: schema,
+              temperature: 0,
+              ...(level ? { thinkingConfig: { thinkingLevel: level as ThinkingLevel } } : {}),
+            },
           },
         },
-      },
-      { timeout: timeoutMs },
+        { timeout: timeoutMs },
+      ).generateContent(content),
     );
-    const res = await gm.generateContent([prompt, ...parts.map((p) => ({ type: "inlineData" as const, ...p }))]);
     const u = res.response.usageMetadata;
     return {
       text: res.response.text(),
