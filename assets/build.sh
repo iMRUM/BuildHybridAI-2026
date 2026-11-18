@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Rebuilds the demo-media library from its sources.
+#   bash assets/build.sh            build everything
+#   bash assets/build.sh fall bark  build only the named outputs (basename, no extension)
+# Third-party sources download into assets/.cache/ (gitignored). Owner-filmed
+# originals are read from assets/.cache/owner/<name>.* and never committed.
+# Every source's licence is recorded in assets/LICENSES.md; check with assets/check.sh.
+set -euo pipefail
+cd "$(dirname "$0")"
+CACHE=.cache
+mkdir -p "$CACHE" "$CACHE/owner" demo sounds
+
+ONLY=("$@")
+want() { # want <out-path>: true if building everything or the basename was named
+  [[ ${#ONLY[@]} -eq 0 ]] && return 0
+  local b; b=$(basename "${1%.*}")
+  for n in "${ONLY[@]}"; do [[ "$n" == "$b" ]] && return 0; done
+  return 1
+}
+
+FF=(ffmpeg -hide_banner -loglevel error -y)
+MP3=(-ac 1 -ar 44100 -c:a libmp3lame -q:a 4)
+
+fetch() { # fetch <url> <cache-name>: download once into the cache; echoes the path
+  local url="$1" out="$CACHE/$2"
+  if [[ ! -s "$out" ]]; then
+    if [[ "$url" == *youtube.com* || "$url" == *youtu.be* ]]; then
+      yt-dlp -q -f 'bv*[height<=1080][ext=mp4]/bv*[height<=1080]' -o "$out" "$url" >&2 \
+        || { echo "download failed: $2 ($url)" >&2; exit 1; }
+    else
+      curl -fsSL -A 'hearthguard-assets/1.0' -o "$out" "$url" \
+        || { rm -f "$out"; echo "download failed: $2 ($url)" >&2; exit 1; }
+    fi
+  fi
+  echo "$out"
+}
+
+owner() { # owner <name>: echoes the owner's original, or nothing if not supplied yet
+  local f; f=$(find "$CACHE/owner" -maxdepth 1 -type f -name "$1.*" | head -n1)
+  [[ -n "$f" ]] || { echo "waiting for owner: $1 (put it in assets/$CACHE/owner/$1.<ext>)" >&2; return 1; }
+  echo "$f"
+}
+
+video() { # video <src> <out> <start-s> <dur-s>: H.264, <=720p, no audio, faststart
+  "${FF[@]}" -ss "$3" -t "$4" -i "$1" -an \
+    -vf "scale=-2:'min(720,ih)':flags=lanczos,fps=30,format=yuv420p" \
+    -c:v libx264 -preset slow -crf 26 -movflags +faststart "$2"
+  echo "built $2"
+}
+
+audio() { # audio <src> <out> <start-s> <dur-s>: mono 44.1 kHz MP3
+  "${FF[@]}" -ss "$3" -t "$4" -i "$1" -vn "${MP3[@]}" "$2"
+  echo "built $2"
+}
+
+tone() { # tone <out> <dur-s> <aevalsrc-expr>
+  "${FF[@]}" -f lavfi -i "aevalsrc='$3':s=44100:d=$2" "${MP3[@]}" "$1"
+  echo "built $1"
+}
+
+# --- Generated tones (no third-party source) -------------------------------
+# Siren: 4 s sweep between 600 and 1200 Hz (two up/down cycles).
+want sounds/siren.mp3 && tone sounds/siren.mp3 4 '0.6*sin(2*PI*900*t-600*cos(PI*t))'
+# Chime: two decaying notes, 880 Hz then 1320 Hz.
+want sounds/chime.mp3 && tone sounds/chime.mp3 1.5 \
+  '0.45*sin(2*PI*880*t)*exp(-4*t)+0.45*sin(2*PI*1320*t)*exp(-4*(t-0.4))*gte(t,0.4)'
+# Smoke alarm: ISO 8201 "T3" pattern at 3100 Hz, three 0.5 s beeps, 1.5 s pause, twice.
+want demo/smoke-alarm.mp3 && tone demo/smoke-alarm.mp3 9 \
+  '0.6*sin(2*PI*3100*t)*lt(mod(t,4.5),3)*lt(mod(mod(t,4.5),1),0.5)'
+
+echo "done"
