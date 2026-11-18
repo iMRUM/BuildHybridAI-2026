@@ -94,6 +94,12 @@ describe("HybridStrip", () => {
     expect(screen.getByText("FAKE DATA")).toBeInTheDocument();
     expect(screen.getByText("The hub is already running in another tab.")).toBeInTheDocument();
   });
+  it("details list alert snapshots so the rows add up to the headline", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploaded: { confirm: 3, vision: 2, snapshot: 4 } }} />);
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    const dt = screen.getByText("Alert snapshots sent to phones");
+    expect(dt.nextElementSibling?.textContent).toBe("4");
+  });
   it("details toggle shows the last 10 decisions", () => {
     render(<HybridStrip snap={connected()} />);
     const btn = screen.getByRole("button", { name: /details/i });

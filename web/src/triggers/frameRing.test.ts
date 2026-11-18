@@ -37,4 +37,11 @@ describe("FrameRing", () => {
     expect(await r.nearest(9000)!.text()).toBe("c");
     expect(await r.nearest(0)!.text()).toBe("a");
   });
+
+  it("nearest returns null when every frame is older than the ring's max age from the time", () => {
+    const r = new FrameRing(6, 6000);
+    r.push(new Blob(["old"]), 1000);
+    expect(r.nearest(6999)).not.toBeNull();
+    expect(r.nearest(7001)).toBeNull(); // camera stalled: an old frame must not pose as the moment of the sound
+  });
 });

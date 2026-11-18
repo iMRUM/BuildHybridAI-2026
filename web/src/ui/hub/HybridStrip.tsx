@@ -76,6 +76,8 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
             <dd>{snap.framesUploaded.confirm}</dd>
             <dt>Frames sent in cloud vision mode</dt>
             <dd>{snap.framesUploaded.vision}</dd>
+            <dt>Alert snapshots sent to phones</dt>
+            <dd>{snap.framesUploaded.snapshot}</dd>
             <dt>Frames sent without a reason</dt>
             <dd>{snap.framesUploadedWithoutCause}</dd>
             <dt>Sound clips checked in the cloud</dt>

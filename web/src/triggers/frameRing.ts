@@ -22,10 +22,13 @@ export class FrameRing {
       .map((f) => f.jpeg);
   }
 
-  /** The frame closest to `at` (ties go to the earlier one), or null when the ring is empty. */
+  /**
+   * The frame closest to `at` (ties go to the earlier one), or null when the ring is empty
+   * or the closest frame is more than the ring's max age away (a stalled camera).
+   */
   nearest(at: number): Blob | null {
     let best: { jpeg: Blob; at: number } | null = null;
     for (const f of this.frames) if (!best || Math.abs(f.at - at) < Math.abs(best.at - at)) best = f;
-    return best?.jpeg ?? null;
+    return best && Math.abs(best.at - at) <= this.maxAgeMs ? best.jpeg : null;
   }
 }
