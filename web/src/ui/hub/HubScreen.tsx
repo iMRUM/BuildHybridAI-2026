@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
+import { HouseholdError } from "../../household/HouseholdError";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
 import type { EventDoc, HouseholdSettings, Severity } from "../../rules/model";
 import type { watchRules as watchRulesFn } from "../../rules/rulesRepo";
@@ -45,7 +46,7 @@ function WithHousehold() {
   const uid = user?.uid;
   const manager = useMemo(() => (uid ? new SourceManager(firestoreSourcesRepo(db, uid)) : null), [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid!), uid);
-  if (household.status === "error") return <p className="error">Household error: {household.message}</p>;
+  if (household.status === "error") return <HouseholdError state={household} />;
   if (household.status !== "ready" || !manager || !router || !uid) return <p className="muted">Loading household…</p>;
   return <HubBody manager={manager} router={router} hid={uid} settings={household.household.settings} />;
 }

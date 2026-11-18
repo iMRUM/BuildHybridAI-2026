@@ -18,6 +18,9 @@ describe("safeReturnTo", () => {
     "/signin",
     "/signin?next=/hub",
     "/%E0%A4%A",
+    "/\t/evil.com",
+    "/\n/evil.com",
+    "/\r/evil.com",
   ])("falls back to / for %s", (p) => {
     expect(safeReturnTo(p)).toBe("/");
   });

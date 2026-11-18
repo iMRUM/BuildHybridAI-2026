@@ -98,4 +98,16 @@ describe("useHousehold", () => {
     await waitFor(() => expect(a.result.current.status).toBe("ready"));
     await waitFor(() => expect(b.result.current.status).toBe("ready"));
   });
+
+  it("retries by itself when the browser comes back online", async () => {
+    vi.mocked(ensureHousehold)
+      .mockRejectedValueOnce({ code: "unavailable", message: "offline" })
+      .mockResolvedValueOnce(hh("u1"));
+    const { result } = renderHook(() => useHousehold(user("u1")));
+    await waitFor(() => expect(result.current).toMatchObject({ status: "error", kind: "offline" }));
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(result.current).toEqual({ status: "ready", household: hh("u1") }));
+  });
 });

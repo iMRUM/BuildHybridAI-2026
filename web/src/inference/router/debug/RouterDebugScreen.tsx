@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAuth } from "../../../auth/AuthProvider";
 import { db } from "../../../firebase/app";
 import { useHousehold } from "../../../household/useHousehold";
+import { HouseholdError } from "../../../household/HouseholdError";
 import type { HouseholdSettings } from "../../../rules/model";
 import { watchRules } from "../../../rules/rulesRepo";
 import { firestoreSourcesRepo, SourceManager } from "../../../sources/manager";
@@ -23,7 +24,7 @@ const time = (at: number) => new Date(at).toLocaleTimeString();
 export function RouterDebugScreen() {
   const { user } = useAuth();
   const household = useHousehold(user);
-  if (household.status === "error") return <p className="error">Household error: {household.message}</p>;
+  if (household.status === "error") return <HouseholdError state={household} />;
   if (household.status !== "ready" || !user) return <p className="muted">Loading household…</p>;
   return <Live hid={user.uid} settings={household.household.settings} />;
 }

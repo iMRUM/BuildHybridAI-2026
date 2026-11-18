@@ -22,9 +22,16 @@ export function retryHousehold(): void {
   for (const l of listeners) l();
 }
 
+// Coming back online retries by itself, as the offline message promises.
+const onOnline = () => retryHousehold();
+
 function subscribe(l: () => void) {
+  if (listeners.size === 0) window.addEventListener("online", onOnline);
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+    if (listeners.size === 0) window.removeEventListener("online", onOnline);
+  };
 }
 const getAttempt = () => attempt;
 

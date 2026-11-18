@@ -5,6 +5,9 @@
  */
 export function safeReturnTo(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/";
+  // URL parsing strips tabs and newlines, so "/\t/evil.com" would become "//evil.com".
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001F\u007F]/.test(next)) return "/";
   try {
     decodeURIComponent(next);
   } catch {
