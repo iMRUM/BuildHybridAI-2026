@@ -331,6 +331,30 @@ describe("createRouter: on-device path", () => {
     expect(s.device.failures).toBe(1);
   });
 
+  it("a reply that skips the fire question counts as a failed check, never as no fire", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.setReply(JSON.stringify({ answers: [{ q: 2, match: false, confidence: 0.01, note: "" }], peopleVisible: 0 }));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    const s = t.router.stats.snapshot();
+    expect(s.device.failures).toBe(1);
+    expect(s.log[0]).toMatchObject({ outcome: "failed", reason: "unanswered: q1" });
+  });
+
+  it("a confirmation that throws fails open instead of leaving the event pending", async () => {
+    const t = setup();
+    (t.repos.recordCloudVerdict as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("unavailable"));
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.failOpen).toEqual([{ id: "e1", alertText: expect.stringContaining("Kitchen") }]);
+  });
+
   it("a device timeout frees the worker", async () => {
     const t = setup();
     await t.router.start();

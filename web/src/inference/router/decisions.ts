@@ -61,13 +61,14 @@ export class VisualDecider {
 
     for (const q of questions) {
       const ans = parsed.answers.get(q.q);
+      if (!ans) continue; // unanswered is not "no": no fire decision, and the still run is left as it was
       const matched = isDeviceMatch(ans);
       if (matched) out.anyMatch = true;
       const device: DeviceVerdict = {
-        match: ans?.match ?? false,
-        confidence: ans?.confidence ?? 0,
+        match: ans.match,
+        confidence: ans.confidence,
         personPresent: parsed.personPresent,
-        note: ans?.note ?? "",
+        note: ans.note,
         latencyMs,
       };
 

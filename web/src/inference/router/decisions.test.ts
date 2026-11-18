@@ -29,9 +29,10 @@ function setup(rules: Rule[] = [...BUILTINS, cat]) {
   const visual = rules.filter((r) => r.enabled && r.modality === "visual");
   const questions = buildQuestions(visual);
   const qOf = (ruleId: string) => questions.find((q) => q.ruleIds.includes(ruleId))!.q;
-  const run = (at: number, personPresent: boolean, matched: string[]) => {
+  const run = (at: number, personPresent: boolean, matched: string[], omit: number[] = []) => {
     const answers = new Map<number, DeviceAnswer>();
     for (const q of questions) {
+      if (omit.includes(q.q)) continue;
       const m = q.ruleIds.some((id) => matched.includes(id));
       answers.set(q.q, { q: q.q, match: m, confidence: m ? 0.95 : 0.02, note: m ? "seen" : "" });
     }
@@ -97,6 +98,14 @@ describe("VisualDecider", () => {
     run(0, true, ["person-fallen"]);
     expect(run(STILL_GAP_MS + 1, true, ["person-fallen"]).candidates).toEqual([]);
     expect(run(STILL_GAP_MS + 1 + 30_000, true, ["person-fallen"]).candidates).toHaveLength(1);
+  });
+
+  it("an unanswered fall question does not reset the still run", () => {
+    const { run, qOf } = setup();
+    run(0, true, ["person-fallen"]);
+    // At 15 s the reply skipped the fall question: that is not a "no".
+    expect(run(15_000, true, [], [qOf("person-fallen")]).candidates).toEqual([]);
+    expect(run(30_000, true, ["person-fallen"]).candidates.map((c) => c.rule.id)).toEqual(["person-fallen"]);
   });
 
   it("a second match within the cooldown is skipped", () => {

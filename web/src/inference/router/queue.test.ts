@@ -60,6 +60,19 @@ describe("CheckQueue", () => {
     expect(q.next()?.sourceId).toBe("quiet");
   });
 
+  it("aging counts from when a slot was first queued, so a camera that keeps moving still gets its turn", () => {
+    const { q, set } = setup(0);
+    q.markMatch("fire", 0);
+    const served: string[] = [];
+    for (let t = 0; t <= 12_000; t += 3_000) {
+      set(t);
+      q.push(item("fire", "motion", t));
+      q.push(item("cook", "motion", t)); // the presence camera also refreshes every 3 s
+      if (t % 6_000 === 0) served.push(q.next()!.sourceId); // the worker frees up every 6 s
+    }
+    expect(served).toContain("cook");
+  });
+
   it("stale items are dropped and reported", () => {
     const { q, set } = setup();
     const onDrop = vi.fn();

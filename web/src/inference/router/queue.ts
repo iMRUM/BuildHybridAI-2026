@@ -13,7 +13,8 @@ function lessThan(a: number[], b: number[]): boolean {
 
 export type QueueItem<T> = { sourceId: string; reason: "motion" | "heartbeat"; at: number; payload: T };
 
-type Slot<T> = { item: QueueItem<T>; seq: number };
+/** `since`: when the slot was first queued; replacing the frame keeps it, so aging still works. */
+type Slot<T> = { item: QueueItem<T>; seq: number; since: number };
 
 const rank = (r: QueueItem<unknown>["reason"]) => (r === "motion" ? 0 : 1);
 
@@ -29,7 +30,7 @@ export class CheckQueue<T> {
   push(item: QueueItem<T>): void {
     const cur = this.slots.get(item.sourceId);
     if (!cur) {
-      this.slots.set(item.sourceId, { item, seq: this.seq++ });
+      this.slots.set(item.sourceId, { item, seq: this.seq++, since: this.now() });
       return;
     }
     const reason = rank(cur.item.reason) < rank(item.reason) ? cur.item.reason : item.reason;
@@ -55,8 +56,8 @@ export class CheckQueue<T> {
       const recent = m !== undefined && now - m <= RECENT_MATCH_MS ? 0 : 1;
       // Aging: a frame that has waited PROMOTE_MS goes first (oldest first), so a camera
       // with constant motion and a match cannot starve a presence-only camera (live test).
-      const promoted = now - s.item.at >= PROMOTE_MS;
-      const key = [promoted ? 0 : 1, promoted ? s.item.at : 0, rank(s.item.reason), recent, s.seq];
+      const promoted = now - s.since >= PROMOTE_MS;
+      const key = [promoted ? 0 : 1, promoted ? s.since : 0, rank(s.item.reason), recent, s.seq];
       if (!bestKey || lessThan(key, bestKey)) {
         best = s;
         bestKey = key;

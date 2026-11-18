@@ -270,7 +270,10 @@ export function createRouter(deps: RouterDeps): Router {
       return;
     }
     const matched = [...parsed.value.answers.values()].some(isDeviceMatch);
-    record({ ...base(c), where, kind, ruleIds, outcome: matched ? "match" : "no-match", latencyMs, framesSent });
+    // A skipped question is never a "no": without any match the check counts as failed.
+    const unanswered = parsed.unanswered.length > 0 ? `unanswered: ${parsed.unanswered.map((q) => `q${q}`).join(", ")}` : undefined;
+    const outcome: Outcome = matched ? "match" : unanswered ? failOutcome : "no-match";
+    record({ ...base(c), where, kind, ruleIds, outcome, latencyMs, framesSent, ...(unanswered ? { reason: unanswered } : {}) });
     lastFrames.set(source.id, { personPresent: parsed.value.personPresent, answers: [...parsed.value.answers.values()], at: c.at });
 
     const out = decider.decide({ source, rules, questions, parsed: parsed.value, at: c.at, latencyMs, settings });
@@ -313,7 +316,13 @@ export function createRouter(deps: RouterDeps): Router {
         return;
       }
       const id = await repos.createEvent({ ...ev, device, cloud: null, status: "pending", alertText: localText });
-      runCloud(() => confirm(id, cand, source, c, recent).catch(logErr));
+      // No event stays pending: if confirming throws, fall back to the device outcome.
+      runCloud(() =>
+        confirm(id, cand, source, c, recent).catch(async (err) => {
+          logErr(err);
+          await repos.failOpenEvent(id, localText).catch(logErr);
+        }),
+      );
     } catch (err) {
       logErr(err);
     }
