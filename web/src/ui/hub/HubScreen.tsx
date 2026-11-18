@@ -15,7 +15,7 @@ import { HybridStrip } from "./HybridStrip";
 import type { HubRouter } from "./routerPort";
 import { SourceTile } from "./SourceTile";
 import { useEvents, useRuleIndex } from "./useEvents";
-import { useHubRouter, pickRouter } from "./useHubRouter";
+import { useHubRouter, useOwnedRouter, pickRouter } from "./useHubRouter";
 import { useHubSources, type HubSourceManager } from "./useHubSources";
 import { tileVerdict } from "./verdict";
 import "./hub.css";
@@ -43,8 +43,7 @@ function WithHousehold() {
   const household = useHousehold(user);
   const uid = user?.uid;
   const manager = useMemo(() => (uid ? new SourceManager(firestoreSourcesRepo(db, uid)) : null), [uid]);
-  const router = useMemo(() => (uid ? pickRouter(window.location.search) : null), [uid]);
-  useEffect(() => () => router?.stop(), [router]);
+  const router = useOwnedRouter(() => pickRouter(window.location.search), uid);
   if (household.status === "error") return <p className="error">Household error: {household.message}</p>;
   if (household.status !== "ready" || !manager || !router || !uid) return <p className="muted">Loading household…</p>;
   return <HubBody manager={manager} router={router} hid={uid} />;
