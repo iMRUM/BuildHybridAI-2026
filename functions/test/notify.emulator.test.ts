@@ -1,4 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { logger } from "firebase-functions";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { BatchResponse, MulticastMessage } from "firebase-admin/messaging";
@@ -298,10 +299,13 @@ describe("notifyEvent escalation", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("abandonEscalation leaves a sent claim alone", async () => {
+  it("abandonEscalation leaves a sent claim alone and does not log", async () => {
     const { send } = fakeSend();
     await notifyEvent(db, send, "h1", "e1", Date.now(), esc);
+    const spy = vi.spyOn(logger, "error").mockImplementation(() => {});
     await abandonEscalation(db, "h1", "e1");
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
     expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
       "sent",
     );

@@ -286,10 +286,11 @@ export async function abandonEscalation(
     .doc(`households/${hid}`)
     .collection("pushClaims")
     .doc(KINDS.escalation.claimId(eventId));
-  await db.runTransaction(async (tx) => {
+  const changed = await db.runTransaction(async (tx) => {
     const snap = await tx.get(claimRef);
-    if ((snap.data() as Claim | undefined)?.state === "sent") return;
+    if ((snap.data() as Claim | undefined)?.state === "sent") return false;
     tx.set(claimRef, { state: "abandoned" });
+    return true;
   });
-  logger.error("escalation-abandoned", { hid, eventId });
+  if (changed) logger.error("escalation-abandoned", { hid, eventId });
 }
