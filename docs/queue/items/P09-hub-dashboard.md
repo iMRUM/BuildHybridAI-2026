@@ -60,3 +60,8 @@ amendments, "premise wrong" corrections.
   - fail-open events were badged "on-device" (now "cloud ?").
   - Nine minors were deferred; they are listed in the knowledge log.
 - **Not verified:** a webcam source (needs the owner to allow camera access) and the hidden-tab banner in a real hidden tab.
+
+### 2026-11-18 — webcam check (after merge)
+
+- On master, `/hub` with the owner's camera permission: the Integrated Camera + default mic source "Laptop cam" shows a live preview (640×480, video and audio tracks live).
+- A simulated unplug (`ended` on the video track) shows "Camera disconnected" + Reconnect. Reconnect restores the live preview, and the other tile is unaffected.

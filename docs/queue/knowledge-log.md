@@ -137,4 +137,4 @@ Dated entries, newest last. Grep, do not read whole.
   - A failed remove brings the tile back on the next refresh.
 - **Blockers:** none.
 - **Next:** wire the router adapter as soon as P08 merges. P15 is closer: it still needs P12.
-- **Owner owes:** one manual check that a webcam source on `/hub` shows a live preview (Chrome asks for camera permission).
+- **Owner owes:** nothing (the webcam check was done on 2026-11-18, see the P09 Log).
