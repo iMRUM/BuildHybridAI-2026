@@ -75,3 +75,33 @@ Dated entries, newest last. Grep, do not read whole.
   - The agent cannot type debug tokens into the Firebase console; the owner pastes them. App Check debug tokens are per origin, so the harness (`localhost:5180`) has its own token, `p06-harness`.
   - Harness clips are served via a `/repo/` dev middleware limited to `assets/` and `tools/harness/clips/`.
 - **Owner owes:** (optional) revoke `p06-harness` when tuning ends; decide when to deploy the new Remote Config defaults.
+
+## 2026-11-18: P07 sources and triggers done
+
+- **Changed:** `web/src/sources/` (live sources, bindings, `SourceManager`) and `web/src/triggers/` (pure detectors, `TriggerEngine`, `startPipeline`, the `/debug/triggers` page). The usage guide is `web/src/triggers/README.md`.
+- **For later items:**
+  - **P08:**
+    - `frame-candidate` gives you `jpeg` (640 px), plus `recentFrames()` with up to 5 frames for the cloud confirm. Call `p.boost()` after a match.
+    - `audio-event` has `clip()`, which returns WAV covering 4 s before to 1 s after the sound, and `alarmPattern`, which is `"t3"`, `"t4"` or null. The hint never suppresses anything. Use it to reject cloud smoke-alarm matches that have no T3.
+    - An `alarm-pattern` event can follow a spike for the same sound and carry the spike's `at`.
+  - **P11/P17:** extend `StreamSource` (implement `open()`), then `manager.registerKind("webrtc" | "rtsp", factory)`. Nothing in `triggers/` changes.
+  - **P09:**
+    - The manager does not restart an ended source, so P09 owns the restart experience.
+    - A picked-file source is `needs-input` after a reload; a URL source comes back by itself.
+    - The hub tab must stay visible, because video sampling slows to about 1 per second when hidden.
+- **Gotchas:**
+  - Vite will not serve files outside `web/`. To use `assets/demo` as a URL source in dev, serve it with CORS headers. Otherwise the canvas is tainted.
+  - `fire-unattended.mp4` has no audio track.
+  - Chrome needs camera and mic permission for `localhost:5177`, and the owner clicks Allow.
+- **Deferred minors (from the final review):**
+  - The samplers' `Date.now()` is not the injectable clock.
+  - Removing a file source does not revoke its object URL.
+  - A forced heartbeat before the first frame encodes a black JPEG.
+  - A listener that throws breaks a sampler tick.
+  - Nothing restarts an ended source.
+  - The debug log shows "motion motion".
+- **Owner owes:**
+  - (a) Register an App Check debug token for the dev origin, or run the harness, and send one WAV clip through `classifyAudio` to confirm `audio/wav` is accepted. If it isn't, P08 falls back to MediaRecorder WebM.
+  - (b) Optionally, play a smoke-alarm clip near the laptop in an empty room and check for the T3 badge.
+- **Next:** P08 (router) is now unblocked: P02, P05, P06 and P07 are all done. P09, P11 and P17 are also unblocked.
+
