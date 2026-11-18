@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, Outlet } from "react-router";
 import { signOut } from "firebase/auth";
 import { auth } from "../../firebase/app";
@@ -14,6 +15,15 @@ function householdText(h: HouseholdState): string {
 export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => Promise<unknown> }) {
   const { user } = useAuth();
   const household = useHousehold(user);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const handleSignOut = async () => {
+    setSignOutFailed(false);
+    try {
+      await onSignOut();
+    } catch {
+      setSignOutFailed(true); // still signed in: auth state is unchanged
+    }
+  };
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
 
   return (
@@ -30,7 +40,12 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
         <span className="spacer" />
         <span>{who}</span>
         <Link to="/">Switch mode</Link>
-        <button onClick={() => void onSignOut()}>Sign out</button>
+        <button onClick={() => void handleSignOut()}>Sign out</button>
+        {signOutFailed && (
+          <p role="alert" className="error">
+            Couldn't sign out. Check your connection and try again.
+          </p>
+        )}
       </header>
       <main className="container">
         <Outlet />

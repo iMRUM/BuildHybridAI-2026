@@ -19,7 +19,7 @@ vi.mock("./ui/hub/HubScreen", () => ({ HubScreen: () => <h1>Hub</h1> }));
 vi.mock("./ui/alerts/AlertsScreen", () => ({ AlertsScreen: () => <h1>Alerts</h1> }));
 vi.mock("./ui/alerts/AlertDetail", () => ({ AlertDetail: () => <h1>Alert</h1> }));
 
-import { signInAnonymously, signInWithPopup } from "firebase/auth";
+import { signInAnonymously, signInWithPopup, signOut } from "firebase/auth";
 import { retryHousehold, useHousehold, type HouseholdState } from "./household/useHousehold";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
@@ -90,6 +90,27 @@ describe("routing", () => {
   });
 });
 
+describe("storage blocked", () => {
+  it("still shows and opens the mode picker", async () => {
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    try {
+      render(tree("/", { user: user(), loading: false }));
+      expect(screen.getAllByRole("link", { name: /Hub|Camera node|Alerts/ })).toHaveLength(3);
+      await userEvent.click(screen.getByRole("link", { name: /Hub/ }));
+      expect(screen.getByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
+      expect(set).toHaveBeenCalled();
+    } finally {
+      get.mockRestore();
+      set.mockRestore();
+    }
+  });
+});
+
 describe("sign-in", () => {
   it("shows an error when the Google popup is closed and re-enables the button", async () => {
     vi.mocked(signInWithPopup).mockRejectedValue({ code: "auth/popup-closed-by-user", message: "closed" });
@@ -147,6 +168,19 @@ describe("header", () => {
     expect(screen.queryByText(/Household error/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(retryHousehold).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed sign-out, keeps the user, and clears it on the next try", async () => {
+    vi.mocked(signOut).mockRejectedValueOnce(new Error("offline"));
+    render(tree("/hub", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't sign out. Check your connection and try again.",
+    );
+    expect(screen.getByText("Ada")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Couldn't sign out/)).not.toBeInTheDocument();
   });
 
   it("labels a guest", () => {
