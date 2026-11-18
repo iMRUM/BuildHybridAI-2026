@@ -79,4 +79,27 @@ describe("fake signaling store", () => {
     await f.store.endSession("s2");
     expect(f.current()).toBeNull();
   });
+
+  it("does not call a session watcher unsubscribed by another watcher during the same emit", async () => {
+    const f = createFakeSignaling();
+    const late = vi.fn();
+    let offLate = () => {};
+    f.store.watchSession((s) => {
+      if (s) offLate();
+    });
+    offLate = f.store.watchSession(late);
+    late.mockClear();
+    await f.store.startSession(start("s1"));
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it("does not call a candidate watcher unsubscribed by another watcher during the same emit", async () => {
+    const f = createFakeSignaling();
+    const late = vi.fn();
+    let offLate = () => {};
+    f.store.watchCandidates("hub", "s1", () => offLate());
+    offLate = f.store.watchCandidates("hub", "s1", late);
+    await f.store.addCandidate("hub", cand("s1"));
+    expect(late).not.toHaveBeenCalled();
+  });
 });

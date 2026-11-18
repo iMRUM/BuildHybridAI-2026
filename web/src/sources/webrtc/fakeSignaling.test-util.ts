@@ -11,7 +11,8 @@ export function createFakeSignaling(): {
   const sessionWatchers = new Set<(s: SessionDoc | null) => void>();
   const candWatchers = new Set<{ side: Side; sessionId: string; cb: (c: Cand) => void }>();
   const emitSession = () => {
-    for (const cb of [...sessionWatchers]) cb(cur && structuredClone(cur));
+    // Snapshot, but skip a watcher that an earlier one unsubscribed during this emit.
+    for (const cb of [...sessionWatchers]) if (sessionWatchers.has(cb)) cb(cur && structuredClone(cur));
   };
 
   const store: SignalingStore = {
@@ -41,7 +42,7 @@ export function createFakeSignaling(): {
       if (c.candidate === "") return;
       cands[side].push(structuredClone(c));
       for (const w of [...candWatchers]) {
-        if (w.side === side && w.sessionId === c.sessionId) w.cb(structuredClone(c));
+        if (candWatchers.has(w) && w.side === side && w.sessionId === c.sessionId) w.cb(structuredClone(c));
       }
     },
     watchCandidates(side, sessionId, cb) {
