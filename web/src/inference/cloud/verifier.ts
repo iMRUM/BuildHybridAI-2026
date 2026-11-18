@@ -68,7 +68,9 @@ export function firebaseModelCall(ai: AI): ModelCall {
     const u = res.response.usageMetadata;
     return {
       text: res.response.text(),
-      usage: u ? { inputTokens: u.promptTokenCount, outputTokens: u.candidatesTokenCount + (u.thoughtsTokenCount ?? 0) } : null,
+      usage: u
+        ? { inputTokens: u.promptTokenCount ?? 0, outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) }
+        : null,
     };
   };
 }
@@ -149,7 +151,8 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
       const ids = input.rules.map((x) => x.id);
       const r = await run(
         prompt.audio(input),
-        [{ inlineData: { mimeType: input.clip.mimeType, data: input.clip.data } }],
+        // MediaRecorder gives "audio/webm;codecs=opus"; the API's types have no parameters.
+        [{ inlineData: { mimeType: input.clip.mimeType.split(";")[0].trim(), data: input.clip.data } }],
         audioSchema(ids),
       );
       // Usage rides on the first entry only, so totals are not double-counted.

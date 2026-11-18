@@ -24,6 +24,34 @@ describe("createBudget", () => {
     expect(b.canAfford(0.1)).toBe(true);
   });
 
+  it("ignores a cost that is not a finite non-negative number", () => {
+    const s = memStorage();
+    const b = createBudget(s);
+    b.add(0.2);
+    b.add(Number.NaN);
+    b.add(-1);
+    expect(b.spentUsd()).toBeCloseTo(0.2);
+    expect(createBudget(s).spentUsd()).toBeCloseTo(0.2);
+  });
+
+  it("treats an unreadable stored total as the cap, so nothing runs", () => {
+    const s = memStorage();
+    s.setItem("hearthguard.p06.spentUsd", "NaN");
+    const b = createBudget(s);
+    expect(b.spentUsd()).toBe(b.capUsd);
+    expect(b.canAfford(0.001)).toBe(false);
+  });
+
+  it("sees spend added by another tab", () => {
+    const s = memStorage();
+    const a = createBudget(s);
+    const other = createBudget(s);
+    other.add(0.5);
+    expect(a.spentUsd()).toBeCloseTo(0.5);
+    a.add(0.25);
+    expect(other.spentUsd()).toBeCloseTo(0.75);
+  });
+
   it("falls back to memory when storage throws", () => {
     const bad = {
       getItem: () => {

@@ -28,7 +28,10 @@ export async function loadCloudConfig(app: FirebaseApp): Promise<CloudConfig> {
   try {
     const rc = getRemoteConfig(app);
     rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 60_000 : 3_600_000;
-    rc.defaultConfig = { [MODEL_KEY]: DEFAULT_MODEL, [PROMPT_KEY]: String(LATEST_PROMPT_VERSION) };
+    // A stalled network must not hold up the hub for the SDK's 60 s default.
+    rc.settings.fetchTimeoutMillis = 5_000;
+    // Merge: other modules (e.g. P08's builtin_prompts) set their own defaults.
+    rc.defaultConfig = { ...rc.defaultConfig, [MODEL_KEY]: DEFAULT_MODEL, [PROMPT_KEY]: String(LATEST_PROMPT_VERSION) };
     try {
       await fetchAndActivate(rc);
     } catch (err) {

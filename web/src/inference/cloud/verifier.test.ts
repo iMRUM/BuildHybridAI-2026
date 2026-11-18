@@ -108,6 +108,12 @@ describe("classifyAudio", () => {
     expect(rs.map((r) => (r.ok ? "ok" : r.reason))).toEqual(["quota", "quota"]);
   });
 
+  it("strips the codec suffix from a MediaRecorder MIME type", async () => {
+    const call = fake(async () => ({ text: JSON.stringify({ results: [] }), usage: null }));
+    await createCloudVerifier({ call, config }).classifyAudio({ ...input, clip: { ...clip, mimeType: "audio/webm;codecs=opus" } });
+    expect(call.mock.calls[0][0].parts[0].inlineData.mimeType).toBe("audio/webm");
+  });
+
   it("throws on an empty rule list", async () => {
     const call = fake(async () => ({ text: "{}", usage: null }));
     await expect(createCloudVerifier({ call, config }).classifyAudio({ ...input, rules: [] })).rejects.toThrow(RangeError);
