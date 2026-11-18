@@ -52,3 +52,26 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. The new rules are not deployed yet; the next `hosted:firebase` deploy carries them.
 - **Next:** P06 (needs P02 and P05) and P09 (needs P05 and P07) move closer; P10 (needs only P05) is unblocked now.
 - **Owner owes:** nothing new. Optional: review the 7 first-draft prompts in `web/src/rules/builtins.ts`.
+
+## 2026-11-18: P06 cloud verifier and audio rules done
+
+- **Changed:** `web/src/inference/cloud/` is the cloud half of hybrid. It confirms visual candidates from 1–5 frames, classifies a ~5 s audio clip against all active audio rules in one call, writes the alert sentence, and never reads a failure as "no" (failures come back as `ok:false` → `decide` = `undecided`). `tools/harness/` scores it in Chrome (`npm --prefix web run harness`).
+- **Harness result:** `gemini-3.5-flash-lite` with prompt v2.
+  - unattended-fire: 100% precision / 100% recall.
+  - smoke-alarm: 67% / 100%. Microwave beeps and a kettle whistle are false alarms at 0.99.
+  - baby-crying: 100% / 88%.
+  - `gemini-3.8-flash` missed half the real smoke alarms and is 2.5× slower. Spend so far: $0.10 of $5.
+- **Blocker found and fixed:** `gemini-3.8-flash`, the model in the *deployed* Remote Config, rejects `thinkingLevel MINIMAL` with HTTP 400. The verifier now picks a level per model and retries without one.
+- **For later items:**
+  - **P08:**
+    - Follow `web/src/inference/cloud/README.md`.
+    - On `undecided`, **fail open** for critical rules.
+    - Pass `MediaRecorder` blobs as-is; the codec suffix is stripped.
+    - `usage` gives token counts for the per-household cap.
+  - **P07:** the cloud cannot tell an appliance beep or a kettle whistle from a smoke alarm. The audio trigger should pre-filter: a ~3 kHz band, separate beeps rather than a continuous tone, and the T3/T4 timing.
+  - **P14/P19:** rerun the harness once the owner's cat, fall and attended-fire footage lands (P04). Fall and attended fire are unmeasured so far.
+  - **Next hosted deploy (P10 or P13):** `remoteconfig.template.json` now defaults to flash-lite / v2. Deploying it switches the live model; remember that `--only remoteconfig` overwrites console edits.
+- **Gotchas:**
+  - The agent cannot type debug tokens into the Firebase console; the owner pastes them. App Check debug tokens are per origin, so the harness (`localhost:5180`) has its own token, `p06-harness`.
+  - Harness clips are served via a `/repo/` dev middleware limited to `assets/` and `tools/harness/clips/`.
+- **Owner owes:** (optional) revoke `p06-harness` when tuning ends; decide when to deploy the new Remote Config defaults.

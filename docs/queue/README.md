@@ -74,7 +74,7 @@ short label for grouping.
 | P03 | [App shell and deploy](items/P03-app-shell-and-deploy.md) | done | P01 | web/, firestore.rules, hosted:firebase | A |
 | P04 | [Demo footage and sounds](items/P04-demo-footage-and-sounds.md) | waiting |  | assets/ | A |
 | P05 | [Rules and events model](items/P05-rules-and-events-model.md) | done | P03 | web/src/rules, firestore.rules | B |
-| P06 | [Cloud verifier and audio rules](items/P06-cloud-verifier-and-audio-rules.md) | todo | P02, P05 | web/src/inference/cloud, tools/harness | C |
+| P06 | [Cloud verifier and audio rules](items/P06-cloud-verifier-and-audio-rules.md) | done | P02, P05 | web/src/inference/cloud, tools/harness | C |
 | P07 | [Sources and triggers](items/P07-sources-and-triggers.md) | todo | P03 | web/src/sources, web/src/triggers | B |
 | P08 | [On-device router and hybrid loop](items/P08-on-device-router-and-hybrid-loop.md) | todo | P02, P05, P06, P07 | web/src/inference/router | B |
 | P09 | [Hub dashboard](items/P09-hub-dashboard.md) | todo | P05, P07 | web/src/ui/hub | B |

@@ -61,3 +61,23 @@ amendments, "premise wrong" corrections.
     - A faint baby cry can be mistaken for a cat.
     - Person-fallen and fire-attended are unmeasured until the owner's P04 footage arrives. Rerun the harness then.
   - Cost per call (real): visual ≈ $0.0011, audio ≈ $0.0005. The dry-run estimates are about 2× higher on purpose.
+- 2026-11-18: **done.**
+  - Spec: `docs/superpowers/specs/2026-11-18-p06-cloud-verifier-and-audio-rules-design.md`.
+  - Plan: `docs/superpowers/plans/2026-11-18-p06-cloud-verifier-and-audio-rules.md`.
+  - Session: `f8957181` (prefix of the Claude Code session id; the full UUID trips `check-secrets.sh`).
+  - **Changed:**
+    - `web/src/inference/cloud/`: prompts v1–v3 (default v2), JSON schemas with a strict parser, a Remote Config loader, a verifier (`verifyVisual` with 1–5 frames, `classifyAudio` as one batched call, a timeout, typed failures, a per-model thinking level with fallback), `decide` / `toCloudVerdict`, and a README for P08.
+    - `tools/harness/`: a Vite page in Chrome with a manifest, metrics, a $1.50 budget guard, dry run and pricing, plus 27 licence-checked clips (`clips/LICENSES.md`, `clips/build.sh`).
+    - `remoteconfig.template.json`: `cloud_model_name` = `gemini-3.5-flash-lite` and `cloud_prompt_version` = 2. **Not deployed.**
+  - **Tests:**
+    - `npm --prefix web test`: 17 files, 159 tests passed.
+    - `npm --prefix web run test:harness`: type check clean; 4 files, 31 tests passed.
+    - `npm --prefix web run build`: OK.
+    - Live harness results are in the entry above. Live spend was $0.0999.
+  - **Final review** (fresh reviewer, opus): no Critical findings. Fixed: the audio MIME codec suffix, the README import paths, a 5 s Remote Config fetch timeout with merged defaults, and the budget's NaN reset and cross-tab sharing.
+  - **Deferred minors:**
+    - the harness `/repo` middleware can crash on a malformed URL (`URIError`);
+    - blocked replies are charged $0 in the harness;
+    - the dry-run output-token estimate is low for thinking models;
+    - parseAudio's comment should say "first valid duplicate";
+    - consider renaming `LATEST_PROMPT_VERSION` → `DEFAULT_PROMPT_VERSION`.
