@@ -1,0 +1,33 @@
+// Firebase bootstrap. Imported first by main.tsx so App Check is active before
+// any other Firebase call. Later items create getAI(app, ...) from this `app`.
+import { initializeApp } from "firebase/app";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { firebaseConfig, RECAPTCHA_SITE_KEY } from "./config";
+
+declare global {
+  // eslint-disable-next-line no-var
+  var FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string | undefined;
+}
+
+if (import.meta.env.DEV) {
+  // Token only from the gitignored web/.env.local; `true` makes the SDK generate
+  // one and print it to the console so it can be registered (docs/firebase.md).
+  self.FIREBASE_APPCHECK_DEBUG_TOKEN = import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || true;
+}
+
+export const app = initializeApp(firebaseConfig);
+export const appCheck = initializeAppCheck(app, {
+  provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+  isTokenAutoRefreshEnabled: true,
+});
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+// Dev talks to the emulators unless VITE_USE_EMULATORS=0.
+export const usingEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS !== "0";
+if (usingEmulators) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
