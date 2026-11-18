@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
+import { HouseholdError } from "../../household/HouseholdError";
 import { scanDevices, type DeviceOption } from "../../sources/local";
 import { firestoreSourcesRepo, SourceManager } from "../../sources/manager";
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
@@ -22,7 +23,7 @@ function WithHousehold(props: Props) {
   const { user } = useAuth();
   const household = useHousehold(user);
   const manager = useMemo(() => (user ? new SourceManager(firestoreSourcesRepo(db, user.uid)) : null), [user]);
-  if (household.status === "error") return <p className="error">Household error: {household.message}</p>;
+  if (household.status === "error") return <HouseholdError state={household} />;
   if (household.status !== "ready" || !manager) return <p className="muted">Loading household…</p>;
   return <DebugBody {...props} manager={manager} />;
 }

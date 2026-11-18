@@ -1,29 +1,51 @@
+import { useState } from "react";
 import { Link, Outlet } from "react-router";
 import { signOut } from "firebase/auth";
 import { auth } from "../../firebase/app";
 import { useAuth } from "../../auth/AuthProvider";
-import { useHousehold, type HouseholdState } from "../../household/useHousehold";
+import { retryHousehold, useHousehold, type HouseholdState } from "../../household/useHousehold";
+import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
-  if (h.status === "error") return `Household error: ${h.message}`;
+  if (h.status === "error") return HOUSEHOLD_ERROR_TEXT[h.kind];
   return "Setting up household…";
 }
 
 export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => Promise<unknown> }) {
   const { user } = useAuth();
   const household = useHousehold(user);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const handleSignOut = async () => {
+    setSignOutFailed(false);
+    try {
+      await onSignOut();
+    } catch {
+      setSignOutFailed(true); // still signed in: auth state is unchanged
+    }
+  };
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
 
   return (
     <>
       <header className="header">
         <Link to="/" className="brand">Hearthguard</Link>
-        <span className={household.status === "error" ? "error" : "muted"}>{householdText(household)}</span>
+        <span
+          className={household.status === "error" ? "error" : "muted"}
+          title={household.status === "error" ? household.message : undefined}
+        >
+          {householdText(household)}
+        </span>
+        {household.status === "error" && <button onClick={retryHousehold}>Retry</button>}
         <span className="spacer" />
         <span>{who}</span>
         <Link to="/">Switch mode</Link>
-        <button onClick={() => void onSignOut()}>Sign out</button>
+        <button onClick={() => void handleSignOut()}>Sign out</button>
+        {signOutFailed && (
+          <p role="alert" className="error">
+            Couldn't sign out. Check your connection and try again.
+          </p>
+        )}
       </header>
       <main className="container">
         <Outlet />

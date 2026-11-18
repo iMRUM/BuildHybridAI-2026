@@ -243,3 +243,19 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P21, P11, P13.
 
+## 2026-11-18: P21 sign-in return and shell polish done
+
+- **Changed:**
+  - Signed-out deep links survive sign-in: `/signin?next=<path+query>`, checked by `safeReturnTo` in `web/src/auth/returnTo.ts`, which allows same-app paths only. P11's QR `/node?…` links and P10's `/alerts/<hid>/<eventId>` notification links now land where they point.
+  - Household errors show plain text (denied, offline or other) with Retry, in the header, the hub and the debug screens. `retryHousehold()` re-runs them all, and coming back online runs it too.
+  - A failed sign-out is reported.
+- **For later items:**
+  - **P11:** build join links as a normal same-app path with a query. `RequireAuth` keeps both. Use `signInPath(target)` if you send someone to sign-in yourself.
+  - **P15:** the sign-out error and Retry button use plain classes in the header flex row.
+  - **Anything that shows household errors:** render `<HouseholdError state={…} />`, never `household.message`.
+- **Deferred minors:**
+  - After sign-out, `next` keeps the previous user's page for the next person on a shared device.
+  - Retry also reloads screens that were already fine.
+- **Blockers:** none.
+- **Next:** P11, P13, then P24's follow-ups.
+- **Owner owes:** nothing.

@@ -1,34 +1,71 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { User } from "firebase/auth";
 import { db } from "../firebase/app";
 import { ensureHousehold, type Household } from "./household";
+import { classifyHouseholdError, type HouseholdErrorKind } from "./errors";
 
 export type HouseholdState =
   | { status: "loading" }
   | { status: "ready"; household: Household }
-  | { status: "error"; message: string };
+  | { status: "error"; kind: HouseholdErrorKind; message: string };
 
 const LOADING: HouseholdState = { status: "loading" };
 
+// One retry signal for the whole app: the header's Retry re-runs the household
+// setup in every screen that shows it (header, hub, debug screens), not just one.
+let attempt = 0;
+const listeners = new Set<() => void>();
+
+/** Re-runs `ensureHousehold` in every mounted `useHousehold`, without a page reload. */
+export function retryHousehold(): void {
+  attempt += 1;
+  for (const l of listeners) l();
+}
+
+// Coming back online retries by itself, as the offline message promises.
+const onOnline = () => retryHousehold();
+
+function subscribe(l: () => void) {
+  if (listeners.size === 0) window.addEventListener("online", onOnline);
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+    if (listeners.size === 0) window.removeEventListener("online", onOnline);
+  };
+}
+const getAttempt = () => attempt;
+
+function messageOf(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  const m = (e as { message?: unknown } | null)?.message;
+  return typeof m === "string" ? m : String(e);
+}
+
 export function useHousehold(user: User | null): HouseholdState {
-  // The state remembers which uid it belongs to, so a render for a new user never
-  // shows the previous user's household, even before the effect runs.
-  const [entry, setEntry] = useState<{ uid: string; state: HouseholdState } | null>(null);
+  // The state remembers which uid and attempt it belongs to, so a render for a new
+  // user (or a retry) never shows the previous result, even before the effect runs.
+  const [entry, setEntry] = useState<{ uid: string; attempt: number; state: HouseholdState } | null>(null);
+  const tries = useSyncExternalStore(subscribe, getAttempt);
   const uid = user?.uid;
   const isAnonymous = user?.isAnonymous ?? false;
 
   useEffect(() => {
     if (!uid) return;
-    let current = true; // ignore results that arrive after the user changed
+    let current = true; // ignore results that arrive after the user changed or a retry began
     ensureHousehold(db, { uid, isAnonymous }).then(
-      (household) => current && setEntry({ uid, state: { status: "ready", household } }),
+      (household) => current && setEntry({ uid, attempt: tries, state: { status: "ready", household } }),
       (e: unknown) =>
-        current && setEntry({ uid, state: { status: "error", message: e instanceof Error ? e.message : String(e) } }),
+        current &&
+        setEntry({
+          uid,
+          attempt: tries,
+          state: { status: "error", kind: classifyHouseholdError(e), message: messageOf(e) },
+        }),
     );
     return () => {
       current = false;
     };
-  }, [uid, isAnonymous]);
+  }, [uid, isAnonymous, tries]);
 
-  return uid && entry?.uid === uid ? entry.state : LOADING;
+  return uid && entry?.uid === uid && entry.attempt === tries ? entry.state : LOADING;
 }

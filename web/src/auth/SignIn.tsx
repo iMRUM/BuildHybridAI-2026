@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import { GoogleAuthProvider, signInAnonymously, signInWithPopup } from "firebase/auth";
 import { auth } from "../firebase/app";
 import { useAuth } from "./AuthProvider";
+import { safeReturnTo } from "./returnTo";
 
 const MESSAGES: Record<string, string> = {
   "auth/popup-closed-by-user": "The sign-in window was closed before finishing.",
@@ -27,10 +28,11 @@ export function SignIn({
   signInGuest = () => signInAnonymously(auth),
 }: Props) {
   const { user, loading } = useAuth();
+  const [params] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!loading && user) return <Navigate to="/" replace />;
+  if (!loading && user) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);

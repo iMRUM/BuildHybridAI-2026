@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import type { User } from "firebase/auth";
 
 vi.mock("./firebase/app", () => ({ auth: {}, db: {} }));
@@ -12,15 +12,15 @@ vi.mock("firebase/auth", () => ({
   signOut: vi.fn(async () => undefined),
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
-vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn() }));
+vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn(), retryHousehold: vi.fn() }));
 // The hub's own behaviour is covered in ui/hub; here it only needs to be a routable page.
 vi.mock("./ui/hub/HubScreen", () => ({ HubScreen: () => <h1>Hub</h1> }));
 // Likewise the alerts feed (ui/alerts); it would reach for Firebase messaging.
 vi.mock("./ui/alerts/AlertsScreen", () => ({ AlertsScreen: () => <h1>Alerts</h1> }));
 vi.mock("./ui/alerts/AlertDetail", () => ({ AlertDetail: () => <h1>Alert</h1> }));
 
-import { signInWithPopup } from "firebase/auth";
-import { useHousehold, type HouseholdState } from "./household/useHousehold";
+import { signInAnonymously, signInWithPopup, signOut } from "firebase/auth";
+import { retryHousehold, useHousehold, type HouseholdState } from "./household/useHousehold";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
 import { DEFAULT_SETTINGS } from "./rules/model";
@@ -31,11 +31,17 @@ const ready: HouseholdState = {
 };
 const user = (uid = "u1", isAnonymous = false) => ({ uid, isAnonymous, displayName: "Ada" }) as User;
 
+function LocationProbe() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="loc">{pathname + search}</output>;
+}
+
 function tree(path: string, auth: { user: User | null; loading: boolean }) {
   return (
     <AuthProvider value={auth}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
+        <LocationProbe />
       </MemoryRouter>
     </AuthProvider>
   );
@@ -84,6 +90,27 @@ describe("routing", () => {
   });
 });
 
+describe("storage blocked", () => {
+  it("still shows and opens the mode picker", async () => {
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    try {
+      render(tree("/", { user: user(), loading: false }));
+      expect(screen.getAllByRole("link", { name: /Hub|Camera node|Alerts/ })).toHaveLength(3);
+      await userEvent.click(screen.getByRole("link", { name: /Hub/ }));
+      expect(screen.getByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
+      expect(set).toHaveBeenCalled();
+    } finally {
+      get.mockRestore();
+      set.mockRestore();
+    }
+  });
+});
+
 describe("sign-in", () => {
   it("shows an error when the Google popup is closed and re-enables the button", async () => {
     vi.mocked(signInWithPopup).mockRejectedValue({ code: "auth/popup-closed-by-user", message: "closed" });
@@ -95,11 +122,65 @@ describe("sign-in", () => {
   });
 });
 
+describe("sign-in return", () => {
+  it("returns to the camera-node link with its query after Google sign-in", async () => {
+    vi.mocked(signInWithPopup).mockResolvedValue({} as never);
+    const { rerender } = render(tree("/node?x=1", { user: null, loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign in with Google" }));
+    expect(signInWithPopup).toHaveBeenCalled();
+    rerender(tree("/node?x=1", { user: user(), loading: false }));
+    expect(screen.getByRole("heading", { level: 1, name: "Camera node" })).toBeInTheDocument();
+    expect(screen.getByTestId("loc")).toHaveTextContent("/node?x=1");
+  });
+
+  it("returns to an alert link after guest sign-in", async () => {
+    vi.mocked(signInAnonymously).mockResolvedValue({} as never);
+    const { rerender } = render(tree("/alerts/h1/e1", { user: null, loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue as guest" }));
+    expect(signInAnonymously).toHaveBeenCalled();
+    rerender(tree("/alerts/h1/e1", { user: user("g1", true), loading: false }));
+    expect(screen.getByRole("heading", { level: 1, name: "Alert" })).toBeInTheDocument();
+    expect(screen.getByTestId("loc")).toHaveTextContent("/alerts/h1/e1");
+  });
+
+  it("ignores an external return target", () => {
+    render(tree("/signin?next=%2F%2Fevil.com", { user: user(), loading: false }));
+    expect(screen.getByTestId("loc").textContent).toBe("/");
+  });
+
+  it("explains a blocked popup and re-enables the button", async () => {
+    vi.mocked(signInWithPopup).mockRejectedValue({ code: "auth/popup-blocked", message: "blocked" });
+    render(tree("/signin", { user: null, loading: false }));
+    const button = screen.getByRole("button", { name: "Sign in with Google" });
+    await userEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/blocked the sign-in window/);
+    expect(button).toBeEnabled();
+  });
+});
+
 describe("header", () => {
-  it("shows a household error", () => {
-    vi.mocked(useHousehold).mockReturnValue({ status: "error", message: "denied" });
+  it("shows a household error in plain words with Retry", async () => {
+    vi.mocked(useHousehold).mockReturnValue({ status: "error", kind: "denied", message: "x" });
     render(tree("/hub", { user: user(), loading: false }));
-    expect(screen.getByText("Household error: denied")).toBeInTheDocument();
+    expect(
+      screen.getByText("This device couldn't be verified. Reload the page, or try another browser."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Household error/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retryHousehold).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed sign-out, keeps the user, and clears it on the next try", async () => {
+    vi.mocked(signOut).mockRejectedValueOnce(new Error("offline"));
+    render(tree("/hub", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't sign out. Check your connection and try again.",
+    );
+    expect(screen.getByText("Ada")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Couldn't sign out/)).not.toBeInTheDocument();
   });
 
   it("labels a guest", () => {
