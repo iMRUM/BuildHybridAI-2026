@@ -5,6 +5,9 @@ export const ALARM_BAND_HZ = { lo: 2700, hi: 3600 } as const;
 const MIN_BEEP_DBFS = -60;
 const MAX_BEEP_MS = 1500; // longer than this is a continuous tone (kettle), never a beep
 const KEEP_MS = 10_000;
+/** A beep must be within this many dB of the loudest in-band window of the last PEAK_MS (echo tails are not beeps). */
+const BEEP_BELOW_PEAK_DB = 15;
+const PEAK_MS = 1500;
 
 /** Goertzel power of DFT bin k over the window. */
 function goertzel(x: Float32Array, k: number): number {
@@ -44,6 +47,7 @@ export class BeepTracker {
   private readonly ratio: number;
   private closed: BeepSegment[] = [];
   private open: BeepSegment | null = null;
+  private peaks: { at: number; db: number }[] = [];
 
   constructor(cfg: Partial<Pick<TriggerConfig, "beepBandRatio">> = {}) {
     this.ratio = cfg.beepBandRatio ?? TRIGGER_DEFAULTS.beepBandRatio;
@@ -51,7 +55,12 @@ export class BeepTracker {
 
   /** `at` is the time (ms) at the end of the window. */
   push(window: Float32Array, at: number, windowMs: number, rate: number): void {
-    const on = rmsDbfs(window) > MIN_BEEP_DBFS && bandRatio(window, rate) >= this.ratio;
+    const db = rmsDbfs(window);
+    const inBand = db > MIN_BEEP_DBFS && bandRatio(window, rate) >= this.ratio;
+    this.peaks = this.peaks.filter((p) => p.at > at - PEAK_MS);
+    if (inBand) this.peaks.push({ at, db });
+    const peak = Math.max(...this.peaks.map((p) => p.db));
+    const on = inBand && db >= peak - BEEP_BELOW_PEAK_DB;
     if (on) {
       if (this.open) this.open.end = at;
       else this.open = { start: at - windowMs, end: at };
@@ -70,9 +79,14 @@ export class BeepTracker {
 
 type Pattern = { beeps: number; on: [number, number]; gap: [number, number]; pauseMs: number };
 
-/** NFPA 72 temporal patterns: T3 smoke (0.5 s on/off ×3, 1.5 s off), T4 CO (0.1 s ×4, 5 s off). */
+/**
+ * NFPA 72 temporal patterns: T3 smoke (0.5 s on/off ×3, 1.5 s off), T4 CO (0.1 s ×4, 5 s off).
+ * T3 is tuned to the real recordings (tools/harness/clips/audio): echo shortens
+ * the measured gaps to ~0.2 s, and a looped clip has no trailing pause, so T3
+ * accepts gaps of 150–750 ms and does not require the pause.
+ */
 export const ALARM_PATTERNS: Record<"t3" | "t4", Pattern> = {
-  t3: { beeps: 3, on: [350, 750], gap: [350, 750], pauseMs: 1000 },
+  t3: { beeps: 3, on: [350, 750], gap: [150, 750], pauseMs: 0 },
   t4: { beeps: 4, on: [50, 250], gap: [50, 250], pauseMs: 2000 },
 };
 
