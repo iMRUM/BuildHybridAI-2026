@@ -1,8 +1,10 @@
 // Phone side of the P11 WebRTC link: the offerer, which owns connection recovery.
 // Recovery ladder: `disconnected` for 3 s or `failed` -> ICE restart (same session, restart + 1);
 // not `connected` 10 s after that -> fresh session (new sessionId, same tracks if still live).
-// A fresh session also follows window `online`, the page becoming visible while not live, and
-// the session doc disappearing. Another phone's sessionId in the doc ends recovery (taken-over).
+// A fresh session also follows window `online` or the page becoming visible (both only while not
+// `live`: a working connection is never torn down) and the session doc disappearing.
+// An error while recovering never ends the run: a fresh session is retried with capped backoff
+// (online / visible skip the wait). Another phone's sessionId in the doc ends recovery (taken-over).
 import { CommandChannel, PING_HANDLER } from "./commands";
 import { ICE_SERVERS, type Camera, type Cand, type SessionDoc, type SignalingStore } from "./signaling";
 
@@ -20,8 +22,11 @@ export type NodeDeps = {
 const ICE_RESTART_AFTER_DISCONNECTED_MS = 3_000;
 const FRESH_SESSION_AFTER_RESTART_MS = 10_000;
 const HUB_NOT_ANSWERING_MS = 15_000;
+/** Waits before retrying a fresh session after a recovery error; the last one repeats. */
+const RETRY_BACKOFF_MS = [2_000, 5_000, 10_000, 15_000];
 
 type Timer = ReturnType<typeof setTimeout> | null;
+type TimerName = "disconnectTimer" | "fallbackTimer" | "answerTimer" | "retryTimer";
 
 /** Everything tied to one RTCPeerConnection; dropped as a whole on a fresh session. */
 type Peer = {
@@ -42,34 +47,42 @@ class Superseded extends Error {
   }
 }
 
+const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
 export class NodeSession {
   private readonly deps: NodeDeps;
   private st: NodeState = "idle";
   private readonly stateCbs = new Set<(s: NodeState, err?: string) => void>();
   private readonly pingCbs = new Set<() => void>();
+  private readonly streamCbs = new Set<(s: MediaStream) => void>();
   private pingAt: number | null = null;
 
   /** Bumped by every start, fresh session, stop and takeover; async work checks it to bail out. */
   private gen = 0;
   private running = false;
   private camera: Camera | null = null;
+  /** The pending start() promise, shared by repeated same-camera calls; null once settled. */
   private startPromise: Promise<MediaStream> | null = null;
-  private stream: MediaStream | null = null;
+  private media: MediaStream | null = null;
   private peer: Peer | null = null;
   private sessionId: string | null = null;
   private restart = 0;
-  /** True while a startSession write is in flight (a null/foreign doc then is not meaningful). */
-  private writing = false;
+  /** Every sessionId this node has written or is writing: never mistaken for a takeover. */
+  private readonly ownIds = new Set<string>();
+  /** startSession writes in flight (a null doc meanwhile is not meaningful). */
+  private pendingWrites = 0;
   /** False until the first session of this run is written (before that, the doc is someone else's leftovers). */
   private written = false;
-  /** True while a fresh session is being set up; recovery triggers are ignored meanwhile. */
-  private opening = false;
+  /** True while start() is setting up; recovery triggers are ignored meanwhile. */
+  private starting = false;
   /** Label to return to when an answer arrives after hub-not-answering. */
   private waitingLabel: NodeState = "connecting";
+  private retries = 0;
   private offRun: (() => void)[] = [];
   private disconnectTimer: Timer = null;
   private fallbackTimer: Timer = null;
   private answerTimer: Timer = null;
+  private retryTimer: Timer = null;
 
   constructor(deps: NodeDeps) {
     this.deps = deps;
@@ -93,13 +106,28 @@ export class NodeSession {
     return () => void this.pingCbs.delete(cb);
   }
 
+  /** The current local stream (re-opened during recovery if its tracks ended). */
+  stream(): MediaStream | null {
+    return this.media;
+  }
+
+  /** Fires whenever the local stream changes. */
+  onStream(cb: (s: MediaStream) => void): () => void {
+    this.streamCbs.add(cb);
+    return () => void this.streamCbs.delete(cb);
+  }
+
   start(camera: Camera): Promise<MediaStream> {
-    if (this.startPromise && this.camera === camera) return this.startPromise;
+    if (this.camera === camera) {
+      if (this.startPromise) return this.startPromise;
+      if (this.running && this.media) return Promise.resolve(this.media);
+    }
     const p = this.run(camera);
     this.startPromise = p;
-    p.catch(() => {
+    const settled = () => {
       if (this.startPromise === p) this.startPromise = null;
-    });
+    };
+    p.then(settled, settled);
     return p;
   }
 
@@ -109,7 +137,7 @@ export class NodeSession {
     this.endRun();
     this.stopTracks();
     this.setState("idle");
-    if (wasRunning && id) await this.deps.signaling.endSession(id);
+    if (wasRunning && id) await this.deps.signaling.endSession(id).catch(() => {});
   }
 
   // --- run lifecycle ---
@@ -123,9 +151,9 @@ export class NodeSession {
     if (!this.running) this.beginRun();
     this.waitingLabel = "connecting";
     this.setState("connecting");
-    this.opening = true;
+    this.starting = true;
     try {
-      const stream = this.stream ?? (await this.openMedia(gen, camera));
+      const stream = this.media ?? (await this.openMedia(gen, camera));
       await this.openSession(gen, stream);
       return stream;
     } catch (err) {
@@ -133,13 +161,14 @@ export class NodeSession {
       this.fail(err);
       throw err;
     } finally {
-      if (gen === this.gen) this.opening = false;
+      if (gen === this.gen) this.starting = false;
     }
   }
 
   private beginRun(): void {
     this.running = true;
     this.written = false;
+    this.retries = 0;
     const { signaling, win, doc } = this.deps;
     const w = win ?? (typeof window !== "undefined" ? window : undefined);
     const d = doc ?? (typeof document !== "undefined" ? document : undefined);
@@ -160,8 +189,7 @@ export class NodeSession {
   private endRun(): void {
     this.gen++;
     this.running = false;
-    this.opening = false;
-    this.writing = false;
+    this.starting = false;
     this.startPromise = null;
     this.offRun.forEach((f) => f());
     this.offRun = [];
@@ -170,10 +198,11 @@ export class NodeSession {
     this.sessionId = null;
   }
 
+  /** Only for errors during start(): the run ends and start() rejects. */
   private fail(err: unknown): void {
     this.endRun();
     this.stopTracks();
-    this.setState("error", err instanceof Error ? err.message : String(err));
+    this.setState("error", message(err));
   }
 
   private takenOver(): void {
@@ -182,28 +211,39 @@ export class NodeSession {
     this.setState("taken-over");
   }
 
-  /** Online / visible-again: a fresh session unless live or already setting one up. */
+  /** Online / visible-again: a fresh session now (skipping any backoff) unless live or starting. */
   private recover(): void {
-    if (!this.running || this.opening || !this.written || this.st === "live") return;
+    if (!this.running || this.starting || !this.written || this.st === "live") return;
     void this.freshSession();
   }
 
+  /** A recovery step failed: keep the run, retry a fresh session after a capped backoff. */
+  private scheduleRetry(err: unknown): void {
+    if (!this.running) return;
+    this.clearTimers();
+    const delay = RETRY_BACKOFF_MS[Math.min(this.retries++, RETRY_BACKOFF_MS.length - 1)];
+    this.waitingLabel = "reconnecting";
+    this.setState("reconnecting", message(err));
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      void this.freshSession();
+    }, delay);
+  }
+
   private async freshSession(): Promise<void> {
+    if (!this.running) return;
     const gen = ++this.gen;
     this.dropPeer();
     this.clearTimers();
     this.waitingLabel = "reconnecting";
     this.setState("reconnecting");
-    this.opening = true;
     try {
-      const live = this.stream?.getTracks().every((t) => t.readyState === "live") ?? false;
+      const live = this.media?.getTracks().every((t) => t.readyState === "live") ?? false;
       if (!live) this.stopTracks();
-      const stream = live && this.stream ? this.stream : await this.openMedia(gen, this.camera!);
+      const stream = live && this.media ? this.media : await this.openMedia(gen, this.camera!);
       await this.openSession(gen, stream);
     } catch (err) {
-      if (!(err instanceof Superseded) && gen === this.gen) this.fail(err);
-    } finally {
-      if (gen === this.gen) this.opening = false;
+      if (!(err instanceof Superseded) && gen === this.gen) this.scheduleRetry(err);
     }
   }
 
@@ -213,7 +253,8 @@ export class NodeSession {
       stream.getTracks().forEach((t) => t.stop());
       throw new Superseded();
     }
-    this.stream = stream;
+    this.media = stream;
+    for (const cb of [...this.streamCbs]) cb(stream);
     return stream;
   }
 
@@ -222,23 +263,29 @@ export class NodeSession {
     const { signaling, createPeer, newId, uid } = this.deps;
     const sessionId = newId();
     this.sessionId = sessionId;
+    this.ownIds.add(sessionId);
     this.restart = 0;
-    const peer = this.newPeer(createPeer({ iceServers: ICE_SERVERS }), stream, sessionId);
-    this.peer = peer;
-    const offer = await peer.pc.createOffer();
-    await peer.pc.setLocalDescription(offer);
-    if (gen !== this.gen) throw new Superseded();
-    this.armAnswerTimer();
-    this.writing = true;
+    this.pendingWrites++;
+    let wrote = false;
     try {
+      const peer = this.newPeer(createPeer({ iceServers: ICE_SERVERS }), stream, sessionId);
+      this.peer = peer;
+      const offer = await peer.pc.createOffer();
+      await peer.pc.setLocalDescription(offer);
+      if (gen !== this.gen) throw new Superseded();
+      this.armAnswerTimer();
       await signaling.startSession({ sessionId, offer: { type: "offer", sdp: offer.sdp ?? "" }, nodeUid: uid, camera: this.camera! });
+      wrote = true;
+      if (gen !== this.gen) throw new Superseded();
+      this.written = true;
+      this.releaseLocal(peer);
+      peer.off.push(signaling.watchCandidates("hub", sessionId, (c) => this.onHubCandidate(peer, c)));
     } finally {
-      if (gen === this.gen) this.writing = false;
+      this.pendingWrites--;
+      // Superseded (stop, camera switch, newer session) after the write landed: remove it if it is
+      // still current, so no orphan session is left for the hub. A no-op if a newer one replaced it.
+      if (wrote && gen !== this.gen) void signaling.endSession(sessionId).catch(() => {});
     }
-    if (gen !== this.gen) throw new Superseded();
-    this.written = true;
-    this.releaseLocal(peer);
-    peer.off.push(signaling.watchCandidates("hub", sessionId, (c) => this.onHubCandidate(peer, c)));
   }
 
   private newPeer(pc: RTCPeerConnection, stream: MediaStream, sessionId: string): Peer {
@@ -309,14 +356,15 @@ export class NodeSession {
   private onSessionDoc(doc: SessionDoc | null): void {
     if (!this.running) return;
     if (doc === null) {
-      if (!this.writing && this.written && !this.opening) void this.freshSession();
+      if (this.pendingWrites === 0 && this.written && !this.starting) void this.freshSession();
       return;
     }
     if (doc.sessionId === this.sessionId) {
       if (doc.answer && doc.restart === this.restart) void this.applyAnswer(doc.answer, doc.restart);
       return;
     }
-    if (!this.writing && this.written) this.takenOver();
+    if (this.ownIds.has(doc.sessionId)) return; // an earlier session of ours; its writer cleans it up
+    if (this.written) this.takenOver();
   }
 
   private async applyAnswer(answer: { type: "offer" | "answer"; sdp: string }, restart: number): Promise<void> {
@@ -326,7 +374,7 @@ export class NodeSession {
     try {
       await peer.pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
     } catch (err) {
-      if (this.peer === peer) this.fail(err);
+      if (this.peer === peer) this.scheduleRetry(err);
       return;
     }
     if (this.peer !== peer || this.restart !== restart) return;
@@ -343,6 +391,7 @@ export class NodeSession {
     if (s === "connected") {
       this.clear("disconnectTimer");
       this.clear("fallbackTimer");
+      this.retries = 0;
       this.setState("live");
     } else if (s === "disconnected") {
       if (this.disconnectTimer || this.fallbackTimer) return;
@@ -361,9 +410,9 @@ export class NodeSession {
   private async iceRestart(): Promise<void> {
     const peer = this.peer;
     const sessionId = this.sessionId;
-    if (!peer || !sessionId || this.opening) return;
+    if (!peer || !sessionId || this.starting) return;
     const gen = this.gen;
-    const restart = ++this.restart;
+    const restart = this.restart + 1;
     this.waitingLabel = "reconnecting";
     this.setState("reconnecting");
     this.fallbackTimer = setTimeout(() => {
@@ -374,13 +423,15 @@ export class NodeSession {
       const offer = await peer.pc.createOffer({ iceRestart: true });
       await peer.pc.setLocalDescription(offer);
       if (gen !== this.gen) return;
-      this.armAnswerTimer();
+      // Candidates gathered from here on belong to the new restart.
+      this.restart = restart;
       peer.heldLocal ??= [];
+      this.armAnswerTimer();
       await this.deps.signaling.restartSession(sessionId, { type: "offer", sdp: offer.sdp ?? "" }, restart, this.camera!);
       if (gen !== this.gen) return;
       this.releaseLocal(peer);
     } catch (err) {
-      if (gen === this.gen) this.fail(err);
+      if (gen === this.gen) this.scheduleRetry(err);
     }
   }
 
@@ -394,7 +445,7 @@ export class NodeSession {
     }, HUB_NOT_ANSWERING_MS);
   }
 
-  private clear(name: "disconnectTimer" | "fallbackTimer" | "answerTimer"): void {
+  private clear(name: TimerName): void {
     const t = this[name];
     if (t) clearTimeout(t);
     this[name] = null;
@@ -404,11 +455,12 @@ export class NodeSession {
     this.clear("disconnectTimer");
     this.clear("fallbackTimer");
     this.clear("answerTimer");
+    this.clear("retryTimer");
   }
 
   private stopTracks(): void {
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.stream = null;
+    this.media?.getTracks().forEach((t) => t.stop());
+    this.media = null;
   }
 
   private setState(s: NodeState, err?: string): void {

@@ -22,6 +22,13 @@ function setup() {
     streams.push(s);
     return s as unknown as MediaStream;
   });
+  /** Runs right after each peer is created, before its offer: the window before the session write. */
+  const hooks: { onPeer?: (index: number) => void } = {};
+  const createPeer = (cfg: RTCConfiguration) => {
+    const pc = factory(cfg);
+    hooks.onPeer?.(peers.length - 1);
+    return pc;
+  };
   let n = 0;
   const win = new EventTarget();
   const doc = Object.assign(new EventTarget(), { visibilityState: "visible" as DocumentVisibilityState });
@@ -29,7 +36,7 @@ function setup() {
     signaling: store,
     uid: "u1",
     getMedia,
-    createPeer: factory,
+    createPeer,
     newId: () => `s${++n}`,
     win,
     doc,
@@ -47,7 +54,22 @@ function setup() {
     await answer();
     node().setConnectionState("connected");
   };
-  return { sig, store, spies, peers, node, streams, getMedia, win, doc, session, states, answer, goLive };
+  /** Holds the next startSession until the returned release() is called. */
+  const holdNextStart = () => {
+    let release: () => Promise<void> = async () => {};
+    spies.startSession.mockImplementationOnce(
+      (s) =>
+        new Promise<void>((resolve) => {
+          release = async () => {
+            await sig.store.startSession(s);
+            resolve();
+            await flush();
+          };
+        }),
+    );
+    return () => release();
+  };
+  return { sig, store, spies, peers, node, streams, getMedia, win, doc, session, states, answer, goLive, hooks, holdNextStart };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -339,5 +361,146 @@ describe("NodeSession", () => {
     // a later start tries again
     await t.session.start("rear");
     expect(t.session.state()).toBe("connecting");
+  });
+
+  describe("recovery errors", () => {
+    it("a rejected ICE restart keeps the run; online then starts a fresh session", async () => {
+      const t = setup();
+      await t.session.start("rear");
+      await t.goLive();
+      t.spies.restartSession.mockRejectedValueOnce(new Error("offline"));
+      const errs: (string | undefined)[] = [];
+      t.session.onState((_s, e) => errs.push(e));
+      t.node().setConnectionState("failed");
+      await flush();
+      expect(t.session.state()).toBe("reconnecting");
+      expect(errs).toContain("offline");
+      expect(t.streams[0].getTracks().every((tr) => tr.readyState === "live")).toBe(true);
+      t.win.dispatchEvent(new Event("online"));
+      await flush();
+      expect(t.sig.current()?.sessionId).toBe("s2");
+      expect(t.session.state()).toBe("reconnecting");
+      expect(t.states).not.toContain("error");
+    });
+
+    it("retries a fresh session with capped backoff (2 s, 5 s, 10 s, then 15 s) without online", async () => {
+      const t = setup();
+      await t.session.start("rear");
+      await t.goLive();
+      t.spies.restartSession.mockRejectedValueOnce(new Error("offline"));
+      const write = t.sig.store.startSession;
+      t.spies.startSession.mockRejectedValue(new Error("offline"));
+      t.node().setConnectionState("failed");
+      await flush();
+      const attempts = () => t.spies.startSession.mock.calls.length;
+      expect(attempts()).toBe(1);
+      for (const [wait, total] of [[2_000, 2], [5_000, 3], [10_000, 4], [15_000, 5], [15_000, 6]]) {
+        await vi.advanceTimersByTimeAsync(wait - 1);
+        expect(attempts()).toBe(total - 1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(attempts()).toBe(total);
+      }
+      t.spies.startSession.mockImplementation(write);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(t.sig.current()?.sessionId).toBe("s7");
+      expect(t.session.state()).toBe("reconnecting");
+      expect(t.states).not.toContain("error");
+    });
+
+    it("a getMedia rejection during a fresh session is retried, and the new stream is surfaced", async () => {
+      const t = setup();
+      const first = await t.session.start("rear");
+      await t.goLive();
+      const seen: MediaStream[] = [];
+      t.session.onStream((s) => seen.push(s));
+      t.streams[0].getTracks().forEach((tr) => tr.stop());
+      t.getMedia.mockRejectedValueOnce(new Error("NotReadableError"));
+      t.node().setConnectionState("failed");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(t.session.state()).toBe("reconnecting");
+      expect(t.getMedia).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(t.getMedia).toHaveBeenCalledTimes(3);
+      expect(seen).toEqual([t.streams[1]]);
+      expect(t.session.stream()).toBe(t.streams[1]);
+      expect(t.sig.current()?.sessionId).toBe("s2");
+      // a later same-camera start returns the live stream, not the ended one
+      const again = await t.session.start("rear");
+      expect(again).toBe(t.streams[1]);
+      expect(again).not.toBe(first);
+      expect(t.getMedia).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe("races", () => {
+    it("its previous session showing up before the fresh session is written is not a takeover", async () => {
+      const t = setup();
+      await t.session.start("rear");
+      await t.goLive();
+      t.hooks.onPeer = (i) => {
+        // hub answers the old session's ICE restart just as the fresh session is being set up
+        if (i === 1) void t.store.setAnswer("s1", 1, { type: "answer", sdp: "late" });
+      };
+      t.node().setConnectionState("failed");
+      await flush();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(t.session.state()).not.toBe("taken-over");
+      expect(t.sig.current()?.sessionId).toBe("s2");
+    });
+
+    it("a superseded session's late write after a quick camera switch is not a takeover and is cleaned up", async () => {
+      const t = setup();
+      const releaseA = t.holdNextStart();
+      const a = t.session.start("rear");
+      a.catch(() => {});
+      await flush();
+      await t.session.start("front"); // s2 written
+      expect(t.sig.current()?.sessionId).toBe("s2");
+      await releaseA(); // s1's write lands late, then its writer removes it
+      await expect(a).rejects.toThrow("start superseded");
+      expect(t.session.state()).not.toBe("taken-over");
+      expect(t.sig.current()).toMatchObject({ sessionId: "s3", camera: "front" });
+    });
+
+    it("stop during an in-flight session write leaves no session behind", async () => {
+      const t = setup();
+      const release = t.holdNextStart();
+      const p = t.session.start("rear");
+      p.catch(() => {});
+      await flush();
+      await t.session.stop();
+      await release();
+      await expect(p).rejects.toThrow("start superseded");
+      expect(t.sig.current()).toBeNull();
+      expect(t.session.state()).toBe("idle");
+    });
+  });
+
+  it("failed again during a pending ICE restart goes straight to a fresh session", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.goLive();
+    t.node().setConnectionState("failed");
+    await flush();
+    expect(t.sig.current()).toMatchObject({ sessionId: "s1", restart: 1 });
+    t.node().setConnectionState("failed");
+    await flush();
+    expect(t.sig.current()).toMatchObject({ sessionId: "s2", restart: 0 });
+  });
+
+  it("drops hub candidates of an older restart and tags local ones with the new restart", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.goLive();
+    t.node().setConnectionState("failed");
+    await flush();
+    await t.answer(); // restart 1 answer
+    const c = { sessionId: "s1", sdpMid: "0", sdpMLineIndex: 0 };
+    await t.store.addCandidate("hub", { ...c, restart: 0, candidate: "old" });
+    await t.store.addCandidate("hub", { ...c, restart: 1, candidate: "new" });
+    t.node().emitCandidate("mine");
+    await flush();
+    expect(t.node().addedCandidates.map((x) => x?.candidate)).toEqual(["new"]);
+    expect(t.sig.candidates("node").map((x) => [x.candidate, x.restart])).toEqual([["mine", 1]]);
   });
 });
