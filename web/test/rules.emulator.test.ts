@@ -14,7 +14,7 @@ import {
   setBuiltinOverride,
   updateCustomRule,
 } from "../src/rules/rulesRepo";
-import { ackEvent, createEvent, recordCloudVerdict, watchEvents } from "../src/rules/eventsRepo";
+import { ackEvent, createEvent, failOpenEvent, recordCloudVerdict, watchEvents } from "../src/rules/eventsRepo";
 import { loadPresence, savePresence } from "../src/rules/presenceRepo";
 import { deleteSource, listSources, saveSource } from "../src/rules/sourcesRepo";
 import { authHost, firestoreHost } from "./emulatorHosts";
@@ -190,5 +190,15 @@ describe("sources repository (emulators)", () => {
     expect((await listSources(db, hid))[0].name).toBe("Stove cam");
     await deleteSource(db, hid, id);
     expect(await listSources(db, hid)).toEqual([]);
+  });
+});
+
+describe("fail-open (emulators)", () => {
+  it("confirms a pending event without a cloud verdict, and the status is then final", async () => {
+    const id = await createEvent(db, hid, fire);
+    await failOpenEvent(db, hid, id, "f".repeat(800));
+    await expect(
+      recordCloudVerdict(db, hid, id, { match: false, confidence: 0.1, note: "late", latencyMs: 1 }, "dismissed"),
+    ).rejects.toMatchObject({ code: "permission-denied" });
   });
 });

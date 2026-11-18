@@ -1,0 +1,187 @@
+// Attribution (spec §5.3): every decision is recorded with where it ran, its latency and
+// its outcome, and counted so the dashboard can show the hybrid split.
+
+export type Where = "device" | "cloud";
+export type DecisionKind = "frame-check" | "confirm" | "audio" | "vision";
+export type Outcome =
+  | "match"
+  | "no-match"
+  | "confirmed"
+  | "dismissed"
+  | "undecided"
+  | "failed"
+  | "dropped"
+  | "paused"
+  | "capped"
+  | "cooldown"
+  | "no-rule"
+  | "rejected"
+  | "error"
+  | "skipped";
+
+export type Decision = {
+  at: number;
+  where: Where;
+  kind: DecisionKind;
+  /** The camera or mic this decision is about; unset for hub-wide errors. */
+  sourceId?: string;
+  sourceName: string;
+  room: string;
+  ruleIds: string[];
+  outcome: Outcome;
+  latencyMs: number | null;
+  reason?: string;
+  framesSent: number;
+};
+
+export type Latency = { last: number | null; median: number | null; p95: number | null };
+export type RouterState = "starting" | "running" | "paused" | "cloud-vision" | "locked" | "stopped";
+
+export type StatsSnapshot = {
+  state: RouterState;
+  since: number;
+  queueDepth: number;
+  device: { checks: number; matches: number; failures: number; dropped: number; paused: number; latency: Latency };
+  cloud: {
+    confirmations: number;
+    confirmed: number;
+    dismissed: number;
+    undecided: number;
+    audio: number;
+    vision: number;
+    capped: number;
+    tokens: number;
+    latency: Latency;
+  };
+  framesUploaded: { confirm: number; vision: number };
+  framesUploadedWithoutCause: 0;
+  log: Decision[];
+};
+
+export const LOG_SIZE = 200;
+export const LATENCY_WINDOW = 100;
+export const STATS_NOTIFY_MS = 250;
+
+function latencyOf(xs: number[]): Latency {
+  if (xs.length === 0) return { last: null, median: null, p95: null };
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = s.length / 2;
+  const median = s.length % 2 ? s[Math.floor(mid)] : (s[mid - 1] + s[mid]) / 2;
+  const p95 = s[Math.ceil(0.95 * s.length) - 1];
+  return { last: xs[xs.length - 1], median, p95 };
+}
+
+const push = (xs: number[], v: number) => {
+  xs.push(v);
+  if (xs.length > LATENCY_WINDOW) xs.shift();
+};
+
+export class RouterStats {
+  private state: RouterState = "starting";
+  private queueDepth = 0;
+  private readonly since: number;
+  private device = { checks: 0, matches: 0, failures: 0, dropped: 0, paused: 0 };
+  private cloud = { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audio: 0, vision: 0, capped: 0, tokens: 0 };
+  private frames = { confirm: 0, vision: 0 };
+  private deviceLat: number[] = [];
+  private cloudLat: number[] = [];
+  private log: Decision[] = [];
+  private cached: StatsSnapshot | null = null;
+  private subs = new Set<() => void>();
+  private pending = false;
+
+  constructor(
+    now: () => number,
+    private readonly schedule: (fn: () => void, ms: number) => unknown = (fn, ms) => setTimeout(fn, ms),
+  ) {
+    this.since = now();
+  }
+
+  record(d: Decision): void {
+    if (d.where === "device" && d.kind === "frame-check") {
+      if (d.outcome === "match" || d.outcome === "no-match" || d.outcome === "failed") this.device.checks++;
+      if (d.outcome === "match") this.device.matches++;
+      if (d.outcome === "failed") this.device.failures++;
+      if (d.outcome === "dropped") this.device.dropped++;
+      if (d.outcome === "paused") this.device.paused++;
+      if (d.latencyMs !== null) push(this.deviceLat, d.latencyMs);
+    } else if (d.where === "cloud") {
+      if (d.kind === "confirm") {
+        this.cloud.confirmations++;
+        if (d.outcome === "confirmed") this.cloud.confirmed++;
+        if (d.outcome === "dismissed") this.cloud.dismissed++;
+        if (d.outcome === "undecided") this.cloud.undecided++;
+      }
+      if (d.kind === "audio" && !["cooldown", "rejected", "error", "skipped"].includes(d.outcome)) this.cloud.audio++;
+      if (d.kind === "vision") {
+        this.cloud.vision++;
+        if (d.outcome === "capped") this.cloud.capped++;
+      }
+      if (d.latencyMs !== null) push(this.cloudLat, d.latencyMs);
+    }
+    if (d.kind === "confirm") this.frames.confirm += d.framesSent;
+    if (d.kind === "vision") this.frames.vision += d.framesSent;
+    this.log.unshift(d);
+    if (this.log.length > LOG_SIZE) this.log.length = LOG_SIZE;
+    this.changed();
+  }
+
+  addTokens(n: number): void {
+    if (!Number.isFinite(n) || n <= 0) return;
+    this.cloud.tokens += n;
+    this.changed();
+  }
+
+  setState(s: RouterState): void {
+    if (s === this.state) return;
+    this.state = s;
+    this.changed();
+  }
+
+  setQueueDepth(n: number): void {
+    if (n === this.queueDepth) return;
+    this.queueDepth = n;
+    this.changed();
+  }
+
+  snapshot(): StatsSnapshot {
+    if (!this.cached)
+      this.cached = {
+        state: this.state,
+        since: this.since,
+        queueDepth: this.queueDepth,
+        device: { ...this.device, latency: latencyOf(this.deviceLat) },
+        cloud: { ...this.cloud, latency: latencyOf(this.cloudLat) },
+        framesUploaded: { ...this.frames },
+        framesUploadedWithoutCause: 0,
+        log: [...this.log],
+      };
+    return this.cached;
+  }
+
+  subscribe(cb: () => void): () => void {
+    this.subs.add(cb);
+    return () => this.subs.delete(cb);
+  }
+
+  private changed(): void {
+    this.cached = null;
+    if (this.pending) return;
+    this.pending = true;
+    this.schedule(() => {
+      this.pending = false;
+      for (const cb of [...this.subs]) cb();
+    }, STATS_NOTIFY_MS);
+  }
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export function counterText(s: StatsSnapshot): string {
+  const frames = s.framesUploaded.confirm + s.framesUploaded.vision;
+  return [
+    plural(s.device.checks, "on-device check", "on-device checks"),
+    plural(s.cloud.confirmations, "cloud confirmation", "cloud confirmations"),
+    `${plural(frames, "frame", "frames")} uploaded, all with cause`,
+  ].join(" · ");
+}

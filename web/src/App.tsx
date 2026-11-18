@@ -8,6 +8,7 @@ import { NodeScreen } from "./ui/node/NodeScreen";
 import { AlertsScreen } from "./ui/alerts/AlertsScreen";
 import { AlertDetail } from "./ui/alerts/AlertDetail";
 import { TriggerDebugScreen } from "./triggers/debug/TriggerDebugScreen";
+import { RouterDebugScreen } from "./inference/router/debug/RouterDebugScreen";
 
 /** Route table without a router, so tests can wrap it in MemoryRouter. */
 export function AppRoutes() {
@@ -27,6 +28,7 @@ export function AppRoutes() {
         <Route path="alerts" element={<AlertsScreen />} />
         <Route path="alerts/:hid/:eventId" element={<AlertDetail />} />
         <Route path="debug/triggers" element={<TriggerDebugScreen />} />
+        <Route path="debug/router" element={<RouterDebugScreen />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

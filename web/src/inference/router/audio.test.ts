@@ -1,0 +1,188 @@
+import { describe, expect, it, vi } from "vitest";
+import { BUILTINS } from "../../rules/builtins";
+import { CooldownGate } from "../../rules/cooldown";
+import type { Rule, Source } from "../../rules/model";
+import type { AudioTriggerEvent } from "../../triggers";
+import type { CloudResult } from "../cloud";
+import { ALARM_HOLD_MS, AudioCoordinator, type AudioDeps } from "./audio";
+import type { Decision } from "./stats";
+
+const mic: Source = { id: "mic1", name: "Hall mic", room: "Hall", kind: "local", modalities: ["audio"] };
+const rules: Rule[] = [...BUILTINS];
+
+const ok = (ruleId: string, match: boolean): CloudResult => ({
+  ruleId,
+  ok: true,
+  match,
+  confidence: match ? 0.99 : 0.01,
+  alertText: `${ruleId} heard in the Hall.`,
+  note: "",
+  latencyMs: 900,
+  model: "m",
+  promptVersion: 2,
+  usage: { inputTokens: 100, outputTokens: 20 },
+});
+
+const ev = (over: Partial<AudioTriggerEvent> = {}): AudioTriggerEvent => ({
+  sourceId: "mic1",
+  sourceName: "Hall mic",
+  room: "Hall",
+  reason: "spike",
+  at: 1000,
+  levelDbfs: -10,
+  floorDbfs: -50,
+  alarmPattern: null,
+  clip: () => Promise.resolve(new Blob(["wav"], { type: "audio/wav" })),
+  ...over,
+});
+
+function setup(matches: string[], over: Partial<AudioDeps> = {}) {
+  let now = 1000;
+  const timers: { fn: () => void; at: number }[] = [];
+  const log: Decision[] = [];
+  const writes: string[] = [];
+  const classify = vi.fn(async (input: { rules: Rule[] }) => input.rules.map((r) => ok(r.id, matches.includes(r.id))));
+  const deps: AudioDeps = {
+    classify: classify as unknown as AudioDeps["classify"],
+    tryCall: () => true,
+    cooldown: new CooldownGate(),
+    now: () => now,
+    setTimer: (fn, ms) => timers.push({ fn, at: now + ms }),
+    write: async (w) => void writes.push(w.rule.id),
+    log: (d) => void log.push(d),
+    addTokens: vi.fn(),
+    blobToBase64: async () => "d2F2",
+    ...over,
+  };
+  const a = new AudioCoordinator(deps);
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  const advance = async (to: number) => {
+    now = to;
+    for (const t of timers.splice(0).filter((t) => t.at <= to)) t.fn();
+    await flush();
+  };
+  return { a, classify, log, writes, flush, advance, deps };
+}
+
+describe("AudioCoordinator", () => {
+  it("makes one classify call per sound, deduped across the alarm-pattern follow-up", async () => {
+    const { a, classify, flush } = setup([]);
+    a.handle(mic, rules, ev());
+    a.handle(mic, rules, ev({ reason: "alarm-pattern", alarmPattern: "t3" }));
+    await flush();
+    expect(classify).toHaveBeenCalledTimes(1);
+    const input = classify.mock.calls[0][0] as { rules: Rule[]; clip: { mimeType: string; data: string } };
+    expect(input.rules.map((r) => r.id)).toEqual(["smoke-alarm", "baby-crying"]);
+    expect(input.clip).toMatchObject({ mimeType: "audio/wav", data: "d2F2" });
+  });
+
+  it("writes a baby-crying match at once and logs one cloud audio decision", async () => {
+    const { a, writes, log, flush, deps } = setup(["baby-crying"]);
+    a.handle(mic, rules, ev());
+    await flush();
+    expect(writes).toEqual(["baby-crying"]);
+    expect(log[0]).toMatchObject({ where: "cloud", kind: "audio", outcome: "match", latencyMs: 900, sourceId: "mic1" });
+    expect(deps.addTokens).toHaveBeenCalledWith(120);
+  });
+
+  it("writes a smoke-alarm match with t3 already present at once", async () => {
+    const { a, writes, flush } = setup(["smoke-alarm"]);
+    a.handle(mic, rules, ev({ alarmPattern: "t3" }));
+    await flush();
+    expect(writes).toEqual(["smoke-alarm"]);
+  });
+
+  it("holds a smoke-alarm match without a pattern and writes it when the follow-up arrives", async () => {
+    const { a, writes, flush, advance } = setup(["smoke-alarm"]);
+    a.handle(mic, rules, ev());
+    await flush();
+    expect(writes).toEqual([]);
+    await advance(4000);
+    a.handle(mic, rules, ev({ reason: "alarm-pattern", alarmPattern: "t3" }));
+    await flush();
+    expect(writes).toEqual(["smoke-alarm"]);
+    await advance(1000 + ALARM_HOLD_MS);
+    expect(writes).toEqual(["smoke-alarm"]);
+  });
+
+  it("rejects a smoke-alarm match with no pattern by the end of the hold", async () => {
+    const { a, writes, log, flush, advance } = setup(["smoke-alarm"]);
+    a.handle(mic, rules, ev());
+    await flush();
+    await advance(1000 + ALARM_HOLD_MS);
+    expect(writes).toEqual([]);
+    expect(log.some((d) => d.outcome === "rejected" && d.reason === "no alarm pattern")).toBe(true);
+  });
+
+  it("classifies a standalone alarm-pattern event with a new at", async () => {
+    const { a, classify, writes, flush } = setup(["smoke-alarm"]);
+    a.handle(mic, rules, ev({ reason: "alarm-pattern", at: 50_000, alarmPattern: "t3" }));
+    await flush();
+    expect(classify).toHaveBeenCalledTimes(1);
+    expect(writes).toEqual(["smoke-alarm"]);
+  });
+
+  it("writes nothing for an undecided result and logs the reason", async () => {
+    const fail: CloudResult = {
+      ruleId: "baby-crying",
+      ok: false,
+      reason: "timeout",
+      message: "slow",
+      latencyMs: 15000,
+      model: "m",
+      promptVersion: 2,
+      usage: null,
+    };
+    const { a, writes, log, flush } = setup([], {
+      classify: (async () => [fail, { ...fail, ruleId: "smoke-alarm" }]) as AudioDeps["classify"],
+    });
+    a.handle(mic, rules, ev());
+    await flush();
+    expect(writes).toEqual([]);
+    expect(log[0]).toMatchObject({ outcome: "undecided", reason: "timeout" });
+  });
+
+  it("logs a clip failure and does not classify", async () => {
+    const { a, classify, log, flush } = setup([]);
+    a.handle(mic, rules, ev({ clip: () => Promise.reject(new RangeError("clip expired")) }));
+    await flush();
+    expect(classify).not.toHaveBeenCalled();
+    expect(log[0]).toMatchObject({ outcome: "error", reason: "clip expired" });
+  });
+
+  it("skips the upload when the daily cap is reached", async () => {
+    const clip = vi.fn(() => Promise.resolve(new Blob()));
+    const { a, classify, log, flush } = setup([], { tryCall: () => false });
+    a.handle(mic, rules, ev({ clip }));
+    await flush();
+    expect(clip).not.toHaveBeenCalled();
+    expect(classify).not.toHaveBeenCalled();
+    expect(log[0]).toMatchObject({ outcome: "skipped", reason: "daily cloud cap", sourceId: "mic1" });
+  });
+
+  it("ignores a mic with no active audio rules", async () => {
+    const { a, classify, log, flush } = setup([]);
+    a.handle(mic, rules.filter((r) => r.modality === "visual"), ev());
+    await flush();
+    expect(classify).not.toHaveBeenCalled();
+    expect(log).toEqual([]);
+  });
+
+  it("applies the cooldown to repeated matches", async () => {
+    const { a, writes, log, flush } = setup(["baby-crying"]);
+    a.handle(mic, rules, ev({ at: 1000 }));
+    await flush();
+    a.handle(mic, rules, ev({ at: 20_000 }));
+    await flush();
+    expect(writes).toEqual(["baby-crying"]);
+    expect(log.some((d) => d.outcome === "cooldown")).toBe(true);
+  });
+
+  it("logs a write failure", async () => {
+    const { a, log, flush } = setup(["baby-crying"], { write: () => Promise.reject(new Error("denied")) });
+    a.handle(mic, rules, ev());
+    await flush();
+    await flush();
+    expect(log.some((d) => d.outcome === "error" && d.reason === "denied")).toBe(true);
+  });
+});

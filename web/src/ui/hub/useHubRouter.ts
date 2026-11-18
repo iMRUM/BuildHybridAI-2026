@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { disconnectedRouter } from "./disconnectedRouter";
 import { fakeRouter } from "./fakeRouter";
+import { createRouterAdapter } from "./routerAdapter";
 import type { HubRouter, HubRouterSnapshot } from "./routerPort";
 
 export function useHubRouter(router: HubRouter): HubRouterSnapshot {
@@ -26,8 +26,8 @@ export function useOwnedRouter(factory: () => HubRouter, key: string | undefined
   return router;
 }
 
-/** The fake router only exists in dev builds and only with `?fakeRouter`. */
-export function pickRouter(search: string): HubRouter {
+/** P08's router for household `hid`; the fake only exists in dev builds and only with `?fakeRouter`. */
+export function pickRouter(search: string, hid: string): HubRouter {
   if (import.meta.env.DEV && new URLSearchParams(search).has("fakeRouter")) return fakeRouter();
-  return disconnectedRouter();
+  return createRouterAdapter({ hid });
 }

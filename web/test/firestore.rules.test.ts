@@ -423,6 +423,12 @@ describe("events", () => {
     await assertFails(updateDoc(ref(), { status: "pending" }));
   });
 
+  it("lets the hub fail open: pending → confirmed with alert text and no cloud verdict", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertSucceeds(updateDoc(ref(), { status: "confirmed", alertText: "Possible fire in the Kitchen" }));
+    await assertFails(updateDoc(ref(), { status: "dismissed" }));
+  });
+
   it("lets a secondary acknowledge once, as themself", async () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertFails(updateDoc(ref(sam()), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
