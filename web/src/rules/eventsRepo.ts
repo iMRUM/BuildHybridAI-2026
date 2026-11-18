@@ -84,8 +84,12 @@ export function watchEvents(
   db: Firestore,
   hid: string,
   cb: (events: EventDoc[]) => void,
-  opts: { limit?: number } = {},
+  opts: { limit?: number; onError?: (e: Error) => void } = {},
 ): Unsubscribe {
   const q = query(eventsCol(db, hid), orderBy("createdAt", "desc"), limitTo(opts.limit ?? 50));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as EventDoc)));
+  return onSnapshot(
+    q,
+    (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as EventDoc)),
+    (e) => opts.onError?.(e),
+  );
 }
