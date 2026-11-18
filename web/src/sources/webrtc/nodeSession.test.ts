@@ -195,6 +195,20 @@ describe("NodeSession", () => {
     expect(t.peers).toHaveLength(1);
   });
 
+  it("the old path reconnecting during a pending ICE restart stays live (no hub-not-answering later)", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.goLive();
+    t.node().setConnectionState("failed");
+    await flush();
+    expect(t.spies.restartSession).toHaveBeenCalledTimes(1);
+    t.node().setConnectionState("connected");
+    expect(t.session.state()).toBe("live");
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(t.session.state()).toBe("live");
+    expect(t.states).not.toContain("hub-not-answering");
+  });
+
   it("failed triggers an immediate ICE restart", async () => {
     const t = setup();
     await t.session.start("rear");
@@ -259,6 +273,27 @@ describe("NodeSession", () => {
     await t.goLive();
     expect(t.session.state()).toBe("live");
     expect(t.spies.startSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("hub-not-answering is not terminal: a fresh session every 30 s until the hub answers", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(t.session.state()).toBe("hub-not-answering");
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(t.spies.startSession).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(t.spies.startSession).toHaveBeenCalledTimes(2);
+    expect(t.sig.current()).toMatchObject({ sessionId: "s2", answer: null });
+    expect(t.session.state()).toBe("hub-not-answering");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(t.sig.current()?.sessionId).toBe("s3");
+    expect(t.session.state()).toBe("hub-not-answering");
+    await t.goLive();
+    expect(t.session.state()).toBe("live");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(t.spies.startSession).toHaveBeenCalledTimes(3);
+    expect(t.session.state()).toBe("live");
   });
 
   it("an answer within 15 s keeps the state off hub-not-answering", async () => {

@@ -5,6 +5,8 @@
 // `live`: a working connection is never torn down) and the session doc disappearing.
 // An error while recovering never ends the run: a fresh session is retried with capped backoff
 // (online / visible skip the wait). Another phone's sessionId in the doc ends recovery (taken-over).
+// No answer 15 s after an offer -> "hub-not-answering", then a fresh session every 30 s until one is
+// answered (the hub tab may have been closed and reopened).
 import { CommandChannel, PING_HANDLER } from "./commands";
 import { ICE_SERVERS, type Camera, type Cand, type SessionDoc, type SignalingStore } from "./signaling";
 
@@ -22,6 +24,8 @@ export type NodeDeps = {
 const ICE_RESTART_AFTER_DISCONNECTED_MS = 3_000;
 const FRESH_SESSION_AFTER_RESTART_MS = 10_000;
 const HUB_NOT_ANSWERING_MS = 15_000;
+/** While hub-not-answering: a fresh session this often. */
+const HUB_NOT_ANSWERING_RETRY_MS = 30_000;
 /** Waits before retrying a fresh session after a recovery error; the last one repeats. */
 const RETRY_BACKOFF_MS = [2_000, 5_000, 10_000, 15_000];
 
@@ -230,13 +234,16 @@ export class NodeSession {
     }, delay);
   }
 
-  private async freshSession(): Promise<void> {
+  /** `waiting`: a periodic retry while hub-not-answering, which keeps that state. */
+  private async freshSession(waiting = false): Promise<void> {
     if (!this.running) return;
     const gen = ++this.gen;
     this.dropPeer();
     this.clearTimers();
-    this.waitingLabel = "reconnecting";
-    this.setState("reconnecting");
+    if (!waiting) {
+      this.waitingLabel = "reconnecting";
+      this.setState("reconnecting");
+    }
     try {
       const live = this.media?.getTracks().every((t) => t.readyState === "live") ?? false;
       if (!live) this.stopTracks();
@@ -396,6 +403,7 @@ export class NodeSession {
     if (s === "connected") {
       this.clear("disconnectTimer");
       this.clear("fallbackTimer");
+      this.clear("answerTimer"); // a pending ICE restart's answer is no longer needed to be live
       this.clear("retryTimer"); // the old peer recovered by itself: no fresh session needed
       this.retries = 0;
       this.setState("live");
@@ -444,11 +452,20 @@ export class NodeSession {
 
   // --- timers / state ---
 
+  /** No answer in time -> hub-not-answering; once in it, the timer starts the next fresh session instead. */
   private armAnswerTimer(): void {
     this.clear("answerTimer");
+    if (this.st === "hub-not-answering") {
+      this.answerTimer = setTimeout(() => {
+        this.answerTimer = null;
+        void this.freshSession(true);
+      }, HUB_NOT_ANSWERING_RETRY_MS);
+      return;
+    }
     this.answerTimer = setTimeout(() => {
       this.answerTimer = null;
       this.setState("hub-not-answering");
+      this.armAnswerTimer();
     }, HUB_NOT_ANSWERING_MS);
   }
 

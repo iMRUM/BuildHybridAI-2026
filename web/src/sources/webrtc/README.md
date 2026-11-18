@@ -22,6 +22,7 @@ A phone streams its camera to the hub tab over WebRTC. Signaling goes through Fi
 | phone `disconnected` -> ICE restart | 3 s |
 | ICE restart not `connected` -> fresh session | 10 s |
 | phone: no hub answer -> "hub-not-answering" | 15 s |
+| phone: while "hub-not-answering", fresh session every | 30 s |
 | hub `disconnected` -> source ends, auto-restart | 10 s |
 | hub audio grace when opening | 2 s |
 
