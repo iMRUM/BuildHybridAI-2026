@@ -74,6 +74,14 @@ export async function recordCloudVerdict(
   });
 }
 
+/**
+ * The cloud could not answer (P06 `undecided`): keep the device outcome (fail open).
+ * Once per event, like recordCloudVerdict: the rules allow pending → confirmed only once.
+ */
+export async function failOpenEvent(db: Firestore, hid: string, eventId: string, alertText: string): Promise<void> {
+  await updateDoc(eventRef(db, hid, eventId), { status: "confirmed", alertText: boundText(alertText, MAX_TEXT) });
+}
+
 /** "Seen it" / "False alarm". Once per event; `uid` must be the signed-in user. */
 export async function ackEvent(db: Firestore, hid: string, eventId: string, uid: string, kind: AckKind): Promise<void> {
   await updateDoc(eventRef(db, hid, eventId), { ack: { by: uid, at: serverTimestamp(), kind } });
