@@ -57,12 +57,15 @@ export async function updateSettings(db: Firestore, hid: string, patch: Partial<
   await updateDoc(doc(db, `households/${hid}`), fields);
 }
 
-/** A member's own display profile; the role lives only in the household's members map. */
+/**
+ * A member's own display profile, readable by the household. No email (PII) and no
+ * role: the role lives only in the household's members map.
+ */
 export async function saveMemberProfile(
   db: Firestore,
   hid: string,
   uid: string,
-  profile: { displayName: string; email: string | null },
+  profile: { displayName: string },
 ): Promise<void> {
   await setDoc(doc(db, `households/${hid}/members/${uid}`), { ...profile, updatedAt: serverTimestamp() });
 }

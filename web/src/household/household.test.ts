@@ -100,10 +100,7 @@ describe("updateSettings", () => {
 
 describe("saveMemberProfile", () => {
   it("writes the caller's profile with a server timestamp", async () => {
-    await saveMemberProfile(db, "h1", "u2", { displayName: "Sam", email: null });
-    expect(setDoc).toHaveBeenCalledWith(
-      { path: "households/h1/members/u2" },
-      { displayName: "Sam", email: null, updatedAt: SENTINEL },
-    );
+    await saveMemberProfile(db, "h1", "u2", { displayName: "Sam" });
+    expect(setDoc).toHaveBeenCalledWith({ path: "households/h1/members/u2" }, { displayName: "Sam", updatedAt: SENTINEL });
   });
 });

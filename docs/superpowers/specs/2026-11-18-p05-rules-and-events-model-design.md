@@ -59,7 +59,7 @@ Updates: primaries may change `settings` only. Changes to `members` belong to P1
 
 ### `members/{uid}`
 
-Profile for display in alerts and escalation. `{ displayName: string, email: string | null, updatedAt: timestamp }`. Only the member themself writes their own doc (doc id == `request.auth.uid`), and only when they are in the household's `members` map. Role lives only in the household map, never here. Any member reads.
+Profile for display in alerts and escalation. `{ displayName: string, updatedAt: timestamp }`. No email: the doc is readable by the whole household, so it holds no PII (amended 2026-11-18 during implementation; P13 decides where invite emails live). Only the member themself writes their own doc (doc id == `request.auth.uid`), and only when they are in the household's `members` map. Role lives only in the household map, never here. Any member reads.
 
 ### `sources/{sourceId}`
 
@@ -81,7 +81,7 @@ One collection for both kinds. The engine merges code definitions with these doc
 - `{ type: "siren" }`
 - `{ type: "escalate" }`
 
-At most 6 actions per rule. Rules check: `actions is list && size() <= 6`. The per-action shape is validated in code (rules can't loop over lists cheaply).
+At most 6 actions per rule, and a rule's `sources` list holds at most 12 ids of 1–128 characters. The rules check each element of both lists (unrolled by index), and the code validators match.
 
 Primaries create, update and delete custom rules. A built-in override can be created and updated, never deleted. `kind` never changes.
 

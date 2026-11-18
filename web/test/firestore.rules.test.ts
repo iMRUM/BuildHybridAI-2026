@@ -7,7 +7,19 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+} from "firebase/firestore";
 
 let env: RulesTestEnvironment;
 
@@ -87,15 +99,401 @@ describe("households", () => {
     );
   });
 
-  it("denies update and delete for now", async () => {
+  it("lets a user create a household with the primary role", async () => {
+    await assertSucceeds(
+      setDoc(doc(google("alice"), "households/alice"), { ...household("alice", false), members: { alice: "primary" } }),
+    );
+  });
+
+  it("rejects creating yourself as secondary or with an unknown role", async () => {
+    for (const role of ["secondary", "admin"]) {
+      await assertFails(
+        setDoc(doc(google("alice"), "households/alice"), { ...household("alice", false), members: { alice: role } }),
+      );
+    }
+  });
+
+  it("denies changing fixed fields and deleting", async () => {
     const db = google("alice");
     await assertSucceeds(setDoc(doc(db, "households/alice"), household("alice", false)));
-    await assertFails(updateDoc(doc(db, "households/alice"), { anonymous: false }));
+    await assertFails(updateDoc(doc(db, "households/alice"), { anonymous: true }));
+    await assertFails(updateDoc(doc(db, "households/alice"), { ownerUid: "bob" }));
     await assertFails(deleteDoc(doc(db, "households/alice")));
   });
 
   it("denies signed-out access", async () => {
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "households/alice")));
+  });
+});
+
+// ---------- P05: household members and subcollections ----------
+
+// h1: alice primary, sam secondary. h2: legacy P03 household, olga as "owner".
+async function seed() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "households/alice"), {
+      ownerUid: "alice",
+      members: { alice: "primary", sam: "secondary" },
+      anonymous: false,
+      createdAt: Timestamp.now(),
+    });
+    await setDoc(doc(db, "households/olga"), {
+      ownerUid: "olga",
+      members: { olga: "owner" },
+      anonymous: false,
+      createdAt: Timestamp.now(),
+    });
+  });
+}
+
+const alice = () => google("alice");
+const sam = () => google("sam");
+const mallory = () => google("mallory");
+const olga = () => google("olga");
+
+describe("household settings", () => {
+  beforeEach(seed);
+
+  it("lets a primary change the unattended window", async () => {
+    await assertSucceeds(updateDoc(doc(alice(), "households/alice"), { "settings.unattendedWindowSec": 300 }));
+  });
+
+  it("rejects an out-of-range or fractional window", async () => {
+    await assertFails(updateDoc(doc(alice(), "households/alice"), { "settings.unattendedWindowSec": 10 }));
+    await assertFails(updateDoc(doc(alice(), "households/alice"), { "settings.unattendedWindowSec": 3601 }));
+    await assertFails(updateDoc(doc(alice(), "households/alice"), { "settings.escalateAfterSec": 30.5 }));
+  });
+
+  it("rejects unknown settings keys", async () => {
+    await assertFails(updateDoc(doc(alice(), "households/alice"), { "settings.foo": 1 }));
+  });
+
+  it("denies a secondary changing settings", async () => {
+    await assertFails(updateDoc(doc(sam(), "households/alice"), { "settings.escalateAfterSec": 120 }));
+  });
+
+  it("denies anyone changing the members map", async () => {
+    await assertFails(updateDoc(doc(alice(), "households/alice"), { "members.mallory": "primary" }));
+    await assertFails(updateDoc(doc(sam(), "households/alice"), { "members.sam": "primary" }));
+  });
+
+  it("treats a legacy owner as primary", async () => {
+    await assertSucceeds(updateDoc(doc(olga(), "households/olga"), { "settings.escalateAfterSec": 120 }));
+  });
+
+  it("lets a secondary read the household", async () => {
+    await assertSucceeds(getDoc(doc(sam(), "households/alice")));
+  });
+});
+
+describe("member profiles", () => {
+  beforeEach(seed);
+  const profile = () => ({ displayName: "Sam", updatedAt: serverTimestamp() });
+
+  it("lets a member write their own profile and others in the household read it", async () => {
+    await assertSucceeds(setDoc(doc(sam(), "households/alice/members/sam"), profile()));
+    await assertSucceeds(getDoc(doc(alice(), "households/alice/members/sam")));
+  });
+
+  it("denies writing another member's profile", async () => {
+    await assertFails(setDoc(doc(sam(), "households/alice/members/alice"), profile()));
+  });
+
+  it("denies a non-member a profile in the household", async () => {
+    await assertFails(setDoc(doc(mallory(), "households/alice/members/mallory"), profile()));
+    await assertFails(getDoc(doc(mallory(), "households/alice/members/sam")));
+  });
+
+  it("rejects extra keys, including a role or email", async () => {
+    await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), role: "primary" }));
+    await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), email: "sam-address" }));
+  });
+
+  it("rejects an empty or 61-char name", async () => {
+    await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), displayName: "" }));
+    await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), displayName: "x".repeat(61) }));
+  });
+});
+
+const source = (extra: Record<string, unknown> = {}) => ({
+  name: "Kitchen cam",
+  room: "Kitchen",
+  kind: "local",
+  modalities: ["video", "audio"],
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...extra,
+});
+
+describe("sources", () => {
+  beforeEach(seed);
+
+  it("lets a primary create, update and delete a source", async () => {
+    const ref = doc(alice(), "households/alice/sources/camA");
+    await assertSucceeds(setDoc(ref, source()));
+    await assertSucceeds(updateDoc(ref, { name: "Stove cam", updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it("denies a secondary writing a source but lets them read", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "households/alice/sources/camA"), source()));
+    await assertFails(setDoc(doc(sam(), "households/alice/sources/camB"), source()));
+    await assertSucceeds(getDoc(doc(sam(), "households/alice/sources/camA")));
+  });
+
+  it("hides sources from non-members", async () => {
+    await assertFails(getDoc(doc(mallory(), "households/alice/sources/camA")));
+    await assertFails(getDocs(collection(mallory(), "households/alice/sources")));
+  });
+
+  it("rejects a bad kind, a long name, bad modalities or extra keys", async () => {
+    const ref = doc(alice(), "households/alice/sources/camA");
+    await assertFails(setDoc(ref, source({ kind: "usb" })));
+    await assertFails(setDoc(ref, source({ name: "x".repeat(61) })));
+    await assertFails(setDoc(ref, source({ modalities: [] })));
+    await assertFails(setDoc(ref, source({ modalities: ["smell"] })));
+    await assertFails(setDoc(ref, source({ foo: 1 })));
+  });
+
+  it("keeps createdAt fixed on update", async () => {
+    const ref = doc(alice(), "households/alice/sources/camA");
+    await assertSucceeds(setDoc(ref, source()));
+    await assertFails(updateDoc(ref, { createdAt: Timestamp.fromMillis(0), updatedAt: serverTimestamp() }));
+  });
+});
+
+const customRule = (extra: Record<string, unknown> = {}) => ({
+  kind: "custom",
+  name: "Cat on the counter",
+  modality: "visual",
+  detect: "A cat standing on the kitchen counter",
+  sources: "all",
+  severity: "info",
+  actions: [{ type: "sound", sound: "bark", on: "detecting" }],
+  cooldownSec: 30,
+  confirmInCloud: false,
+  enabled: true,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...extra,
+});
+
+describe("rules", () => {
+  beforeEach(seed);
+  const override = (extra: Record<string, unknown> = {}) => ({ kind: "builtin", updatedAt: serverTimestamp(), ...extra });
+
+  it("lets a primary override a built-in, partially", async () => {
+    const ref = doc(alice(), "households/alice/rules/unattended-fire");
+    await assertSucceeds(setDoc(ref, override({ enabled: false })));
+    await assertSucceeds(setDoc(ref, override({ actions: [{ type: "siren" }] }), { merge: true }));
+  });
+
+  it("rejects an override for an unknown built-in id", async () => {
+    await assertFails(setDoc(doc(alice(), "households/alice/rules/unattended_fire"), override({ enabled: false })));
+  });
+
+  it("rejects changing a built-in's prompt or severity", async () => {
+    const ref = doc(alice(), "households/alice/rules/smoke-alarm");
+    await assertFails(setDoc(ref, override({ detect: "anything" })));
+    await assertFails(setDoc(ref, override({ severity: "info" })));
+  });
+
+  it("never deletes a built-in", async () => {
+    const ref = doc(alice(), "households/alice/rules/smoke-alarm");
+    await assertSucceeds(setDoc(ref, override({ enabled: false })));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it("lets a primary create, edit and delete a custom rule", async () => {
+    const ref = doc(alice(), "households/alice/rules/cat1");
+    await assertSucceeds(setDoc(ref, customRule()));
+    await assertSucceeds(updateDoc(ref, { cooldownSec: 60, updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it("rejects a custom rule that takes a built-in id", async () => {
+    await assertFails(setDoc(doc(alice(), "households/alice/rules/smoke-alarm"), customRule()));
+  });
+
+  it("rejects turning a custom rule into a built-in", async () => {
+    const ref = doc(alice(), "households/alice/rules/cat1");
+    await assertSucceeds(setDoc(ref, customRule()));
+    await assertFails(updateDoc(ref, { kind: "builtin", updatedAt: serverTimestamp() }));
+  });
+
+  it("denies a secondary writing rules but lets them read", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "households/alice/rules/cat1"), customRule()));
+    await assertFails(setDoc(doc(sam(), "households/alice/rules/cat2"), customRule()));
+    await assertFails(setDoc(doc(sam(), "households/alice/rules/smoke-alarm"), override({ enabled: false })));
+    await assertSucceeds(getDocs(collection(sam(), "households/alice/rules")));
+  });
+
+  it("hides rules from non-members", async () => {
+    await assertFails(getDocs(collection(mallory(), "households/alice/rules")));
+  });
+
+  it("rejects bad actions", async () => {
+    const ref = doc(alice(), "households/alice/rules/cat1");
+    await assertFails(setDoc(ref, customRule({ actions: Array.from({ length: 7 }, () => ({ type: "push" })) })));
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "fly" }] })));
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "sound", sound: "bark", on: "phone" }] })));
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "push", x: 1 }] })));
+  });
+
+  it("rejects bad fields", async () => {
+    const ref = doc(alice(), "households/alice/rules/cat1");
+    await assertFails(setDoc(ref, customRule({ detect: "x".repeat(301) })));
+    await assertFails(setDoc(ref, customRule({ severity: "high" })));
+    await assertFails(setDoc(ref, customRule({ cooldownSec: -1 })));
+    await assertFails(setDoc(ref, customRule({ sources: "some" })));
+    await assertFails(setDoc(ref, customRule({ sources: [1] })));
+    await assertFails(setDoc(ref, customRule({ foo: 1 })));
+  });
+
+  it("lets a legacy owner create a custom rule", async () => {
+    await assertSucceeds(setDoc(doc(olga(), "households/olga/rules/cat1"), customRule()));
+  });
+});
+
+const event = (extra: Record<string, unknown> = {}) => ({
+  ruleId: "unattended-fire",
+  ruleName: "Unattended fire",
+  ruleKind: "builtin",
+  severity: "critical",
+  modality: "visual",
+  sourceId: "camA",
+  sourceName: "Kitchen cam",
+  room: "Kitchen",
+  device: { match: true, confidence: 0.9, personPresent: false, note: "Flame on the stove", latencyMs: 5200 },
+  cloud: null,
+  status: "pending",
+  alertText: null,
+  actions: [{ type: "push" }, { type: "siren" }, { type: "escalate" }],
+  unattended: true,
+  snapshotPath: null,
+  clipPath: null,
+  createdAt: serverTimestamp(),
+  ack: null,
+  notifiedAt: null,
+  escalatedAt: null,
+  ...extra,
+});
+const cloud = { match: true, confidence: 0.95, note: "Smoke rising", latencyMs: 1800 };
+
+describe("events", () => {
+  beforeEach(seed);
+  const ref = (db = alice()) => doc(db, "households/alice/events/e1");
+
+  it("lets a primary create an event and members read the feed", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertSucceeds(getDocs(query(collection(sam(), "households/alice/events"), orderBy("createdAt", "desc"))));
+  });
+
+  it("denies a secondary or non-member creating events, and hides them from non-members", async () => {
+    await assertFails(setDoc(ref(sam()), event()));
+    await assertFails(setDoc(ref(mallory()), event()));
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(getDoc(ref(mallory())));
+  });
+
+  it("rejects client-set escalation, notification, ack or createdAt at create", async () => {
+    await assertFails(setDoc(ref(), event({ escalatedAt: serverTimestamp() })));
+    await assertFails(setDoc(ref(), event({ notifiedAt: serverTimestamp() })));
+    await assertFails(setDoc(ref(), event({ ack: { by: "alice", at: serverTimestamp(), kind: "seen" } })));
+    await assertFails(setDoc(ref(), event({ createdAt: Timestamp.fromMillis(0) })));
+  });
+
+  it("rejects a dismissed status or bad shapes at create", async () => {
+    await assertFails(setDoc(ref(), event({ status: "dismissed" })));
+    await assertFails(setDoc(ref(), event({ severity: "high" })));
+    await assertFails(setDoc(ref(), event({ device: { match: true } })));
+    await assertFails(setDoc(ref(), event({ alertText: "x".repeat(501) })));
+    await assertFails(setDoc(ref(), event({ snapshotPath: "households/bob/snap.jpg" })));
+    await assertFails(setDoc(ref(), event({ foo: 1 })));
+  });
+
+  it("records the cloud verdict once and then the status is final", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertSucceeds(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Smoke in the Kitchen" }));
+    await assertFails(updateDoc(ref(), { status: "dismissed" }));
+    await assertFails(updateDoc(ref(), { cloud: { ...cloud, match: false } }));
+    await assertFails(updateDoc(ref(), { status: "pending" }));
+  });
+
+  it("lets a secondary acknowledge once, as themself", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(sam()), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertFails(updateDoc(ref(sam()), { ack: { by: "sam", at: serverTimestamp(), kind: "maybe" } }));
+    await assertSucceeds(updateDoc(ref(sam()), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }));
+    await assertFails(updateDoc(ref(alice()), { ack: { by: "alice", at: serverTimestamp(), kind: "false_alarm" } }));
+  });
+
+  it("denies a secondary changing anything but the ack", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(sam()), { alertText: "nothing" }));
+    await assertFails(updateDoc(ref(sam()), { cloud, status: "dismissed" }));
+  });
+
+  it("denies clients setting escalation fields or fixed fields after create", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { escalatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref(), { notifiedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref(), { severity: "info" }));
+    await assertFails(updateDoc(ref(), { ruleId: "baby-crying" }));
+  });
+
+  it("allows a snapshot path inside the household", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertSucceeds(updateDoc(ref(), { snapshotPath: "households/alice/snapshots/e1.jpg" }));
+  });
+
+  it("never deletes an event", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(deleteDoc(ref()));
+  });
+});
+
+describe("presence", () => {
+  beforeEach(seed);
+  const presence = (extra: Record<string, unknown> = {}) => ({
+    room: "Kitchen",
+    lastPersonSeenAt: Timestamp.fromMillis(1_700_000_000_000),
+    lastSourceId: "camA",
+    updatedAt: serverTimestamp(),
+    ...extra,
+  });
+
+  it("lets a primary write a room's presence and members read it", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "households/alice/presence/kitchen"), presence()));
+    await assertSucceeds(getDoc(doc(sam(), "households/alice/presence/kitchen")));
+  });
+
+  it("accepts a never-seen room", async () => {
+    await assertSucceeds(
+      setDoc(doc(alice(), "households/alice/presence/hall"), presence({ room: "Hall", lastPersonSeenAt: null, lastSourceId: null })),
+    );
+  });
+
+  it("denies secondaries and non-members writing, and non-members reading", async () => {
+    await assertFails(setDoc(doc(sam(), "households/alice/presence/kitchen"), presence()));
+    await assertFails(setDoc(doc(mallory(), "households/alice/presence/kitchen"), presence()));
+    await assertFails(getDoc(doc(mallory(), "households/alice/presence/kitchen")));
+  });
+
+  it("rejects bad shapes", async () => {
+    const ref = doc(alice(), "households/alice/presence/kitchen");
+    await assertFails(setDoc(ref, presence({ lastPersonSeenAt: "yesterday" })));
+    await assertFails(setDoc(ref, presence({ room: "" })));
+    await assertFails(setDoc(ref, presence({ foo: 1 })));
+  });
+});
+
+describe("other paths under a household", () => {
+  beforeEach(seed);
+  it("are denied", async () => {
+    await assertFails(setDoc(doc(alice(), "households/alice/secrets/x"), { a: 1 }));
+    await assertFails(getDoc(doc(alice(), "households/alice/secrets/x")));
   });
 });
 

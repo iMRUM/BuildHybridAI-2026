@@ -57,6 +57,8 @@ describe("validateCustomRule", () => {
     ["a fractional cooldown", { cooldownSec: 1.5 }],
     ["sources as a bad string", { sources: "some" }],
     ["sources with a non-string", { sources: [1] }],
+    ["more than 12 sources", { sources: Array.from({ length: 13 }, (_, i) => `cam${i}`) }],
+    ["a 129-char source id", { sources: ["x".repeat(129)] }],
     ["confirmInCloud missing", { confirmInCloud: undefined }],
     ["bad actions", { actions: [{ type: "fly" }] }],
   ])("rejects %s", (_label, patch) => {

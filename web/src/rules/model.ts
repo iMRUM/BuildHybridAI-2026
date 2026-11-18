@@ -157,10 +157,18 @@ export function validateActions(actions: unknown): string[] {
   return actions.flatMap(actionErrors);
 }
 
+export const MAX_RULE_SOURCES = 12;
+export const MAX_ID = 128;
+
 export function validateSources(sources: unknown): string[] {
   if (sources === "all") return [];
-  if (Array.isArray(sources) && sources.every((s) => typeof s === "string" && s.length > 0)) return [];
-  return ['sources must be "all" or a list of source ids'];
+  if (
+    Array.isArray(sources) &&
+    sources.length <= MAX_RULE_SOURCES &&
+    sources.every((s) => typeof s === "string" && s.length > 0 && s.length <= MAX_ID)
+  )
+    return [];
+  return [`sources must be "all" or a list of at most ${MAX_RULE_SOURCES} source ids`];
 }
 
 export function validateCooldown(v: unknown): string[] {
