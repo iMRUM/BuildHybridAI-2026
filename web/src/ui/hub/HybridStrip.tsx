@@ -5,6 +5,8 @@ import type { HubModelStatus, HubRouterSnapshot } from "./routerPort";
 function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn" | "bad" } {
   if (snap.state === "cloud-vision") return { text: "Cloud vision mode", tone: "warn" };
   if (snap.state === "starting") return { text: "Checking on-device AI…", tone: "warn" };
+  if (snap.state === "locked") return { text: "Running in another tab", tone: "warn" };
+  if (snap.state === "off" && snap.error) return { text: "Hub didn't start — reload to retry", tone: "bad" };
   const m: HubModelStatus = snap.model;
   switch (m.state) {
     case "available":

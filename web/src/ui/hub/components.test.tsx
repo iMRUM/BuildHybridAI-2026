@@ -43,6 +43,15 @@ describe("HybridStrip", () => {
     expect(screen.getByText("Checking on-device AI…")).toBeInTheDocument();
     expect(screen.queryByText(/cameras paused/)).toBeNull();
   });
+  it("locked / off: no false 'cameras paused' pill, says to reload", () => {
+    const { unmount } = render(<HybridStrip snap={{ ...emptySnapshot({ state: "unavailable" }), state: "locked" }} />);
+    expect(screen.getByText("Running in another tab")).toBeInTheDocument();
+    expect(screen.queryByText(/cameras paused/)).toBeNull();
+    unmount();
+    render(<HybridStrip snap={{ ...emptySnapshot({ state: "unavailable" }), state: "off", error: "rc down" }} />);
+    expect(screen.getByText("Hub didn't start — reload to retry")).toBeInTheDocument();
+    expect(screen.queryByText(/cameras paused/)).toBeNull();
+  });
   it("connected: counter, latencies with — for null", () => {
     render(<HybridStrip snap={connected()} />);
     expect(
