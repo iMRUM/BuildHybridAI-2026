@@ -45,6 +45,8 @@ export type HubDecision = {
   ruleIds: string[];
   /** The rules the router decided for a frame/vision check (P23); empty = matched, nothing decided yet. */
   decidedRuleIds?: string[];
+  /** The decided rules the cooldown held back: no new event, so the tile keeps its last verdict. */
+  heldRuleIds?: string[];
   outcome: HubOutcome;
   latencyMs: number | null;
   reason?: string;

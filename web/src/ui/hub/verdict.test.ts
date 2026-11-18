@@ -87,6 +87,23 @@ describe("tileVerdict: the rule the router decided (P23)", () => {
   it("fall match on a fire camera with nothing decided shows Watching…", () => {
     expect(tileVerdict(src, match([]), [], builtins)).toMatchObject({ text: "Watching…", tone: "muted", badge: "on-device" });
   });
+  it("a cooldown-held match does not override the cloud's dismissal", () => {
+    const v = tileVerdict(
+      src,
+      [
+        d({ at: 300, outcome: "match", ruleIds: asked, decidedRuleIds: ["person-fallen"], heldRuleIds: ["person-fallen"] }),
+        d({ at: 200, where: "cloud", kind: "confirm", outcome: "dismissed", ruleIds: ["person-fallen"] }),
+        d({ at: 100, outcome: "match", ruleIds: asked, decidedRuleIds: ["person-fallen"] }),
+      ],
+      [],
+      builtins,
+    );
+    expect(v).toMatchObject({ text: "Cloud said no — false alarm avoided", at: 200 });
+  });
+  it("a cooldown-held match with nothing older in the log still names its rule", () => {
+    const v = tileVerdict(src, [d({ outcome: "match", ruleIds: asked, decidedRuleIds: ["fire-attended"], heldRuleIds: ["fire-attended"] })], [], builtins);
+    expect(v.text).toBe("⚠ Fire or smoke (people present)");
+  });
   it("decided unattended fire shows the critical alarm", () => {
     expect(tileVerdict(src, match(["unattended-fire"]), [], builtins)).toMatchObject({ text: "⚠ Unattended fire", tone: "critical" });
   });

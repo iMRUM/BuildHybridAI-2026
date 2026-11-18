@@ -37,7 +37,8 @@ The hub tile and the event timeline must name the same rule. Today a device fram
   - `decidedRuleIds` present and empty → `{ text: "Watching…", tone: "muted" }` with the on-device badge.
   - absent (old fakes / other routers) → today's behaviour (`ruleIds[0]`).
   - `confirmed` decisions already carry the single resolved rule; unchanged.
-- Cooldown case: the decided rule is the one the router resolved; its earlier event for the same rule is what the timeline shows, so the tile cannot be stronger than the last event for that rule.
+- Cooldown case: the decided rule is the one the router resolved. The decision also carries `heldRuleIds` (the decided rules the cooldown held back). A match whose decided rules are all held writes no event, so the tile skips it and keeps its earlier verdict (for example the cloud's dismissal); only if nothing older is in the log does it name the held rule. (Added after the final review.)
+- The "Watching…" badge comes from the decision kind as for every other verdict: `on-device` for frame checks, `cloud vision` for vision checks.
 
 ## Tests (Done when)
 

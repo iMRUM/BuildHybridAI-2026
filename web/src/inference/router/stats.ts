@@ -34,6 +34,8 @@ export type Decision = {
    * Empty when the check matched nothing that decides a rule yet.
    */
   decidedRuleIds?: string[];
+  /** The subset of `decidedRuleIds` the cooldown held back (no new event was written). */
+  heldRuleIds?: string[];
   outcome: Outcome;
   latencyMs: number | null;
   reason?: string;

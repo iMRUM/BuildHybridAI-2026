@@ -276,13 +276,9 @@ export function createRouter(deps: RouterDeps): Router {
     const outcome: Outcome = matched ? "match" : unanswered ? failOutcome : "no-match";
     // Decide first, so the check's record names the rule the router chose (P23).
     const out = decider.decide({ source, rules, questions, parsed: parsed.value, at: c.at, latencyMs, settings });
-    const decidedRuleIds = [
-      ...new Set([
-        ...out.candidates.map((x) => x.rule.id),
-        ...out.skipped.filter((s) => s.outcome === "cooldown").flatMap((s) => s.ruleIds),
-      ]),
-    ];
-    record({ ...base(c), where, kind, ruleIds, decidedRuleIds, outcome, latencyMs, framesSent, ...(unanswered ? { reason: unanswered } : {}) });
+    const heldRuleIds = [...new Set(out.skipped.filter((s) => s.outcome === "cooldown").flatMap((s) => s.ruleIds))];
+    const decidedRuleIds = [...new Set([...out.candidates.map((x) => x.rule.id), ...heldRuleIds])];
+    record({ ...base(c), where, kind, ruleIds, decidedRuleIds, ...(heldRuleIds.length > 0 ? { heldRuleIds } : {}), outcome, latencyMs, framesSent, ...(unanswered ? { reason: unanswered } : {}) });
     lastFrames.set(source.id, { personPresent: parsed.value.personPresent, answers: [...parsed.value.answers.values()], at: c.at });
 
     savePresence();

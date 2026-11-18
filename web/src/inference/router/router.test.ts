@@ -575,7 +575,7 @@ describe("createRouter: decided rule on the decision", () => {
     await t.flush();
     expect(t.events).toHaveLength(1);
     expect(t.router.stats.snapshot().log.some((d) => d.outcome === "cooldown")).toBe(true);
-    expect(checkDecision(t)).toMatchObject({ outcome: "match", decidedRuleIds: ["unattended-fire"] });
+    expect(checkDecision(t)).toMatchObject({ outcome: "match", decidedRuleIds: ["unattended-fire"], heldRuleIds: ["unattended-fire"] });
   });
 
   it("a fall match that is not still yet decides nothing", async () => {

@@ -54,6 +54,12 @@ function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean)
   }
 }
 
+function onlyHeld(d: HubDecision): boolean {
+  const decided = d.decidedRuleIds ?? [];
+  const held = new Set(d.heldRuleIds ?? []);
+  return d.outcome === "match" && decided.length > 0 && decided.every((id) => held.has(id));
+}
+
 const PATH_BADGE: Record<PathKind, TileBadge> = {
   device: "on-device",
   pending: "on-device",
@@ -86,14 +92,21 @@ export function tileVerdict(
 ): TileVerdict {
   if (decisions) {
     let failed = false;
+    let held: HubDecision | null = null;
     for (const d of decisions) {
       if (!forSource(d, source)) continue;
       if (d.outcome === "failed" || d.outcome === "error") {
         failed = true;
         continue;
       }
+      if (onlyHeld(d)) {
+        // The cooldown wrote no new event: keep the earlier verdict (e.g. the cloud's "no").
+        held ??= d;
+        continue;
+      }
       if (VERDICT_OUTCOMES.has(d.outcome)) return fromDecision(d, rules, failed);
     }
+    if (held) return fromDecision(held, rules, failed);
     return failed ? { ...NONE, text: "Last check failed", lastCheckFailed: true } : NONE;
   }
   const e = events.find((x) => x.sourceId === source.id);
