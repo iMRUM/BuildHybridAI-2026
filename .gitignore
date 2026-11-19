@@ -12,3 +12,7 @@ dist/
 tools/harness/node_modules
 # decoded test clips (P07)
 web/.cache/
+
+# go2rtc binary and real-camera config (P17)
+tools/go2rtc/bin/
+tools/go2rtc/go2rtc.local.yaml
