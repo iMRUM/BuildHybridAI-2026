@@ -556,3 +556,34 @@ describe("WebRtcSource ICE servers (P27)", () => {
     expect(t.setAnswer).toHaveBeenCalledWith("s9", 0, expect.anything());
   });
 });
+
+describe("WebRtcSource while ICE servers are being fetched (P27)", () => {
+  it("stop() during the fetch creates no peer", async () => {
+    const pending: ((s: RTCIceServer[]) => void)[] = [];
+    const t = setup({ iceServers: () => new Promise((r) => pending.push(r)) });
+    void t.src.start();
+    await t.node.start("rear");
+    await flush();
+    expect(pending).toHaveLength(1);
+    await t.src.stop();
+    pending[0]([{ urls: "turn:late" }]);
+    await flush();
+    expect(t.hubPeers).toHaveLength(0);
+    expect(t.setAnswer).not.toHaveBeenCalled();
+  });
+
+  it("a session answered by another tab during the fetch gets no peer here", async () => {
+    const pending: ((s: RTCIceServer[]) => void)[] = [];
+    const t = setup({ iceServers: () => new Promise((r) => pending.push(r)) });
+    void t.src.start();
+    await t.node.start("rear");
+    await flush();
+    const cur = t.sig.current()!;
+    await t.sig.store.setAnswer(cur.sessionId, 0, { type: "answer", sdp: "other-tab" }); // unspied: another tab
+    await flush();
+    pending[0]([{ urls: "turn:late" }]);
+    await flush();
+    expect(t.hubPeers).toHaveLength(0);
+    expect(t.setAnswer).not.toHaveBeenCalled();
+  });
+});

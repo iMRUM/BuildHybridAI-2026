@@ -38,7 +38,7 @@ A phone streams its camera to the hub tab over WebRTC. Signaling goes through Fi
 
 ## TURN relay and "Can't reach the hub" (P27)
 - ICE servers come from `iceServers.ts`: `VITE_ICE_SERVERS` if it is set and valid (dev override), else the `getIceServers` callable (`cloudIceServers.ts`), with a 5 s timeout and a cache until 5 min before the credentials expire, else public STUN.
-- The callable returns public STUN plus TURN on the relay in `tools/turn/` (coturn on a Compute Engine VM), with credentials per user that expire after 24 h. Only signed-in, non-anonymous users get them, and App Check is enforced.
+- The callable returns public STUN plus TURN on the relay in `tools/turn/` (coturn on a Compute Engine VM), with one username per user per UTC day, valid for 24 to 48 h. Only signed-in, non-anonymous users get them, and App Check is enforced.
 - The phone fetches ICE servers before each new peer and before each ICE restart (`setConfiguration`). The hub does the same before each new peer and before answering a restart. Expired credentials therefore never break a restart.
 - `iceTransportPolicy` stays `"all"`: a direct pair wins whenever one works, and the relay carries traffic only when nothing else connects.
 - Privacy: media is DTLS-SRTP encrypted from end to end. The relay forwards ciphertext and cannot see or hear the stream.

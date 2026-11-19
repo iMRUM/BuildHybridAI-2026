@@ -3,8 +3,8 @@
 Phones on the same Wi-Fi as the hub often cannot reach it directly. Android 17 blocks Chrome's local-network traffic, and laptop firewalls drop inbound UDP. This relay gives WebRTC a path through the internet. ICE still prefers a direct path whenever one works, so the relay carries traffic only when nothing else connects.
 
 - **What:** coturn on a Compute Engine e2-micro called `hearthguard-turn` (`us-central1-a`), with the static IP `hearthguard-turn-ip`. The firewall rule `allow-turn` opens UDP/TCP 3478 and UDP 49152–49252 to VMs tagged `turn`.
-- **Credentials:** coturn runs in TURN REST mode. The Cloud Function `getIceServers` (`functions/src/turn.ts`) signs credentials per user that expire after 24 h, using the shared secret `turn-shared-secret` in Secret Manager. The relay's IP is in the secret `turn-host`. Neither value is ever in the repo or the app bundle.
-- **Safety:** the relay refuses peers in private, loopback, link-local and CGNAT ranges, including the metadata server, and it has per-user and total quotas.
+- **Credentials:** coturn runs in TURN REST mode. The Cloud Function `getIceServers` (`functions/src/turn.ts`) signs credentials with the shared secret `turn-shared-secret` from Secret Manager. Each user gets one username per UTC day, valid for 24 to 48 h, so the relay's per-username quota acts as a per-user quota. The relay's IP is in the secret `turn-host`. Neither value is ever in the repo or the app bundle.
+- **Safety:** the relay only relays UDP (`no-tcp-relay`, so it is not a TCP proxy). It refuses peers in private, loopback, link-local and CGNAT ranges, the metadata server and its own public address, and it has per-user and total quotas.
 - **Privacy:** media is DTLS-SRTP encrypted from end to end. The relay forwards ciphertext and cannot see or hear the stream.
 
 ## Deploy
@@ -55,4 +55,4 @@ While the VM is stopped, phones that need the relay show "Can't reach the hub". 
 |---|---|
 | e2-micro VM, 10 GB standard disk | Always-free tier (one instance per month in `us-central1`) |
 | Static external IPv4 while in use | About $0.005/h, about $3.60/month (check the billing SKU) |
-| Egress through the relay | First 1 GB/month free, then about $0.12/GB. A phone's video is about 0.7 GB/h, so about $0.08 per relayed hour |
+| Egress through the relay | First 1 GB/month free, then about $0.12/GB. A phone's 720p video is about 0.7 GB/h: about $0.08 per relayed hour, but **about $60/month for one phone relayed 24/7**. Stop the VM (or the node) when not demoing |

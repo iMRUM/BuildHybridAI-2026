@@ -25,13 +25,24 @@ describe("iceServersFor", () => {
     expect(() => iceServersFor(guest, cfg, NOW)).toThrow(expect.objectContaining({ code: "permission-denied" }));
   });
 
-  it("returns STUN plus 24 h TURN credentials for a user", () => {
+  it("returns STUN plus TURN credentials for a user", () => {
     const r = iceServersFor(user, cfg, NOW);
     expect(r.iceServers[0]).toEqual({ urls: "stun:stun.l.google.com:19302" });
     expect(r.iceServers[1].urls).toEqual(["turn:203.0.113.7:3478?transport=udp", "turn:203.0.113.7:3478?transport=tcp"]);
-    expect(r.iceServers[1].username).toBe(`${NOW + 86_400}:u1`);
+    expect(r.iceServers[1].username).toBe("1764115200:u1");
     expect(r.iceServers[1].credential).toMatch(/^[A-Za-z0-9+/]+=*$/);
-    expect(r.expiresAt).toBe((NOW + 86_400) * 1000);
+    expect(r.expiresAt).toBe(1_764_115_200_000);
+  });
+
+  it("one username per user per UTC day, so coturn's per-username quota is a per-user quota", () => {
+    const day = 86_400 * 20_400; // a UTC midnight
+    const a = iceServersFor(user, cfg, day + 10).iceServers[1];
+    const b = iceServersFor(user, cfg, day + 86_399).iceServers[1];
+    const next = iceServersFor(user, cfg, day + 86_400).iceServers[1];
+    expect(a.username).toBe(b.username);
+    expect(a.credential).toBe(b.credential);
+    expect(a.username).toBe(`${day + 2 * 86_400}:u1`); // valid 24 to 48 h
+    expect(next.username).not.toBe(a.username);
   });
 
   it("returns STUN only when the relay is not configured", () => {

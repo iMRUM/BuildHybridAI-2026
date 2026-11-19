@@ -692,6 +692,23 @@ describe("NodeSession ICE servers (P27)", () => {
   });
 });
 
+describe("NodeSession while ICE servers are being fetched (P27)", () => {
+  it("stop() during the fetch creates no peer and writes no session", async () => {
+    let resolve: (s: RTCIceServer[]) => void = () => {};
+    const t = setup({ iceServers: () => new Promise((r) => (resolve = r)) });
+    const started = t.session.start("rear").catch(() => "superseded");
+    await flush();
+    expect(t.peers).toHaveLength(0);
+    await t.session.stop();
+    resolve([{ urls: "turn:late" }]);
+    expect(await started).toBe("superseded");
+    await flush();
+    expect(t.peers).toHaveLength(0);
+    expect(t.spies.startSession).not.toHaveBeenCalled();
+    expect(t.session.state()).toBe("idle");
+  });
+});
+
 describe("NodeSession cant-connect (P27)", () => {
   it("failed after the hub answered, never connected -> cant-connect", async () => {
     const t = setup();

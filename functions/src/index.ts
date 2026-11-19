@@ -80,7 +80,7 @@ const valueOr = (s: { value(): string }) => {
   }
 };
 
-/** Short-lived TURN credentials for the phone and the hub (P27). */
+/** TURN credentials for the phone and the hub (P27): one username per user per UTC day. */
 export const getIceServers = onCall(
   { region: "us-central1", enforceAppCheck: true, secrets: [TURN_SECRET, TURN_HOST] },
   (req) =>

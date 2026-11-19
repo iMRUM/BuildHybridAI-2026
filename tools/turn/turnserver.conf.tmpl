@@ -17,6 +17,8 @@ no-tls
 no-dtls
 no-cli
 no-multicast-peers
+# Browsers only relay UDP; TCP relay (RFC 6062) would make this an open TCP proxy.
+no-tcp-relay
 no-software-attribute
 
 # Both peers are on the public internet: never relay into private networks or the metadata server.
@@ -31,11 +33,14 @@ denied-peer-ip=192.168.0.0-192.168.255.255
 denied-peer-ip=198.18.0.0-198.19.255.255
 denied-peer-ip=224.0.0.0-255.255.255.255
 denied-peer-ip=::1
+# no loops through the relay's own public address
+denied-peer-ip=@EXTERNAL_IP@
 denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 
-# Phone + hub share one account: 2 URLs (UDP, TCP) each, doubled briefly by an ICE restart.
-user-quota=12
+# Per username, and getIceServers issues one username per user per UTC day (at most two valid
+# at once): phone + hub, UDP and TCP URLs, doubled briefly by an ICE restart.
+user-quota=6
 total-quota=60
 max-bps=3000000
 

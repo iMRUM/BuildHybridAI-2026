@@ -8,7 +8,13 @@ export type RTCIceServerLike = { urls: string | string[]; username?: string; cre
 export type IceServersResult = { iceServers: RTCIceServerLike[]; expiresAt: number };
 
 const STUN: RTCIceServerLike = { urls: "stun:stun.l.google.com:19302" };
-export const TURN_TTL_SEC = 86_400;
+const DAY_SEC = 86_400;
+
+/** Expiry at the end of tomorrow (UTC): one username per user per day, valid for 24 to 48 h.
+ * coturn counts user-quota per username, so a stable username makes it a per-user limit. */
+export function dailyExpirySec(nowSec: number): number {
+  return (Math.floor(nowSec / DAY_SEC) + 2) * DAY_SEC;
+}
 /** How long a STUN-only answer may be cached by the client. */
 const STUN_ONLY_TTL_SEC = 3_600;
 
@@ -28,7 +34,7 @@ export function iceServersFor(caller: Caller | null, cfg: { secret: string; host
   if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
   if (caller.anonymous) throw new HttpsError("permission-denied", "Guest accounts cannot pair a phone.");
   if (!cfg.secret || !cfg.host) return { iceServers: [STUN], expiresAt: (nowSec + STUN_ONLY_TTL_SEC) * 1000 };
-  const { username, credential, expiresAt } = turnCredentials(cfg.secret, caller.uid, nowSec, TURN_TTL_SEC);
+  const { username, credential, expiresAt } = turnCredentials(cfg.secret, caller.uid, nowSec, dailyExpirySec(nowSec) - nowSec);
   const turn: RTCIceServerLike = {
     urls: [`turn:${cfg.host}:3478?transport=udp`, `turn:${cfg.host}:3478?transport=tcp`],
     username,
