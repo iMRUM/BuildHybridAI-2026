@@ -134,6 +134,24 @@ describe("NodeScreen", () => {
     expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
   });
 
+  it("explains when it can't reach the hub, and keeps Stop", async () => {
+    const f = fakeSession();
+    setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
+    await screen.findByText("Kitchen cam · Kitchen");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await screen.findByText("Connecting…");
+    act(() => f.emit("cant-connect"));
+    expect(screen.getByRole("status")).toHaveTextContent("Can't reach the hub");
+    expect(
+      screen.getByText(
+        "The hub answered, but no network path between this phone and the hub works. Try: make sure both have internet, switch this phone between Wi-Fi and mobile data, and keep the hub tab open. Still trying…",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    act(() => f.emit("live"));
+    expect(screen.queryByText(/no network path/)).not.toBeInTheDocument();
+  });
+
   it("says another phone took over and allows starting again", async () => {
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
