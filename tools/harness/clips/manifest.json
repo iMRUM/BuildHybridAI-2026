@@ -189,7 +189,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": true,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -199,7 +201,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": true,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -209,7 +213,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": true,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -219,7 +225,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": true,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -229,7 +237,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": true
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -239,7 +249,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": true
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -249,7 +261,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": true
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -259,7 +273,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": true
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -269,7 +285,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -279,7 +297,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -289,7 +309,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -299,7 +321,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -309,7 +333,9 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
   },
@@ -319,9 +345,164 @@
    "modality": "audio",
    "labels": {
     "smoke-alarm": false,
-    "baby-crying": false
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
    },
    "room": "Hallway"
+  },
+  {
+   "id": "glass-break-1",
+   "file": "tools/harness/clips/audio/glass-break-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Kitchen"
+  },
+  {
+   "id": "glass-break-2",
+   "file": "tools/harness/clips/audio/glass-break-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Living room"
+  },
+  {
+   "id": "heavy-crash",
+   "file": "tools/harness/clips/audio/heavy-crash.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "heavy furniture crash, no glass"
+  },
+  {
+   "id": "glass-break-far",
+   "file": "tools/harness/clips/audio/glass-break-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "glass-break-1 at 0.25 volume + pink noise"
+  },
+  {
+   "id": "help-shout-1",
+   "file": "tools/harness/clips/audio/help-shout-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway"
+  },
+  {
+   "id": "help-shout-2",
+   "file": "tools/harness/clips/audio/help-shout-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "male: 'someone get help'"
+  },
+  {
+   "id": "distress-scream",
+   "file": "tools/harness/clips/audio/distress-scream.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "adult male screams of pain"
+  },
+  {
+   "id": "help-shout-far",
+   "file": "tools/harness/clips/audio/help-shout-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "help-shout-1 at 0.25 volume + pink noise"
+  },
+  {
+   "id": "dishes-washing",
+   "file": "tools/harness/clips/audio/dishes-washing.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "rinsing and scrubbing dishes"
+  },
+  {
+   "id": "door-slam",
+   "file": "tools/harness/clips/audio/door-slam.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "a door slammed twice"
+  },
+  {
+   "id": "crowd-cheering",
+   "file": "tools/harness/clips/audio/crowd-cheering.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "cheering, clapping, whooping"
+  },
+  {
+   "id": "children-playing",
+   "file": "tools/harness/clips/audio/children-playing.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "children running and laughing"
   }
  ]
 }

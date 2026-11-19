@@ -67,3 +67,25 @@ audio "$(fetch "$FS/659/659281_10993842-hq.mp3" kettle.mp3)" audio/kettle-whistl
 audio "$(fetch "$FS/222/222993_4082826-hq.mp3" talking.mp3)" audio/people-talking.mp3 2 6
 audio "$(fetch "$FS/112/112071_682033-hq.mp3" piano.mp3)" audio/piano-music.mp3 10 6
 "${FF[@]}" -f lavfi -i "anoisesrc=color=brown:amplitude=0.03:sample_rate=44100:duration=6" "${MP3[@]}" audio/room-tone.mp3 && echo "built audio/room-tone.mp3"
+
+# --- P16: short one-shot events are placed 1 s into 5 s of faint room tone, as a hub mic would hear them
+event() { # event <src> <out>
+  "${FF[@]}" -f lavfi -i "anoisesrc=color=brown:amplitude=0.01:sample_rate=44100:duration=5" -i "$1" \
+    -filter_complex "[1:a]aresample=44100,pan=mono|c0=c0,adelay=1000[e];[0:a][e]amix=inputs=2:duration=first:normalize=0" "${MP3[@]}" "$2"
+  echo "built $2"
+}
+# --- audio: glass-breaking positives
+event "$(fetch "$FS/141/141563_1422573-hq.mp3" glass-avrahamy.mp3)" audio/glass-break-1.mp3
+event "$(fetch "$FS/861/861044_14269391-hq.mp3" glass-elevatorfan.mp3)" audio/glass-break-2.mp3
+event "$(fetch "$FS/512/512246_7704891-hq.mp3" crash-neospica.mp3)" audio/heavy-crash.mp3
+noisy audio/glass-break-1.mp3 audio/glass-break-far.mp3 0.06 0.25
+# --- audio: call-for-help positives
+event "$(fetch "$FS/457/457961_2841496-hq.mp3" help-fabrizio.mp3)" audio/help-shout-1.mp3
+event "$(fetch "$FS/315/315843_5372385-hq.mp3" help-melnjay.mp3)" audio/help-shout-2.mp3
+audio "$(fetch "$FS/873/873718_9285510-hq.mp3" scream-vanengelen.mp3)" audio/distress-scream.mp3 5.5 6
+noisy audio/help-shout-1.mp3 audio/help-shout-far.mp3 0.06 0.25
+# --- audio: hard negatives for glass and help
+audio "$(fetch "$FS/637/637637_612689-hq.mp3" dishes-kyles.mp3)" audio/dishes-washing.mp3 12 6
+audio "$(fetch "$FS/455/455540_1511977-hq.mp3" door-tieswijnen.mp3)" audio/door-slam.mp3 0 5.2
+audio "$(fetch "$FS/365/365132_3279490-hq.mp3" cheering.mp3)" audio/crowd-cheering.mp3 1 6
+audio "$(fetch "$FS/371/371377_3221239-hq.mp3" children.mp3)" audio/children-playing.mp3 11 6
