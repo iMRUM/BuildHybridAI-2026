@@ -802,3 +802,44 @@ describe("P13 membership", () => {
     await assertSucceeds(setDoc(doc(google("zed"), "households/zed"), household("zed", false)));
   });
 });
+
+describe("sounds", () => {
+  beforeEach(seed);
+  const sound = (extra: Record<string, unknown> = {}) => ({
+    name: "Dog",
+    path: "households/alice/sounds/s1",
+    contentType: "audio/mpeg",
+    size: 1000,
+    createdAt: serverTimestamp(),
+    createdBy: "alice",
+    ...extra,
+  });
+  const ref = (who: ReturnType<typeof google>) => doc(who, "households/alice/sounds/s1");
+
+  it("lets a primary create a valid sound doc", async () => {
+    await assertSucceeds(setDoc(ref(alice()), sound()));
+  });
+
+  it("denies a secondary creating one", async () => {
+    await assertFails(setDoc(ref(sam()), sound({ createdBy: "sam" })));
+  });
+
+  it("rejects oversize, bad type, wrong path and extra keys", async () => {
+    await assertFails(setDoc(ref(alice()), sound({ size: 1048576 })));
+    await assertFails(setDoc(ref(alice()), sound({ contentType: "image/png" })));
+    await assertFails(setDoc(ref(alice()), sound({ path: "households/alice/sounds/other" })));
+    await assertFails(setDoc(ref(alice()), sound({ extra: 1 })));
+  });
+
+  it("denies update, lets a primary delete", async () => {
+    await assertSucceeds(setDoc(ref(alice()), sound()));
+    await assertFails(updateDoc(ref(alice()), { name: "Cat" }));
+    await assertSucceeds(deleteDoc(ref(alice())));
+  });
+
+  it("lets members read, not non-members", async () => {
+    await assertSucceeds(setDoc(ref(alice()), sound()));
+    await assertSucceeds(getDoc(ref(sam())));
+    await assertFails(getDoc(ref(mallory())));
+  });
+});

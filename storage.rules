@@ -34,5 +34,15 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png)');
       allow update, delete: if false;
     }
+
+    match /households/{hid}/sounds/{soundId} {
+      allow read: if isMember(hid);
+      allow create: if isPrimary(hid)
+        && resource == null
+        && request.resource.size < 1048576
+        && request.resource.contentType.matches('audio/(mpeg|wav|x-wav|ogg|webm|mp4|aac|x-m4a)');
+      allow update: if false;
+      allow delete: if isPrimary(hid);
+    }
   }
 }
