@@ -102,6 +102,8 @@ export class AudioCoordinator {
     this.deps.log({
       ...base,
       ruleIds,
+      // The tile names the matched rule, not the first one asked about.
+      ...(outcome === "match" ? { decidedRuleIds: results.filter((_, i) => outcomes[i] === "confirmed").map((r) => r.ruleId) } : {}),
       outcome,
       latencyMs: results[0]?.latencyMs ?? null,
       ...(failed && !failed.ok ? { reason: failed.reason } : {}),

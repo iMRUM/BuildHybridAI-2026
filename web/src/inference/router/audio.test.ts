@@ -86,6 +86,14 @@ describe("AudioCoordinator", () => {
     expect(deps.addTokens).toHaveBeenCalledWith(120);
   });
 
+  it("names the matched rules in decidedRuleIds, so the tile shows glass, not the first rule asked (P16)", async () => {
+    const { a, log, flush } = setup(["glass-breaking"]);
+    a.handle(mic, rules.map((r) => ({ ...r, enabled: true })), ev());
+    await flush();
+    expect(log[0]).toMatchObject({ outcome: "match", decidedRuleIds: ["glass-breaking"] });
+    expect(log[0].ruleIds[0]).toBe("smoke-alarm");
+  });
+
   it("writes a smoke-alarm match with t3 already present at once", async () => {
     const { a, writes, flush } = setup(["smoke-alarm"]);
     a.handle(mic, rules, ev({ alarmPattern: "t3" }));
