@@ -27,6 +27,8 @@ export function disconnectedRouter(opts: { probe?: () => Promise<HubModelStatus>
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
+    onConfirmed: () => () => {},
+    muteAudio() {},
     attach() {},
     detach() {},
     stop() {

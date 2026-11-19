@@ -4,7 +4,7 @@ import type { NanoAvailability } from "../../inference/router/deviceModel";
 import { createFirebaseRouter } from "../../inference/router/firebaseRouter";
 import { acquireHubLock } from "../../inference/router/hubLock";
 import { NanoPauseBanner } from "../../inference/router/NanoPauseBanner";
-import type { Router } from "../../inference/router/router";
+import type { ConfirmedEvent, Router } from "../../inference/router/router";
 import type { StatsSnapshot } from "../../inference/router/stats";
 import type { HouseholdSettings, Rule } from "../../rules/model";
 import { watchRules } from "../../rules/rulesRepo";
@@ -57,6 +57,7 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
   const deps = { ...defaultDeps, ...opts.deps };
   const listeners = new Set<() => void>();
   const wanted = new Map<string, { pipeline: Pipeline; source: LiveSource }>();
+  const confirmedListeners = new Set<(e: ConfirmedEvent) => void>();
   const detachers = new Map<string, () => void>();
   let inner: Router | null = null;
   let ready = false;
@@ -102,6 +103,7 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
       await r.start();
       if (stopped) return;
       offs.unshift(r.stats.subscribe(notify), r.onAvailability(notify));
+      offs.unshift(r.onConfirmed((e) => confirmedListeners.forEach((l) => l(e))));
       ready = true;
       for (const id of wanted.keys()) attachInner(id);
       notify();
@@ -132,6 +134,13 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
       detachers.get(sourceId)?.();
       detachers.delete(sourceId);
     },
+    onConfirmed(cb) {
+      confirmedListeners.add(cb);
+      return () => void confirmedListeners.delete(cb);
+    },
+    muteAudio(sourceIds, untilMs) {
+      if (inner && ready) inner.muteAudio(sourceIds, untilMs);
+    },
     setSettings(s) {
       settings = s;
       inner?.setSettings(s);
@@ -142,6 +151,7 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
       ready = false;
       teardown();
       listeners.clear();
+      confirmedListeners.clear();
     },
     Banner() {
       useSyncExternalStore(adapter.subscribe, adapter.snapshot);

@@ -1,5 +1,5 @@
 import type { LiveSource } from "../../sources/types";
-import { emptySnapshot, type HubDecision, type HubRouter, type HubRouterSnapshot } from "./routerPort";
+import { emptySnapshot, type ConfirmedEvent, type HubDecision, type HubRouter, type HubRouterSnapshot } from "./routerPort";
 
 const FAKE = Symbol("fakeRouter");
 
@@ -7,9 +7,11 @@ const FAKE = Symbol("fakeRouter");
  * DEV ONLY (`?fakeRouter=1`): synthetic decisions so the layout can be checked
  * before P08 lands. The strip labels it "FAKE DATA". Never used in production.
  */
-export function fakeRouter(opts: { tickMs?: number; now?: () => number } = {}): HubRouter {
+export function fakeRouter(opts: { tickMs?: number; now?: () => number } = {}): HubRouter & { emitConfirmed(e: ConfirmedEvent): void; muted: { sourceIds: string[]; untilMs: number }[] } {
   const now = opts.now ?? Date.now;
   const listeners = new Set<() => void>();
+  const confirmed = new Set<(e: ConfirmedEvent) => void>();
+  const muted: { sourceIds: string[]; untilMs: number }[] = [];
   const sources = new Map<string, LiveSource>();
   let n = 0;
   let snap: HubRouterSnapshot = {
@@ -50,7 +52,14 @@ export function fakeRouter(opts: { tickMs?: number; now?: () => number } = {}): 
   };
   const timer = setInterval(tick, opts.tickMs ?? 3000);
 
-  const r: HubRouter & { [FAKE]: true } = {
+  const r: HubRouter & { [FAKE]: true; emitConfirmed(e: ConfirmedEvent): void; muted: typeof muted } = {
+    muted,
+    emitConfirmed: (e) => confirmed.forEach((cb) => cb(e)),
+    onConfirmed(cb) {
+      confirmed.add(cb);
+      return () => void confirmed.delete(cb);
+    },
+    muteAudio: (sourceIds, untilMs) => void muted.push({ sourceIds, untilMs }),
     [FAKE]: true,
     snapshot: () => snap,
     subscribe(cb) {
@@ -62,6 +71,7 @@ export function fakeRouter(opts: { tickMs?: number; now?: () => number } = {}): 
     stop() {
       clearInterval(timer);
       listeners.clear();
+      confirmed.clear();
     },
   };
   return r;
