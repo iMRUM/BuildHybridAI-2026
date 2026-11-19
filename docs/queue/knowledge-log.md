@@ -387,3 +387,9 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** switch Remote Config `cloud_model_name` to flash-lite before the demo.
 - **Owner owes:** the Remote Config switch, which publishes a Remote Config change on the shared project.
+
+## 2026-11-19: Remote Config switched to flash-lite
+
+- **Changed:** deployed `remoteconfig.template.json` (`firebase deploy --only remoteconfig`). Live template v2 has `cloud_model_name = gemini-3.5-flash-lite` and `cloud_prompt_version = 2`. v1 had `gemini-3.8-flash` and no prompt version.
+- **Why:** on 3.8-flash, smoke-alarm reached precision 60% / recall 43%. On flash-lite it reaches 67% / 100% (P16 harness). This closes the "Owner owes" item in the P16 entry.
+- **Roll back:** publish Remote Config version 1.
