@@ -29,7 +29,7 @@ function setup(rules: Rule[] = [...BUILTINS, cat]) {
   const visual = rules.filter((r) => r.enabled && r.modality === "visual");
   const questions = buildQuestions(visual);
   const qOf = (ruleId: string) => questions.find((q) => q.ruleIds.includes(ruleId))!.q;
-  const run = (at: number, personPresent: boolean, matched: string[], omit: number[] = []) => {
+  const run = (at: number, personPresent: boolean, matched: string[], omit: number[] = [], src: Source = source) => {
     const answers = new Map<number, DeviceAnswer>();
     for (const q of questions) {
       if (omit.includes(q.q)) continue;
@@ -37,7 +37,7 @@ function setup(rules: Rule[] = [...BUILTINS, cat]) {
       answers.set(q.q, { q: q.q, match: m, confidence: m ? 0.95 : 0.02, note: m ? "seen" : "" });
     }
     const parsed: ParsedDevice = { personPresent, answers };
-    return decider.decide({ source, rules, questions, parsed, at, latencyMs: 5000, settings });
+    return decider.decide({ source: src, rules, questions, parsed, at, latencyMs: 5000, settings });
   };
   return { presence, run, qOf };
 }
@@ -144,5 +144,63 @@ describe("localAlertText", () => {
     expect(localAlertText(attended, "Kitchen", false, 120)).toBe(
       "Possible fire or smoke in the Kitchen. People are in the room.",
     );
+  });
+});
+
+describe("unattended fire latch (P25)", () => {
+  const ids = (out: { candidates: { rule: Rule }[] }) => out.candidates.map((c) => c.rule.id);
+
+  it("a false person sighting during an unattended fire does not flip it (P25 cause)", () => {
+    const { run } = setup();
+    expect(ids(run(120_000, false, ["unattended-fire"]))).toEqual(["unattended-fire"]);
+    const out = run(142_000, true, ["unattended-fire"]);
+    expect(out.candidates).toEqual([]);
+    expect(out.skipped).toEqual([{ ruleIds: ["unattended-fire"], outcome: "cooldown" }]);
+  });
+
+  it("latch keeps refreshing while fire is seen", () => {
+    const { run } = setup();
+    run(120_000, false, ["unattended-fire"]);
+    for (const at of [200_000, 300_000, 400_000]) expect(ids(run(at, true, ["unattended-fire"]))).toEqual([]);
+    const out = run(430_000, true, ["unattended-fire"]);
+    expect(ids(out)).toEqual(["unattended-fire"]);
+    expect(out.candidates[0].unattended).toBe(true);
+  });
+
+  it("latch expires after the window without fire", () => {
+    const { run } = setup();
+    run(120_000, false, ["unattended-fire"]);
+    run(200_000, false, []);
+    expect(ids(run(240_000, true, ["unattended-fire"]))).toEqual(["fire-attended"]);
+  });
+
+  it("an unanswered fire question does not refresh the latch", () => {
+    const { run, qOf } = setup();
+    run(120_000, false, ["unattended-fire"]);
+    run(200_000, false, ["unattended-fire"], [qOf("unattended-fire")]);
+    expect(ids(run(240_000, true, ["unattended-fire"]))).toEqual(["fire-attended"]);
+  });
+
+  it("latch is per room across cameras", () => {
+    const { run } = setup();
+    run(120_000, false, ["unattended-fire"]);
+    const cam2: Source = { ...source, id: "cam2", room: "kitchen" };
+    expect(ids(run(130_000, true, ["unattended-fire"], [], cam2))).toEqual(["unattended-fire"]);
+  });
+
+  it("another room is not latched", () => {
+    const { run } = setup();
+    run(120_000, false, ["unattended-fire"]);
+    const den: Source = { ...source, id: "cam3", room: "Den" };
+    expect(ids(run(130_000, true, ["unattended-fire"], [], den))).toEqual(["fire-attended"]);
+  });
+
+  it("disabled unattended-fire never latches", () => {
+    const rules = [...BUILTINS.map((b) => (b.id === "unattended-fire" ? { ...b, enabled: false } : b)), cat];
+    const { run } = setup(rules);
+    expect(run(120_000, false, ["fire-attended"]).skipped).toEqual([
+      { ruleIds: expect.arrayContaining(["fire-attended"]), outcome: "no-rule" },
+    ]);
+    expect(ids(run(130_000, true, ["fire-attended"]))).toEqual(["fire-attended"]);
   });
 });

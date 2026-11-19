@@ -312,3 +312,25 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:**
   - Optionally try the hosted app against local go2rtc, which may show Chrome's local-network-access prompt.
   - Optionally try the Windows steps on the fallback hub.
+
+## 2026-11-19: P25 unattended fire no longer flips to "people present"
+
+- **Changed:** `VisualDecider` keeps a per-room fire latch. Once a room's fire resolves unattended, later fire matches there stay unattended until no fire has been seen there for the unattended window (default 2 min). One false Nano `personPresent` (it reads the teddy bear in `fire-unattended.mp4` as a person) can no longer turn an unattended fire into "Fire or smoke (people present)". A person seen before a fire still gives `fire-attended`.
+- **Verified live:**
+  - ~7 min of `fire-unattended.mp4` on the hosted hub gave 2 unattended-fire events and no people-present event, despite two false sightings.
+  - A lighter held by a person gave `fire-attended`.
+  - Tests: 597 unit tests pass.
+- **Deployed:** hosting only, from the P25 branch, for the live check. Master gets the same code when P25 merges.
+- **Gotchas:**
+  - `npm run dev` uses the emulators unless `VITE_USE_EMULATORS=0`.
+  - Against production, localhost fails with `auth/unauthorized-domain`, and its App Check debug token isn't registered. Live checks go through a hosting deploy.
+  - The hub has no "Seen it" button. Acknowledge on the alert page, or write the event's `ack` field.
+- **Deferred minors (from the final review):**
+  - An out-of-order older frame can shorten the latch (a `Math.max` guard fixes it).
+  - A camera covered only by `fire-attended`, in a room another camera latched, gets `no-rule` during the latch.
+  - The latch entry is left as-is when `unattended && !rule`; it expires on its own.
+  - Optional tests: one at `window - 1` ms, and fire on a second camera refreshing the latch.
+  - The latch is lost on hub reload (a spec non-goal).
+- **Blockers:** none.
+- **Next:** P26 (escalation clip upload) and P16 no longer overlap P25 once it merges.
+- **Owner owes:** nothing.
