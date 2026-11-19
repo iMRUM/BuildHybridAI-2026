@@ -657,6 +657,16 @@ describe("NodeSession", () => {
   });
 });
 
+describe("NodeSession video quality (P27)", () => {
+  it("marks video tracks as detail content, so Chrome keeps resolution and drops frame rate", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    const [video, audio] = t.streams[0].getTracks();
+    expect(video.contentHint).toBe("detail");
+    expect(audio.contentHint).toBe("");
+  });
+});
+
 describe("NodeSession ICE servers (P27)", () => {
   it("fetches ICE servers for each new peer", async () => {
     const t = setup({ iceServers: async () => [{ urls: "turn:a" }] });

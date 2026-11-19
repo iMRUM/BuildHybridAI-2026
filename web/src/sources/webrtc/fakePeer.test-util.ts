@@ -23,6 +23,7 @@ class Emitter {
 
 export class FakeMediaTrack extends Emitter {
   readyState: "live" | "ended" = "live";
+  contentHint = "";
   constructor(readonly kind: "video" | "audio" = "video") {
     super();
   }

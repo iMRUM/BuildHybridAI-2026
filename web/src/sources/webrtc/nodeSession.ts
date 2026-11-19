@@ -363,7 +363,11 @@ export class NodeSession {
   }
 
   private newPeer(pc: RTCPeerConnection, stream: MediaStream, sessionId: string): Peer {
-    for (const track of stream.getTracks()) pc.addTrack(track, stream);
+    for (const track of stream.getTracks()) {
+      // "detail": under bandwidth pressure Chrome keeps resolution and drops frame rate (P27).
+      if (track.kind === "video") track.contentHint = "detail";
+      pc.addTrack(track, stream);
+    }
     const cmd = new CommandChannel(pc.createDataChannel("cmd", { ordered: true }), { handlers: PING_HANDLER });
     const peer: Peer = { pc, cmd, off: [], heldLocal: [], heldHub: [], appliedRestart: -1 };
     const onIce = (e: RTCPeerConnectionIceEvent) => {

@@ -7,6 +7,7 @@ import { setLastMode } from "../../modes";
 import type { Camera } from "../../sources/webrtc";
 import { firestoreSignaling, NodeSession, randomId, type NodeState } from "../../sources/webrtc";
 import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
+import { nodeMediaConstraints } from "../../sources/webrtc/media";
 import { clearPairing, loadPairing, parsePairing, savePairing, type Pairing } from "../../sources/webrtc/pairing";
 import { useWakeLock } from "./useWakeLock";
 import "./node.css";
@@ -153,7 +154,7 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
             signaling: firestoreSignaling(db, pairing.hid, pairing.sourceId),
             uid: uid ?? "",
             getMedia: (c) =>
-              navigator.mediaDevices.getUserMedia({ video: { facingMode: c === "rear" ? "environment" : "user" }, audio: true }),
+              navigator.mediaDevices.getUserMedia(nodeMediaConstraints(c)),
             createPeer: (cfg) => new RTCPeerConnection(cfg),
             iceServers: cloudIceServers,
             newId: randomId,
