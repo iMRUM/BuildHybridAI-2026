@@ -45,4 +45,5 @@ Every clip the harness uses is listed here with its source and licence. Only CC0
 | `audio/dishes-washing.mp3` | kitchen restaurant rinsing and scrubbing dishes | kyles | https://freesound.org/people/kyles/sounds/637637/ | CC0 1.0 | P16: from HQ preview, 12–18 s, mono |
 | `audio/door-slam.mp3` | Door slam | TiesWijnen | https://freesound.org/people/TiesWijnen/sounds/455540/ | CC0 1.0 | P16: from HQ preview, 0–5.2 s, mono |
 | `audio/crowd-cheering.mp3` | Crowd Cheering | SoundsExciting | https://freesound.org/people/SoundsExciting/sounds/365132/ | CC0 1.0 | P16: from HQ preview, 1–7 s, mono |
+| `audio/tv-dialogue.mp3` | TV in the room | ZyryTSounds, cheesepuff / Hearthguard | `audio/people-talking.mp3` and `audio/piano-music.mp3` sources (rows above) | CC0 1.0 | P16: talking 8–14 s + piano 20–26 s at 0.25, both band-limited 250–4000 Hz |
 | `audio/children-playing.mp3` | children playing | goldkelchen | https://freesound.org/people/goldkelchen/sounds/371377/ | CC0 1.0 | P16: from HQ preview, 11–17 s, mono |

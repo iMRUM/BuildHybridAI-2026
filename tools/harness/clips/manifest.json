@@ -518,6 +518,19 @@
    },
    "room": "Living room",
    "note": "children running and laughing"
+  },
+  {
+   "id": "tv-dialogue",
+   "file": "tools/harness/clips/audio/tv-dialogue.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "people talking through a TV-like band-limit, quiet music bed"
   }
  ]
 }

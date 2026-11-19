@@ -90,3 +90,7 @@ audio "$(fetch "$FS/637/637637_612689-hq.mp3" dishes-kyles.mp3)" audio/dishes-wa
 audio "$(fetch "$FS/455/455540_1511977-hq.mp3" door-tieswijnen.mp3)" audio/door-slam.mp3 0 5.2
 audio "$(fetch "$FS/365/365132_3279490-hq.mp3" cheering.mp3)" audio/crowd-cheering.mp3 1 6
 audio "$(fetch "$FS/371/371377_3221239-hq.mp3" children.mp3)" audio/children-playing.mp3 11 6
+# TV in the room: dialogue band-limited like a small TV speaker, over a quiet music bed
+"${FF[@]}" -ss 8 -t 6 -i "$CACHE/talking.mp3" -ss 20 -t 6 -i "$CACHE/piano.mp3" \
+  -filter_complex "[0:a]highpass=f=250,lowpass=f=4000,volume=1.4[d];[1:a]highpass=f=250,lowpass=f=4000,volume=0.25[m];[d][m]amix=inputs=2:duration=first:normalize=0" \
+  "${MP3[@]}" audio/tv-dialogue.mp3 && echo "built audio/tv-dialogue.mp3"
