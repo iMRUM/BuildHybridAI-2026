@@ -52,6 +52,7 @@ function setup(sources: FakeSource[]) {
     list: () => list,
     addLocal: vi.fn(),
     addFile: vi.fn(),
+    addRtsp: vi.fn(),
     provideFile: vi.fn(),
     remove: vi.fn(async (id: string) => {
       list = list.filter((s) => s.id !== id);

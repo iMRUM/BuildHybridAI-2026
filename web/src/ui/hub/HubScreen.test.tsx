@@ -46,6 +46,7 @@ describe("HubScreen", () => {
       list: () => [live, away],
       addLocal: vi.fn(),
       addFile: vi.fn(),
+      addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -84,6 +85,7 @@ describe("HubScreen", () => {
       list: () => [],
       addLocal: vi.fn(),
       addFile: vi.fn(),
+      addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };

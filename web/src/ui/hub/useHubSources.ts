@@ -4,7 +4,7 @@ import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import { startPipeline, type Pipeline } from "../../triggers/pipeline";
 import type { HubRouter } from "./routerPort";
 
-export type HubSourceManager = Pick<SourceManager, "load" | "list" | "addLocal" | "addFile" | "provideFile" | "remove">;
+export type HubSourceManager = Pick<SourceManager, "load" | "list" | "addLocal" | "addFile" | "addRtsp" | "provideFile" | "remove">;
 
 export type HubSourceView = {
   source: LiveSource;
