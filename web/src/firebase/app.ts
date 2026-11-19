@@ -39,6 +39,10 @@ export function getMessagingIfSupported(): Promise<Messaging | null> {
 
 // Dev talks to the emulators unless VITE_USE_EMULATORS=0.
 export const usingEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS !== "0";
+// Origin of the Storage emulator, or null when talking to the real backend.
+export function storageEmulatorOrigin(): string | null {
+  return usingEmulators ? `http://${location.hostname === "localhost" ? "127.0.0.1" : location.hostname}:9199` : null;
+}
 if (usingEmulators) {
   // The page's own host, so a phone on the LAN reaches the laptop's emulators; but 127.0.0.1 for
   // localhost, which can resolve to ::1 while the emulators listen on IPv4.

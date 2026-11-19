@@ -8,7 +8,7 @@
 // No answer 15 s after an offer -> "hub-not-answering", then a fresh session every 30 s until one is
 // answered (the hub tab may have been closed and reopened). permission-denied from signaling while
 // recovering means the source was deleted on the hub: the run ends in "error" (Start may retry).
-import { CommandChannel, PING_HANDLER } from "./commands";
+import { CommandChannel, PING_HANDLER, type Handler } from "./commands";
 import { defaultIceServers, type IceServersFn } from "./iceServers";
 import type { Camera, Cand, SessionDoc, SignalingStore } from "./signaling";
 
@@ -32,6 +32,8 @@ export type NodeDeps = {
   doc?: Pick<Document, "addEventListener" | "removeEventListener" | "visibilityState">;
   /** ICE servers for each new peer and each ICE restart (P27); defaults to the override or public STUN. */
   iceServers?: IceServersFn;
+  /** Extra command handlers on the cmd channel, merged over the built-in ping. */
+  handlers?: Record<string, Handler>;
 };
 
 const ICE_RESTART_AFTER_DISCONNECTED_MS = 3_000;
@@ -368,7 +370,9 @@ export class NodeSession {
       if (track.kind === "video") track.contentHint = "detail";
       pc.addTrack(track, stream);
     }
-    const cmd = new CommandChannel(pc.createDataChannel("cmd", { ordered: true }), { handlers: PING_HANDLER });
+    const cmd = new CommandChannel(pc.createDataChannel("cmd", { ordered: true }), {
+      handlers: { ...PING_HANDLER, ...this.deps.handlers },
+    });
     const peer: Peer = { pc, cmd, off: [], heldLocal: [], heldHub: [], appliedRestart: -1 };
     const onIce = (e: RTCPeerConnectionIceEvent) => {
       if (!e.candidate) return; // null = end of candidates

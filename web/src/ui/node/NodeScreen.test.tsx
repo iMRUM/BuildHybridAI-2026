@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/AuthProvider";
 import type { NodeSession, NodeState } from "../../sources/webrtc";
 import { loadPairing, savePairing } from "../../sources/webrtc/pairing";
+import type { SoundPlayer } from "../../actions/player";
+import type { Handler } from "../../sources/webrtc/commands";
 import { NodeScreen } from "./NodeScreen";
 
-vi.mock("../../firebase/app", () => ({ db: {} }));
+vi.mock("../../firebase/app", () => ({ db: {}, storageEmulatorOrigin: () => null }));
 
 const auth = { user: { uid: "u1" } as User, loading: false };
 
@@ -242,5 +244,31 @@ describe("NodeScreen", () => {
     await screen.findByText("Kitchen cam · Kitchen");
     unmount();
     expect(f.s.stop).toHaveBeenCalled();
+  });
+});
+
+describe("NodeScreen sounds", () => {
+  it("unlocks the player on Start and shows the last played sound", async () => {
+    const f = fakeSession();
+    let handlers: Record<string, Handler> = {};
+    const player = {
+      unlock: vi.fn(async () => {}),
+      play: vi.fn(async () => ({ result: "played" as const, durationMs: 900 })),
+    } as unknown as SoundPlayer;
+    setup("/node?hid=h1&source=s1", {
+      session: (_p, h) => ((handlers = h), f.session),
+      readSource: source,
+      player,
+    });
+    await screen.findByText("Kitchen cam · Kitchen");
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(player.unlock).toHaveBeenCalledTimes(1);
+    await screen.findByText("Connecting…");
+    expect(screen.queryByText(/Played/)).toBeNull();
+    await act(async () => {
+      await handlers["play-sound"]({ id: "1", type: "play-sound", sound: "bark", url: "/sounds/bark.mp3" });
+    });
+    expect(player.play).toHaveBeenCalledWith({ id: "bark", url: "/sounds/bark.mp3" });
+    expect(screen.getByText(/^Played bark · \d{1,2}:\d{2}/)).toBeInTheDocument();
   });
 });
