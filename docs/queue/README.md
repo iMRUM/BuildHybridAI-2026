@@ -84,7 +84,7 @@ short label for grouping.
 | P24 | [Hub uploads event snapshots](items/P24-hub-uploads-event-snapshots.md) | done | P10, P22 | web/src/inference/router, web/src/alerts | C |
 | P21 | [Sign-in return and shell polish](items/P21-sign-in-return-and-shell-polish.md) | done |  | web/src/auth, web/src/ui/shell | C |
 | P11 | [Phone camera node](items/P11-phone-camera-node.md) | todo | P07 | web/src/ui/node, web/src/sources/webrtc | C |
-| P25 | [Fire verdict flips to "people present" mid-clip](items/P25-fire-verdict-flips-to-people-present-mid.md) | todo |  | web/src/rules, web/src/inference/router | C |
+| P25 | [Fire verdict flips to "people present" mid-clip](items/P25-fire-verdict-flips-to-people-present-mid.md) | done |  | web/src/rules, web/src/inference/router | C |
 | P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | todo | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
 | P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | done | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
