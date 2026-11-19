@@ -49,12 +49,13 @@ Everything goes through `localhost` on the phone, which Android does not block, 
 4. On the phone open `http://localhost:5173/node?hid=...&source=...` (the join link with `localhost:5173` as origin).
 
 ## Manual checklist (Pixel 7a)
-- [ ] (a) Scan the QR, sign in, Start: the hub tile goes live; motion near the phone triggers on the tile/debug.
-- [ ] (b) Hub Ping shows RTT; the phone shows the last ping.
-- [ ] (c) 30 min of streaming with the screen on.
-- [ ] (d) Phone Wi-Fi off for 5 s, then on: the hub tile is live again without a click.
-- [ ] (e) Reload the hub tab: the phone recovers.
-- [ ] (f) Switch to Front: the hub tile restarts by itself.
+All passed on 2026-11-19, run over USB with the TURN relay above (see the P11 item Log).
+- [x] (a) Scan the QR, sign in, Start: the hub tile goes live; motion near the phone triggers on the tile/debug.
+- [x] (b) Hub Ping shows RTT; the phone shows the last ping.
+- [x] (c) 30 min of streaming with the screen on.
+- [x] (d) Phone Wi-Fi off for 5 s, then on: the hub tile is live again without a click.
+- [x] (e) Reload the hub tab: the phone recovers.
+- [x] (f) Switch to Front: the hub tile restarts by itself.
 
 ## P12 hand-off
 The hub sends commands with `WebRtcSource.send({ type: "play-sound", ... })`. The node answers unknown types with an error reply, so P12 adds a handler on the node side through the `handlers` option of `CommandChannel` (next to `PING_HANDLER`, used in `nodeSession.ts`).

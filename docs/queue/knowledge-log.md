@@ -312,3 +312,20 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:**
   - Optionally try the hosted app against local go2rtc, which may show Chrome's local-network-access prompt.
   - Optionally try the Windows steps on the fallback hub.
+
+## 2026-11-19: P11 Phone camera node done
+
+- **Changed:**
+  - A phone streams camera and mic to the hub over WebRTC, with signaling in Firestore under the source (`session/current`, `nodeCandidates`, `hubCandidates`).
+  - Pairing is by QR from the hub's Add source panel.
+  - The phone owns recovery (ICE restart, then a fresh session). The hub answers only while it holds the hub lock, and restarts a phone source by itself.
+  - A `cmd` data channel carries hub-to-node commands. Ping works; P12 adds `play-sound` through `CommandChannel` handlers (see `web/src/sources/webrtc/README.md`).
+  - `VITE_ICE_SERVERS` (a JSON list of RTCIceServer) overrides public STUN.
+- **Merged with P17:** phone and RTSP sources sit side by side, and phone wiring lives in the owner-only `OwnerHub`.
+- **Pixel 7a check:** all six checks pass, run over USB with a local TURN relay. Details are in the P11 Log.
+- **Blocker found:** on Android 17, Chrome on this Pixel had no local-network access (`ACCESS_LOCAL_NETWORK` uid mode `ignore`, though "Nearby devices" was allowed). With STUN only, a phone and hub on one Wi-Fi never connect, and nothing says why. The laptop's ufw also drops inbound UDP by default.
+- **New work:** a node-screen hint when ICE fails, plus a TURN fallback (hosted TURN credentials, or a relay on the hub).
+- **Next:** P12 (rule actions and sounds) is unblocked by P11.
+- **Owner owes:**
+  - Remove the temporary ufw rule: `sudo ufw delete allow in on wlp0s20f3 proto udp from 10.210.191.0/24`.
+  - Decide on a TURN provider for the demo, if phones must work over home Wi-Fi.
