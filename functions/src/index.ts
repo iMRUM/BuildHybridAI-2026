@@ -5,7 +5,9 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, type CallableRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
+import { defineSecret } from "firebase-functions/params";
 import { runSweep } from "./escalate.js";
+import { iceServersFor } from "./turn.js";
 import * as members from "./members.js";
 import { toHttpsError, type Caller } from "./members.js";
 import { notifyEvent, shouldNotify, throwIfUnsettled, type EventLike } from "./notify.js";
@@ -64,3 +66,23 @@ export const revokeInvite = memberCallable(members.revokeInvite);
 export const acceptInvite = memberCallable(members.acceptInvite);
 export const setMemberRole = memberCallable(members.setMemberRole);
 export const removeMember = memberCallable(members.removeMember);
+
+const TURN_SECRET = defineSecret("turn-shared-secret");
+/** The relay's public IP, written by tools/turn/deploy.sh (kept beside the secret, out of the repo). */
+const TURN_HOST = defineSecret("turn-host");
+
+/** A secret's value, or "" when it is not set (emulator without .secret.local): STUN only. */
+const valueOr = (s: { value(): string }) => {
+  try {
+    return s.value().trim();
+  } catch {
+    return "";
+  }
+};
+
+/** Short-lived TURN credentials for the phone and the hub (P27). */
+export const getIceServers = onCall(
+  { region: "us-central1", enforceAppCheck: true, secrets: [TURN_SECRET, TURN_HOST] },
+  (req) =>
+    iceServersFor(callerOf(req), { secret: valueOr(TURN_SECRET), host: valueOr(TURN_HOST) }, Math.floor(Date.now() / 1000)),
+);
