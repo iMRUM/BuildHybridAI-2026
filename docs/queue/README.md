@@ -95,6 +95,7 @@ short label for grouping.
 | P16 | [Extra built-in rules (stretch)](items/P16-extra-built-in-rules-stretch.md) | todo | P06, P08 | web/src/rules/builtins, web/src/inference/cloud | D |
 | P28 | [Recheck the phone's direct LAN path (Android local-network access)](items/P28-recheck-the-phone-s-direct-lan-path-andr.md) | todo | P27 | web/src/ui/node, web/src/sources/webrtc | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | todo | P27 | web/src/sources/webrtc, tools/turn | D |
+| P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | todo | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
 | P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14 | README.md, docs/architecture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15 | video/ | D |
