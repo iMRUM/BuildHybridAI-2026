@@ -39,6 +39,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
         {household.status === "error" && <button onClick={retryHousehold}>Retry</button>}
         <span className="spacer" />
         <span>{who}</span>
+        {user && !user.isAnonymous && <Link to="/household">Household</Link>}
         <Link to="/">Switch mode</Link>
         <button onClick={() => void handleSignOut()}>Sign out</button>
         {signOutFailed && (

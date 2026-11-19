@@ -6,12 +6,16 @@ import { useAuth } from "../../auth/AuthProvider";
 import { getMessagingIfSupported } from "../../firebase/app";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
 import type { EventDoc } from "../../rules/model";
+import { HouseholdError } from "../../household/HouseholdError";
+import { useHousehold } from "../../household/useHousehold";
 import { ago } from "../hub/format";
 import { useEvents } from "../hub/useEvents";
 import { PushCard } from "./PushCard";
 import "./alerts.css";
 
 export type AlertsDeps = {
+  /** Household id to use directly; otherwise it is resolved with useHousehold. */
+  hid?: string;
   watchEvents?: typeof watchEventsFn;
   pushSupport?: typeof pushSupportFn;
   /** Resolves the messaging instance (null when unsupported); pre-warmed on mount. */
@@ -44,8 +48,21 @@ const ackLabel = { seen: "Seen", false_alarm: "False alarm" } as const;
 
 /** The caregiver's phone: push card, foreground banner and the alert feed. */
 export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
+  if (deps.hid !== undefined) return <AlertsBody hid={deps.hid} deps={deps} />;
+  return <WithHousehold deps={deps} />;
+}
+
+function WithHousehold({ deps }: { deps: AlertsDeps }) {
   const { user } = useAuth();
-  const hid = user?.uid ?? "";
+  const household = useHousehold(user);
+  if (household.status === "error") return <HouseholdError state={household} />;
+  if (household.status !== "ready") return <p className="muted">Loading household…</p>;
+  return <AlertsBody hid={household.household.id} deps={deps} />;
+}
+
+function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
+  const { user } = useAuth();
+  const uid = user?.uid ?? "";
   const {
     watchEvents,
     pushSupport = pushSupportFn,
@@ -75,9 +92,9 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
         });
         setSupport(next);
         // Permission alone does not mean a registered token: re-register quietly.
-        if (next === "granted" && hid) {
+        if (next === "granted" && hid && uid) {
           setPending(true);
-          refreshPush(hid, hid)
+          refreshPush(hid, uid)
             .catch((e: unknown) => live && setEnableError(e instanceof Error ? e.message : String(e)))
             .finally(() => live && setPending(false));
         }
@@ -87,7 +104,7 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
     return () => {
       live = false;
     };
-  }, [messaging, pushSupport, refreshPush, hid]);
+  }, [messaging, pushSupport, refreshPush, hid, uid]);
 
   useEffect(() => {
     let live = true;
@@ -105,10 +122,10 @@ export function AlertsScreen({ deps = {} }: { deps?: AlertsDeps }) {
   const enable = useCallback(() => {
     setEnableError(null);
     setPending(true);
-    enablePush(hid, hid)
+    enablePush(hid, uid)
       .then(setSupport, (e: unknown) => setEnableError(e instanceof Error ? e.message : String(e)))
       .finally(() => setPending(false));
-  }, [enablePush, hid]);
+  }, [enablePush, hid, uid]);
 
   return (
     <div className="alerts">

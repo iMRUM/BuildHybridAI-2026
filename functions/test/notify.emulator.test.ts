@@ -1,8 +1,9 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { logger } from "firebase-functions";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { BatchResponse, MulticastMessage } from "firebase-admin/messaging";
-import { notifyEvent, releaseLease } from "../src/notify.js";
+import { abandonEscalation, notifyEvent, releaseLease } from "../src/notify.js";
 
 const PROJECT = "hearthguard-2026";
 let db: Firestore;
@@ -228,5 +229,106 @@ describe("releaseLease", () => {
     await ref().set({ state: "sent", leaseUntil: mine });
     await releaseLease(db, ref(), mine);
     expect((await ref().get()).get("state")).toBe("sent");
+  });
+});
+
+describe("notifyEvent escalation", () => {
+  const esc = { kind: "escalation" as const, afterSec: 60 };
+  beforeEach(async () => {
+    await db.doc("households/h1/events/e1").update({
+      actions: [{ type: "escalate" }],
+      ack: null,
+      escalatedAt: null,
+    });
+  });
+
+  it("sends to secondaries only, stamps escalatedAt, leaves notifiedAt", async () => {
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("sent");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].tokens).toEqual(["t3"]);
+    expect(calls[0].webpush?.notification?.title).toBe("Backup alert: Unattended fire — Kitchen");
+    const ev = await db.doc("households/h1/events/e1").get();
+    expect(ev.get("escalatedAt")).toBeInstanceOf(Timestamp);
+    expect(ev.get("notifiedAt")).toBeNull();
+    expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
+      "sent",
+    );
+  });
+
+  it("skips an acknowledged event", async () => {
+    await db.doc("households/h1/events/e1").update({ ack: { by: "u1" } });
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("skipped");
+    expect(calls).toHaveLength(0);
+    expect((await db.doc("households/h1/events/e1").get()).get("escalatedAt")).toBeNull();
+  });
+
+  it("two concurrent calls send once", async () => {
+    const { send: base, calls } = fakeSend();
+    let loserDone!: () => void;
+    const loserReturned = new Promise<void>((r) => (loserDone = r));
+    const send = async (m: MulticastMessage) => {
+      await loserReturned;
+      return base(m);
+    };
+    const run = () =>
+      notifyEvent(db, send, "h1", "e1", Date.now(), esc).then((r) => {
+        if (r !== "sent") loserDone();
+        return r;
+      });
+    const results = await Promise.all([run(), run()]);
+    expect(calls).toHaveLength(1);
+    expect([...results].sort()).toEqual(["claimed-elsewhere", "sent"]);
+  });
+
+  it("is not blocked by a sent primary claim", async () => {
+    await db.doc("households/h1/pushClaims/e1").set({ state: "sent" });
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("sent");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("returns abandoned after abandonEscalation, without sending", async () => {
+    await abandonEscalation(db, "h1", "e1");
+    expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
+      "abandoned",
+    );
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("abandoned");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("abandonEscalation leaves a sent claim alone and does not log", async () => {
+    const { send } = fakeSend();
+    await notifyEvent(db, send, "h1", "e1", Date.now(), esc);
+    const spy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    await abandonEscalation(db, "h1", "e1");
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+    expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
+      "sent",
+    );
+  });
+
+  it("abandonEscalation twice changes and logs only once", async () => {
+    const spy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    expect(await abandonEscalation(db, "h1", "e1")).toBe(true);
+    expect(await abandonEscalation(db, "h1", "e1")).toBe(false);
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
+      "abandoned",
+    );
+  });
+
+  it("no secondaries gives no-devices and stamps escalatedAt", async () => {
+    await db.doc("households/h1").set({ members: { u1: "primary" } });
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("no-devices");
+    expect(calls).toHaveLength(0);
+    expect((await db.doc("households/h1/events/e1").get()).get("escalatedAt")).toBeInstanceOf(
+      Timestamp,
+    );
   });
 });

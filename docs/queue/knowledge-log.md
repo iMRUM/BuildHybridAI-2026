@@ -259,3 +259,37 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P11, P13, then P24's follow-ups.
 - **Owner owes:** nothing.
+
+## 2026-11-19: P13 escalation and second contact done
+
+- **Changed:**
+  - **Backup contacts.** A primary invites one through `/household`: a one-time link or QR code, valid for 24 h, at most 5 open per household. The invitee accepts at `/join/<hid>/<inviteId>`. Six callables (`functions/src/members.ts`) are the only way to change membership:
+    - `createInvite`, `previewInvite`, `revokeInvite`, `acceptInvite`, `setMemberRole`, `removeMember`;
+    - every check runs inside a transaction, and no email is stored;
+    - `users/{uid}` records which household a member joined.
+  - **Escalation.** `escalateSweep` runs every minute. It pushes "Backup alert: …" to secondaries for confirmed `escalate` events that are still unacknowledged after `settings.escalateAfterSec` (default 60). It waits inside a run, so pushes land at about 60 s. It ignores events older than 1 h and stops retrying 10 min after an event was due.
+  - **App behaviour for members.** The web app resolves the household a member joined. Alerts follow it, and the hub runs only for the owner.
+  - **Rules.** Firestore rules add `invites` (primaries can read) and `users` (each user reads their own). The legacy `"owner"` household-create path is removed.
+- **Verified live:** backup push 60.6 s after an unacknowledged unattended fire, with the hub closed. "Seen it" at 28 s prevented it. The second account joined from the Pixel. Details are in the P13 item Log.
+- **Deployed:** functions, Firestore rules and indexes (a new collection-group index on `events`), hosting. Remote Config and Storage were not deployed. Cloud Scheduler was enabled by the deploy.
+- **Gotchas:**
+  - **A callable can deploy without its public invoker** if the deploy hits a `gcf-admin-robot` auth deadline. The app then gets a 403 before the function runs. Check with `gcloud run services get-iam-policy <name>` and add `allUsers` → `roles/run.invoker`.
+  - **Leaving the hub before the cloud verdict leaves an event `pending`,** and pending events never escalate. Keep the hub open until the cloud confirms.
+  - **Each fire test needs a fresh hub.** The hub's fire cooldown is in memory, so reload it with no source, wait out the 2-minute start floor, then add the clip.
+  - **A public site can't load clips from localhost.** Chrome blocks it unless local-network access is granted. Upload the file through the hub's file input instead.
+- **Rulings made during execution (owner may revisit):**
+  - **Re-opened links.** A member who reopens their used link goes to Alerts; the owner opening their own link sees "This is your own household." Preview checks owner/member before invite state.
+  - **Leaving.** Any non-owner member, including a promoted primary, can leave.
+  - **Re-checks.** Abandoned escalations are re-checked once a minute until they age out of the 1 h window. That costs about 50 cheap reads per stale event.
+  - **Guest sign-in.** A guest who signs in with Google on the Join screen leaves their anonymous household behind. There is no account linking.
+- **Deferred minors (for P15 or a follow-up):**
+  - **Household screen:** a revoked invite's link and QR stay on screen; the delay input is sticky after the first edit and re-saves on blur; watcher and clipboard errors stay until the next action.
+  - **Test gaps:** the alerts `useHousehold` loading and error branches; the hub owner path; clipboard and QR failures.
+  - **Sweep log:** it counts `no-devices` as `sent`.
+  - **Hub (seen in the live check):** after a confirmed unattended fire, the hub logged a later "Fire or smoke (people present)" for the same clip, about 22 s later, with no people in it.
+- **New work:**
+  - Escalation clip upload: record about 5 s around an `escalate` event and upload `clip.webm`, widening the Storage rules (router/hub area).
+  - The hub's presence verdict flipping to "people present" mid-clip (above).
+- **Blockers:** none.
+- **Next:** P19 needs only P14 and P15 now. P11 is in progress elsewhere.
+- **Owner owes:** nothing required. Optional: App Check enforcement on the callables and Firestore; deploying the Remote Config defaults.
