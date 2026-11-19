@@ -73,7 +73,7 @@ describe("AudioCoordinator", () => {
     await flush();
     expect(classify).toHaveBeenCalledTimes(1);
     const input = classify.mock.calls[0][0] as { rules: Rule[]; clip: { mimeType: string; data: string } };
-    expect(input.rules.map((r) => r.id)).toEqual(["smoke-alarm", "baby-crying"]);
+    expect(input.rules.map((r) => r.id)).toEqual(["smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"]);
     expect(input.clip).toMatchObject({ mimeType: "audio/wav", data: "d2F2" });
   });
 

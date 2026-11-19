@@ -59,7 +59,10 @@ const cam = (id: string, modalities: Source["modalities"]): Source => ({
 });
 
 describe("rulesForSource", () => {
-  const rules = effectiveRules({}, [custom("only-a", "Cat", { sources: ["camA"] }), custom("off", "Off", { enabled: false })]);
+  const rules = effectiveRules({ "call-for-help": { kind: "builtin", enabled: false } }, [
+    custom("only-a", "Cat", { sources: ["camA"] }),
+    custom("off", "Off", { enabled: false }),
+  ]);
 
   it("gives a video-only source no audio rules", () => {
     const got = rulesForSource(rules, cam("camA", ["video"]));
@@ -69,7 +72,7 @@ describe("rulesForSource", () => {
 
   it("gives an audio-only source only enabled audio rules", () => {
     const got = rulesForSource(rules, cam("mic", ["audio"])).map((r) => r.id);
-    expect(got).toEqual(["smoke-alarm", "baby-crying"]);
+    expect(got).toEqual(["smoke-alarm", "baby-crying", "glass-breaking"]);
   });
 
   it("applies a source-limited rule only to its sources", () => {

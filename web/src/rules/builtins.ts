@@ -1,5 +1,6 @@
 // The 7 built-in rules (spec §5.2). Prompts are first drafts (promptVersion 1);
 // P08 may override them from Remote Config key `builtin_prompts`.
+// glass-breaking and call-for-help were scored in tools/harness on 2026-11-19 (P16) and ship enabled.
 import type { Action, BuiltinRule } from "./model";
 
 const push: Action = { type: "push" };
@@ -87,7 +88,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     severity: "warning",
     actions: [push],
     cooldownSec: 120,
-    enabled: false,
+    enabled: true,
   },
   {
     ...base,
@@ -99,7 +100,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     severity: "critical",
     actions: [push, escalate],
     cooldownSec: 120,
-    enabled: false,
+    enabled: true,
   },
 ];
 
