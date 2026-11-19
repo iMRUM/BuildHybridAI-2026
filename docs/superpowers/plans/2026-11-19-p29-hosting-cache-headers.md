@@ -19,7 +19,7 @@
 
 - Deep link `/node` (served by the rewrite) must get `no-cache`: header match runs on the request path, checked by the script.
 - `/assets/*.js` must not end up `no-cache` (rule order): checked by the script.
-- A missing asset path (404) is irrelevant; not tested.
+- A missing `/assets/*` path must 404, not fall through to the SPA rewrite (which would cache index.html as immutable): rewrites exclude `/assets` and the checker asserts the 404 (final-review fix).
 
 ---
 

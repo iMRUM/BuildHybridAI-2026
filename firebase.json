@@ -13,7 +13,8 @@
       "**/node_modules/**"
     ],
     "rewrites": [
-      { "source": "**", "destination": "/index.html" }
+      { "source": "/!(assets)", "destination": "/index.html" },
+      { "source": "/!(assets)/**", "destination": "/index.html" }
     ],
     "headers": [
       {
