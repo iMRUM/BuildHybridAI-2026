@@ -14,6 +14,22 @@ describe("phone sources wiring", () => {
     routerState.current = "running";
     expect(deps.canAnswer()).toBe(true);
   });
+  it("passes the ICE servers source through to each phone source", () => {
+    const iceServers = async () => [{ urls: "turn:h" }];
+    const deps = phoneDeps({ db: {} as never, uid: "u1", routerState: { current: "" }, signaling: () => ({}) as never, iceServers })(doc);
+    expect(deps.iceServers).toBe(iceServers);
+  });
+  it("warms the ICE servers once on registration, so a cold function never delays answering a phone", () => {
+    const iceServers = vi.fn(async () => [{ urls: "turn:h" }]);
+    registerPhoneSources({ registerKind: vi.fn() } as never, {
+      db: {} as never,
+      uid: "u1",
+      routerState: { current: "" },
+      signaling: () => ({}) as never,
+      iceServers,
+    });
+    expect(iceServers).toHaveBeenCalledTimes(1);
+  });
   it("signals on this household and source", () => {
     const signaling = vi.fn(() => ({}) as never);
     phoneDeps({ db: "db" as never, uid: "u1", routerState: { current: "" }, signaling })(doc);

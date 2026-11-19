@@ -13,7 +13,6 @@ export function parseIceServers(raw: string | undefined): RTCIceServer[] {
   }
 }
 
-export const ICE_SERVERS: RTCIceServer[] = parseIceServers(import.meta.env.VITE_ICE_SERVERS);
 
 export type Camera = "front" | "rear";
 export type Sdp = { type: "offer" | "answer"; sdp: string };

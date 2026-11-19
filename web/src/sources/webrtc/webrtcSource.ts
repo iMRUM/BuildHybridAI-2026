@@ -12,7 +12,8 @@ import type { Source } from "../../rules/model";
 import { StreamSource } from "../base";
 import type { LiveSource, LiveSourceFactory } from "../types";
 import { CommandChannel, type Reply } from "./commands";
-import { ICE_SERVERS, type Cand, type SessionDoc, type SignalingStore } from "./signaling";
+import { defaultIceServers, type IceServersFn } from "./iceServers";
+import type { Cand, SessionDoc, SignalingStore } from "./signaling";
 
 export type WebRtcDeps = {
   signaling: SignalingStore;
@@ -22,6 +23,8 @@ export type WebRtcDeps = {
   now?: () => number;
   /** Builds the remote stream; defaults to `new MediaStream(tracks)` (absent in jsdom). */
   createStream?: (tracks: MediaStreamTrack[]) => MediaStream;
+  /** ICE servers for each new peer and each restart answer (P27); defaults to the override or public STUN. */
+  iceServers?: IceServersFn;
 };
 
 const END_AFTER_DISCONNECTED_MS = 10_000;
@@ -52,6 +55,10 @@ export class WebRtcSource extends StreamSource {
   private readonly now: () => number;
   private peer: Peer | null = null;
   private unwatch: (() => void) | null = null;
+  /** The last session doc seen (null: none, or deleted). */
+  private latest: SessionDoc | null = null;
+  /** The session whose ICE servers are being fetched before its peer is created. */
+  private pending: { sessionId: string } | null = null;
   /** Resolves the pending open(); null once delivered or closed. */
   private deliver: ((s: MediaStream) => void) | null = null;
   /** The current peer's stream was handed to the base (live or about to be). */
@@ -128,6 +135,8 @@ export class WebRtcSource extends StreamSource {
   protected override close(): void {
     this.unwatch?.();
     this.unwatch = null;
+    this.latest = null;
+    this.pending = null;
     this.deliver = null;
     this.dropPeer();
   }
@@ -135,6 +144,7 @@ export class WebRtcSource extends StreamSource {
   // --- session doc ---
 
   private onSessionDoc(doc: SessionDoc | null): void {
+    this.latest = doc;
     if (!doc) {
       if (this.delivered) this.endLive(); // the phone stopped
       return;
@@ -151,13 +161,37 @@ export class WebRtcSource extends StreamSource {
       return;
     }
     if (doc.restart > 0) return; // see header: wait for the phone's fresh session
-    void this.answer(this.newPeer(doc.sessionId), doc);
+    if (this.pending?.sessionId === doc.sessionId) return; // already fetching ICE servers for it
+    void this.answerFresh(doc.sessionId);
+  }
+
+  /** Fetches ICE servers, then answers the session with a new peer if it is still the one to answer. */
+  private async answerFresh(sessionId: string): Promise<void> {
+    const token = { sessionId };
+    this.pending = token;
+    const iceServers = await this.iceServers();
+    if (this.pending !== token) return; // superseded by a newer session or close()
+    this.pending = null;
+    const doc = this.latest;
+    if (!this.unwatch || this.peer || doc?.sessionId !== sessionId || doc.answer !== null || doc.restart > 0) return;
+    if (!this.deps.canAnswer()) return;
+    void this.answer(this.newPeer(sessionId, iceServers), doc);
+  }
+
+  private iceServers(): Promise<RTCIceServer[]> {
+    return (this.deps.iceServers ?? defaultIceServers)();
   }
 
   private async answer(peer: Peer, doc: SessionDoc): Promise<void> {
     peer.restart = doc.restart; // claim it so a repeat emission does not answer twice
     const { pc } = peer;
     try {
+      if (doc.restart > 0) {
+        // Fresh credentials: the peer's may have expired since it was created.
+        const iceServers = await this.iceServers();
+        if (this.peer !== peer || peer.restart !== doc.restart) return;
+        pc.setConfiguration({ ...pc.getConfiguration(), iceServers });
+      }
       await pc.setRemoteDescription({ type: "offer", sdp: doc.offer.sdp });
       if (this.peer !== peer) return;
       peer.appliedRestart = doc.restart;
@@ -183,9 +217,9 @@ export class WebRtcSource extends StreamSource {
 
   // --- peer ---
 
-  private newPeer(sessionId: string): Peer {
+  private newPeer(sessionId: string, iceServers: RTCIceServer[]): Peer {
     const { signaling, createPeer } = this.deps;
-    const pc = createPeer({ iceServers: ICE_SERVERS });
+    const pc = createPeer({ iceServers });
     const peer: Peer = {
       pc,
       sessionId,

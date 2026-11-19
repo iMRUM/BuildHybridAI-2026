@@ -6,6 +6,8 @@ import { db } from "../../firebase/app";
 import { setLastMode } from "../../modes";
 import type { Camera } from "../../sources/webrtc";
 import { firestoreSignaling, NodeSession, randomId, type NodeState } from "../../sources/webrtc";
+import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
+import { nodeMediaConstraints } from "../../sources/webrtc/media";
 import { clearPairing, loadPairing, parsePairing, savePairing, type Pairing } from "../../sources/webrtc/pairing";
 import { useWakeLock } from "./useWakeLock";
 import "./node.css";
@@ -31,11 +33,14 @@ const STATUS: Record<NodeState, string> = {
   connecting: "Connecting…",
   live: "Live",
   reconnecting: "Reconnecting…",
+  "cant-connect": "Can't reach the hub",
   "hub-not-answering": "Hub not answering",
   "taken-over": "Another phone took over this camera",
   error: "",
 };
-const RUNNING: readonly NodeState[] = ["connecting", "live", "reconnecting", "hub-not-answering"];
+const RUNNING: readonly NodeState[] = ["connecting", "live", "reconnecting", "cant-connect", "hub-not-answering"];
+const CANT_CONNECT_HINT =
+  "The hub answered, but no network path between this phone and the hub works. Try: make sure both have internet, switch this phone between Wi-Fi and mobile data, and keep the hub tab open. Still trying…";
 
 type Loaded =
   | { status: "loading" }
@@ -149,8 +154,9 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
             signaling: firestoreSignaling(db, pairing.hid, pairing.sourceId),
             uid: uid ?? "",
             getMedia: (c) =>
-              navigator.mediaDevices.getUserMedia({ video: { facingMode: c === "rear" ? "environment" : "user" }, audio: true }),
+              navigator.mediaDevices.getUserMedia(nodeMediaConstraints(c)),
             createPeer: (cfg) => new RTCPeerConnection(cfg),
+            iceServers: cloudIceServers,
             newId: randomId,
           }),
     // One session per pairing; deps are fixed for the life of the screen.
@@ -207,6 +213,7 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
         <>
           <video ref={video} autoPlay muted playsInline />
           <p className="status" role="status">{STATUS[st.state]}</p>
+          {st.state === "cant-connect" && <p className="small">{CANT_CONNECT_HINT}</p>}
           <p className="small">
             {wake.state === "on"
               ? "Screen stays on"

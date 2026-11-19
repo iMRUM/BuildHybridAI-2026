@@ -351,3 +351,18 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:**
   - Remove the temporary ufw rule: `sudo ufw delete allow in on wlp0s20f3 proto udp from 10.210.191.0/24`.
   - Decide on a TURN provider for the demo, if phones must work over home Wi-Fi.
+
+## 2026-11-19: P27 Phone node on home Wi-Fi done
+
+- **What changed:** phones that cannot reach the hub directly (Android 17 LAN block, laptop firewall) now go through a self-hosted coturn relay on a Compute Engine e2-micro (`tools/turn/`). Credentials come from the callable `getIceServers`, one username per user per UTC day. Secrets stay in Secret Manager. A direct path still wins whenever one works. The node screen shows "Can't reach the hub" when no path works and keeps retrying. The phone streams 720p at 15 fps.
+- **Production fix:** P11's WebRTC signaling Firestore rules had never been deployed, so pairing was denied in production. They are now deployed (the same rules as master).
+- **Verified live:** Pixel on Wi-Fi through the relay (720p, about 330 ms RTT from Israel to `us-central1`), the outage hint and recovery without a tap, and a laptop node on a direct host pair.
+- **Blockers:** none.
+- **New work:**
+  - Hosting serves `index.html` as cacheable, so phones can run a stale bundle for a while after a deploy. Set `Cache-Control: no-cache` for `index.html`.
+  - Hardening minors from the review: stale-while-revalidate for credentials, bail out of an ICE restart if the peer is live again after the fetch, try/catch in the hub's `answerFresh`, negative caching after callable failures, prefetch only for households that can pair, expiry independent of client clock skew, `startup.sh` retries and no default-config window on first boot, `deploy.sh` network and firewall checks.
+- **Next:** P12 (rule actions and sounds), now unblocked by P11; it shares `web/src/sources/webrtc`. Then P28 (recheck the direct LAN path).
+- **Owner owes:**
+  - Watch relay egress: about $0.08 per relayed hour, about $60/month if a phone is relayed 24/7. Stop the VM (`gcloud compute instances stop hearthguard-turn --zone us-central1-a --project hearthguard-2026`) when not demoing, and delete the VM, IP and firewall rule after 2026-12-16 (`tools/turn/README.md`).
+  - Remove the temporary ufw rule from P11 if it is still there.
+  - Optional: move the relay to `me-west1` (Tel Aviv, about $7-8/month) if latency matters for the video.

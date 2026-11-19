@@ -9,9 +9,19 @@
 // answered (the hub tab may have been closed and reopened). permission-denied from signaling while
 // recovering means the source was deleted on the hub: the run ends in "error" (Start may retry).
 import { CommandChannel, PING_HANDLER } from "./commands";
-import { ICE_SERVERS, type Camera, type Cand, type SessionDoc, type SignalingStore } from "./signaling";
+import { defaultIceServers, type IceServersFn } from "./iceServers";
+import type { Camera, Cand, SessionDoc, SignalingStore } from "./signaling";
 
-export type NodeState = "idle" | "connecting" | "live" | "reconnecting" | "hub-not-answering" | "taken-over" | "error";
+// "cant-connect" (P27): the hub answered but no ICE path worked; a label over the running recovery.
+export type NodeState =
+  | "idle"
+  | "connecting"
+  | "live"
+  | "reconnecting"
+  | "cant-connect"
+  | "hub-not-answering"
+  | "taken-over"
+  | "error";
 export type NodeDeps = {
   signaling: SignalingStore;
   uid: string;
@@ -20,6 +30,8 @@ export type NodeDeps = {
   newId(): string;
   win?: Pick<Window, "addEventListener" | "removeEventListener">;
   doc?: Pick<Document, "addEventListener" | "removeEventListener" | "visibilityState">;
+  /** ICE servers for each new peer and each ICE restart (P27); defaults to the override or public STUN. */
+  iceServers?: IceServersFn;
 };
 
 const ICE_RESTART_AFTER_DISCONNECTED_MS = 3_000;
@@ -87,6 +99,10 @@ export class NodeSession {
   /** Label to return to when an answer arrives after hub-not-answering. */
   private waitingLabel: NodeState = "connecting";
   private retries = 0;
+  /** The current attempt (fresh session or ICE restart) reached `connected`. */
+  private attemptConnected = false;
+  /** An answered attempt failed without connecting: show cant-connect over recovery until live. */
+  private cantConnect = false;
   private offRun: (() => void)[] = [];
   /** The session doc watcher; null once it failed (re-subscribed by the next fresh session). */
   private offWatch: (() => void) | null = null;
@@ -147,6 +163,7 @@ export class NodeSession {
     const wasRunning = this.running;
     this.endRun();
     this.stopTracks();
+    this.cantConnect = false;
     this.setState("idle");
     if (wasRunning && id) await this.deps.signaling.endSession(id).catch(() => {});
   }
@@ -160,6 +177,7 @@ export class NodeSession {
     this.dropPeer();
     this.clearTimers();
     if (!this.running) this.beginRun();
+    this.cantConnect = false;
     this.waitingLabel = "connecting";
     this.setState("connecting");
     this.starting = true;
@@ -257,8 +275,8 @@ export class NodeSession {
     if (isPermissionDenied(err)) return this.removed();
     this.clearTimers();
     const delay = RETRY_BACKOFF_MS[Math.min(this.retries++, RETRY_BACKOFF_MS.length - 1)];
-    this.waitingLabel = "reconnecting";
-    this.setState("reconnecting", message(err));
+    this.waitingLabel = this.recoveringLabel();
+    this.setState(this.waitingLabel, message(err));
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
       void this.freshSession();
@@ -272,8 +290,8 @@ export class NodeSession {
     this.dropPeer();
     this.clearTimers();
     if (!waiting) {
-      this.waitingLabel = "reconnecting";
-      this.setState("reconnecting");
+      this.waitingLabel = this.recoveringLabel();
+      this.setState(this.waitingLabel);
     }
     try {
       const live = this.media?.getTracks().every((t) => t.readyState === "live") ?? false;
@@ -300,14 +318,17 @@ export class NodeSession {
   /** New peer + offer + startSession for the current stream. */
   private async openSession(gen: number, stream: MediaStream): Promise<void> {
     const { signaling, createPeer, newId, uid } = this.deps;
+    const iceServers = await this.iceServers();
+    if (gen !== this.gen) throw new Superseded();
     const sessionId = newId();
     this.sessionId = sessionId;
     this.ownIds.add(sessionId);
     this.restart = 0;
+    this.attemptConnected = false;
     this.pendingWrites++;
     let wrote = false;
     try {
-      const peer = this.newPeer(createPeer({ iceServers: ICE_SERVERS }), stream, sessionId);
+      const peer = this.newPeer(createPeer({ iceServers }), stream, sessionId);
       this.peer = peer;
       const offer = await peer.pc.createOffer();
       await peer.pc.setLocalDescription(offer);
@@ -342,7 +363,11 @@ export class NodeSession {
   }
 
   private newPeer(pc: RTCPeerConnection, stream: MediaStream, sessionId: string): Peer {
-    for (const track of stream.getTracks()) pc.addTrack(track, stream);
+    for (const track of stream.getTracks()) {
+      // "detail": under bandwidth pressure Chrome keeps resolution and drops frame rate (P27).
+      if (track.kind === "video") track.contentHint = "detail";
+      pc.addTrack(track, stream);
+    }
     const cmd = new CommandChannel(pc.createDataChannel("cmd", { ordered: true }), { handlers: PING_HANDLER });
     const peer: Peer = { pc, cmd, off: [], heldLocal: [], heldHub: [], appliedRestart: -1 };
     const onIce = (e: RTCPeerConnectionIceEvent) => {
@@ -453,6 +478,8 @@ export class NodeSession {
       this.clear("answerTimer"); // a pending ICE restart's answer is no longer needed to be live
       this.clear("retryTimer"); // the old peer recovered by itself: no fresh session needed
       this.retries = 0;
+      this.attemptConnected = true;
+      this.cantConnect = false;
       this.setState("live");
     } else if (s === "disconnected") {
       if (this.disconnectTimer || this.fallbackTimer) return;
@@ -462,6 +489,8 @@ export class NodeSession {
       }, ICE_RESTART_AFTER_DISCONNECTED_MS);
     } else if (s === "failed") {
       this.clear("disconnectTimer");
+      const peer = this.peer;
+      if (peer && peer.appliedRestart === this.restart && !this.attemptConnected) this.cantConnect = true;
       // failed again while a restart is pending: skip straight to a fresh session
       if (this.fallbackTimer) void this.freshSession();
       else void this.iceRestart();
@@ -475,18 +504,23 @@ export class NodeSession {
     const gen = this.gen;
     const restart = this.restart + 1;
     this.clear("retryTimer"); // this restart's own fallback takes over
-    this.waitingLabel = "reconnecting";
-    this.setState("reconnecting");
+    this.waitingLabel = this.recoveringLabel();
+    this.setState(this.waitingLabel);
     this.fallbackTimer = setTimeout(() => {
       this.fallbackTimer = null;
       void this.freshSession();
     }, FRESH_SESSION_AFTER_RESTART_MS);
     try {
+      // Fresh credentials: the peer's may have expired since it was created.
+      const iceServers = await this.iceServers();
+      if (gen !== this.gen || this.peer !== peer) return;
+      peer.pc.setConfiguration({ ...peer.pc.getConfiguration(), iceServers });
       const offer = await peer.pc.createOffer({ iceRestart: true });
       await peer.pc.setLocalDescription(offer);
       if (gen !== this.gen) return;
       // Candidates gathered from here on belong to the new restart.
       this.restart = restart;
+      this.attemptConnected = false;
       peer.heldLocal ??= [];
       this.armAnswerTimer();
       await this.deps.signaling.restartSession(sessionId, { type: "offer", sdp: offer.sdp ?? "" }, restart, this.camera!);
@@ -511,9 +545,20 @@ export class NodeSession {
     }
     this.answerTimer = setTimeout(() => {
       this.answerTimer = null;
+      this.cantConnect = false;
+      if (this.waitingLabel === "cant-connect") this.waitingLabel = "reconnecting";
       this.setState("hub-not-answering");
       this.armAnswerTimer();
     }, HUB_NOT_ANSWERING_MS);
+  }
+
+  private iceServers(): Promise<RTCIceServer[]> {
+    return (this.deps.iceServers ?? defaultIceServers)();
+  }
+
+  /** What recovery shows: reconnecting, or cant-connect once an answered attempt failed. */
+  private recoveringLabel(): NodeState {
+    return this.cantConnect ? "cant-connect" : "reconnecting";
   }
 
   private clear(name: TimerName): void {

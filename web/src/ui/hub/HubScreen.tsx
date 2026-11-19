@@ -14,6 +14,7 @@ import { AddSourcePanel } from "./AddSourcePanel";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip } from "./HybridStrip";
+import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { canPairPhone, registerPhoneSources } from "./phoneSources";
 import type { HubRouter } from "./routerPort";
 import { SourceTile } from "./SourceTile";
@@ -67,7 +68,7 @@ function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; setti
   const routerState = useRef("");
   const manager = useMemo(() => {
     const m = new SourceManager(firestoreSourcesRepo(db, uid));
-    registerPhoneSources(m, { db, uid, routerState });
+    registerPhoneSources(m, { db, uid, routerState, iceServers: cloudIceServers });
     return m;
   }, [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
