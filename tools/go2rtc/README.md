@@ -60,6 +60,12 @@ streams:
 Then add stream `porch` in the hub. The RTSP path differs per brand (see the camera's manual
 or go2rtc's docs). Pick the camera's H.264 stream; Chrome cannot decode H.265 over WebRTC.
 
+## Who can reach it
+
+`go2rtc.yaml` binds the API (1984) and RTSP (8554) to `127.0.0.1`, so only this laptop can
+watch the cameras or use go2rtc's API. If you ever open it to your network, set
+`api.username` and `api.password` (and `rtsp.username`/`password`) in `go2rtc.local.yaml` first.
+
 ## Troubleshooting
 
 | You see | Fix |

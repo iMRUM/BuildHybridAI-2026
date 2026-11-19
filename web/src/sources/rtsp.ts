@@ -8,6 +8,10 @@ export type RtspDeps = {
   createPeer?: () => RTCPeerConnection;
   /** How long to wait for the expected tracks after the answer. */
   timeoutMs?: number;
+  /** How often to check that video is still arriving. */
+  stallCheckMs?: number;
+  /** No new video bytes for this long means the camera is gone. */
+  staleMs?: number;
 };
 
 const ICE_WAIT_MS = 2000;
@@ -35,6 +39,7 @@ function iceComplete(pc: RTCPeerConnection): Promise<void> {
 class RtspSource extends StreamSource {
   private pc: RTCPeerConnection | null = null;
   private sink: HTMLAudioElement | null = null;
+  private watchdog: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     doc: Source,
@@ -84,13 +89,16 @@ class RtspSource extends StreamSource {
     clearTimeout(timer);
     if (!tracks.some((t) => t.kind === "video")) throw new Error(`no video from go2rtc stream "${this.streamName}"`);
 
-    pc.addEventListener("connectionstatechange", () => {
-      if (pc.connectionState !== "failed" && pc.connectionState !== "closed") return;
+    const endTracks = () => {
       for (const t of tracks) {
         t.stop();
         t.dispatchEvent(new Event("ended"));
       }
+    };
+    pc.addEventListener("connectionstatechange", () => {
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") endTracks();
     });
+    this.watchStalls(pc, endTracks);
 
     const stream = new MediaStream(tracks);
     if (stream.getAudioTracks().length) {
@@ -104,7 +112,33 @@ class RtspSource extends StreamSource {
     return stream;
   }
 
+  /** go2rtc keeps the link up when the camera drops, so watch the bytes, not the connection. */
+  private watchStalls(pc: RTCPeerConnection, onStall: () => void): void {
+    const staleMs = this.deps.staleMs ?? 10_000;
+    let lastBytes = -1;
+    let lastChange = Date.now();
+    this.watchdog = setInterval(() => {
+      void pc.getStats().then((stats) => {
+        let bytes = 0;
+        stats.forEach((r: { type?: string; kind?: string; bytesReceived?: number }) => {
+          if (r.type === "inbound-rtp" && r.kind === "video") bytes += r.bytesReceived ?? 0;
+        });
+        const now = Date.now();
+        if (bytes !== lastBytes) {
+          lastBytes = bytes;
+          lastChange = now;
+        } else if (now - lastChange >= staleMs && this.watchdog) {
+          clearInterval(this.watchdog);
+          this.watchdog = null;
+          onStall();
+        }
+      }, () => {});
+    }, this.deps.stallCheckMs ?? 2000);
+  }
+
   protected override close(): void {
+    if (this.watchdog) clearInterval(this.watchdog);
+    this.watchdog = null;
     this.pc?.close();
     this.pc = null;
     this.sink?.remove();

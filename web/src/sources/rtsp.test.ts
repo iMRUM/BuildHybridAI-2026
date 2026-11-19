@@ -32,6 +32,10 @@ class FakePeer extends EventTarget {
   iceGatheringState = "new";
   connectionState = "new";
   closed = false;
+  videoBytes = 0;
+  async getStats() {
+    return new Map([["v", { type: "inbound-rtp", kind: "video", bytesReceived: this.videoBytes }]]);
+  }
   addTransceiver(kind: string, init: { direction: string }) {
     this.transceivers.push({ kind, direction: init.direction });
   }
@@ -64,7 +68,9 @@ const AV: Source = { id: "r1", name: "Porch cam", room: "Porch", kind: "rtsp", m
 const V: Source = { ...AV, modalities: ["video"] };
 const binding = { go2rtcUrl: "http://localhost:1984", go2rtcStream: "fakecam" };
 
-function setup(opts: { fetch?: typeof fetch; tracks?: ("video" | "audio")[]; timeoutMs?: number; doc?: Source } = {}) {
+function setup(
+  opts: { fetch?: typeof fetch; tracks?: ("video" | "audio")[]; timeoutMs?: number; doc?: Source; staleMs?: number } = {},
+) {
   const peer = new FakePeer();
   const fetchFn =
     opts.fetch ?? (vi.fn(async () => new Response("ANSWER-SDP", { status: 201 })) as unknown as typeof fetch);
@@ -80,6 +86,8 @@ function setup(opts: { fetch?: typeof fetch; tracks?: ("video" | "audio")[]; tim
       return peer as unknown as RTCPeerConnection;
     },
     timeoutMs: opts.timeoutMs ?? 50,
+    stallCheckMs: 10,
+    staleMs: opts.staleMs ?? 60_000,
   });
   return { s, peer, fetchFn };
 }
@@ -151,6 +159,23 @@ describe("RtspSource", () => {
     await s.start();
     peer.setConnectionState("failed");
     expect(s.status()).toBe("ended");
+  });
+
+  it("ends when go2rtc stops sending video (camera gone, link still up)", async () => {
+    const { s } = setup({ staleMs: 40 });
+    await s.start();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(s.status()).toBe("ended");
+  });
+
+  it("stays live while video keeps arriving", async () => {
+    const { s, peer } = setup({ staleMs: 40 });
+    await s.start();
+    const feed = setInterval(() => (peer.videoBytes += 1000), 5);
+    await new Promise((r) => setTimeout(r, 120));
+    clearInterval(feed);
+    expect(s.status()).toBe("live");
+    s.stop();
   });
 
   it("stop() closes the connection and removes the audio element", async () => {

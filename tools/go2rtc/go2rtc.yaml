@@ -2,11 +2,11 @@
 # Do not put real camera passwords here: use go2rtc.local.yaml (gitignored).
 
 api:
-  listen: ":1984"   # the hub calls http://localhost:1984/api/webrtc
+  listen: "127.0.0.1:1984"   # this laptop only; the hub calls http://localhost:1984/api/webrtc
   origin: "*"       # allow the hub page (dev or hosted) to call it (CORS)
 
 rtsp:
-  listen: ":8554"   # publish.sh pushes the fake camera here
+  listen: "127.0.0.1:8554"   # this laptop only; publish.sh pushes the fake camera here
 
 webrtc:
   listen: ":8555"
