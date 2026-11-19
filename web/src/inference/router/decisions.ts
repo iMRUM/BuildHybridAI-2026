@@ -1,9 +1,11 @@
 // From one on-device (or cloud-vision) answer to event candidates (spec §5.2, §5.3):
 // presence first, then fire resolution by room presence, the still timer for falls,
-// and the per-rule cooldown.
+// and the per-rule cooldown. Once a room's fire resolves unattended, it stays unattended
+// until no fire has been seen there for the unattended window (P25): one false
+// `personPresent` from Nano must not turn an unattended fire into "people present".
 import { CooldownGate } from "../../rules/cooldown";
 import { resolveFireRule, rulesForSource } from "../../rules/merge";
-import type { DeviceVerdict, HouseholdSettings, Rule, Source } from "../../rules/model";
+import { roomKey, type DeviceVerdict, type HouseholdSettings, type Rule, type Source } from "../../rules/model";
 import { PresenceTracker } from "../../rules/presence";
 import { StillnessTracker } from "../../rules/stillness";
 import { isDeviceMatch, type ParsedDevice, type Question } from "./devicePrompt";
@@ -36,6 +38,8 @@ export function localAlertText(rule: Rule, room: string, unattended: boolean | n
 
 export class VisualDecider {
   private lastCheck = new Map<string, number>();
+  /** Per room: when fire last resolved unattended there. */
+  private fireLatch = new Map<string, number>();
 
   constructor(private readonly deps: { presence: PresenceTracker; stillness: StillnessTracker; cooldown: CooldownGate }) {}
 
@@ -87,8 +91,13 @@ export class VisualDecider {
 
       if (q.group === "fire") {
         if (!matched) continue;
-        const unattended = presence.isUnattended(source.room, at, settings.unattendedWindowSec);
+        const key = roomKey(source.room);
+        const latchedAt = this.fireLatch.get(key);
+        const latched = latchedAt !== undefined && at - latchedAt < settings.unattendedWindowSec * 1000;
+        const unattended = latched || presence.isUnattended(source.room, at, settings.unattendedWindowSec);
         const rule = resolveFireRule(mine, unattended);
+        if (unattended && rule) this.fireLatch.set(key, at);
+        else if (!unattended) this.fireLatch.delete(key);
         if (!rule) out.skipped.push({ ruleIds: q.ruleIds, outcome: "no-rule" });
         else consider(rule, unattended);
         continue;
