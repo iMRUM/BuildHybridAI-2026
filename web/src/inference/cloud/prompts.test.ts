@@ -79,6 +79,20 @@ describe("cloud prompts", () => {
     expect(CLOUD_PROMPTS[3].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
   });
 
+  it("v4 spells out what counts for glass and help only when those rules are asked, and leaves v2 alone", () => {
+    const base = { clip: { mimeType: "audio/webm", data: "AAAA", durationMs: 5000 }, room: "Hall", sourceName: "Mic" };
+    const all = { ...base, rules: [rule("smoke-alarm"), rule("baby-crying"), rule("glass-breaking"), rule("call-for-help")] };
+    const p = CLOUD_PROMPTS[4].audio(all);
+    expect(p).toMatch(/heavy object hitting the floor[^.]*counts/i);
+    expect(p).toMatch(/scream[^.]*without words[^.]*counts/i);
+    expect(p).toMatch(/children (squealing|shrieking)[^.]*(do|does) not count/i);
+    const babyOnly = CLOUD_PROMPTS[4].audio({ ...base, rules: [rule("baby-crying")] });
+    expect(babyOnly).not.toMatch(/heavy object hitting the floor/i);
+    expect(babyOnly).not.toMatch(/without words/i);
+    expect(CLOUD_PROMPTS[2].audio(all)).not.toMatch(/heavy object hitting the floor/i);
+    expect(CLOUD_PROMPTS[4].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
+  });
+
   it("v2 keeps the v1 visual wording", () => {
     expect(CLOUD_PROMPTS[2].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
   });

@@ -56,9 +56,9 @@ describe("built-in rules", () => {
     expect(byId("person-fallen").stillForSec).toBe(30);
   });
 
-  it("ships every built-in that passed the harness enabled (P16)", () => {
+  it("ships the two stretch rules disabled (they missed the P16 harness bar on flash-lite)", () => {
     const off = BUILTINS.filter((b) => !b.enabled).map((b) => b.id);
-    expect(off).toEqual([]);
+    expect(off).toEqual(["glass-breaking", "call-for-help"]);
   });
 
   it("recognises only exact built-in ids", () => {

@@ -73,7 +73,7 @@ describe("AudioCoordinator", () => {
     await flush();
     expect(classify).toHaveBeenCalledTimes(1);
     const input = classify.mock.calls[0][0] as { rules: Rule[]; clip: { mimeType: string; data: string } };
-    expect(input.rules.map((r) => r.id)).toEqual(["smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"]);
+    expect(input.rules.map((r) => r.id)).toEqual(["smoke-alarm", "baby-crying"]);
     expect(input.clip).toMatchObject({ mimeType: "audio/wav", data: "d2F2" });
   });
 
@@ -88,7 +88,7 @@ describe("AudioCoordinator", () => {
 
   it("names the matched rules in decidedRuleIds, so the tile shows glass, not the first rule asked (P16)", async () => {
     const { a, log, flush } = setup(["glass-breaking"]);
-    a.handle(mic, rules, ev());
+    a.handle(mic, rules.map((r) => ({ ...r, enabled: true })), ev());
     await flush();
     expect(log[0]).toMatchObject({ outcome: "match", decidedRuleIds: ["glass-breaking"] });
     expect(log[0].ruleIds[0]).toBe("smoke-alarm");

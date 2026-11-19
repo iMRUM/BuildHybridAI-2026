@@ -1,6 +1,7 @@
 // The 7 built-in rules (spec §5.2). Prompts are first drafts (promptVersion 1);
 // P08 may override them from Remote Config key `builtin_prompts`.
-// glass-breaking and call-for-help were scored in tools/harness on 2026-11-19 (P16) and ship enabled.
+// glass-breaking and call-for-help ship disabled: on gemini-3.5-flash-lite with cloud prompt v2 they
+// missed the P16 harness recall bar (2026-11-19; see docs/queue/items/P16-*.md).
 import type { Action, BuiltinRule } from "./model";
 
 const push: Action = { type: "push" };
@@ -88,7 +89,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     severity: "warning",
     actions: [push],
     cooldownSec: 120,
-    enabled: true,
+    enabled: false,
   },
   {
     ...base,
@@ -100,7 +101,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     severity: "critical",
     actions: [push, escalate],
     cooldownSec: 120,
-    enabled: true,
+    enabled: false,
   },
 ];
 
