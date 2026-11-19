@@ -91,7 +91,7 @@ short label for grouping.
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
 | P26 | [Escalation clip upload](items/P26-escalation-clip-upload.md) | todo |  | web/src/inference/router, storage.rules, hosted:firebase | D |
 | P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | todo | P09, P12 | web/src/ui | D |
-| P16 | [Extra built-in rules (stretch)](items/P16-extra-built-in-rules-stretch.md) | todo | P06, P08 | web/src/rules/builtins, web/src/inference/cloud | D |
+| P16 | [Extra built-in rules (stretch)](items/P16-extra-built-in-rules-stretch.md) | done | P06, P08 | web/src/rules/builtins, web/src/inference/cloud | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
 | P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14 | README.md, docs/architecture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15 | video/ | D |
