@@ -36,6 +36,18 @@ A phone streams its camera to the hub tab over WebRTC. Signaling goes through Fi
 5. On the phone only, in Chrome open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<laptop-ip>:<port>`, enable, relaunch (the camera needs a secure context).
 6. Sign in on the phone with the same emulator account as the hub. Scan the QR from the hub's "Add source" panel, then tap Start.
 
+### Android 17: Chrome may have no LAN access
+On the Pixel 7a (Android 17, Chrome 145/157) the OS blocked Chrome's local-network traffic (`adb shell appops get com.android.chrome ACCESS_LOCAL_NETWORK` shows `Uid mode: ... ignore` with a fresh `rejectTime`), even with "Nearby devices" allowed. Every LAN packet from the page is dropped: ICE sits in `checking` and fails after ~17 s on both sides, and a plain `fetch` to the laptop's LAN address fails. Signaling still works (it goes through Firestore). A real household on one Wi-Fi hits the same wall; with STUN only and one shared public address there is no other path. Follow-up: tell the user on the node screen when ICE fails, and add a TURN fallback.
+
+The laptop's ufw (default input DROP) also drops the phone's UDP; allow the hotspot subnet for the test: `sudo ufw allow in on <wifi-if> proto udp from <subnet>`.
+
+### Dev workaround: phone over USB with a TURN relay
+Everything goes through `localhost` on the phone, which Android does not block, and no Chrome flag is needed (localhost is a secure context):
+1. `docker run -d --rm --name p11-turn --network host coturn/coturn:4.6.3 -n --listening-ip=127.0.0.1 --relay-ip=127.0.0.1 --listening-port=3478 --min-port=49160 --max-port=49200 --allow-loopback-peers --lt-cred-mech --user=dev:dev --realm=p11.test --no-tls --no-dtls --no-cli`
+2. `for p in 5173 9099 8080 9199 5001 3478; do adb reverse tcp:$p tcp:$p; done`
+3. In `web/`: `VITE_ICE_SERVERS='[{"urls":"turn:127.0.0.1:3478?transport=tcp","username":"dev","credential":"dev"}]' npm run dev:lan`. `VITE_ICE_SERVERS` is a JSON list of `RTCIceServer`; unset or invalid falls back to public STUN.
+4. On the phone open `http://localhost:5173/node?hid=...&source=...` (the join link with `localhost:5173` as origin).
+
 ## Manual checklist (Pixel 7a)
 - [ ] (a) Scan the QR, sign in, Start: the hub tile goes live; motion near the phone triggers on the tile/debug.
 - [ ] (b) Hub Ping shows RTT; the phone shows the last ping.

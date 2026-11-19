@@ -1,5 +1,19 @@
 // Contract between the phone node and the hub for WebRTC signaling (P11).
-export const ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
+export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [{ urls: "stun:stun.l.google.com:19302" }];
+
+/** A JSON list of RTCIceServer (VITE_ICE_SERVERS), e.g. a dev TURN relay; public STUN otherwise. */
+export function parseIceServers(raw: string | undefined): RTCIceServer[] {
+  if (!raw?.trim()) return DEFAULT_ICE_SERVERS;
+  try {
+    const list: unknown = JSON.parse(raw);
+    const ok = Array.isArray(list) && list.length > 0 && list.every((s) => typeof s?.urls === "string" || Array.isArray(s?.urls));
+    return ok ? (list as RTCIceServer[]) : DEFAULT_ICE_SERVERS;
+  } catch {
+    return DEFAULT_ICE_SERVERS;
+  }
+}
+
+export const ICE_SERVERS: RTCIceServer[] = parseIceServers(import.meta.env.VITE_ICE_SERVERS);
 
 export type Camera = "front" | "rear";
 export type Sdp = { type: "offer" | "answer"; sdp: string };
