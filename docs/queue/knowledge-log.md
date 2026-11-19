@@ -293,3 +293,22 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P19 needs only P14 and P15 now. P11 is in progress elsewhere.
 - **Owner owes:** nothing required. Optional: App Check enforcement on the callables and Firestore; deploying the Remote Config defaults.
+
+## 2026-11-19: P17 RTSP cameras via go2rtc done
+
+- **Changed:**
+  - `web/src/sources/rtsp.ts` adds `RtspSource`, using WebRTC from a local go2rtc.
+  - Added `SourceManager.addRtsp` and an RTSP row in Add source.
+  - `tools/go2rtc/` holds `run.sh`, `publish.sh <video>` and the config, plus a README with setup steps.
+  - Camera URLs and passwords never reach Firestore. The go2rtc address and stream name are kept only in the browser's local storage, and real cameras go in a gitignored `tools/go2rtc/go2rtc.local.yaml`.
+- **For the demo video (P19):**
+  - Run `tools/go2rtc/run.sh` and `tools/go2rtc/publish.sh <your recording>`, then in the hub add stream `fakecam`.
+  - The tile behaves like any camera, and the same rules fire.
+- **Gotchas:**
+  - go2rtc keeps the WebRTC link up when the camera drops, so `RtspSource` watches incoming video bytes instead. It ends the source after 10 s without video.
+  - Remote WebRTC audio needs a media-element sink before Web Audio hears it.
+  - In the live run the first fire confirmation showed "Cloud didn't answer", although cloud audio calls succeeded. That is the router's confirm path (P25 area), not RTSP.
+- **Deferred minors:** five small `RtspSource` and `run.sh` robustness items, listed in the P17 item Log.
+- **Owner owes:**
+  - Optionally try the hosted app against local go2rtc, which may show Chrome's local-network-access prompt.
+  - Optionally try the Windows steps on the fallback hub.
