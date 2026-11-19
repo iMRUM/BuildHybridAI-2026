@@ -34,9 +34,9 @@ denied-peer-ip=::1
 denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 
-# One phone needs one or two allocations; keep strangers' damage small.
-user-quota=4
-total-quota=40
+# Phone + hub share one account: 2 URLs (UDP, TCP) each, doubled briefly by an ICE restart.
+user-quota=12
+total-quota=60
 max-bps=3000000
 
 log-file=syslog

@@ -30,7 +30,16 @@ step "Service account ($SA)"
 if ! g iam service-accounts describe "$SA" >/dev/null 2>&1; then
   g iam service-accounts create "$SA_NAME" --display-name="Hearthguard TURN relay"
 fi
-g secrets add-iam-policy-binding "$SECRET" --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor >/dev/null
+# A new service account takes a few seconds to become visible to IAM.
+for i in 1 2 3 4 5 6 7 8; do
+  if g secrets add-iam-policy-binding "$SECRET" --member="serviceAccount:$SA" \
+    --role=roles/secretmanager.secretAccessor >/dev/null 2>&1; then
+    break
+  fi
+  [ "$i" = 8 ] && { echo "could not grant $SA access to $SECRET" >&2; exit 1; }
+  sleep 5
+done
+echo "secret access granted"
 
 step "Static IP ($IP_NAME)"
 if ! g compute addresses describe "$IP_NAME" --region "$REGION" >/dev/null 2>&1; then
