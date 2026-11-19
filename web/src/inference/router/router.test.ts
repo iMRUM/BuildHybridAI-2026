@@ -778,3 +778,149 @@ describe("createRouter: snapshots (P24)", () => {
     expect(t.uploadSnapshot).not.toHaveBeenCalled();
   });
 });
+
+describe("createRouter: onConfirmed and muteAudio (P12)", () => {
+  const direct = () => BUILTINS.map((b) => ({ ...b, confirmInCloud: false }));
+  async function fire(t: ReturnType<typeof setup>) {
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+  }
+  const cryAt = (at: number): AudioTriggerEvent => ({
+    sourceId: "mic1",
+    sourceName: "mic1 cam",
+    room: "Nursery",
+    reason: "sustained",
+    at,
+    levelDbfs: -20,
+    floorDbfs: -50,
+    alarmPattern: null,
+    frame: null,
+    clip: async () => new Blob(["wav"], { type: "audio/wav" }),
+  });
+
+  it("fires onConfirmed once for an event created confirmed", async () => {
+    const t = setup({ rules: direct() });
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await fire(t);
+    expect(cb).toHaveBeenCalledTimes(1);
+    const e = cb.mock.calls[0]![0];
+    expect(e.eventId).toBe(t.events[0]!.id);
+    expect(e.rule.id).toBe(t.events[0]!.ruleId);
+    expect(e.source.id).toBe("cam1");
+    expect(e.at).toBe(t.getNow());
+  });
+
+  it("fires onConfirmed after recordCloudVerdict confirmed, not at pending create", async () => {
+    let release!: () => void;
+    const t = setup({
+      visual: (i) => new Promise((r) => (release = () => r(cloudOk(i.rule.id, true)))),
+    });
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await fire(t);
+    expect(t.events[0]!.status).toBe("pending");
+    expect(cb).not.toHaveBeenCalled();
+    release();
+    await t.flush();
+    expect(t.verdicts[0]!.status).toBe("confirmed");
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]![0].eventId).toBe("e1");
+  });
+
+  it("fires onConfirmed after fail-open", async () => {
+    const t = setup({ visual: async (i) => cloudFail(i.rule.id) });
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await fire(t);
+    expect(t.failOpen).toHaveLength(1);
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]![0].eventId).toBe("e1");
+  });
+
+  it("never fires onConfirmed for dismissed", async () => {
+    const t = setup({ visual: async (i) => cloudOk(i.rule.id, false) });
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await fire(t);
+    expect(t.verdicts[0]!.status).toBe("dismissed");
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("fires nothing when createEvent rejects", async () => {
+    const t = setup({ rules: direct() });
+    (t.repos.createEvent as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("permission-denied"));
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await fire(t);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it("fires once when confirm throws and the outer catch fails open again", async () => {
+    const t = setup({ visual: async (i) => cloudFail(i.rule.id) });
+    (t.repos.failOpenEvent as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("blip"));
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await fire(t);
+    expect(t.repos.failOpenEvent).toHaveBeenCalledTimes(2);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires onConfirmed for an audio event", async () => {
+    const t = setup();
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await t.router.start();
+    const pipe = fakePipeline();
+    t.router.attach({ source: fakeSource("mic1", "Nursery", ["audio"]), pipeline: pipe.p });
+    pipe.emit("audio-event", cryAt(t.getNow()));
+    await t.flush();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb.mock.calls[0]![0]).toMatchObject({ eventId: "e1", rule: { id: "baby-crying" }, source: { id: "mic1" } });
+  });
+
+  it("a throwing listener does not break the router", async () => {
+    const t = setup({ rules: direct() });
+    const bad = vi.fn(() => {
+      throw new Error("boom");
+    });
+    const good = vi.fn();
+    t.router.onConfirmed(bad);
+    t.router.onConfirmed(good);
+    await fire(t);
+    expect(bad).toHaveBeenCalledTimes(1);
+    expect(good).toHaveBeenCalledTimes(1);
+    expect(t.router.stats.snapshot().log.some((d) => d.outcome === "error" && d.reason?.includes("boom"))).toBe(true);
+  });
+
+  it("muteAudio drops audio events from the muted source until untilMs", async () => {
+    const t = setup();
+    await t.router.start();
+    const pipe = fakePipeline();
+    const other = fakePipeline();
+    t.router.attach({ source: fakeSource("mic1", "Nursery", ["audio"]), pipeline: pipe.p });
+    t.router.attach({ source: fakeSource("mic2", "Hall", ["audio"]), pipeline: other.p });
+    const until = t.getNow() + 10_000;
+    t.router.muteAudio(["mic1"], until);
+
+    pipe.emit("audio-event", cryAt(t.getNow()));
+    await t.flush();
+    expect(t.verifier.classifyAudio).not.toHaveBeenCalled();
+    expect(t.router.stats.snapshot().log).toContainEqual(
+      expect.objectContaining({ kind: "audio", outcome: "skipped", reason: "own sound playing", sourceId: "mic1" }),
+    );
+
+    other.emit("audio-event", { ...cryAt(t.getNow() + 1), sourceId: "mic2", room: "Hall" });
+    await t.flush();
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(1);
+
+    t.setNow(until);
+    pipe.emit("audio-event", cryAt(until + 1));
+    await t.flush();
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(2);
+  });
+});
