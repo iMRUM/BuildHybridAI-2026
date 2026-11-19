@@ -44,6 +44,7 @@ const firebaseConfig = {
 | Remote Config | template with `cloud_model_name` | `remoteconfig.template.json` |
 | Hosting | public dir `web/dist`, SPA rewrite, predeploy builds `web/` | `firebase.json` |
 | FCM | Web Push key pair generated | VAPID key above |
+| TURN relay (P27) | coturn VM `hearthguard-turn` (`us-central1-a`, e2-micro), IP `hearthguard-turn-ip`, firewall `allow-turn`; secrets `turn-shared-secret` and `turn-host`; callable `getIceServers` | `tools/turn/` |
 | Emulators | auth 9099, firestore 8080, storage 9199, hosting 5000, UI 4000 | `firebase.json` `emulators` |
 
 All CLI commands: `npx -y firebase-tools@latest <command> --project hearthguard-2026`.

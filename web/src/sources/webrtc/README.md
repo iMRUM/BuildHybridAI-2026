@@ -36,8 +36,16 @@ A phone streams its camera to the hub tab over WebRTC. Signaling goes through Fi
 5. On the phone only, in Chrome open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<laptop-ip>:<port>`, enable, relaunch (the camera needs a secure context).
 6. Sign in on the phone with the same emulator account as the hub. Scan the QR from the hub's "Add source" panel, then tap Start.
 
+## TURN relay and "Can't reach the hub" (P27)
+- ICE servers come from `iceServers.ts`: `VITE_ICE_SERVERS` if it is set and valid (dev override), else the `getIceServers` callable (`cloudIceServers.ts`), with a 5 s timeout and a cache until 5 min before the credentials expire, else public STUN.
+- The callable returns public STUN plus TURN on the relay in `tools/turn/` (coturn on a Compute Engine VM), with credentials per user that expire after 24 h. Only signed-in, non-anonymous users get them, and App Check is enforced.
+- The phone fetches ICE servers before each new peer and before each ICE restart (`setConfiguration`). The hub does the same before each new peer and before answering a restart. Expired credentials therefore never break a restart.
+- `iceTransportPolicy` stays `"all"`: a direct pair wins whenever one works, and the relay carries traffic only when nothing else connects.
+- Privacy: media is DTLS-SRTP encrypted from end to end. The relay forwards ciphertext and cannot see or hear the stream.
+- The node state `cant-connect` turns on when an attempt (a fresh session or an ICE restart) that the hub answered reaches ICE `failed` without connecting. It stays on through the recovery underneath, in place of "Reconnecting…", until the stream is live. `hub-not-answering` replaces it when the hub stops answering. The screen says "Can't reach the hub" with what to try.
+
 ### Android 17: Chrome may have no LAN access
-On the Pixel 7a (Android 17, Chrome 145/157) the OS blocked Chrome's local-network traffic (`adb shell appops get com.android.chrome ACCESS_LOCAL_NETWORK` shows `Uid mode: ... ignore` with a fresh `rejectTime`), even with "Nearby devices" allowed. Every LAN packet from the page is dropped: ICE sits in `checking` and fails after ~17 s on both sides, and a plain `fetch` to the laptop's LAN address fails. Signaling still works (it goes through Firestore). A real household on one Wi-Fi hits the same wall; with STUN only and one shared public address there is no other path. Follow-up: tell the user on the node screen when ICE fails, and add a TURN fallback.
+On the Pixel 7a (Android 17, Chrome 145/157) the OS blocked Chrome's local-network traffic (`adb shell appops get com.android.chrome ACCESS_LOCAL_NETWORK` shows `Uid mode: ... ignore` with a fresh `rejectTime`), even with "Nearby devices" allowed. Every LAN packet from the page is dropped: ICE sits in `checking` and fails after ~17 s on both sides, and a plain `fetch` to the laptop's LAN address fails. Signaling still works (it goes through Firestore). A real household on one Wi-Fi hits the same wall; with STUN only and one shared public address there is no other path. P27 adds a TURN relay and a node-screen hint for when ICE fails (below). P28 rechecks whether a direct LAN path can be enabled.
 
 The laptop's ufw (default input DROP) also drops the phone's UDP; allow the hotspot subnet for the test: `sudo ufw allow in on <wifi-if> proto udp from <subnet>`.
 
