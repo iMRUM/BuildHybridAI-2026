@@ -3,11 +3,11 @@ import { CommandChannel } from "./commands";
 import { createFakePeerPair, FakeMediaStream, FakeMediaTrack, FakePeer } from "./fakePeer.test-util";
 import { createFakeSignaling } from "./fakeSignaling.test-util";
 import { NodeSession, type NodeState } from "./nodeSession";
-import { ICE_SERVERS, type Camera, type SignalingStore } from "./signaling";
+import { DEFAULT_ICE_SERVERS, type Camera, type SignalingStore } from "./signaling";
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
-function setup() {
+function setup(o: { iceServers?: () => Promise<RTCIceServer[]> } = {}) {
   const sig = createFakeSignaling();
   const store: SignalingStore = { ...sig.store };
   const spies = {
@@ -40,6 +40,7 @@ function setup() {
     newId: () => `s${++n}`,
     win,
     doc,
+    iceServers: o.iceServers,
   });
   const states: NodeState[] = [];
   session.onState((s) => states.push(s));
@@ -90,7 +91,7 @@ describe("NodeSession", () => {
       restart: 0,
     });
     const pc = t.node();
-    expect(pc.config).toEqual({ iceServers: ICE_SERVERS });
+    expect(pc.config).toEqual({ iceServers: DEFAULT_ICE_SERVERS });
     expect(pc.addedTracks.map((a) => a.track)).toEqual(t.streams[0].getTracks());
     expect(pc.channels.map((c) => [c.label, c.options])).toEqual([["cmd", { ordered: true }]]);
     expect(t.session.state()).toBe("connecting");
@@ -653,5 +654,109 @@ describe("NodeSession", () => {
     await flush();
     expect(t.node().addedCandidates.map((x) => x?.candidate)).toEqual(["new"]);
     expect(t.sig.candidates("node").map((x) => [x.candidate, x.restart])).toEqual([["mine", 1]]);
+  });
+});
+
+describe("NodeSession ICE servers (P27)", () => {
+  it("fetches ICE servers for each new peer", async () => {
+    const t = setup({ iceServers: async () => [{ urls: "turn:a" }] });
+    await t.session.start("rear");
+    expect(t.node().config).toEqual({ iceServers: [{ urls: "turn:a" }] });
+  });
+
+  it("refreshes ICE servers before an ICE restart's offer", async () => {
+    let servers: RTCIceServer[] = [{ urls: "turn:a" }];
+    const t = setup({ iceServers: async () => servers });
+    await t.session.start("rear");
+    await t.goLive();
+    const pc = t.node();
+    const setCfg = vi.spyOn(pc, "setConfiguration");
+    const offer = vi.spyOn(pc, "createOffer");
+    servers = [{ urls: "turn:b" }];
+    pc.setConnectionState("failed");
+    await flush();
+    expect(pc.configs.at(-1)?.iceServers).toEqual([{ urls: "turn:b" }]);
+    expect(offer).toHaveBeenCalledWith({ iceRestart: true });
+    expect(setCfg.mock.invocationCallOrder[0]).toBeLessThan(offer.mock.invocationCallOrder[0]);
+    expect(t.sig.current()).toMatchObject({ sessionId: "s1", restart: 1 });
+  });
+});
+
+describe("NodeSession cant-connect (P27)", () => {
+  it("failed after the hub answered, never connected -> cant-connect", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.answer();
+    t.node().setConnectionState("failed");
+    await flush();
+    expect(t.session.state()).toBe("cant-connect");
+  });
+
+  it("failed before any answer is not cant-connect", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    t.node().setConnectionState("failed");
+    await flush();
+    expect(t.session.state()).toBe("reconnecting");
+  });
+
+  it("cant-connect survives the recovery steps underneath", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.answer();
+    t.node().setConnectionState("failed"); // -> ICE restart
+    await flush();
+    await vi.advanceTimersByTimeAsync(10_000); // restart not connected -> fresh session
+    expect(t.sig.current()).toMatchObject({ sessionId: "s2" });
+    expect(t.session.state()).toBe("cant-connect");
+    expect(t.states.slice(t.states.indexOf("cant-connect"))).not.toContain("reconnecting");
+  });
+
+  it("cant-connect clears on live", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.answer();
+    t.node().setConnectionState("failed");
+    await flush();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await t.goLive();
+    expect(t.session.state()).toBe("live");
+  });
+
+  it("live, then a restart that never connects -> cant-connect", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.goLive();
+    t.node().setConnectionState("failed"); // restart 1
+    await flush();
+    expect(t.session.state()).toBe("reconnecting");
+    await t.answer(); // hub answers restart 1
+    t.node().setConnectionState("failed");
+    await flush();
+    expect(t.session.state()).toBe("cant-connect");
+  });
+
+  it("hub-not-answering replaces cant-connect", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.answer();
+    t.node().setConnectionState("failed");
+    await flush();
+    await vi.advanceTimersByTimeAsync(10_000); // fresh session s2, nobody answers
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(t.session.state()).toBe("hub-not-answering");
+    await t.answer();
+    expect(t.session.state()).not.toBe("cant-connect");
+  });
+
+  it("stop and start again clears cant-connect", async () => {
+    const t = setup();
+    await t.session.start("rear");
+    await t.answer();
+    t.node().setConnectionState("failed");
+    await flush();
+    await t.session.stop();
+    await t.session.start("rear");
+    expect(t.session.state()).toBe("connecting");
   });
 });

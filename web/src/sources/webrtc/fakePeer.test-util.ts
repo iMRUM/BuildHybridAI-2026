@@ -79,6 +79,8 @@ export class FakePeer extends Emitter {
   addedCandidates: (RTCIceCandidateInit | null | undefined)[] = [];
   channels: FakeDataChannel[] = [];
   closed = false;
+  /** Every setConfiguration call, in order. */
+  configs: RTCConfiguration[] = [];
   private linked = false;
   private seq = 0;
 
@@ -89,6 +91,12 @@ export class FakePeer extends Emitter {
     super();
   }
 
+  getConfiguration(): RTCConfiguration {
+    return this.configs.at(-1) ?? this.config;
+  }
+  setConfiguration(c: RTCConfiguration): void {
+    this.configs.push(c);
+  }
   addTrack(track: FakeMediaTrack, ...streams: FakeMediaStream[]) {
     this.addedTracks.push({ track, streams });
     return {};
