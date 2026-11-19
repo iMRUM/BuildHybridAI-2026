@@ -393,3 +393,14 @@ Dated entries, newest last. Grep, do not read whole.
 - **Changed:** deployed `remoteconfig.template.json` (`firebase deploy --only remoteconfig`). Live template v2 has `cloud_model_name = gemini-3.5-flash-lite` and `cloud_prompt_version = 2`. v1 had `gemini-3.8-flash` and no prompt version.
 - **Why:** on 3.8-flash, smoke-alarm reached precision 60% / recall 43%. On flash-lite it reaches 67% / 100% (P16 harness). This closes the "Owner owes" item in the P16 entry.
 - **Roll back:** publish Remote Config version 1.
+
+## 2026-11-19: P29 index.html no-cache on Hosting — done
+
+- **Changed:** Hosting now sends `no-cache` for `index.html` (directly and through deep links), the FCM service worker and the manifest. `/assets/**` is `public, max-age=31536000, immutable`. The SPA rewrite no longer catches `/assets/*`, so a missing hashed asset returns 404. Check any time with `tools/check-cache-headers.sh https://hearthguard-2026.web.app`.
+- **Verified:** live checker 11/11 PASS. The Pixel picked up a new bundle on the first reopen after a deploy (checked over wireless adb + Chrome DevTools).
+- **Gotchas:**
+  - Header and rewrite globs match the request path including its leading `/`, so `!(assets)/**` still matches `/assets/x`. Use `/!(assets)` plus `/!(assets)/**`.
+  - When you add a new top-level route whose name starts with `assets`, check it.
+  - Phones that cached `index.html` under the old 1-hour header can be stale one last time, until that hour runs out.
+- **Live deploys:** hosting was deployed from this branch four times. The current live build is master at `ae162c1`'s web code plus this config.
+- **Blockers:** none. **Next:** none from this item. **Owner owes:** nothing.
