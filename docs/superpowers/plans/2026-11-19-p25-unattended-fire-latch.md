@@ -54,7 +54,7 @@
   - if `unattended && rule` → `fireLatch.set(key, at)`; else if `!unattended` → `fireLatch.delete(key)`.
   - Update the file's header comment to mention the latch.
 
-- [ ] **Step 4: Run** `npm --prefix web test -- decisions` → PASS. Then the full unit suite `npm --prefix web test` → all pass, and `npm --prefix web run typecheck` (or `npx --prefix web tsc -b` if there is no such script) → no errors.
+- [ ] **Step 4: Run** `npm --prefix web test -- decisions` → PASS. Then the full unit suite `npm --prefix web test` → all pass, and `cd web && npx tsc --noEmit` → no errors.
 
 - [ ] **Step 5: Commit** `fix(p25): latch unattended fire per room so a false sighting cannot flip it`.
 
