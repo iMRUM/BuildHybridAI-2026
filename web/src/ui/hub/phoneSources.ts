@@ -2,7 +2,7 @@ import type { Firestore } from "firebase/firestore";
 import type { Household } from "../../household/household";
 import type { SourceManager } from "../../sources/manager";
 import type { Source } from "../../rules/model";
-import { firestoreSignaling, webrtcFactory, type SignalingStore, type WebRtcDeps } from "../../sources/webrtc";
+import { firestoreSignaling, webrtcFactory, type IceServersFn, type SignalingStore, type WebRtcDeps } from "../../sources/webrtc";
 
 type Opts = {
   db: Firestore;
@@ -11,14 +11,17 @@ type Opts = {
   routerState: { readonly current: string };
   signaling?: (db: Firestore, hid: string, sourceId: string) => SignalingStore;
   createPeer?: (cfg: RTCConfiguration) => RTCPeerConnection;
+  /** Where ICE servers come from (P27): the getIceServers callable in the app. */
+  iceServers?: IceServersFn;
 };
 
 export function phoneDeps(o: Opts): (doc: Source) => WebRtcDeps {
-  const { db, uid, routerState, signaling = firestoreSignaling, createPeer = (c) => new RTCPeerConnection(c) } = o;
+  const { db, uid, routerState, signaling = firestoreSignaling, createPeer = (c) => new RTCPeerConnection(c), iceServers } = o;
   return (doc) => ({
     signaling: signaling(db, uid, doc.id),
     createPeer,
     canAnswer: () => routerState.current !== "locked",
+    iceServers,
   });
 }
 

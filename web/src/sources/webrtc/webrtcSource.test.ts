@@ -10,7 +10,7 @@ import { isWebRtcSource, WebRtcSource, webrtcFactory } from "./webrtcSource";
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const DOC: Source = { id: "src1", name: "Kitchen phone", room: "Kitchen", kind: "webrtc", modalities: ["video", "audio"] };
 
-function setup(opts: { canAnswer?: () => boolean } = {}) {
+function setup(opts: { canAnswer?: () => boolean; iceServers?: () => Promise<RTCIceServer[]> } = {}) {
   const sig = createFakeSignaling();
   const store: SignalingStore = { ...sig.store };
   const setAnswer = vi.spyOn(store, "setAnswer");
@@ -28,6 +28,7 @@ function setup(opts: { canAnswer?: () => boolean } = {}) {
         return pc;
       },
       canAnswer: opts.canAnswer ?? (() => true),
+      iceServers: opts.iceServers,
       now,
       createStream: (tracks) => new FakeMediaStream(tracks as unknown as FakeMediaTrack[]) as unknown as MediaStream,
     });
@@ -496,5 +497,62 @@ describe("WebRtcSource", () => {
     const s = webrtcFactory(deps)(DOC, undefined);
     expect(isWebRtcSource(s)).toBe(true);
     expect(deps).toHaveBeenCalledWith(DOC);
+  });
+});
+
+describe("WebRtcSource ICE servers (P27)", () => {
+  it("uses fetched ICE servers for a new peer", async () => {
+    const t = setup({ iceServers: async () => [{ urls: "turn:h" }] });
+    void t.src.start();
+    await t.node.start("rear");
+    await flush();
+    expect(t.hub().config).toEqual({ iceServers: [{ urls: "turn:h" }] });
+  });
+
+  it("refreshes ICE servers before answering an ICE restart", async () => {
+    let servers: RTCIceServer[] = [{ urls: "turn:h" }];
+    const t = setup({ iceServers: async () => servers });
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    await t.connect();
+    await started;
+    const peer = t.hub();
+    const setCfg = vi.spyOn(peer, "setConfiguration");
+    const setRemote = vi.spyOn(peer, "setRemoteDescription");
+    servers = [{ urls: "turn:h2" }];
+    t.nodePeer().setConnectionState("failed"); // node ICE-restarts: restart 1
+    await flush();
+    expect(t.setAnswer).toHaveBeenLastCalledWith("s1", 1, expect.objectContaining({ type: "answer" }));
+    expect(peer.configs.at(-1)?.iceServers).toEqual([{ urls: "turn:h2" }]);
+    expect(setCfg.mock.invocationCallOrder[0]).toBeLessThan(setRemote.mock.invocationCallOrder[0]);
+  });
+
+  it("a session replaced while ICE servers are fetched gets one peer, for the new session", async () => {
+    const pending: ((s: RTCIceServer[]) => void)[] = [];
+    const t = setup({ iceServers: () => new Promise((r) => pending.push(r)) });
+    void t.src.start();
+    const node2 = new NodeSession({
+      signaling: t.store,
+      uid: "u1",
+      getMedia: async () => new FakeMediaStream([]) as unknown as MediaStream,
+      createPeer: createFakePeerPair().factory,
+      newId: () => "s9",
+      iceServers: async () => [],
+      win: new EventTarget(),
+      doc: Object.assign(new EventTarget(), { visibilityState: "visible" as DocumentVisibilityState }),
+    });
+    await t.node.start("rear"); // s1
+    await flush();
+    expect(pending).toHaveLength(1);
+    await node2.start("rear"); // replaces it with s9
+    await flush();
+    pending.forEach((r) => r([{ urls: "turn:h" }]));
+    await flush();
+    pending.slice(1).forEach((r) => r([{ urls: "turn:h" }]));
+    await flush();
+    expect(t.hubPeers).toHaveLength(1);
+    expect(t.setAnswer).toHaveBeenCalledTimes(1);
+    expect(t.setAnswer).toHaveBeenCalledWith("s9", 0, expect.anything());
   });
 });
