@@ -5,6 +5,7 @@ import { UnavailableSource } from "./base";
 import { loadBindings, removeBinding, saveBinding } from "./bindings";
 import { createFileSource, setFileSourceInput } from "./file";
 import { createLocalSource } from "./local";
+import { createRtspSource } from "./rtsp";
 import type { LiveSource, LiveSourceFactory, SourceBinding } from "./types";
 import { deleteSignaling } from "./webrtc/firestoreSignaling";
 
@@ -31,6 +32,7 @@ export function firestoreSourcesRepo(db: Firestore, hid: string): SourcesRepo {
 const DEFAULT_FACTORIES: Partial<Record<SourceKind, LiveSourceFactory>> = {
   local: (doc, b) => createLocalSource(doc, b),
   file: createFileSource,
+  rtsp: (doc, b) => createRtspSource(doc, b),
 };
 
 /** Source docs (shared, Firestore) + this hub's bindings (localStorage) → live sources. */
@@ -106,6 +108,15 @@ export class SourceManager {
   async addWebRtc(input: { name: string; room: string }): Promise<LiveSource> {
     const { name, room } = input;
     return this.add({ name, room, kind: "webrtc", modalities: ["video", "audio"] }, {});
+  }
+
+  /** An RTSP camera relayed by go2rtc. Address and stream stay on this hub, never in Firestore. */
+  async addRtsp(input: { name: string; room: string; go2rtcUrl: string; stream: string; audio: boolean }): Promise<LiveSource> {
+    const go2rtcUrl = input.go2rtcUrl.trim();
+    const stream = input.stream.trim();
+    if (!go2rtcUrl || !stream) throw new Error("give the go2rtc address and stream name");
+    const modalities: ("video" | "audio")[] = input.audio ? ["video", "audio"] : ["video"];
+    return this.add({ name: input.name, room: input.room, kind: "rtsp", modalities }, { go2rtcUrl, go2rtcStream: stream });
   }
 
   /** Re-supply the file for a picked-file source after a reload. */

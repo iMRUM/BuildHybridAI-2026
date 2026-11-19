@@ -2,11 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import type { EventDoc, Rule } from "../../rules/model";
+import { MemoryRouter } from "react-router";
 import { HubScreen } from "./HubScreen";
 import { disconnectedRouter } from "./disconnectedRouter";
 import { emptySnapshot, type HubRouter } from "./routerPort";
 import type { HubSourceManager } from "./useHubSources";
 import { event, rule } from "./fixtures.test-util";
+
+const mocks = vi.hoisted(() => ({ household: { status: "loading" } as unknown, pickRouter: vi.fn() }));
+vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { uid: "s" } }) }));
+vi.mock("../../household/useHousehold", () => ({ useHousehold: () => mocks.household }));
+vi.mock("./useHubRouter", async (orig) => ({ ...(await orig<object>()), pickRouter: mocks.pickRouter }));
 
 function src(id: string, name: string, status: LiveSourceStatus): LiveSource {
   let st = status;
@@ -41,6 +47,7 @@ describe("HubScreen", () => {
       addLocal: vi.fn(),
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -80,6 +87,7 @@ describe("HubScreen", () => {
       addLocal: vi.fn(),
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -103,6 +111,7 @@ describe("HubScreen", () => {
       addLocal: vi.fn(),
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -125,6 +134,7 @@ describe("HubScreen", () => {
       addLocal: vi.fn(),
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -152,5 +162,19 @@ describe("HubScreen", () => {
       if (secure) Object.defineProperty(window, "isSecureContext", secure);
       else delete (window as { isSecureContext?: boolean }).isSecureContext;
     }
+  });
+});
+
+describe("HubScreen for a member", () => {
+  it("shows a note, not a router or source manager", () => {
+    mocks.household = { status: "ready", household: { id: "o", myRole: "secondary" } };
+    render(
+      <MemoryRouter>
+        <HubScreen />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("You're a member of this household. The hub runs on the owner's account.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /alerts/i })).toHaveAttribute("href", "/alerts");
+    expect(mocks.pickRouter).not.toHaveBeenCalled();
   });
 });

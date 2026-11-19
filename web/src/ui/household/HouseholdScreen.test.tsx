@@ -1,0 +1,130 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { User } from "firebase/auth";
+import { AuthProvider } from "../../auth/AuthProvider";
+import { retryHousehold, useHousehold } from "../../household/useHousehold";
+import type { InviteDoc, ProfileDoc } from "../../household/members";
+import { HouseholdScreen } from "./HouseholdScreen";
+
+vi.mock("../../household/useHousehold", () => ({ useHousehold: vi.fn(), retryHousehold: vi.fn() }));
+
+const NOW = 1_000_000_000_000;
+const ts = (ms: number) => ({ toMillis: () => ms }) as never;
+const invite = (o: Partial<InviteDoc> = {}): InviteDoc => ({
+  id: "i1", role: "secondary", createdBy: "o", createdAt: null, expiresAt: ts(NOW + 3 * 3600_000),
+  usedBy: null, usedAt: null, revoked: false, ...o,
+});
+
+function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?: boolean; invites?: InviteDoc[]; fail?: unknown } = {}) {
+  const uid = opts.uid ?? "o";
+  const role = opts.role ?? "primary";
+  vi.mocked(useHousehold).mockReturnValue({
+    status: "ready",
+    household: {
+      id: "o", ownerUid: "o", myRole: role, anonymous: !!opts.anonymous,
+      members: { o: "primary", s: "secondary" },
+      settings: { unattendedWindowSec: 120, escalateAfterSec: 60 },
+    },
+  });
+  const profiles: ProfileDoc[] = [{ uid: "o", displayName: "Ada" }, { uid: "s", displayName: "" }];
+  const rejecting = opts.fail ? vi.fn(async () => { throw opts.fail; }) : undefined;
+  const deps = {
+    watchProfiles: vi.fn((_d, _h, cb) => { cb(profiles); return () => {}; }),
+    watchInvites: vi.fn((_d, _h, cb) => { cb(opts.invites ?? []); return () => {}; }),
+    createInvite: vi.fn(async () => ({ inviteId: "new1", expiresAt: NOW + 86_400_000 })),
+    revokeInvite: vi.fn(async () => ({ ok: true as const })),
+    setMemberRole: rejecting ?? vi.fn(async () => ({ ok: true as const })),
+    removeMember: rejecting ?? vi.fn(async () => ({ ok: true as const })),
+    updateSettings: vi.fn(async () => {}),
+    toDataURL: vi.fn(async () => "data:image/png;base64,AAA"),
+    navigate: vi.fn(),
+    origin: "https://h.test",
+    now: () => NOW,
+  };
+  const user = { uid, isAnonymous: !!opts.anonymous } as User;
+  render(
+    <AuthProvider value={{ user, loading: false }}>
+      <MemoryRouter><HouseholdScreen deps={deps as never} /></MemoryRouter>
+    </AuthProvider>,
+  );
+  return deps;
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("HouseholdScreen", () => {
+  it("owner can remove and promote others, not themself", async () => {
+    const d = setup();
+    expect(screen.getByText("Unnamed member")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Make primary" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(d.removeMember).toHaveBeenCalledWith("o", "s"));
+    await waitFor(() => expect(retryHousehold).toHaveBeenCalled());
+  });
+
+  it("invite shows a link and a QR code", async () => {
+    const d = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Invite a backup contact" }));
+    expect(await screen.findByText(/\/join\/o\/new1$/)).toBeTruthy();
+    expect((await screen.findByAltText("Invite QR code")).getAttribute("src")).toContain("data:image");
+    expect(d.toDataURL).toHaveBeenCalledWith("https://h.test/join/o/new1");
+  });
+
+  it("lists only open invites with hours left and revokes", async () => {
+    const d = setup({ invites: [invite(), invite({ id: "u", usedBy: "x" }), invite({ id: "r", revoked: true }), invite({ id: "e", expiresAt: ts(NOW - 1) })] });
+    expect(screen.getByText("Expires in 3 h")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Revoke" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    await waitFor(() => expect(d.revokeInvite).toHaveBeenCalledWith("o", "i1"));
+  });
+
+  it("secondary sees Leave household only", async () => {
+    const d = setup({ uid: "s", role: "secondary" });
+    expect(screen.queryByRole("button", { name: "Invite a backup contact" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Leave household" }));
+    await waitFor(() => expect(d.navigate).toHaveBeenCalledWith("/"));
+    expect(d.removeMember).toHaveBeenCalledWith("o", "s");
+    expect(retryHousehold).toHaveBeenCalled();
+  });
+
+  it("validates the escalation delay", async () => {
+    const d = setup();
+    const input = screen.getByLabelText("Escalate after (seconds)");
+    fireEvent.change(input, { target: { value: "5" } });
+    fireEvent.blur(input);
+    expect(screen.getByText("Enter 15 to 600 seconds.")).toBeTruthy();
+    expect(d.updateSettings).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "90" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(d.updateSettings).toHaveBeenCalledWith("o", { escalateAfterSec: 90 }));
+    expect(screen.queryByText("Enter 15 to 600 seconds.")).toBeNull();
+  });
+
+  it("refreshes the household once per newly joined member while open", () => {
+    const d = setup();
+    expect(retryHousehold).not.toHaveBeenCalled();
+    const push = d.watchProfiles.mock.calls[0][2] as (p: ProfileDoc[]) => void;
+    const base: ProfileDoc[] = [{ uid: "o", displayName: "Ada" }, { uid: "s", displayName: "" }];
+    act(() => push([...base, { uid: "n", displayName: "Neo" }]));
+    expect(retryHousehold).toHaveBeenCalledTimes(1);
+    act(() => push([...base, { uid: "n", displayName: "Neo R." }]));
+    expect(retryHousehold).toHaveBeenCalledTimes(1);
+    act(() => push([...base, { uid: "n", displayName: "Neo" }, { uid: "m", displayName: "Mo" }]));
+    expect(retryHousehold).toHaveBeenCalledTimes(2);
+  });
+
+  it("guest is asked to sign in", () => {
+    setup({ anonymous: true });
+    expect(screen.getByText("Sign in with Google to add a backup contact.")).toBeTruthy();
+  });
+
+  it("shows an inline alert when an action fails", async () => {
+    setup({ fail: { code: "functions/unavailable" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("offline");
+    expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
+  });
+});

@@ -27,7 +27,7 @@ import { DEFAULT_SETTINGS } from "./rules/model";
 
 const ready: HouseholdState = {
   status: "ready",
-  household: { ownerUid: "u1", members: { u1: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS },
+  household: { id: "u1", myRole: "primary", ownerUid: "u1", members: { u1: "primary" }, anonymous: false, settings: DEFAULT_SETTINGS },
 };
 const user = (uid = "u1", isAnonymous = false) => ({ uid, isAnonymous, displayName: "Ada" }) as User;
 

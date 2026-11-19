@@ -43,7 +43,7 @@ const anon = (uid: string) =>
 
 const household = (uid: string, anonymous: boolean) => ({
   ownerUid: uid,
-  members: { [uid]: "owner" },
+  members: { [uid]: "primary" },
   anonymous,
   createdAt: serverTimestamp(),
 });
@@ -82,7 +82,7 @@ describe("households", () => {
     await assertFails(
       setDoc(doc(google("alice"), "households/alice"), {
         ...household("alice", false),
-        members: { alice: "owner", bob: "owner" },
+        members: { alice: "primary", bob: "primary" },
       }),
     );
   });
@@ -740,5 +740,65 @@ describe("everything else", () => {
     const db = google("alice");
     await assertFails(setDoc(doc(db, "other/x"), { a: 1 }));
     await assertFails(getDoc(doc(db, "other/x")));
+  });
+});
+
+describe("P13 membership", () => {
+  beforeEach(async () => {
+    await seed();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "households/alice/invites/i1"), {
+        role: "secondary",
+        createdBy: "alice",
+        createdAt: Timestamp.now(),
+        expiresAt: Timestamp.now(),
+        usedBy: null,
+        usedAt: null,
+        revoked: false,
+      });
+      await setDoc(doc(db, "users/sam"), { householdId: "alice", role: "secondary", joinedAt: Timestamp.now() });
+      await setDoc(doc(db, "households/alice/events/e1"), event());
+    });
+  });
+
+  it("lets a primary list invites but not a secondary or non-member", async () => {
+    await assertSucceeds(getDocs(collection(alice(), "households/alice/invites")));
+    await assertFails(getDocs(collection(sam(), "households/alice/invites")));
+    await assertFails(getDocs(collection(mallory(), "households/alice/invites")));
+  });
+
+  it("denies client writes to invites", async () => {
+    await assertFails(setDoc(doc(alice(), "households/alice/invites/i2"), { role: "secondary" }));
+    await assertFails(updateDoc(doc(alice(), "households/alice/invites/i1"), { revoked: true }));
+  });
+
+  it("lets a user read only their own users doc and never write it", async () => {
+    await assertSucceeds(getDoc(doc(sam(), "users/sam")));
+    await assertFails(getDoc(doc(google("olga"), "users/sam")));
+    await assertFails(setDoc(doc(sam(), "users/sam"), { householdId: "alice", role: "primary", joinedAt: Timestamp.now() }));
+    await assertFails(setDoc(doc(sam(), "users/new"), { householdId: "alice" }));
+  });
+
+  it("still denies a primary changing the members map", async () => {
+    await assertFails(updateDoc(doc(alice(), "households/alice"), { "members.mallory": "secondary" }));
+  });
+
+  it("denies setting escalatedAt from a client", async () => {
+    await assertFails(updateDoc(doc(alice(), "households/alice/events/e1"), { escalatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(sam(), "households/alice/events/e1"), { escalatedAt: serverTimestamp() }));
+  });
+
+  it("lets a secondary set their own ack", async () => {
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e1"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("rejects creating a household with the legacy owner role", async () => {
+    await assertFails(
+      setDoc(doc(google("zed"), "households/zed"), { ...household("zed", false), members: { zed: "owner" } }),
+    );
+    await assertSucceeds(setDoc(doc(google("zed"), "households/zed"), household("zed", false)));
   });
 });

@@ -18,7 +18,7 @@ type Props = {
   onClose(): void;
 };
 
-/** Add a camera / mic on this laptop, a looping video file or URL, or pair a phone camera. */
+/** Add a camera / mic on this laptop, a looping video file or URL, an RTSP camera relayed by go2rtc, or pair a phone camera. */
 export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, statusOf, onAdded, onError, onClose }: Props) {
   const [phone, setPhone] = useState(false);
   const [pairing, setPairing] = useState<{ id: string; url: string } | null>(null);
@@ -29,6 +29,9 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
   const [mic, setMic] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
+  const [go2rtcUrl, setGo2rtcUrl] = useState("http://localhost:1984");
+  const [stream, setStream] = useState("");
+  const [audio, setAudio] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
@@ -41,7 +44,8 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
         setPairing({ id: added.id, url: joinUrl(joinOrigin(), { hid, sourceId: added.id }) });
         return;
       }
-      if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
+      if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
+      else if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
       else await manager.addLocal({ name, room, videoDeviceId: cam || undefined, audioDeviceId: mic || undefined });
       onAdded();
       onClose();
@@ -114,6 +118,18 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
             </label>
             <label>
               or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
+            </label>
+          </div>
+          <div className="add-row">
+            <span>or an RTSP camera via go2rtc</span>
+            <label>
+              go2rtc address <input value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
+            </label>
+            <label>
+              Stream name <input value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam" />
+            </label>
+            <label>
+              <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Has audio
             </label>
           </div>
         </>

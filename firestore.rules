@@ -8,8 +8,9 @@ rules_version = '2';
 // households/{hid}            hid == the owner's Firebase Auth uid
 //   - ownerUid: string (required, immutable) - == hid
 //   - members: map<uid, "primary" | "secondary"> (required) - access control.
-//       Created as { <ownerUid>: "primary" }. Legacy "owner" (P03) == primary.
-//       No client may change it (P13 owns membership changes).
+//       Created as { <ownerUid>: "primary" }. Existing legacy "owner" (P03) docs
+//       still count as primary, but clients can no longer create them.
+//       No client may change it; P13 callables (Admin SDK) own membership.
 //   - anonymous: bool (required, immutable) - owner signed in anonymously
 //   - createdAt: timestamp (required, immutable) - server time
 //   - settings: map (optional) { unattendedWindowSec: int 30..3600,
@@ -23,6 +24,13 @@ rules_version = '2';
 //   - token: string 1..4096, userAgent: string 0..300,
 //     createdAt (immutable, == request.time at create), updatedAt (== request.time)
 //   Only the member themself reads or writes it; Cloud Functions read via Admin SDK.
+//
+// households/{hid}/invites/{inviteId}   written by P13 callables only (Admin SDK)
+//   - role, createdBy, createdAt, expiresAt, usedBy, usedAt, revoked
+//   Primaries read and list; no client writes.
+//
+// users/{uid}   written by P13 callables only (Admin SDK)
+//   - householdId, role, joinedAt. A user reads only their own; no client writes.
 //
 // households/{hid}/pushClaims/{eventId}   Admin SDK only (push dedupe); no client rule,
 //   so the default deny applies.
@@ -164,8 +172,7 @@ service cloud.firestore {
         && data.keys().hasOnly(["ownerUid", "members", "anonymous", "createdAt"])
         && data.ownerUid == request.auth.uid
         && data.members is map
-        && (data.members == { (request.auth.uid): "primary" }
-            || data.members == { (request.auth.uid): "owner" })
+        && data.members == { (request.auth.uid): "primary" }
         && data.anonymous is bool
         && data.anonymous == signedInAnonymously()
         && data.createdAt == request.time;
@@ -526,11 +533,23 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      match /invites/{inviteId} {
+        allow read: if isPrimaryOf(hid);
+        allow write: if false;
+      }
+
       match /presence/{roomKey} {
         allow read: if isMemberOf(hid);
         allow create, update: if isPrimaryOf(hid) && isValidPresence(request.resource.data);
         allow delete: if false;
       }
+    }
+
+    // ---------- Users (membership pointer, Admin SDK writes) ----------
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
     }
 
     // ---------- Default deny ----------

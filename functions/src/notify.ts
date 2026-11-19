@@ -16,6 +16,8 @@ export type EventLike = {
   alertText: string | null;
 };
 
+export type EscalationLike = EventLike & { ack: unknown | null; escalatedAt: unknown | null };
+
 /**
  * Codes that mean the token will never work again: its device doc is pruned.
  * invalid-argument is deliberately absent: FCM also returns it for a bad payload.
@@ -31,6 +33,14 @@ export function shouldNotify(after: EventLike | undefined): boolean {
   if (after.status !== "confirmed") return false;
   if (!Array.isArray(after.actions) || !after.actions.some((a) => a?.type === "push")) return false;
   return after.notifiedAt == null;
+}
+
+/** Escalate only a confirmed, unacknowledged event with an escalate action not yet escalated. */
+export function shouldEscalate(ev: EscalationLike | undefined): boolean {
+  if (!ev) return false;
+  if (ev.status !== "confirmed") return false;
+  if (!Array.isArray(ev.actions) || !ev.actions.some((a) => a?.type === "escalate")) return false;
+  return ev.ack == null && ev.escalatedAt == null;
 }
 
 /** A text-only web push (no image), tagged by event and linking to its alert page. */
@@ -57,11 +67,35 @@ export function buildMessage(
   };
 }
 
+/** The backup push: same shape, link and tag as `buildMessage`, with the escalation title and body. */
+export function buildEscalationMessage(
+  ev: EventLike,
+  hid: string,
+  eventId: string,
+  tokens: string[],
+  afterSec: number,
+  origin?: string,
+): MulticastMessage {
+  const m = buildMessage(ev, hid, eventId, tokens, origin);
+  const n = m.webpush!.notification!;
+  n.title = `Backup alert: ${ev.ruleName} — ${ev.room}`;
+  n.body = `No one has responded for ${afterSec} s. ${ev.alertText ?? ev.ruleName}`;
+  return m;
+}
+
 /** Members who get pushes: primaries, plus the legacy `owner` role, which reads as primary. */
 export function primaryUids(members: Record<string, string> | undefined): string[] {
   if (!members) return [];
   return Object.entries(members)
     .filter(([, role]) => role === "primary" || role === "owner")
+    .map(([uid]) => uid);
+}
+
+/** Members who get the backup push: secondaries only. */
+export function secondaryUids(members: Record<string, string> | undefined): string[] {
+  if (!members) return [];
+  return Object.entries(members)
+    .filter(([, role]) => role === "secondary")
     .map(([uid]) => uid);
 }
 
@@ -71,7 +105,35 @@ const LEASE_MS = 60_000;
 
 type Claim = { state?: string; leaseUntil?: Timestamp };
 
-export type NotifyResult = "skipped" | "already-sent" | "claimed-elsewhere" | "sent" | "no-devices";
+export type NotifyKind = "primary" | "escalation";
+
+export type NotifyResult =
+  | "skipped"
+  | "already-sent"
+  | "claimed-elsewhere"
+  | "sent"
+  | "no-devices"
+  | "abandoned";
+
+/** The per-kind pieces; the claim transaction and send path are shared. */
+const KINDS = {
+  primary: {
+    claimId: (eventId: string) => eventId,
+    stampField: "notifiedAt",
+    recipients: primaryUids,
+    eligible: (ev: unknown) => shouldNotify(ev as EventLike | undefined),
+    message: (ev: EventLike, hid: string, eventId: string, tokens: string[], _afterSec: number) =>
+      buildMessage(ev, hid, eventId, tokens),
+  },
+  escalation: {
+    claimId: (eventId: string) => `${eventId}__escalation`,
+    stampField: "escalatedAt",
+    recipients: secondaryUids,
+    eligible: (ev: unknown) => shouldEscalate(ev as EscalationLike | undefined),
+    message: (ev: EventLike, hid: string, eventId: string, tokens: string[], afterSec: number) =>
+      buildEscalationMessage(ev, hid, eventId, tokens, afterSec),
+  },
+} as const;
 
 /**
  * For the trigger: a live lease held by another invocation (which may have crashed)
@@ -120,23 +182,26 @@ export async function notifyEvent(
   hid: string,
   eventId: string,
   now = Date.now(),
+  opts: { kind?: NotifyKind; afterSec?: number } = {},
 ): Promise<NotifyResult> {
+  const kind = KINDS[opts.kind ?? "primary"];
   const household = db.doc(`households/${hid}`);
   const eventRef = household.collection("events").doc(eventId);
-  const claimRef = household.collection("pushClaims").doc(eventId);
+  const claimRef = household.collection("pushClaims").doc(kind.claimId(eventId));
 
   const myLease = Timestamp.fromMillis(now + LEASE_MS);
   const claimed = await db.runTransaction(async (tx) => {
     const [evSnap, claimSnap] = await Promise.all([tx.get(eventRef), tx.get(claimRef)]);
     const claim = claimSnap.data() as Claim | undefined;
     const ev = evSnap.data() as EventLike | undefined;
-    if (claim?.state === "sent" || ev?.notifiedAt != null) {
+    if (claim?.state === "abandoned") return { outcome: "abandoned" as const };
+    if (claim?.state === "sent" || evSnap.get(kind.stampField) != null) {
       return { outcome: "already-sent" as const };
     }
     if (claim?.state === "sending" && claim.leaseUntil && claim.leaseUntil.toMillis() > now) {
       return { outcome: "claimed-elsewhere" as const };
     }
-    if (!shouldNotify(ev)) return { outcome: "skipped" as const };
+    if (!kind.eligible(ev)) return { outcome: "skipped" as const };
     tx.set(claimRef, { state: "sending", leaseUntil: myLease });
     return { outcome: "claimed" as const, ev: ev! };
   });
@@ -146,7 +211,7 @@ export async function notifyEvent(
 
   const markSent = async () => {
     const batch = db.batch();
-    batch.update(eventRef, { notifiedAt: FieldValue.serverTimestamp() });
+    batch.update(eventRef, { [kind.stampField]: FieldValue.serverTimestamp() });
     batch.set(claimRef, { state: "sent" }, { merge: true });
     await batch.commit();
   };
@@ -154,7 +219,7 @@ export async function notifyEvent(
   let devices: { ref: DocumentReference; token: string }[];
   try {
     const hh = await household.get();
-    const uids = primaryUids(hh.get("members") as Record<string, string> | undefined);
+    const uids = kind.recipients(hh.get("members") as Record<string, string> | undefined);
     const snaps = await Promise.all(
       uids.map((uid) => household.collection(`members/${uid}/devices`).get()),
     );
@@ -177,7 +242,9 @@ export async function notifyEvent(
 
   let res: BatchResponse;
   try {
-    res = await send(buildMessage(ev, hid, eventId, devices.map((d) => d.token)));
+    res = await send(
+      kind.message(ev, hid, eventId, devices.map((d) => d.token), opts.afterSec ?? 60),
+    );
   } catch (err) {
     await release();
     throw err;
@@ -204,4 +271,28 @@ export async function notifyEvent(
   // Release the lease so the trigger's retry (which may come sooner than 60 s) can re-claim.
   await release();
   throw new Error("all sends failed");
+}
+
+/**
+ * Gives up on an escalation (e.g. after repeated failures) so the sweep stops retrying it.
+ * A claim that is already `sent` or `abandoned` is left alone. Returns whether it changed anything.
+ */
+export async function abandonEscalation(
+  db: Firestore,
+  hid: string,
+  eventId: string,
+): Promise<boolean> {
+  const claimRef = db
+    .doc(`households/${hid}`)
+    .collection("pushClaims")
+    .doc(KINDS.escalation.claimId(eventId));
+  const changed = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(claimRef);
+    const state = (snap.data() as Claim | undefined)?.state;
+    if (state === "sent" || state === "abandoned") return false;
+    tx.set(claimRef, { state: "abandoned" });
+    return true;
+  });
+  if (changed) logger.error("escalation-abandoned", { hid, eventId });
+  return changed;
 }

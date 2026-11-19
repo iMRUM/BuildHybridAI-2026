@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Link } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
@@ -49,26 +50,29 @@ function WithHousehold() {
   const { user } = useAuth();
   const household = useHousehold(user);
   const uid = user?.uid;
+  if (household.status === "error") return <HouseholdError state={household} />;
+  if (household.status !== "ready" || !uid) return <p className="muted">Loading household…</p>;
+  if (household.household.id !== uid) {
+    return (
+      <p className="muted">
+        You're a member of this household. The hub runs on the owner's account. <Link to="/alerts">View alerts</Link>
+      </p>
+    );
+  }
+  return <OwnerHub uid={uid} settings={household.household.settings} canPairPhone={canPairPhone(household.household)} />;
+}
+
+/** Only the owner runs the hub: the source manager and router are built here, never for a member. */
+function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; settings?: HouseholdSettings; canPairPhone: boolean }) {
   const routerState = useRef("");
   const manager = useMemo(() => {
-    if (!uid) return null;
     const m = new SourceManager(firestoreSourcesRepo(db, uid));
     registerPhoneSources(m, { db, uid, routerState });
     return m;
   }, [uid]);
-  const router = useOwnedRouter(() => pickRouter(window.location.search, uid!), uid);
-  if (household.status === "error") return <HouseholdError state={household} />;
-  if (household.status !== "ready" || !manager || !router || !uid) return <p className="muted">Loading household…</p>;
-  return (
-    <HubBody
-      manager={manager}
-      router={router}
-      hid={uid}
-      settings={household.household.settings}
-      canPairPhone={canPairPhone(household.household)}
-      routerState={routerState}
-    />
-  );
+  const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
+  if (!router) return <p className="muted">Loading household…</p>;
+  return <HubBody manager={manager} router={router} hid={uid} settings={settings} canPairPhone={canPair} routerState={routerState} />;
 }
 
 function useHidden(): boolean {

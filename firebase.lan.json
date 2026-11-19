@@ -13,7 +13,10 @@
       "**/node_modules/**"
     ],
     "rewrites": [
-      { "source": "**", "destination": "/index.html" }
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
     ],
     "predeploy": [
       "npm --prefix web ci",
@@ -33,7 +36,13 @@
       "source": "functions",
       "codebase": "default",
       "runtime": "nodejs22",
-      "ignore": ["node_modules", ".git", "test", "scripts", "*.log"],
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "scripts",
+        "*.log"
+      ],
       "predeploy": [
         "npm --prefix \"$RESOURCE_DIR\" ci",
         "npm --prefix \"$RESOURCE_DIR\" run build"
@@ -60,6 +69,7 @@
       "port": 5000
     },
     "functions": {
+      "host": "0.0.0.0",
       "port": 5001
     },
     "ui": {

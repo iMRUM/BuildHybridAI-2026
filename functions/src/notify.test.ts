@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildEscalationMessage,
   buildMessage,
   DEAD_TOKEN_CODES,
   primaryUids,
+  secondaryUids,
+  shouldEscalate,
   shouldNotify,
   throwIfUnsettled,
   type EventLike,
@@ -90,5 +93,61 @@ describe("throwIfUnsettled", () => {
     for (const r of ["sent", "no-devices", "already-sent", "skipped"] as const) {
       expect(() => throwIfUnsettled(r)).not.toThrow();
     }
+  });
+});
+
+describe("secondaryUids", () => {
+  it("returns only secondaries", () => {
+    expect(secondaryUids({ a: "primary", b: "secondary", c: "owner" })).toEqual(["b"]);
+  });
+  it("returns [] for undefined", () => {
+    expect(secondaryUids(undefined)).toEqual([]);
+  });
+});
+
+describe("shouldEscalate", () => {
+  const esc = {
+    ...base,
+    actions: [{ type: "escalate" }],
+    ack: null,
+    escalatedAt: null,
+  };
+  it("is true for confirmed + escalate, unacked, not yet escalated", () => {
+    expect(shouldEscalate({ ...esc })).toBe(true);
+  });
+  it("is false for pending", () => {
+    expect(shouldEscalate({ ...esc, status: "pending" })).toBe(false);
+  });
+  it("is false for dismissed", () => {
+    expect(shouldEscalate({ ...esc, status: "dismissed" })).toBe(false);
+  });
+  it("is false when ack is set", () => {
+    expect(shouldEscalate({ ...esc, ack: { by: "u1" } })).toBe(false);
+  });
+  it("is false when escalatedAt is set", () => {
+    expect(shouldEscalate({ ...esc, escalatedAt: { seconds: 1 } })).toBe(false);
+  });
+  it("is false without an escalate action", () => {
+    expect(shouldEscalate({ ...esc, actions: [{ type: "push" }] })).toBe(false);
+  });
+  it("is false for undefined", () => {
+    expect(shouldEscalate(undefined)).toBe(false);
+  });
+});
+
+describe("buildEscalationMessage", () => {
+  const m = buildEscalationMessage({ ...base }, "h1", "e1", ["t"], 60);
+  it("has the backup title and wait-time body", () => {
+    expect(m.webpush?.notification?.title).toBe("Backup alert: Unattended fire — Kitchen");
+    expect(m.webpush?.notification?.body).toBe("No one has responded for 60 s. Smoke near the stove");
+  });
+  it("links to the alert and tags by event", () => {
+    expect(m.webpush?.fcmOptions?.link?.endsWith("/alerts/h1/e1")).toBe(true);
+    expect(m.webpush?.notification?.tag).toBe("e1");
+    expect(m.tokens).toEqual(["t"]);
+  });
+  it("falls back to the rule name without alertText", () => {
+    const n = buildEscalationMessage({ ...base, alertText: null }, "h1", "e1", ["t"], 30);
+    expect(n.webpush?.notification?.body).toBe("No one has responded for 30 s. Unattended fire");
   });
 });

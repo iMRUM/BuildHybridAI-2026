@@ -90,4 +90,34 @@ describe("SourceManager", () => {
     await m.remove(s.id);
     expect(removeSpy).toHaveBeenCalledWith(s.id, "webrtc");
   });
+
+  it("adds an RTSP camera with only name, room and kind in the shared doc", async () => {
+    const repo = memRepo();
+    const storage = memStorage();
+    const m = new SourceManager(repo, { storage });
+    const s = await m.addRtsp({ name: "Porch cam", room: "Porch", go2rtcUrl: " http://localhost:1984 ", stream: " fakecam ", audio: true });
+    expect(repo.docs.get(s.id)).toEqual({ name: "Porch cam", room: "Porch", kind: "rtsp", modalities: ["video", "audio"] });
+    expect(loadBindings(storage)[s.id]).toEqual({ go2rtcUrl: "http://localhost:1984", go2rtcStream: "fakecam" });
+    const v = await m.addRtsp({ name: "Yard", room: "Yard", go2rtcUrl: "http://localhost:1984", stream: "yard", audio: false });
+    expect(repo.docs.get(v.id)?.modalities).toEqual(["video"]);
+  });
+
+  it("refuses an RTSP camera without an address or stream name", async () => {
+    const m = new SourceManager(memRepo(), { storage: memStorage() });
+    await expect(m.addRtsp({ name: "x", room: "y", go2rtcUrl: "http://localhost:1984", stream: "  ", audio: true })).rejects.toThrow(
+      "give the go2rtc address and stream name",
+    );
+    await expect(m.addRtsp({ name: "x", room: "y", go2rtcUrl: "", stream: "fakecam", audio: true })).rejects.toThrow(
+      "give the go2rtc address and stream name",
+    );
+  });
+
+  it("loads a bound RTSP doc as a ready source", async () => {
+    const storage = memStorage();
+    const m1 = new SourceManager(memRepo(), { storage });
+    const s = await m1.addRtsp({ name: "Porch cam", room: "Porch", go2rtcUrl: "http://localhost:1984", stream: "fakecam", audio: true });
+    const repo = memRepo([{ id: s.id, name: "Porch cam", room: "Porch", kind: "rtsp", modalities: ["video", "audio"] }]);
+    const loaded = await new SourceManager(repo, { storage }).load();
+    expect(loaded[0].status()).toBe("idle");
+  });
 });

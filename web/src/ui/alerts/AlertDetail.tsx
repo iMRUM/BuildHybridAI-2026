@@ -5,12 +5,16 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db, storage } from "../../firebase/app";
 import { ackEvent, type watchEvent as watchEventFn } from "../../rules/eventsRepo";
 import type { AckKind, EventDoc } from "../../rules/model";
+import { HouseholdError } from "../../household/HouseholdError";
+import { useHousehold } from "../../household/useHousehold";
 import { ago } from "../hub/format";
 import { useNow } from "./AlertsScreen";
 import { useEvent } from "./useEvent";
 import "./alerts.css";
 
 export type DetailDeps = {
+  /** Household id to use directly; otherwise it is resolved with useHousehold. */
+  hid?: string;
   watchEvent?: typeof watchEventFn;
   ack?: (hid: string, eventId: string, kind: AckKind) => Promise<void>;
   loadSnapshot?: (path: string) => Promise<SnapshotState>;
@@ -21,10 +25,27 @@ const ackLabel = { seen: "Seen", false_alarm: "False alarm" } as const;
 
 /** Opened by the push notification: /alerts/<hid>/<eventId>. */
 export function AlertDetail({ deps = {} }: { deps?: DetailDeps }) {
+  if (deps.hid !== undefined) return <DetailBody myHid={deps.hid} deps={deps} />;
+  return <WithHousehold deps={deps} />;
+}
+
+function WithHousehold({ deps }: { deps: DetailDeps }) {
+  const { user } = useAuth();
+  const household = useHousehold(user);
+  if (household.status === "ready") return <DetailBody myHid={household.household.id} deps={deps} />;
+  return (
+    <div className="alert-detail">
+      <Link to="/alerts">All alerts</Link>
+      {household.status === "error" ? <HouseholdError state={household} /> : <p className="muted">Loading household…</p>}
+    </div>
+  );
+}
+
+function DetailBody({ myHid, deps }: { myHid: string; deps: DetailDeps }) {
   const { hid = "", eventId = "" } = useParams();
   const { user } = useAuth();
   const uid = user?.uid;
-  const mine = !!uid && hid === uid;
+  const mine = !!uid && !!myHid && hid === myHid;
   // Never subscribe to another household's event; the rules would refuse it anyway.
   const state = useEvent(mine ? hid : "", eventId, deps.watchEvent);
   const now = useNow(deps.now);

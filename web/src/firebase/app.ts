@@ -4,6 +4,7 @@ import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import { getMessaging, isSupported, type Messaging } from "firebase/messaging";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
 import { firebaseConfig, RECAPTCHA_SITE_KEY } from "./config";
@@ -27,6 +28,7 @@ export const appCheck = initializeAppCheck(app, {
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+export const functions = getFunctions(app, "us-central1");
 
 let messagingPromise: Promise<Messaging | null> | undefined;
 // Lazy and cached: messaging is unavailable in some browsers (e.g. no Push API).
@@ -44,4 +46,5 @@ if (usingEmulators) {
   connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
   connectFirestoreEmulator(db, host, 8080);
   connectStorageEmulator(storage, host, 9199);
+  connectFunctionsEmulator(functions, host, 5001);
 }
