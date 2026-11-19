@@ -75,6 +75,8 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
   let siren: SirenState | null = null;
   /** End of the latest hub sound that actually played, so a later failure can't cut its mute short. */
   let hubPlayedUntil = 0;
+  /** Same, per phone: the router overwrites mutes, so every phone mute is floored by this. */
+  const phonePlayedUntil = new Map<string, number>();
   let disposed = false;
   const listeners = new Set<() => void>();
 
@@ -114,6 +116,9 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
     const floor = Math.max(hubPlayedUntil, siren ? siren.until + MUTE_TAIL_MS : 0);
     safeMute(ids, Math.max(until, floor));
   };
+
+  /** A phone's mute never drops below a sound it is still playing (plus the tail). */
+  const mutePhone = (id: string, until: number) => safeMute([id], Math.max(until, phonePlayedUntil.get(id) ?? 0));
 
   async function playOnHub(sound: string): Promise<Outcome> {
     try {
@@ -159,12 +164,12 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
     try {
       const ref = await deps.resolve(sound);
       const url = deps.toPhoneUrl(ref.url);
-      safeMute([p.id], now() + PENDING_MUTE_MS);
+      mutePhone(p.id, now() + PENDING_MUTE_MS);
       let reply: Reply;
       try {
         reply = await sendWithTimeout(p, { type: "play-sound", sound, url });
       } catch (e) {
-        safeMute([p.id], now());
+        mutePhone(p.id, now());
         const m = errMsg(e);
         if (m === "channel closed") return { result: "offline" };
         if (/timed out/.test(m)) return { result: "error", reason: "timed out" };
@@ -172,10 +177,12 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
       }
       if (reply.type === "played") {
         const d = typeof reply.durationMs === "number" && reply.durationMs >= 0 ? reply.durationMs : 0;
-        safeMute([p.id], now() + d + MUTE_TAIL_MS);
+        const end = now() + d + MUTE_TAIL_MS;
+        phonePlayedUntil.set(p.id, Math.max(phonePlayedUntil.get(p.id) ?? 0, end));
+        mutePhone(p.id, end);
         return { result: "played" };
       }
-      safeMute([p.id], now());
+      mutePhone(p.id, now());
       if (reply.type === "skipped" || reply.type === "blocked") return { result: reply.type };
       const reason = typeof reply.reason === "string" ? reply.reason : `unexpected reply ${reply.type}`;
       return { result: "error", reason };

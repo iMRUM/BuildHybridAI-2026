@@ -202,6 +202,37 @@ describe("action runner", () => {
     expect(mute).toHaveBeenLastCalledWith(["p1"], 100_000);
   });
 
+  it("phone skipped while a prior play is active keeps the mute", async () => {
+    const p1 = phone("p1", "Kitchen phone", played(8_000));
+    phones = [p1];
+    const r = make();
+    await r.handle(ev([{ type: "sound", sound: "bark", on: "detecting" }], KITCHEN));
+    expect(mute).toHaveBeenLastCalledWith(["p1"], 100_000 + 8_000 + MUTE_TAIL_MS);
+    await vi.advanceTimersByTimeAsync(1_000);
+    p1.send.mockImplementation(async () => ({ id: "r", type: "skipped" }));
+    await r.handle(ev([{ type: "sound", sound: "bark", on: "detecting" }], KITCHEN, "e2"));
+    expect(r.log()[0]).toMatchObject({ eventId: "e2", result: "skipped" });
+    expect(mute).toHaveBeenLastCalledWith(["p1"], 100_000 + 8_000 + MUTE_TAIL_MS);
+    for (const [, until] of mute.mock.calls.slice(1)) expect(until).toBeGreaterThanOrEqual(110_000);
+  });
+
+  it("a phone's pending mute and a shorter played reply never shrink a longer active mute", async () => {
+    const p1 = phone("p1", "Kitchen phone", played(30_000));
+    phones = [p1];
+    const r = make();
+    await r.handle(ev([{ type: "sound", sound: "long", on: "detecting" }], KITCHEN));
+    const longEnd = 100_000 + 30_000 + MUTE_TAIL_MS;
+    expect(mute).toHaveBeenLastCalledWith(["p1"], longEnd);
+    mute.mockClear();
+    p1.send.mockImplementation(played(500));
+    await r.handle(ev([{ type: "sound", sound: "bark", on: "detecting" }], KITCHEN, "e2"));
+    // pending 10 s mute (110 000) and the short reply (102 500) are both floored to the long sound's end
+    expect(mute.mock.calls).toEqual([
+      [["p1"], longEnd],
+      [["p1"], longEnd],
+    ]);
+  });
+
   it("hub playback mutes hub sources until now + durationMs + 2000", async () => {
     fp.results.set("bark", { result: "played", durationMs: 1500 });
     const r = make();
