@@ -24,7 +24,7 @@ Add more working built-in rules so the judges see more than the core four. The s
    - Negatives: dishes or cutlery, a door slam, normal talking, children playing or cheering, TV or music.
    - The existing clips (`people-talking`, `piano-music`, `room-tone`, `cat-meow` and others) are labelled `false` for both rules where that fits.
 2. **Score.** Run `tools/harness` with the active model (`gemini-3.5-flash-lite`) and cloud prompt v2, using repeats. Log precision and recall per rule. The budget guard stays on. Expected spend is under $0.10, so the cap needs no change.
-3. **Tune if needed.** If a rule misses the bar, add `CLOUD_PROMPTS` v3 (never edit v2), re-score, and if v3 is better, make it `LATEST_PROMPT_VERSION` and update `remoteconfig.template.json`. v3 must not regress smoke-alarm or baby-crying: re-run those rules on v3 too.
+3. **Tune if needed.** If a rule misses the bar, add `CLOUD_PROMPTS` v4 (v1–v3 exist; never edit them), re-score, and if v4 is better, make it `LATEST_PROMPT_VERSION` and update `remoteconfig.template.json`. v4 must not regress smoke-alarm or baby-crying: re-run those rules on v4 too.
 4. **Bar (my call):** precision ≥ 0.8 and recall ≥ 0.67 on the labelled set. A rule that passes is switched on (`enabled: true` in `BUILTINS`), so the hub runs it on every mic like the other built-ins. A rule that fails after one tuning round stays off, and the Log says why.
 5. **Tests.** Update `builtins.test.ts` and any snapshot of the default rule set. Run the harness unit tests (`npm --prefix web run test:harness`) and the web unit tests.
 6. **In the hub.** The hub has no rules list yet; P15 owns that. "Appears as a built-in in the hub" means the rule is on by default and its events show up in the hub. Check one live: play a glass clip near the hub mic on the emulators and see the event.
@@ -35,7 +35,7 @@ Add more working built-in rules so the judges see more than the core four. The s
 
 ## Left to the builder
 
-- The exact clip sources (searching freesound for CC0 and Wikimedia Commons), the number of repeats, and the wording of v3 if one is needed.
+- The exact clip sources (searching freesound for CC0 and Wikimedia Commons), the number of repeats, and the wording of v4 if one is needed.
 
 ## Session notes
 
