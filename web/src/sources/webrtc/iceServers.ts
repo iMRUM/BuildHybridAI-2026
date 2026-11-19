@@ -7,7 +7,8 @@ import { DEFAULT_ICE_SERVERS, parseIceServers } from "./signaling";
 export type IceServersFn = () => Promise<RTCIceServer[]>;
 export type IceFetch = () => Promise<{ iceServers: RTCIceServer[]; expiresAt: number }>;
 
-const TIMEOUT_MS = 5_000;
+// Long enough for a cold start of the function (~5 s observed on 2026-11-19).
+const TIMEOUT_MS = 10_000;
 const MARGIN_MS = 5 * 60_000;
 
 export function makeIceServers(o: {

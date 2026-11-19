@@ -27,6 +27,9 @@ export function phoneDeps(o: Opts): (doc: Source) => WebRtcDeps {
 
 export function registerPhoneSources(manager: Pick<SourceManager, "registerKind">, o: Opts): void {
   manager.registerKind("webrtc", webrtcFactory(phoneDeps(o)));
+  // Fetch (and cache) relay credentials now: a cold getIceServers takes seconds, which would
+  // otherwise delay the hub's first answer to a phone.
+  void o.iceServers?.();
 }
 
 /** A guest (anonymous) household cannot pair a phone. */

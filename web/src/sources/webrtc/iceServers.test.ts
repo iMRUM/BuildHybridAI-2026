@@ -60,12 +60,12 @@ describe("makeIceServers", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    it("times out to the public STUN fallback after 5 s, then tries again", async () => {
+    it("times out to the public STUN fallback after 10 s, then tries again", async () => {
       const fetch = vi.fn(() => new Promise<never>(() => {}));
       const get = makeIceServers({ fetch });
       let result: RTCIceServer[] | null = null;
       void get().then((r) => (result = r));
-      await vi.advanceTimersByTimeAsync(4_999);
+      await vi.advanceTimersByTimeAsync(9_999);
       expect(result).toBeNull();
       await vi.advanceTimersByTimeAsync(1);
       expect(result).toEqual(DEFAULT_ICE_SERVERS);
