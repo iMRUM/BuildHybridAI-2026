@@ -7,7 +7,7 @@ import { emptySnapshot } from "./routerPort";
 import { useHubSources, type HubSourceManager } from "./useHubSources";
 
 class FakeSource implements LiveSource {
-  readonly kind = "local" as const;
+  kind: LiveSource["kind"] = "local";
   readonly modalities: ("video" | "audio")[] = ["video"];
   readonly room = "Kitchen";
   private st: LiveSourceStatus;
@@ -52,6 +52,7 @@ function setup(sources: FakeSource[]) {
     list: () => list,
     addLocal: vi.fn(),
     addFile: vi.fn(),
+    addWebRtc: vi.fn(),
     addRtsp: vi.fn(),
     provideFile: vi.fn(),
     remove: vi.fn(async (id: string) => {
@@ -169,5 +170,78 @@ describe("useHubSources", () => {
     expect(pipelines[0].stop).toHaveBeenCalled();
     expect(router.detach).toHaveBeenCalledWith("a");
     expect(a.stop).toHaveBeenCalled();
+  });
+
+  it("restarts an ended webrtc source by itself, re-attaching its pipeline", async () => {
+    const a = new FakeSource("a");
+    a.kind = "webrtc";
+    const { manager, start, router } = setup([a]);
+    renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(1));
+    act(() => a.emit("ended"));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(2));
+    expect(a.start).toHaveBeenCalledTimes(2);
+    expect(router.detach).toHaveBeenCalledWith("a");
+  });
+
+  it("does not restart an ended local source", async () => {
+    const a = new FakeSource("a");
+    const { manager, start, router } = setup([a]);
+    renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(1));
+    act(() => a.emit("ended"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(a.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not restart a webrtc source removed before its restart fires", async () => {
+    const a = new FakeSource("a");
+    a.kind = "webrtc";
+    const { manager, start, router } = setup([a]);
+    const { result } = renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      a.emit("ended");
+      await result.current.remove("a");
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(a.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not restart a webrtc source after unmount", async () => {
+    const a = new FakeSource("a");
+    a.kind = "webrtc";
+    const { manager, start, router } = setup([a]);
+    const { unmount } = renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(1));
+    act(() => a.emit("ended"));
+    unmount();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(a.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("a webrtc drop during a restart triggers another restart", async () => {
+    const a = new FakeSource("a");
+    a.kind = "webrtc";
+    const { manager, start, router } = setup([a]);
+    renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(1));
+    let release!: () => void;
+    a.start.mockImplementationOnce(
+      () =>
+        new Promise<MediaStream>((r) => {
+          release = () => {
+            r({ id: "s" } as unknown as MediaStream);
+          };
+        }),
+    );
+    act(() => a.emit("ended"));
+    await waitFor(() => expect(a.start).toHaveBeenCalledTimes(2));
+    act(() => a.emit("ended")); // dropped while the restart is in flight
+    await new Promise((r) => setTimeout(r, 10));
+    expect(a.start).toHaveBeenCalledTimes(2);
+    await act(async () => release());
+    await waitFor(() => expect(a.start).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(3));
   });
 });

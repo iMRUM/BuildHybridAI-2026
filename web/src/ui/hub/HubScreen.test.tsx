@@ -46,6 +46,7 @@ describe("HubScreen", () => {
       list: () => [live, away],
       addLocal: vi.fn(),
       addFile: vi.fn(),
+      addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
@@ -85,6 +86,7 @@ describe("HubScreen", () => {
       list: () => [],
       addLocal: vi.fn(),
       addFile: vi.fn(),
+      addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
@@ -100,6 +102,66 @@ describe("HubScreen", () => {
     render(<HubScreen deps={{ manager, router, hid: "h1", settings, watchEvents: none as never, watchRules: none as never }} />);
     expect(await screen.findByText("Couldn't start the hub: rc down")).toBeInTheDocument();
     expect(setSettings).toHaveBeenCalledWith(settings);
+  });
+
+  it("a guest household cannot pair a phone", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    render(<HubScreen deps={{ manager, router, hid: "h1", canPairPhone: false, watchEvents: none as never, watchRules: none as never }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add" }));
+    expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
+    expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
+    router.stop();
+  });
+
+  it("warns when the hub page is not a secure context", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const text = "This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.";
+    const deps = () => ({ manager, router: disconnectedRouter({ probe: async () => ({ state: "available" as const }) }), hid: "h1", watchEvents: none as never, watchRules: none as never });
+    const secure = Object.getOwnPropertyDescriptor(window, "isSecureContext");
+    try {
+      Object.defineProperty(window, "isSecureContext", { value: true, configurable: true });
+      const a = deps();
+      const first = render(<HubScreen deps={a} />);
+      await screen.findByText("Gemini Nano ready");
+      expect(screen.queryByText(text)).toBeNull();
+      first.unmount();
+      a.router.stop();
+      Object.defineProperty(window, "isSecureContext", { value: false, configurable: true });
+      const b = deps();
+      render(<HubScreen deps={b} />);
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      b.router.stop();
+    } finally {
+      if (secure) Object.defineProperty(window, "isSecureContext", secure);
+      else delete (window as { isSecureContext?: boolean }).isSecureContext;
+    }
   });
 });
 

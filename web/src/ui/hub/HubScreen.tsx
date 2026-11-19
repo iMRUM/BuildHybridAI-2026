@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
@@ -14,6 +14,7 @@ import { AddSourcePanel } from "./AddSourcePanel";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip } from "./HybridStrip";
+import { canPairPhone, registerPhoneSources } from "./phoneSources";
 import type { HubRouter } from "./routerPort";
 import { SourceTile } from "./SourceTile";
 import { useEvents, useRuleIndex } from "./useEvents";
@@ -31,6 +32,10 @@ type Deps = {
   watchEvents?: typeof watchEventsFn;
   watchRules?: typeof watchRulesFn;
   scan?: typeof scanDevices;
+  /** False for a guest household (default true). */
+  canPairPhone?: boolean;
+  /** Mirrors the router state so only the tab holding the hub lock answers a phone. */
+  routerState?: RefObject<string>;
 };
 
 const ALERT_WINDOW_MS = 10 * 60_000;
@@ -54,15 +59,20 @@ function WithHousehold() {
       </p>
     );
   }
-  return <OwnerHub uid={uid} settings={household.household.settings} />;
+  return <OwnerHub uid={uid} settings={household.household.settings} canPairPhone={canPairPhone(household.household)} />;
 }
 
 /** Only the owner runs the hub: the source manager and router are built here, never for a member. */
-function OwnerHub({ uid, settings }: { uid: string; settings?: HouseholdSettings }) {
-  const manager = useMemo(() => new SourceManager(firestoreSourcesRepo(db, uid)), [uid]);
+function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; settings?: HouseholdSettings; canPairPhone: boolean }) {
+  const routerState = useRef("");
+  const manager = useMemo(() => {
+    const m = new SourceManager(firestoreSourcesRepo(db, uid));
+    registerPhoneSources(m, { db, uid, routerState });
+    return m;
+  }, [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
   if (!router) return <p className="muted">Loading household…</p>;
-  return <HubBody manager={manager} router={router} hid={uid} settings={settings} />;
+  return <HubBody manager={manager} router={router} hid={uid} settings={settings} canPairPhone={canPair} routerState={routerState} />;
 }
 
 function useHidden(): boolean {
@@ -92,8 +102,11 @@ function alertFor(sourceId: string, events: EventDoc[], now: number): Severity |
   return now - at <= ALERT_WINDOW_MS ? e.severity : null;
 }
 
-function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan }: Deps) {
+function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan, canPairPhone: canPair = true, routerState }: Deps) {
   const snap = useHubRouter(router);
+  useEffect(() => {
+    if (routerState) routerState.current = snap.state;
+  }, [routerState, snap.state]);
   useEffect(() => {
     if (settings) router.setSettings?.(settings);
   }, [router, settings]);
@@ -108,6 +121,8 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
   const evs = events.status === "ready" ? events.events : [];
   const decisions = snap.connected ? snap.recent : null;
   const Banner = router.Banner;
+  // undefined only in test DOMs; every browser defines it.
+  const insecure = typeof window !== "undefined" && window.isSecureContext === false;
   const paused = snap.model.state !== "available" && snap.state !== "cloud-vision";
 
   return (
@@ -115,6 +130,11 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
       <h1 className="sr-only">Hub</h1>
       <HybridStrip snap={snap} fake={isFake(router)} />
       <div className="hub-banners">
+        {insecure && (
+          <p className="banner warn">
+            This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.
+          </p>
+        )}
         {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
         {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
         {snap.error && <p className="banner error">Couldn't start the hub: {snap.error}</p>}
@@ -133,7 +153,16 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
             {!adding && <button onClick={() => setAdding(true)}>+ Add</button>}
           </div>
           {adding && (
-            <AddSourcePanel manager={manager} scan={scan} onAdded={hub.refresh} onError={setError} onClose={() => setAdding(false)} />
+            <AddSourcePanel
+              manager={manager}
+              scan={scan}
+              hid={hid}
+              canPairPhone={canPair}
+              statusOf={(id) => hub.sources.find((v) => v.source.id === id)?.status}
+              onAdded={hub.refresh}
+              onError={setError}
+              onClose={() => setAdding(false)}
+            />
           )}
           {hub.sources.length === 0 && !adding && (
             <p className="muted">No cameras or mics yet. Add this laptop's camera, or a video file, to start watching.</p>
@@ -146,6 +175,7 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
                 verdict={tileVerdict(v.source, decisions, evs, rules)}
                 alert={alertFor(v.source.id, evs, now)}
                 now={now}
+                hid={hid}
                 onRetry={() => hub.retry(v.source.id)}
                 onPickFile={(f) => hub.provideFile(v.source.id, f)}
                 onRemove={() => void hub.remove(v.source.id).catch((e: unknown) => setError(String(e)))}

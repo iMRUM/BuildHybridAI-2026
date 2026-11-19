@@ -10,12 +10,13 @@ function setup() {
     addLocal: vi.fn(async () => ({})),
     addFile: vi.fn(async () => ({})),
     addRtsp: vi.fn(async () => ({})),
+    addWebRtc: vi.fn(async () => ({})),
     provideFile: vi.fn(),
     remove: vi.fn(),
   } as unknown as HubSourceManager & Record<"addLocal" | "addFile" | "addRtsp", ReturnType<typeof vi.fn>>;
   const onAdded = vi.fn();
   const onClose = vi.fn();
-  render(<AddSourcePanel manager={manager} onAdded={onAdded} onError={vi.fn()} onClose={onClose} />);
+  render(<AddSourcePanel manager={manager} hid="h1" canPairPhone onAdded={onAdded} onError={vi.fn()} onClose={onClose} />);
   const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
   type("Name", "Porch cam");
   type("Room", "Porch");

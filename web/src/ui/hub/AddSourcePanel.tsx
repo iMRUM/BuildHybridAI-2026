@@ -1,17 +1,27 @@
 import { useState, type FormEvent } from "react";
 import { scanDevices, type DeviceOption } from "../../sources/local";
+import type { LiveSourceStatus } from "../../sources/types";
+import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
+import { PairPhoneQr } from "./PairPhoneQr";
 import type { HubSourceManager } from "./useHubSources";
 
 type Props = {
   manager: HubSourceManager;
   scan?: typeof scanDevices;
+  hid: string;
+  canPairPhone: boolean;
+  toDataUrl?: (text: string) => Promise<string>;
+  /** The hub's status for a source, so the pairing panel can say when the phone is connected. */
+  statusOf?: (id: string) => LiveSourceStatus | undefined;
   onAdded(): void;
   onError(msg: string): void;
   onClose(): void;
 };
 
-/** Add a camera / mic on this laptop, a looping video file or URL, or an RTSP camera relayed by go2rtc. */
-export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, onClose }: Props) {
+/** Add a camera / mic on this laptop, a looping video file or URL, an RTSP camera relayed by go2rtc, or pair a phone camera. */
+export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, statusOf, onAdded, onError, onClose }: Props) {
+  const [phone, setPhone] = useState(false);
+  const [pairing, setPairing] = useState<{ id: string; url: string } | null>(null);
   const [devices, setDevices] = useState<{ cameras: DeviceOption[]; mics: DeviceOption[] } | null>(null);
   const [name, setName] = useState("");
   const [room, setRoom] = useState("");
@@ -28,6 +38,12 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
     e.preventDefault();
     setBusy(true);
     try {
+      if (phone) {
+        const added = await manager.addWebRtc({ name, room });
+        onAdded();
+        setPairing({ id: added.id, url: joinUrl(joinOrigin(), { hid, sourceId: added.id }) });
+        return;
+      }
       if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
       else if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
       else await manager.addLocal({ name, room, videoDeviceId: cam || undefined, audioDeviceId: mic || undefined });
@@ -54,6 +70,20 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
     </label>
   );
 
+  if (pairing) {
+    return (
+      <div className="add-source card" role="group" aria-label="Pair a phone">
+        <PairPhoneQr url={pairing.url} toDataUrl={toDataUrl} />
+        {statusOf?.(pairing.id) === "live" ? <p>Phone connected</p> : <p className="muted">Waiting for phone…</p>}
+        <div className="add-row">
+          <button type="button" className="primary" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <form className="add-source card" onSubmit={submit} aria-label="Add a source">
       <div className="add-row">
@@ -64,33 +94,46 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
           Room <input value={room} onChange={(e) => setRoom(e.target.value)} required maxLength={40} placeholder="Kitchen" />
         </label>
       </div>
-      <div className="add-row">
-        <button type="button" onClick={() => scan().then(setDevices, (e: unknown) => onError(String(e)))}>
-          Scan devices
-        </button>
-        {select("Camera", cam, setCam, devices?.cameras ?? [])}
-        {select("Mic", mic, setMic, devices?.mics ?? [])}
+      <div className="add-row" role="radiogroup" aria-label="Kind of source">
+        <label className="add-choice">
+          <input type="radio" name="kind" checked={!phone} onChange={() => setPhone(false)} /> This laptop or a video
+        </label>
+        <label className="add-choice">
+          <input type="radio" name="kind" checked={phone} disabled={!canPairPhone} onChange={() => setPhone(true)} /> Phone camera
+        </label>
+        {!canPairPhone && <span className="muted small">Sign in with Google to pair a phone</span>}
       </div>
-      <div className="add-row">
-        <label>
-          or a video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <label>
-          or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
-        </label>
-      </div>
-      <div className="add-row">
-        <span>or an RTSP camera via go2rtc</span>
-        <label>
-          go2rtc address <input value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
-        </label>
-        <label>
-          Stream name <input value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam" />
-        </label>
-        <label>
-          <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Has audio
-        </label>
-      </div>
+      {!phone && (
+        <>
+          <div className="add-row">
+            <button type="button" onClick={() => scan().then(setDevices, (e: unknown) => onError(String(e)))}>
+              Scan devices
+            </button>
+            {select("Camera", cam, setCam, devices?.cameras ?? [])}
+            {select("Mic", mic, setMic, devices?.mics ?? [])}
+          </div>
+          <div className="add-row">
+            <label>
+              or a video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+            <label>
+              or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
+            </label>
+          </div>
+          <div className="add-row">
+            <span>or an RTSP camera via go2rtc</span>
+            <label>
+              go2rtc address <input value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
+            </label>
+            <label>
+              Stream name <input value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam" />
+            </label>
+            <label>
+              <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Has audio
+            </label>
+          </div>
+        </>
+      )}
       <div className="add-row">
         <button type="submit" className="primary" disabled={busy}>
           Add source

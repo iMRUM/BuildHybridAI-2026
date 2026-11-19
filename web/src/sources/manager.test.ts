@@ -55,6 +55,20 @@ describe("SourceManager", () => {
     expect((await m.load())[1]).toBe(fake);
   });
 
+  it("addWebRtc saves a video+audio webrtc doc and builds it via the registered factory", async () => {
+    const repo = memRepo();
+    const m = new SourceManager(repo, { storage: memStorage() });
+    const fake = { id: "x", status: () => "idle" } as unknown as LiveSource;
+    const factory = vi.fn(() => fake);
+    m.registerKind("webrtc", factory);
+    const s = await m.addWebRtc({ name: "Kitchen phone", room: "Kitchen" });
+    expect(s).toBe(fake);
+    const [id] = [...repo.docs.keys()];
+    expect(repo.docs.get(id)).toEqual({ name: "Kitchen phone", room: "Kitchen", kind: "webrtc", modalities: ["video", "audio"] });
+    expect(factory).toHaveBeenCalledWith({ id, name: "Kitchen phone", room: "Kitchen", kind: "webrtc", modalities: ["video", "audio"] }, {});
+    expect(m.list()).toEqual([fake]);
+  });
+
   it("remove stops the source and deletes the doc and binding", async () => {
     const repo = memRepo();
     const storage = memStorage();
@@ -66,6 +80,15 @@ describe("SourceManager", () => {
     expect(repo.docs.has(s.id)).toBe(false);
     expect(loadBindings(storage)[s.id]).toBeUndefined();
     expect(m.list()).toEqual([]);
+  });
+
+  it("remove tells the repo the source's kind (a phone's signaling docs go with it)", async () => {
+    const repo = memRepo();
+    const removeSpy = vi.spyOn(repo, "remove");
+    const m = new SourceManager(repo, { factories: { webrtc: (doc) => ({ ...doc, status: () => "idle", start: vi.fn(), stop: vi.fn(), onStatus: () => () => {} }) as unknown as LiveSource } });
+    const s = await m.addWebRtc({ name: "Porch phone", room: "Porch" });
+    await m.remove(s.id);
+    expect(removeSpy).toHaveBeenCalledWith(s.id, "webrtc");
   });
 
   it("adds an RTSP camera with only name, room and kind in the shared doc", async () => {

@@ -558,6 +558,175 @@ describe("devices and push claims", () => {
   });
 });
 
+describe("webrtc sessions", () => {
+  beforeEach(async () => {
+    await seed();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      const base = { room: "Hall", modalities: ["video"], createdAt: Timestamp.now(), updatedAt: Timestamp.now() };
+      await setDoc(doc(db, "households/alice/sources/phoneA"), { ...base, name: "Phone A", kind: "webrtc" });
+      await setDoc(doc(db, "households/alice/sources/camA"), { ...base, name: "Cam A", kind: "local" });
+    });
+  });
+
+  const cur = (src: string) => `households/alice/sources/${src}/session/current`;
+  const nodeC = (id: string) => `households/alice/sources/phoneA/nodeCandidates/${id}`;
+  const hubC = (id: string) => `households/alice/sources/phoneA/hubCandidates/${id}`;
+  const session = (nodeUid: string, extra: Record<string, unknown> = {}) => ({
+    sessionId: "s1",
+    offer: { type: "offer", sdp: "v=0 offer" },
+    answer: null,
+    nodeUid,
+    camera: "rear",
+    restart: 0,
+    updatedAt: serverTimestamp(),
+    ...extra,
+  });
+  const cand = (extra: Record<string, unknown> = {}) => ({
+    sessionId: "s1",
+    restart: 0,
+    candidate: "candidate:1 1 udp 1 1.2.3.4 5 typ host",
+    sdpMid: "0",
+    sdpMLineIndex: 0,
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  const answerPatch = () => ({ answer: { type: "answer", sdp: "v=0 answer" }, updatedAt: serverTimestamp() });
+
+  it("lets a member create a session on a webrtc source with their own uid", async () => {
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice")));
+    await assertSucceeds(setDoc(doc(sam(), cur("phoneA")), session("sam", { sessionId: "s2" })));
+  });
+
+  it("rejects a session on a non-webrtc source or with another uid", async () => {
+    await assertFails(setDoc(doc(alice(), cur("camA")), session("alice")));
+    await assertFails(setDoc(doc(alice(), cur("phoneA")), session("sam")));
+  });
+
+  it("lets only a primary write the answer", async () => {
+    await assertSucceeds(setDoc(doc(sam(), cur("phoneA")), session("sam")));
+    await assertFails(updateDoc(doc(sam(), cur("phoneA")), answerPatch()));
+    await assertFails(
+      updateDoc(doc(alice(), cur("phoneA")), { answer: { type: "offer", sdp: "x" }, updatedAt: serverTimestamp() }),
+    );
+    await assertFails(updateDoc(doc(alice(), cur("phoneA")), { ...answerPatch(), camera: "front" }));
+    await assertSucceeds(updateDoc(doc(alice(), cur("phoneA")), answerPatch()));
+  });
+
+  it("rejects a second answer on an answered session; the restart path still works", async () => {
+    const ref = doc(sam(), cur("phoneA"));
+    await assertSucceeds(setDoc(ref, session("sam")));
+    await assertSucceeds(updateDoc(doc(alice(), cur("phoneA")), answerPatch()));
+    await assertFails(
+      updateDoc(doc(alice(), cur("phoneA")), { answer: { type: "answer", sdp: "v=0 other" }, updatedAt: serverTimestamp() }),
+    );
+    await assertSucceeds(
+      updateDoc(ref, { restart: 1, answer: null, offer: { type: "offer", sdp: "v=0 new" }, updatedAt: serverTimestamp() }),
+    );
+    await assertSucceeds(updateDoc(doc(alice(), cur("phoneA")), answerPatch()));
+  });
+
+  it("hides sessions and candidates from non-members", async () => {
+    await assertSucceeds(setDoc(doc(sam(), cur("phoneA")), session("sam")));
+    await assertSucceeds(getDoc(doc(alice(), cur("phoneA"))));
+    await assertFails(getDoc(doc(mallory(), cur("phoneA"))));
+    await assertFails(setDoc(doc(mallory(), cur("phoneA")), session("mallory", { sessionId: "s9" })));
+    await assertFails(setDoc(doc(mallory(), nodeC("c1")), cand()));
+    await assertFails(setDoc(doc(mallory(), hubC("c1")), cand()));
+    await assertFails(getDoc(doc(mallory(), nodeC("c1"))));
+  });
+
+  it("allows an ICE restart by the node with a higher restart and answer reset", async () => {
+    const ref = doc(sam(), cur("phoneA"));
+    await assertSucceeds(setDoc(ref, session("sam")));
+    await assertSucceeds(updateDoc(doc(alice(), cur("phoneA")), answerPatch()));
+    const restart = { restart: 1, answer: null, offer: { type: "offer", sdp: "v=0 new" }, updatedAt: serverTimestamp() };
+    await assertSucceeds(updateDoc(ref, restart));
+    await assertFails(updateDoc(ref, { ...restart, restart: 1 }));
+    await assertFails(updateDoc(ref, { ...restart, restart: 0 }));
+  });
+
+  it("rejects changing nodeUid on the same session", async () => {
+    await assertSucceeds(setDoc(doc(sam(), cur("phoneA")), session("sam")));
+    await assertFails(
+      updateDoc(doc(alice(), cur("phoneA")), {
+        nodeUid: "alice",
+        restart: 1,
+        answer: null,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it("lets a new sessionId replace another member's session", async () => {
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice")));
+    await assertSucceeds(setDoc(doc(sam(), cur("phoneA")), session("sam", { sessionId: "s2" })));
+  });
+
+  it("lets a member create node candidates but only a primary create hub candidates", async () => {
+    await assertSucceeds(setDoc(doc(sam(), nodeC("c1")), cand()));
+    await assertFails(setDoc(doc(sam(), hubC("c1")), cand()));
+    await assertSucceeds(setDoc(doc(alice(), hubC("c1")), cand()));
+    await assertSucceeds(setDoc(doc(sam(), nodeC("c2")), cand({ sdpMid: null, sdpMLineIndex: null })));
+  });
+
+  it("rejects malformed candidates and candidate updates", async () => {
+    const n = (id: string) => doc(sam(), nodeC(id));
+    await assertFails(setDoc(n("a"), cand({ extra: 1 })));
+    await assertFails(setDoc(n("b"), cand({ candidate: "x".repeat(1001) })));
+    await assertFails(setDoc(n("c"), cand({ sdpMLineIndex: 17 })));
+    await assertFails(setDoc(n("d"), cand({ createdAt: Timestamp.fromMillis(0) })));
+    await assertSucceeds(setDoc(n("e"), cand()));
+    await assertFails(updateDoc(n("e"), { candidate: "y" }));
+  });
+
+  it("lets a member delete candidates and the session", async () => {
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice")));
+    await assertSucceeds(setDoc(doc(alice(), nodeC("c1")), cand()));
+    await assertSucceeds(setDoc(doc(alice(), hubC("c1")), cand()));
+    await assertSucceeds(deleteDoc(doc(sam(), nodeC("c1"))));
+    await assertSucceeds(deleteDoc(doc(sam(), hubC("c1"))));
+    await assertSucceeds(deleteDoc(doc(sam(), cur("phoneA"))));
+  });
+
+  it("bounds sessionId at 64 chars", async () => {
+    await assertFails(setDoc(doc(alice(), cur("phoneA")), session("alice", { sessionId: "s".repeat(65) })));
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice", { sessionId: "s".repeat(64) })));
+    await assertFails(setDoc(doc(alice(), nodeC("big")), cand({ sessionId: "s".repeat(65) })));
+  });
+
+  it("rejects an ICE restart by a member who is not the session's node", async () => {
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice")));
+    await assertFails(
+      updateDoc(doc(sam(), cur("phoneA")), {
+        restart: 1,
+        answer: null,
+        offer: { type: "offer", sdp: "v=0 new" },
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it("rejects a replacing session with restart above 0 or a non-null answer", async () => {
+    await assertSucceeds(setDoc(doc(alice(), cur("phoneA")), session("alice")));
+    await assertFails(setDoc(doc(sam(), cur("phoneA")), session("sam", { sessionId: "s2", restart: 1 })));
+    await assertFails(
+      setDoc(doc(sam(), cur("phoneA")), session("sam", { sessionId: "s2", answer: { type: "answer", sdp: "v=0" } })),
+    );
+  });
+
+  it("rejects creating a session when the parent source is missing", async () => {
+    await assertFails(setDoc(doc(alice(), cur("ghost")), session("alice")));
+  });
+
+  it("rejects an oversized offer or an unknown camera", async () => {
+    const ref = doc(alice(), cur("phoneA"));
+    await assertFails(setDoc(ref, session("alice", { offer: { type: "offer", sdp: "x".repeat(20001) } })));
+    await assertFails(setDoc(ref, session("alice", { camera: "side" })));
+    await assertSucceeds(setDoc(ref, session("alice", { offer: { type: "offer", sdp: "x".repeat(20000) } })));
+  });
+});
+
 describe("other paths under a household", () => {
   beforeEach(seed);
   it("are denied", async () => {

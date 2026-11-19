@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { Severity } from "../../rules/model";
+import { isWebRtcSource, type WebRtcSource } from "../../sources/webrtc";
+import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
 import { ago } from "./format";
+import { PairPhoneQr } from "./PairPhoneQr";
 import type { HubSourceView } from "./useHubSources";
 import type { TileVerdict } from "./verdict";
 
@@ -12,7 +15,22 @@ type Props = {
   onPickFile(f: File): void;
   onRemove(): void;
   now?: number;
+  /** Household id and origin (default joinOrigin()) for the phone's join link (Show QR). */
+  hid?: string;
+  origin?: string;
+  toDataUrl?: (text: string) => Promise<string>;
 };
+
+const PHONE_RECONNECT_MS = 30_000;
+
+/** What a phone tile says while no video is flowing; null for anything but a waiting phone. */
+export function phoneStatusText(v: HubSourceView, now: number): string | null {
+  const s = v.source;
+  if (!isWebRtcSource(s) || v.status === "live") return null;
+  if (!s.everLive()) return "Waiting for phone";
+  const since = s.waitingSince();
+  return since === null || now - since < PHONE_RECONNECT_MS ? "Reconnecting…" : "Phone disconnected";
+}
 
 const KIND_ICON = { local: "📷", file: "🎞", webrtc: "📱", rtsp: "📹" } as const;
 
@@ -30,7 +48,7 @@ function endedText(v: HubSourceView): string {
   return "Camera disconnected";
 }
 
-function Body({ view: v, onRetry, onPickFile }: Pick<Props, "view" | "onRetry" | "onPickFile">) {
+function Body({ view: v, onRetry, onPickFile, now }: Pick<Props, "view" | "onRetry" | "onPickFile"> & { now: number }) {
   const audioOnly = !v.source.modalities.includes("video");
   switch (v.status) {
     case "live":
@@ -72,6 +90,14 @@ function Body({ view: v, onRetry, onPickFile }: Pick<Props, "view" | "onRetry" |
         </div>
       );
     case "ended":
+      // The hub restarts a phone by itself, so there is nothing for the user to press.
+      if (isWebRtcSource(v.source)) {
+        return (
+          <div className="tile-media tile-state">
+            <p className="muted">{phoneStatusText(v, now)}</p>
+          </div>
+        );
+      }
       return (
         <div className="tile-media tile-state">
           <p>{endedText(v)}</p>
@@ -81,18 +107,41 @@ function Body({ view: v, onRetry, onPickFile }: Pick<Props, "view" | "onRetry" |
     default:
       return (
         <div className="tile-media tile-state">
-          <p className="muted">{v.error ? "Not running" : "Connecting…"}</p>
+          <p className="muted">{v.error ? "Not running" : (phoneStatusText(v, now) ?? "Connecting…")}</p>
         </div>
       );
   }
 }
 
-export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now() }: Props) {
+function PingButton({ source }: { source: WebRtcSource }) {
+  const [rtt, setRtt] = useState<number | null>(() => source.lastRttMs());
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ping = () => {
+    setBusy(true);
+    setFailed(null);
+    source
+      .ping()
+      .then(setRtt, (e: unknown) => setFailed(e instanceof Error ? e.message : String(e)))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <>
+      {failed ? <span className="error">{`Ping failed: ${failed}`}</span> : rtt !== null && <span className="muted">{`Ping ${Math.round(rtt)} ms`}</span>}
+      <button onClick={ping} disabled={busy}>
+        Ping
+      </button>
+    </>
+  );
+}
+
+export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const s = view.source;
   return (
     <article className={`tile${alert ? ` alert-${alert}` : ""}`} aria-label={`${s.name}, ${s.room}`}>
-      <Body view={view} onRetry={onRetry} onPickFile={onPickFile} />
+      <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} />
       <div className="tile-info">
         <div className="tile-title">
           <span aria-hidden="true">{KIND_ICON[s.kind]}</span>
@@ -112,7 +161,14 @@ export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove
             <span className="error">{`Checks stopped: ${view.error}`}</span> <button onClick={onRetry}>Retry</button>
           </div>
         )}
+        {showQr && hid && <PairPhoneQr url={joinUrl(origin ?? joinOrigin(), { hid, sourceId: s.id })} toDataUrl={toDataUrl} />}
         <div className="tile-actions">
+          {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
+          {isWebRtcSource(s) && hid && (
+            <button className="link" onClick={() => setShowQr((x) => !x)}>
+              {showQr ? "Hide QR" : "Show QR"}
+            </button>
+          )}
           {confirming ? (
             <>
               <span>Remove this source?</span>

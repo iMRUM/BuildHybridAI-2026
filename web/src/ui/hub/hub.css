@@ -119,3 +119,9 @@
   .hub-timeline { position: static; max-height: none; }
   .hub-strip-details { grid-template-columns: 1fr; }
 }
+
+/* Phone pairing */
+.add-choice { flex-direction: row !important; align-items: center; gap: 0.4rem !important; font-size: 0.95rem !important; }
+.pair-qr { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.pair-qr img { background: #fff; border-radius: 0.5rem; }
+.pair-url { margin: 0; word-break: break-all; }

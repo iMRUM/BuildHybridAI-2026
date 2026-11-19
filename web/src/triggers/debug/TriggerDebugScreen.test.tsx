@@ -42,6 +42,7 @@ function setup(startImpl?: () => Promise<Pipeline>) {
     list: () => [src],
     addLocal: vi.fn(async () => src),
     addFile: vi.fn(async () => src),
+    addWebRtc: vi.fn(),
     provideFile: vi.fn(() => src),
     remove: vi.fn(async () => {}),
   } as unknown as SourceManager;

@@ -41,6 +41,23 @@ rules_version = '2';
 //     modalities: list of "video" | "audio" (1..2),
 //     createdAt (immutable), updatedAt (== request.time)
 //
+// households/{hid}/sources/{sourceId}/session/current   WebRTC signaling (P11)
+//   - sessionId: string 1..64, offer: {type: "offer", sdp: string 1..20000},
+//     answer: null | {type: "answer", sdp: string 1..20000}, nodeUid: string (the phone),
+//     camera: "front" | "rear", restart: int 0..1000, updatedAt (== request.time)
+//   Parent source must have kind "webrtc". Any member (the phone) creates it, or replaces
+//   it with a new sessionId (last writer wins), as itself (nodeUid == auth uid, answer null,
+//   restart 0). Same sessionId: the node may ICE-restart (offer, answer -> null, restart up,
+//   camera, updatedAt); a primary (the hub) may only set answer, and only while it is null
+//   (first answer wins). Members read and delete.
+//
+// households/{hid}/sources/{sourceId}/nodeCandidates/{id}   (phone ICE candidates)
+// households/{hid}/sources/{sourceId}/hubCandidates/{id}    (hub ICE candidates)
+//   - sessionId: string 1..64, restart: int 0..1000, candidate: string 1..1000,
+//     sdpMid: string 0..32 | null, sdpMLineIndex: int 0..16 | null, createdAt (== request.time)
+//   Create: members (nodeCandidates) or primaries (hubCandidates). Members read and delete.
+//   Never updated.
+//
 // households/{hid}/rules/{ruleId}
 //   Built-in override (ruleId is one of the 7 built-in ids), partial:
 //   - kind: "builtin", updatedAt, and optionally enabled: bool,
@@ -355,6 +372,70 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    function isSdp(d, type) {
+      return d is map
+        && d.keys().hasAll(["type", "sdp"]) && d.keys().hasOnly(["type", "sdp"])
+        && d.type == type
+        && isText(d.sdp, 1, 20000);
+    }
+
+    function isValidSession(d) {
+      let fields = ["sessionId", "offer", "answer", "nodeUid", "camera", "restart", "updatedAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isText(d.sessionId, 1, 64)
+        && isSdp(d.offer, "offer")
+        && (d.answer == null || isSdp(d.answer, "answer"))
+        && d.nodeUid is string
+        && d.camera in ["front", "rear"]
+        && isIntIn(d.restart, 0, 1000)
+        && d.updatedAt == request.time;
+    }
+
+    function isValidCandidate(d) {
+      let fields = ["sessionId", "restart", "candidate", "sdpMid", "sdpMLineIndex", "createdAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isText(d.sessionId, 1, 64)
+        && isIntIn(d.restart, 0, 1000)
+        && isText(d.candidate, 1, 1000)
+        && (d.sdpMid == null || isText(d.sdpMid, 0, 32))
+        && (d.sdpMLineIndex == null || isIntIn(d.sdpMLineIndex, 0, 16))
+        && d.createdAt == request.time;
+    }
+
+    // Phone starting (or replacing) a session as itself, on a webrtc source.
+    function isNewSessionBy(hid, sourceId, d) {
+      return isMemberOf(hid)
+        && isValidSession(d)
+        && d.nodeUid == request.auth.uid
+        && d.answer == null
+        && d.restart == 0
+        && get(/databases/$(database)/documents/households/$(hid)/sources/$(sourceId)).data.kind == "webrtc";
+    }
+
+    // Phone restarting ICE inside the same session.
+    function isNodeRestart(hid) {
+      let d = request.resource.data;
+      return isMemberOf(hid)
+        && isValidSession(d)
+        && d.sessionId == resource.data.sessionId
+        && d.nodeUid == resource.data.nodeUid
+        && d.nodeUid == request.auth.uid
+        && changed().hasOnly(["offer", "answer", "restart", "camera", "updatedAt"])
+        && d.answer == null
+        && d.restart > resource.data.restart;
+    }
+
+    // Hub answering the current offer; the first answer wins (an ICE restart resets it to null).
+    function isHubAnswer(hid) {
+      let d = request.resource.data;
+      return isPrimaryOf(hid)
+        && isValidSession(d)
+        && resource.data.answer == null
+        && d.sessionId == resource.data.sessionId
+        && changed().hasOnly(["answer", "updatedAt"])
+        && d.answer != null;
+    }
+
     // ---------- Households ----------
 
     match /households/{hid} {
@@ -402,6 +483,30 @@ service cloud.firestore {
           && isValidSource(request.resource.data)
           && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isPrimaryOf(hid);
+
+        // WebRTC signaling between a phone and the hub (P11).
+        match /session/current {
+          allow read: if isMemberOf(hid);
+          allow create: if isNewSessionBy(hid, sourceId, request.resource.data);
+          allow update: if
+            (request.resource.data.sessionId != resource.data.sessionId
+              && isNewSessionBy(hid, sourceId, request.resource.data))
+            || isNodeRestart(hid)
+            || isHubAnswer(hid);
+          allow delete: if isMemberOf(hid);
+        }
+
+        match /nodeCandidates/{id} {
+          allow read, delete: if isMemberOf(hid);
+          allow create: if isMemberOf(hid) && isValidCandidate(request.resource.data);
+          allow update: if false;
+        }
+
+        match /hubCandidates/{id} {
+          allow read, delete: if isMemberOf(hid);
+          allow create: if isPrimaryOf(hid) && isValidCandidate(request.resource.data);
+          allow update: if false;
+        }
       }
 
       match /rules/{ruleId} {

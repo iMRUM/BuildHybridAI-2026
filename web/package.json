@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:lan": "vite --host",
+    "emulators:lan": "cd .. && npx -y firebase-tools@latest emulators:start --config firebase.lan.json --only auth,firestore,storage --project hearthguard-2026",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run --exclude 'test/**'",

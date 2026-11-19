@@ -1,0 +1,8 @@
+/* Phone camera node (P11). Phone-first; uses the tokens in styles.css. */
+.node { display: flex; flex-direction: column; gap: 0.75rem; }
+.node h1 { margin: 0; }
+.node .choice { display: flex; gap: 1rem; border: none; padding: 0; margin: 0; }
+.node button { padding: 0.6rem 1rem; min-height: 44px; }
+.node video { width: 100%; max-height: 50vh; background: #000; border-radius: 0.5rem; object-fit: contain; }
+.node .status { font-weight: 600; margin: 0; }
+.node .small { font-size: 0.85rem; margin: 0; }
