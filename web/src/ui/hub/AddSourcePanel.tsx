@@ -10,7 +10,7 @@ type Props = {
   onClose(): void;
 };
 
-/** Add a camera / mic on this laptop, or a looping video file or URL. */
+/** Add a camera / mic on this laptop, a looping video file or URL, or an RTSP camera relayed by go2rtc. */
 export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, onClose }: Props) {
   const [devices, setDevices] = useState<{ cameras: DeviceOption[]; mics: DeviceOption[] } | null>(null);
   const [name, setName] = useState("");
@@ -19,13 +19,17 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
   const [mic, setMic] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
+  const [go2rtcUrl, setGo2rtcUrl] = useState("http://localhost:1984");
+  const [stream, setStream] = useState("");
+  const [audio, setAudio] = useState(true);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
+      if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
+      else if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
       else await manager.addLocal({ name, room, videoDeviceId: cam || undefined, audioDeviceId: mic || undefined });
       onAdded();
       onClose();
@@ -73,6 +77,18 @@ export function AddSourcePanel({ manager, scan = scanDevices, onAdded, onError, 
         </label>
         <label>
           or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
+        </label>
+      </div>
+      <div className="add-row">
+        <span>or an RTSP camera via go2rtc</span>
+        <label>
+          go2rtc address <input value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
+        </label>
+        <label>
+          Stream name <input value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam" />
+        </label>
+        <label>
+          <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Has audio
         </label>
       </div>
       <div className="add-row">
