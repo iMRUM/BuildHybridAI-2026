@@ -33,10 +33,11 @@ Every clip the harness uses is listed here with its source and licence. Only CC0
 | `audio/people-talking.mp3` | People (talking).wav | ZyryTSounds | https://freesound.org/people/ZyryTSounds/sounds/222993/ | CC0 1.0 | from HQ preview, 2–8 s, mono |
 | `audio/piano-music.mp3` | Piano Remix.mp3 | cheesepuff | https://freesound.org/people/cheesepuff/sounds/112071/ | CC0 1.0 | from HQ preview, 10–16 s, mono |
 | `audio/room-tone.mp3` | Quiet room tone | Hearthguard (ffmpeg) | `build.sh` | generated | brown noise, 6 s |
-| `audio/glass-break-1.mp3` | Glass Break | avrahamy | https://freesound.org/people/avrahamy/sounds/141563/ | CC0 1.0 | P16: from HQ preview, placed at 1 s in 5 s of faint brown noise, mono |
-| `audio/glass-break-2.mp3` | Hard Glass Break 3 | ElevatorFan2020 | https://freesound.org/people/ElevatorFan2020/sounds/861044/ | CC0 1.0 | P16: as above |
-| `audio/heavy-crash.mp3` | Crash | NeoSpica | https://freesound.org/people/NeoSpica/sounds/512246/ | CC0 1.0 | P16: as above |
-| `audio/glass-break-far.mp3` | Glass Break, far away | avrahamy / Hearthguard | `audio/glass-break-1.mp3` | CC0 1.0 | P16: volume 0.25 + pink noise |
+| `audio/glass-break-1.mp3` | Window break.wav | 5plus5equalspatata | https://freesound.org/people/5plus5equalspatata/sounds/648134/ | CC0 1.0 | P16: from HQ preview, placed at 1 s in 5 s of faint brown noise, mono |
+| `audio/glass-break-2.mp3` | Breaking a glass bottle | dasebr | https://freesound.org/people/dasebr/sounds/212698/ | CC0 1.0 | P16: as above |
+| `audio/glass-break-3.mp3` | Glass Bottle Breaking | IENBA | https://freesound.org/people/IENBA/sounds/607910/ | CC0 1.0 | P16: from HQ preview, 3–8 s, mono |
+| `audio/heavy-crash.mp3` | Crash | NeoSpica | https://freesound.org/people/NeoSpica/sounds/512246/ | CC0 1.0 | P16: placed at 1 s in 5 s of faint brown noise, mono |
+| `audio/glass-break-far.mp3` | Window break, far away | 5plus5equalspatata / Hearthguard | `audio/glass-break-1.mp3` | CC0 1.0 | P16: volume 0.4 + pink noise |
 | `audio/help-shout-1.mp3` | Screaming "Help" | Fabrizio84 | https://freesound.org/people/Fabrizio84/sounds/457961/ | CC0 1.0 | P16: from HQ preview, placed at 1 s in 5 s of faint brown noise, mono |
 | `audio/help-shout-2.mp3` | male saying someone get help.wav | melnjay87 | https://freesound.org/people/melnjay87/sounds/315843/ | CC0 1.0 | P16: as above |
 | `audio/distress-scream.mp3` | VOXScrm_Loud Scream Male Medium Distance In Forest LCR | VanEngelen | https://freesound.org/people/VanEngelen/sounds/873718/ | CC0 1.0 | P16: from HQ preview, 5.5–11.5 s, mono |

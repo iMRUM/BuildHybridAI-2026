@@ -361,7 +361,8 @@
     "glass-breaking": true,
     "call-for-help": false
    },
-   "room": "Kitchen"
+   "room": "Kitchen",
+   "note": "a window breaking"
   },
   {
    "id": "glass-break-2",
@@ -373,7 +374,21 @@
     "glass-breaking": true,
     "call-for-help": false
    },
-   "room": "Living room"
+   "room": "Living room",
+   "note": "a glass bottle breaking"
+  },
+  {
+   "id": "glass-break-3",
+   "file": "tools/harness/clips/audio/glass-break-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "two glass bottles smashed"
   },
   {
    "id": "heavy-crash",
@@ -399,7 +414,7 @@
     "call-for-help": false
    },
    "room": "Living room",
-   "note": "glass-break-1 at 0.25 volume + pink noise"
+   "note": "glass-break-1 at 0.4 volume + pink noise"
   },
   {
    "id": "help-shout-1",

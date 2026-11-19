@@ -75,10 +75,11 @@ event() { # event <src> <out>
   echo "built $2"
 }
 # --- audio: glass-breaking positives
-event "$(fetch "$FS/141/141563_1422573-hq.mp3" glass-avrahamy.mp3)" audio/glass-break-1.mp3
-event "$(fetch "$FS/861/861044_14269391-hq.mp3" glass-elevatorfan.mp3)" audio/glass-break-2.mp3
+event "$(fetch "$FS/648/648134_13481362-hq.mp3" window-5plus5.mp3)" audio/glass-break-1.mp3
+event "$(fetch "$FS/212/212698_2585359-hq.mp3" bottle-dasebr.mp3)" audio/glass-break-2.mp3
+audio "$(fetch "$FS/607/607910_9616576-hq.mp3" bottle-ienba.mp3)" audio/glass-break-3.mp3 3 5
 event "$(fetch "$FS/512/512246_7704891-hq.mp3" crash-neospica.mp3)" audio/heavy-crash.mp3
-noisy audio/glass-break-1.mp3 audio/glass-break-far.mp3 0.06 0.25
+noisy audio/glass-break-1.mp3 audio/glass-break-far.mp3 0.04 0.4
 # --- audio: call-for-help positives
 event "$(fetch "$FS/457/457961_2841496-hq.mp3" help-fabrizio.mp3)" audio/help-shout-1.mp3
 event "$(fetch "$FS/315/315843_5372385-hq.mp3" help-melnjay.mp3)" audio/help-shout-2.mp3
