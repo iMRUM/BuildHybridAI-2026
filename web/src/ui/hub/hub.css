@@ -56,6 +56,13 @@
 .banner.warn { border-color: var(--warn); }
 .banner.error { border-color: var(--crit); color: var(--crit); }
 
+/* Sounds and test actions (P12; P15 restyles) */
+.hub-panel { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); padding: 0.6rem 0.9rem; margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.hub-panel summary { cursor: pointer; font-weight: 600; }
+.sound-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.sound-upload, .test-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.sound-upload input[type="file"] { max-width: 100%; }
+
 /* Main grid */
 .hub-main { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .hub-section-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }

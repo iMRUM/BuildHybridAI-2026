@@ -10,7 +10,14 @@ import type { watchRules as watchRulesFn } from "../../rules/rulesRepo";
 import type { scanDevices } from "../../sources/local";
 import { firestoreSourcesRepo, SourceManager } from "../../sources/manager";
 import type { startPipeline } from "../../triggers/pipeline";
+import { sharedPlayer, type SoundPlayer, type SoundRef } from "../../actions/player";
+import { firebaseSoundResolver } from "../../actions/soundsRepo";
+import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
+import { SoundBanners, SoundIndicator } from "./SoundBanners";
+import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
+import { TestActionsPanel } from "./TestActionsPanel";
+import { useActionRunner } from "./useActionRunner";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip } from "./HybridStrip";
@@ -37,6 +44,13 @@ type Deps = {
   canPairPhone?: boolean;
   /** Mirrors the router state so only the tab holding the hub lock answers a phone. */
   routerState?: RefObject<string>;
+  /** P12 sound actions; default to the tab's shared player and Firebase. */
+  player?: SoundPlayer;
+  resolveSound?: (id: string) => Promise<SoundRef>;
+  soundsRepo?: SoundsRepo;
+  createRule?: (input: CustomRuleInput) => Promise<string>;
+  /** Defaults to `location.search`; `?debug=actions` shows the Test actions panel. */
+  search?: string;
 };
 
 const ALERT_WINDOW_MS = 10 * 60_000;
@@ -103,7 +117,23 @@ function alertFor(sourceId: string, events: EventDoc[], now: number): Severity |
   return now - at <= ALERT_WINDOW_MS ? e.severity : null;
 }
 
-function HubBody({ manager, router, hid, settings, start, watchEvents, watchRules, scan, canPairPhone: canPair = true, routerState }: Deps) {
+function HubBody({
+  manager,
+  router,
+  hid,
+  settings,
+  start,
+  watchEvents,
+  watchRules,
+  scan,
+  canPairPhone: canPair = true,
+  routerState,
+  player: injectedPlayer,
+  resolveSound,
+  soundsRepo = firebaseSoundsRepo,
+  createRule,
+  search,
+}: Deps) {
   const snap = useHubRouter(router);
   useEffect(() => {
     if (routerState) routerState.current = snap.state;
@@ -117,9 +147,28 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
   const hidden = useHidden();
   const now = useNow();
   const [adding, setAdding] = useState(false);
+  const [showSounds, setShowSounds] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const player = injectedPlayer ?? sharedPlayer();
+  const resolve = useMemo(() => resolveSound ?? firebaseSoundResolver(hid), [resolveSound, hid]);
+  const runner = useActionRunner({ router, manager, hid, player, resolve });
+  const uploads = useSounds(hid, soundsRepo);
+  const debugActions =
+    new URLSearchParams(search ?? (typeof location !== "undefined" ? location.search : "")).get("debug") === "actions";
+
   const evs = events.status === "ready" ? events.events : [];
+  // An acknowledged event ("Seen it" / "False alarm") silences the siren it raised.
+  useEffect(() => {
+    if (!runner) return;
+    for (const e of evs) if (e.ack != null) runner.ack(e.id);
+  }, [runner, evs]);
+  // Any click on the hub page satisfies Chrome's autoplay policy.
+  useEffect(() => {
+    const unlock = () => void player.unlock().catch(() => {});
+    document.addEventListener("pointerdown", unlock, { once: true });
+    return () => document.removeEventListener("pointerdown", unlock);
+  }, [player]);
   const decisions = snap.connected ? snap.recent : null;
   const Banner = router.Banner;
   // undefined only in test DOMs; every browser defines it.
@@ -131,6 +180,7 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
       <h1 className="sr-only">Hub</h1>
       <HybridStrip snap={snap} fake={isFake(router)} />
       <div className="hub-banners">
+        <SoundBanners player={player} runner={runner} />
         {insecure && (
           <p className="banner warn">
             This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.
@@ -151,8 +201,32 @@ function HubBody({ manager, router, hid, settings, start, watchEvents, watchRule
           <div className="hub-section-head">
             <h2>Cameras &amp; mics</h2>
             <span className="spacer" />
+            <SoundIndicator player={player} />
+            <button onClick={() => setShowSounds((v) => !v)} aria-expanded={showSounds}>
+              Sounds
+            </button>
             {!adding && <button onClick={() => setAdding(true)}>+ Add</button>}
           </div>
+          {showSounds && (
+            <SoundsPanel
+              hid={hid}
+              uid={hid}
+              canEdit
+              player={player}
+              resolve={resolve}
+              repo={soundsRepo}
+              onClose={() => setShowSounds(false)}
+            />
+          )}
+          {debugActions && (
+            <TestActionsPanel
+              hid={hid}
+              runner={runner}
+              sources={hub.sources.map((v) => v.source)}
+              uploads={uploads}
+              createRule={createRule}
+            />
+          )}
           {adding && (
             <AddSourcePanel
               manager={manager}
