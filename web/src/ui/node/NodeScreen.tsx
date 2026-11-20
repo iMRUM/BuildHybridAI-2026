@@ -1,5 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
-import { ErrorState, Loading } from "../shell/states";
+import { Empty, ErrorState, Loading } from "../shell/states";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
@@ -87,7 +87,10 @@ export function NodeScreen({ deps }: { deps?: Deps } = {}) {
     return (
       <div className="node">
         <h1>Camera node</h1>
-        <p>Scan the QR code on the hub</p>
+        <Empty
+          title="Scan the QR code on the hub"
+          hint="On the laptop hub, choose + Add, then Phone camera. Scan the code with this phone's camera to turn it into a camera for your home."
+        />
       </div>
     );
   }

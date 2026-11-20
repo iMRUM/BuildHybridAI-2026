@@ -197,3 +197,11 @@ a.card:hover { border-color: var(--accent); }
 .mode-card em { color: var(--accent); font-size: var(--t-sm); font-style: normal; }
 .signin { max-width: 24rem; margin: var(--s6) auto; align-items: flex-start; gap: var(--s3); }
 .signin .brand svg { width: 2.5rem; height: 2.5rem; }
+
+/* Phones: keep the header to two tidy rows; the "Household ready" pill hides, an error never does. */
+@media (max-width: 480px) {
+  .header { gap: var(--s2); padding: var(--s2) var(--s3); }
+  .header .pill.muted { display: none; }
+  .header .brand { flex: 1; }
+  .container { padding: var(--s4) var(--s3); }
+}

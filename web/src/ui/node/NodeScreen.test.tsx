@@ -69,6 +69,7 @@ describe("NodeScreen", () => {
     setup("/node", { session: () => fakeSession().session, readSource: source });
     expect(screen.getByRole("heading", { name: "Camera node" })).toBeInTheDocument();
     expect(screen.getByText("Scan the QR code on the hub")).toBeInTheDocument();
+    expect(screen.getByText(/On the laptop hub, choose \+ Add, then Phone camera/)).toBeInTheDocument();
   });
 
   it("saves pairing params from the URL", async () => {
