@@ -58,8 +58,8 @@ describe("repo manifest", () => {
     for (const c of r.clips) expect(existsSync(join(repo, c.file)), c.file).toBe(true);
   });
 
-  it("has at least 3 positives and 3 negatives for fire, smoke alarm and baby crying", () => {
-    for (const id of ["unattended-fire", "smoke-alarm", "baby-crying"]) {
+  it("has at least 3 positives and 3 negatives for each scored rule", () => {
+    for (const id of ["unattended-fire", "smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"]) {
       const labels = r.clips.flatMap((c) => (id in c.labels ? [c.labels[id]] : []));
       expect(labels.filter(Boolean).length, id).toBeGreaterThanOrEqual(3);
       expect(labels.filter((l) => !l).length, id).toBeGreaterThanOrEqual(3);

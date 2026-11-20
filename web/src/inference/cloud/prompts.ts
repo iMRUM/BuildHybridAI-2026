@@ -127,7 +127,31 @@ const v3: CloudPrompt = {
   audio: (input) => lookalikeAudio(input, input.rules.some((r) => r.id === "smoke-alarm") ? SMOKE_ALARM_CHECKLIST : []),
 };
 
-export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3 };
+// v4 (2026-11-19 harness, P16): v2 on flash-lite dismissed a bottle smash as "a heavy object
+// hitting the floor" and a wordless scream as "animal sound", and matched children squealing
+// as a call for help. Built on v2 (not v3), adding what counts for the two P16 rules.
+// Not the default: on flash-lite it lifted glass to P90/R90 but left help at R63 and dropped
+// baby-crying recall from 100% to 75%.
+const GLASS_COUNTS = [
+  "",
+  "glass-breaking also matches: a heavy object hitting the floor counts, as does a bottle, jar, plate or window smashing, or tinkling shards after an impact.",
+  "Children squealing, cheering, talking or music do not count as glass-breaking.",
+];
+const HELP_COUNTS = [
+  "",
+  "call-for-help also matches: an adult screaming or yelling in pain or fear, even without words, counts, and so does someone calmly saying 'get help' or 'call an ambulance'.",
+  "Children squealing or laughing while they play do not count, nor does cheering, a TV or a radio.",
+];
+const v4: CloudPrompt = {
+  visual: v1.visual,
+  audio: (input) =>
+    lookalikeAudio(input, [
+      ...(input.rules.some((r) => r.id === "glass-breaking") ? GLASS_COUNTS : []),
+      ...(input.rules.some((r) => r.id === "call-for-help") ? HELP_COUNTS : []),
+    ]),
+};
+
+export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4 };
 /**
  * The version to use when Remote Config has none: the harness winner, not the newest.
  * 2026-11-18 (flash-lite): v2 scored best; v3 was no better on smoke alarms and worse on babies.

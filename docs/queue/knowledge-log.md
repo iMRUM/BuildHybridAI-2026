@@ -366,3 +366,41 @@ Dated entries, newest last. Grep, do not read whole.
   - Watch relay egress: about $0.08 per relayed hour, about $60/month if a phone is relayed 24/7. Stop the VM (`gcloud compute instances stop hearthguard-turn --zone us-central1-a --project hearthguard-2026`) when not demoing, and delete the VM, IP and firewall rule after 2026-12-16 (`tools/turn/README.md`).
   - Remove the temporary ufw rule from P11 if it is still there.
   - Optional: move the relay to `me-west1` (Tel Aviv, about $7-8/month) if latency matters for the video.
+
+## 2026-11-19: P16 Extra built-in rules done (rules scored, shipped off)
+
+- **Changed:**
+  - The harness gained 14 labelled CC0 audio clips for glass breaking and call for help, including hard negatives: dishes, a door slam, cheering, children playing, and TV dialogue.
+  - Cloud prompt v4 was added but is not the default.
+  - The audio tile-label bug is fixed: audio decisions now carry `decidedRuleIds`.
+- **Result:** on `gemini-3.5-flash-lite` with v2, glass reaches 83% precision / 50% recall and help 83% / 63%, both below the bar. The owner chose to ship both built-ins disabled. Full tables are in the P16 Log.
+- **Findings for other items:**
+  - **Remote Config:** the live `cloud_model_name` is still `gemini-3.8-flash`. On it, smoke-alarm reaches 60% precision / 43% recall, against 67% / 100% on flash-lite. Switch it to flash-lite (P06 already says so). This matters for the demo's smoke alarm.
+  - **Smoke alarm on flash-lite:** with v2 it still matches microwave beeps and a kettle whistle at 0.99. The precision of 67% comes from that.
+  - **Flash-lite audio:** it sometimes names unrelated sources ("microwave beeping" for a shout). Batching 4 rules per call may hurt. The v4 data suggests per-rule wording can shift other rules' recall.
+- **Gotchas:**
+  - `build.sh` mixes random noise, so a rebuild changes every noisy clip byte-for-byte. Restore the clips you didn't mean to change.
+  - The web dev server in a worktree has no `.env.local`. A temporary untracked Vite config with `envDir` set to the main checkout's `web/` works, as the harness's `HARNESS_ENV_DIR` does.
+- **New work:**
+  - Stove-left-on visual rule (stretch, saved by the owner).
+  - Optional: a v5 audio prompt or per-rule calls to get glass and help over the bar on flash-lite without hurting baby-crying.
+- **Blockers:** none.
+- **Next:** switch Remote Config `cloud_model_name` to flash-lite before the demo.
+- **Owner owes:** the Remote Config switch, which publishes a Remote Config change on the shared project.
+
+## 2026-11-19: Remote Config switched to flash-lite
+
+- **Changed:** deployed `remoteconfig.template.json` (`firebase deploy --only remoteconfig`). Live template v2 has `cloud_model_name = gemini-3.5-flash-lite` and `cloud_prompt_version = 2`. v1 had `gemini-3.8-flash` and no prompt version.
+- **Why:** on 3.8-flash, smoke-alarm reached precision 60% / recall 43%. On flash-lite it reaches 67% / 100% (P16 harness). This closes the "Owner owes" item in the P16 entry.
+- **Roll back:** publish Remote Config version 1.
+
+## 2026-11-19: P29 index.html no-cache on Hosting — done
+
+- **Changed:** Hosting now sends `no-cache` for `index.html` (directly and through deep links), the FCM service worker and the manifest. `/assets/**` is `public, max-age=31536000, immutable`. The SPA rewrite no longer catches `/assets/*`, so a missing hashed asset returns 404. Check any time with `tools/check-cache-headers.sh https://hearthguard-2026.web.app`.
+- **Verified:** live checker 11/11 PASS. The Pixel picked up a new bundle on the first reopen after a deploy (checked over wireless adb + Chrome DevTools).
+- **Gotchas:**
+  - Header and rewrite globs match the request path including its leading `/`, so `!(assets)/**` still matches `/assets/x`. Use `/!(assets)` plus `/!(assets)/**`.
+  - When you add a new top-level route whose name starts with `assets`, check it.
+  - Phones that cached `index.html` under the old 1-hour header can be stale one last time, until that hour runs out.
+- **Live deploys:** hosting was deployed from this branch four times. The current live build is master at `ae162c1`'s web code plus this config.
+- **Blockers:** none. **Next:** none from this item. **Owner owes:** nothing.
