@@ -2,6 +2,8 @@
 // P08 may override them from Remote Config key `builtin_prompts`.
 // glass-breaking and call-for-help ship disabled: on gemini-3.5-flash-lite with cloud prompt v2 they
 // missed the P16 harness recall bar (2026-11-19; see docs/queue/items/P16-*.md).
+// stove-left-on ships disabled: its on-device check missed the precision bar (56% vs 0.8; Nano calls
+// cold, lit hobs "on"), though the cloud check scored 100/100 (2026-11-20; see docs/queue/items/P31-*.md).
 import type { Action, BuiltinRule } from "./model";
 
 const push: Action = { type: "push" };
@@ -62,16 +64,19 @@ export const BUILTINS: readonly BuiltinRule[] = [
     name: "Stove left on",
     modality: "visual",
     detect:
-      "A cooking hob or stove that is switched on: an electric coil or cooking zone glowing red or orange, " +
-      "a pan or pot on the hob visibly boiling, simmering or giving off steam, or the hob's display or indicator lights showing it is on. " +
-      "A gas flame also counts. A cold, dark hob, or a kettle or cup steaming away from the hob, does not.",
+      "A cooking hob that is visibly switched on right now. Say yes only if you can see at least one of these: " +
+      "a coil or cooking zone glowing red or orange; liquid in a pot or pan on the hob bubbling, or steam rising from it; " +
+      "a gas flame; or lit numbers or lights on the hob's own controls. " +
+      "Just seeing a stove, hob, oven, pot or kettle is not enough: with no glow, steam, bubbles or flame it is off, so say no. " +
+      "Room lights, under-cabinet lights, reflections on metal, or a red or orange object are not a glow. " +
+      "A kettle or cup steaming away from the hob, or an oven clock, does not count.",
     condition: "unattended",
     unattendedForSec: 600,
     yieldsTo: "fire",
     severity: "warning",
     actions: [push],
     cooldownSec: 1800,
-    enabled: true,
+    enabled: false,
   },
   {
     ...base,

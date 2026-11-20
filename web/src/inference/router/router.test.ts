@@ -359,7 +359,7 @@ describe("createRouter: on-device path", () => {
     await t.flush();
     const s = t.router.stats.snapshot();
     expect(s.device.failures).toBe(1);
-    expect(s.log[0]).toMatchObject({ outcome: "failed", reason: "unanswered: q1, q3" });
+    expect(s.log[0]).toMatchObject({ outcome: "failed", reason: "unanswered: q1" });
   });
 
   it("a confirmation that throws fails open instead of leaving the event pending", async () => {

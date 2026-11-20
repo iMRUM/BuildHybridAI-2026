@@ -23,6 +23,9 @@ const cat: CustomRule = {
 const source: Source = { id: "cam1", name: "Kitchen cam", room: "Kitchen", kind: "file", modalities: ["video"] };
 const settings = DEFAULT_SETTINGS; // 120 s window
 
+/** The stove ships disabled (missed its harness bar); stove tests turn it on explicitly. */
+const STOVE_ON = BUILTINS.map((b) => (b.id === "stove-left-on" ? { ...b, enabled: true } : b));
+
 function setup(rules: Rule[] = [...BUILTINS, cat]) {
   const presence = new PresenceTracker(0);
   const decider = new VisualDecider({ presence, stillness: new StillnessTracker(), cooldown: new CooldownGate() });
@@ -207,7 +210,7 @@ describe("unattended fire latch (P25)", () => {
 
 describe("presence-gated built-ins (P31)", () => {
   it("stove matched, room empty 600 s → one stove-left-on candidate", () => {
-    const { run } = setup();
+    const { run } = setup([...STOVE_ON, cat]);
     const out = run(600_000, false, ["stove-left-on"]);
     expect(out.candidates.map((c) => c.rule.id)).toEqual(["stove-left-on"]);
     expect(out.candidates[0].unattended).toBe(true);
@@ -217,21 +220,21 @@ describe("presence-gated built-ins (P31)", () => {
   });
 
   it("stove matched, room empty 599 s → attended skip", () => {
-    const { run } = setup();
+    const { run } = setup([...STOVE_ON, cat]);
     const out = run(599_000, false, ["stove-left-on"]);
     expect(out.candidates).toEqual([]);
     expect(out.skipped).toEqual([{ ruleIds: ["stove-left-on"], outcome: "attended" }]);
   });
 
   it("a person seen at t=300 s restarts the clock", () => {
-    const { run } = setup();
+    const { run } = setup([...STOVE_ON, cat]);
     run(300_000, true, []);
     expect(run(600_000, false, ["stove-left-on"]).skipped).toEqual([{ ruleIds: ["stove-left-on"], outcome: "attended" }]);
     expect(run(900_000, false, ["stove-left-on"]).candidates.map((c) => c.rule.id)).toEqual(["stove-left-on"]);
   });
 
   it("household window 120 s: unattended fire fires at 120 s while the stove is attended", () => {
-    const { run } = setup();
+    const { run } = setup([...STOVE_ON, cat]);
     run(0, true, []);
     run(100_000, true, []);
     const out = run(130_000, false, ["stove-left-on"]);
@@ -240,7 +243,7 @@ describe("presence-gated built-ins (P31)", () => {
   });
 
   it("stove not matched → no candidate and no skip", () => {
-    const { run } = setup();
+    const { run } = setup([...STOVE_ON, cat]);
     const out = run(600_000, false, []);
     expect(out.candidates).toEqual([]);
     expect(out.skipped).toEqual([]);
@@ -250,14 +253,14 @@ describe("presence-gated built-ins (P31)", () => {
     const stoveSkip = [{ ruleIds: ["stove-left-on"], outcome: "yielded" }];
 
     it("fire and stove match in one frame, room empty → only the fire candidate; stove yielded", () => {
-      const { run } = setup();
+      const { run } = setup([...STOVE_ON, cat]);
       const out = run(600_000, false, ["unattended-fire", "stove-left-on"]);
       expect(out.candidates.map((c) => c.rule.id)).toEqual(["unattended-fire"]);
       expect(out.skipped).toContainEqual(stoveSkip[0]);
     });
 
     it("fire matched at t, stove alone at t+59 s → yielded", () => {
-      const { run } = setup();
+      const { run } = setup([...STOVE_ON, cat]);
       run(600_000, false, ["unattended-fire"]);
       const out = run(659_000, false, ["stove-left-on"]);
       expect(out.candidates).toEqual([]);
@@ -265,14 +268,14 @@ describe("presence-gated built-ins (P31)", () => {
     });
 
     it("fire matched at t, stove alone at t+61 s → stove candidate", () => {
-      const { run } = setup();
+      const { run } = setup([...STOVE_ON, cat]);
       run(600_000, false, ["unattended-fire"]);
       const out = run(661_000, false, ["stove-left-on"]);
       expect(out.candidates.map((c) => c.rule.id)).toEqual(["stove-left-on"]);
     });
 
     it("fire matched on another camera, stove on this one in the same room → stove candidate", () => {
-      const { run } = setup();
+      const { run } = setup([...STOVE_ON, cat]);
       const cam2: Source = { ...source, id: "cam2", name: "Kitchen cam 2" };
       run(600_000, false, ["unattended-fire"], [], cam2);
       const out = run(610_000, false, ["stove-left-on"]);
@@ -280,7 +283,7 @@ describe("presence-gated built-ins (P31)", () => {
     });
 
     it("fire matched but resolved to no rule for this source → stove still yields", () => {
-      const rules = BUILTINS.map((b) => (b.id === "unattended-fire" ? { ...b, sources: ["other"] } : b));
+      const rules = STOVE_ON.map((b) => (b.id === "unattended-fire" ? { ...b, sources: ["other"] } : b));
       const { run } = setup(rules);
       const out = run(600_000, false, ["unattended-fire", "stove-left-on"]);
       expect(out.candidates).toEqual([]);
