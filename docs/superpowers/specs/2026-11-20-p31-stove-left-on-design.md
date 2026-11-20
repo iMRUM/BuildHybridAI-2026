@@ -24,7 +24,7 @@ This is a stretch item. The owner said (2026-11-19) to build it only if time rem
 
 ## Non-goals
 
-- Detecting a stove that leaves no visible sign. An induction hob with no pan, no steam and an unlit display is out of scope. That is a stated limit, and the README can say so.
+- Detecting a stove that leaves no visible sign. An induction hob with no pan, no steam and a display that cannot be read is out of scope. This matters, because the owner's own hob is induction. That is a stated limit, and the README can say so.
 - A per-rule settings UI, and any `firestore.rules` change. The window is a rule constant (`unattendedForSec`), not a user override, so the override document, its security rule and `rulesRepo.ts` stay as they are. P15 may expose it later.
 - Changing how fire works (owner's choice of option B, 2026-11-20).
 
@@ -135,7 +135,16 @@ Gas counts in `detect` so Nano answers honestly. The double-alert rule below sto
   - `red-kettle.jpg` and `tea-steam.jpg` (already in the manifest)
   - an empty kitchen
 - Gas-flame clips are labelled `stove-left-on: true` and `unattended-fire` by condition. The guard is checked by the unit tests, not the harness.
-- **The staged clip** for the live check: the stove on with nobody in the frame, held at least as long as the test window. Owner-filmed if possible.
+- **The owner's hob is induction (owner, 2026-11-20).** It shows no glow and no flame, so the owner's footage can only show the stove-on signs that induction gives off: a pan simmering or steaming, and the lit power display.
+- **Owner footage, about 30 s each, nobody in shot:**
+  - on, with a pan steaming
+  - on, with no pan (display lit)
+  - off, with a cold pan
+  - the empty kitchen
+
+  The staged live-check clip is "on, with a pan steaming".
+- **The owner-footage clips are positives only if the hob or pan visibly shows it is on.** "On, with no pan" counts as a positive only if its display can be read in the frame. Otherwise it is labelled a negative, and the README notes it as a limit.
+- **Source the CC0 clips first** (glowing coil or radiant zone, a pan boiling on a hob, a cold hob), so the work is never blocked on filming. If the owner's footage has not arrived when the scoring needs it, the live check uses a CC0 clip of a pan steaming on a hob, and the Log says so.
 - Every file goes in `LICENSES.md`. Derived files are built through `build.sh`.
 - The empty-kitchen frames for the presence rate come from the negatives plus the staged clip, at least 20 frames in all.
 
