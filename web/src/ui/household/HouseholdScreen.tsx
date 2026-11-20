@@ -5,6 +5,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { updateSettings } from "../../household/household";
 import { HouseholdError } from "../../household/HouseholdError";
+import { Empty, ErrorState, Loading } from "../shell/states";
 import {
   createInvite,
   inviteLink,
@@ -52,7 +53,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const [invites, setInvites] = useState<InviteDoc[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [link, setLink] = useState<{ url: string; qr: string | null } | null>(null);
+  const [link, setLink] = useState<{ inviteId: string; url: string; qr: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
   const [delay, setDelay] = useState<string | null>(null);
   const [delayError, setDelayError] = useState(false);
@@ -66,7 +67,15 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
 
   useEffect(() => {
     if (!hid || anonymous) return;
-    return watchP(db, hid, setProfiles, () => setError(MEMBER_ERROR_TEXT.other));
+    return watchP(
+      db,
+      hid,
+      (p) => {
+        setProfiles(p);
+        setError((e) => (e === MEMBER_ERROR_TEXT.other ? null : e));
+      },
+      () => setError(MEMBER_ERROR_TEXT.other),
+    );
   }, [hid, anonymous, watchP]);
 
   // Members come from the one-time household read; a profile for a uid not in it means
@@ -83,12 +92,20 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
 
   useEffect(() => {
     if (!hid || anonymous || !isPrimary) return;
-    return watchI(db, hid, setInvites, () => setError(MEMBER_ERROR_TEXT.other));
+    return watchI(
+      db,
+      hid,
+      (i) => {
+        setInvites(i);
+        setError((e) => (e === MEMBER_ERROR_TEXT.other ? null : e));
+      },
+      () => setError(MEMBER_ERROR_TEXT.other),
+    );
   }, [hid, anonymous, isPrimary, watchI]);
 
-  if (anonymous) return <p>Sign in with Google to add a backup contact.</p>;
+  if (anonymous) return <Empty title="Sign in with Google to add a backup contact." />;
   if (state.status === "error") return <HouseholdError state={state} />;
-  if (state.status === "loading") return <p className="muted">Loading household…</p>;
+  if (state.status === "loading") return <Loading label="Loading household…" />;
 
   const household = state.household;
   const uid = user.uid;
@@ -114,10 +131,10 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
       const r = await (deps.createInvite ?? createInvite)(household.id);
       const url = inviteLink(origin, household.id, r.inviteId);
       setCopied(false);
-      setLink({ url, qr: null });
+      setLink({ inviteId: r.inviteId, url, qr: null });
       try {
         const qr = await toDataURL(url);
-        setLink({ url, qr });
+        setLink((l) => (l?.inviteId === r.inviteId ? { ...l, qr } : l));
       } catch {
         // The link alone still works; the QR code is a convenience.
       }
@@ -141,7 +158,12 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
       return;
     }
     setDelayError(false);
-    await run(() => (deps.updateSettings ?? ((h, p) => updateSettings(db, h, p)))(household.id, { escalateAfterSec: n }));
+    if (n === household.settings.escalateAfterSec) {
+      setDelay(null);
+      return;
+    }
+    // After saving, the input follows the stored value again (no sticky draft).
+    await run(() => (deps.updateSettings ?? ((h, p) => updateSettings(db, h, p)))(household.id, { escalateAfterSec: n }), () => setDelay(null));
   };
 
   const openInvites = invites.filter(
@@ -153,7 +175,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   return (
     <section className="household">
       <h2>Household</h2>
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorState message={error} />}
       <ul className="members">
         {memberIds.map((id) => {
           const role = household.members[id];
@@ -216,6 +238,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
               {link.qr && <img src={link.qr} alt="Invite QR code" width={200} height={200} />}
             </div>
           )}
+          {openInvites.length === 0 && <p className="muted">No open invites.</p>}
           {openInvites.length > 0 && (
             <ul className="invites">
               {openInvites.map((i) => {
@@ -226,7 +249,13 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => run(() => (deps.revokeInvite ?? revokeInvite)(household.id, i.id))}
+                      onClick={() =>
+                        run(
+                          () => (deps.revokeInvite ?? revokeInvite)(household.id, i.id),
+                          // A revoked invite's link and QR no longer work: take them off the screen.
+                          () => setLink((l) => (l?.inviteId === i.id ? null : l)),
+                        )
+                      }
                     >
                       Revoke
                     </button>
@@ -246,7 +275,11 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
               onBlur={onDelayBlur}
             />
           </label>
-          {delayError && <p role="alert">Enter 15 to 600 seconds.</p>}
+          {delayError && (
+            <p role="alert" className="field-error">
+              Enter 15 to 600 seconds.
+            </p>
+          )}
         </>
       )}
     </section>

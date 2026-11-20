@@ -1,9 +1,18 @@
-.join { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+/* Household and join (P13; P15 polish). Tokens and shared components in styles.css. */
+.join, .household { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s3); align-items: stretch; }
+.join { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); }
 .join p { margin: 0; }
-.join-buttons { display: flex; gap: 0.75rem; }
-.join a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card); color: var(--fg); text-decoration: none; }
-.household { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; }
-.household ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
-.household li { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-.household label { display: flex; flex-direction: column; gap: 0.25rem; }
-.invite-link { word-break: break-all; }
+.join-buttons { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.household h2 { margin: 0; }
+.household > button { align-self: flex-start; }
+.household ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--s2); width: 100%; }
+.household li {
+  display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap;
+  padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card);
+}
+.household li button { padding: 0.4rem 0.75rem; min-height: 36px; }
+.household label { display: flex; flex-direction: column; gap: var(--s1); font-weight: 600; font-size: var(--t-sm); }
+.household label input { max-width: 8rem; font-weight: 400; }
+.invite { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s3); border: 1px dashed var(--accent); border-radius: var(--r-md); }
+.invite img { background: #fff; border-radius: var(--r-sm); padding: var(--s2); }
+.invite-link { word-break: break-all; margin: 0; font-family: ui-monospace, monospace; font-size: var(--t-sm); }

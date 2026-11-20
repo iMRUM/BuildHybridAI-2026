@@ -10,6 +10,7 @@ import {
   type MemberErrorKey,
 } from "../../household/members";
 import { retryHousehold } from "../../household/useHousehold";
+import { Loading } from "../shell/states";
 import "./household.css";
 
 export type JoinDeps = {
@@ -94,7 +95,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
         <button type="button" className="button" disabled={signingIn} onClick={onSignIn}>
           Sign in
         </button>
-        {signInError && <p role="alert">{signInError}</p>}
+        {signInError && <p role="alert" className="banner error">{signInError}</p>}
       </section>
     );
   }
@@ -122,12 +123,12 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
     }
   }
 
-  if (view.kind === "loading") return <p className="muted">Checking the invite…</p>;
+  if (view.kind === "loading") return <Loading label="Checking the invite…" />;
 
   if (view.kind === "error") {
     return (
       <section className="join">
-        <p role="alert">{MEMBER_ERROR_TEXT[view.code]}</p>
+        <p role="alert" className="banner error">{MEMBER_ERROR_TEXT[view.code]}</p>
         {view.code === "in-another-household" && <Link to="/household">Go to your household</Link>}
         {view.retryPreview && (
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>
@@ -144,7 +145,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   return (
     <section className="join">
       <p>{`Join ${view.ownerName}'s household as a backup contact? You'll get an alert if nobody responds to a critical alarm.`}</p>
-      {acceptError && <p role="alert">{MEMBER_ERROR_TEXT[acceptError]}</p>}
+      {acceptError && <p role="alert" className="banner error">{MEMBER_ERROR_TEXT[acceptError]}</p>}
       <div className="join-buttons">
         <button type="button" disabled={busy} onClick={onAccept}>
           Accept

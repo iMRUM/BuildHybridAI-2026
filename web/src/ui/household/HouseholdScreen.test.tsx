@@ -121,6 +121,66 @@ describe("HouseholdScreen", () => {
     expect(screen.getByText("Sign in with Google to add a backup contact.")).toBeTruthy();
   });
 
+  it("revoking the invite whose link is shown clears the link and QR", async () => {
+    const d = setup({ invites: [invite({ id: "new1" })] });
+    fireEvent.click(screen.getByRole("button", { name: "Invite a backup contact" }));
+    expect(await screen.findByAltText("Invite QR code")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    await waitFor(() => expect(d.revokeInvite).toHaveBeenCalledWith("o", "new1"));
+    await waitFor(() => expect(screen.queryByAltText("Invite QR code")).toBeNull());
+    expect(screen.queryByText(/h\.test\/join/)).toBeNull();
+  });
+
+  it("blurring the delay without a change does not save", async () => {
+    const d = setup();
+    const input = screen.getByLabelText(/Escalate after/);
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    await act(async () => {});
+    expect(d.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("after saving, the delay input follows the household again", async () => {
+    const d = setup();
+    const input = screen.getByLabelText(/Escalate after/);
+    fireEvent.change(input, { target: { value: "90" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(d.updateSettings).toHaveBeenCalledWith("o", { escalateAfterSec: 90 }));
+    // The mocked household still says 60: the input shows the stored value, not a sticky draft.
+    await waitFor(() => expect(input).toHaveValue(60));
+  });
+
+  it("a watcher error clears after the next successful snapshot", async () => {
+    let ok: (p: ProfileDoc[]) => void = () => {};
+    let fail: () => void = () => {};
+    vi.mocked(useHousehold).mockReturnValue({
+      status: "ready",
+      household: {
+        id: "o", ownerUid: "o", myRole: "primary", anonymous: false,
+        members: { o: "primary" }, settings: { unattendedWindowSec: 120, escalateAfterSec: 60 },
+      },
+    });
+    const deps = {
+      watchProfiles: vi.fn((_d, _h, cb, onErr) => { ok = cb; fail = onErr; return () => {}; }),
+      watchInvites: vi.fn((_d, _h, cb) => { cb([]); return () => {}; }),
+      now: () => NOW,
+    };
+    render(
+      <AuthProvider value={{ user: { uid: "o", isAnonymous: false } as User, loading: false }}>
+        <MemoryRouter><HouseholdScreen deps={deps as never} /></MemoryRouter>
+      </AuthProvider>,
+    );
+    act(() => fail());
+    expect(screen.getByRole("alert")).toBeTruthy();
+    act(() => ok([{ uid: "o", displayName: "Ada" }]));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says when there are no open invites", () => {
+    setup();
+    expect(screen.getByText("No open invites.")).toBeTruthy();
+  });
+
   it("shows an inline alert when an action fails", async () => {
     setup({ fail: { code: "functions/unavailable" } });
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
