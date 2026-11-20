@@ -1,6 +1,7 @@
 // The hybrid loop (spec §5.3): trigger → one batched on-device check per frame → cloud
 // confirmation for confirmInCloud rules → event. Audio goes straight to the cloud. Without
 // Nano, visual checks pause until the user consents to capped cloud vision.
+import { shouldUploadClip } from "../../alerts/clips";
 import { shouldUploadSnapshot } from "../../alerts/snapshots";
 import { CooldownGate } from "../../rules/cooldown";
 import { rulesForSource } from "../../rules/merge";
@@ -23,6 +24,7 @@ import { decide, toCloudVerdict, type CloudVerifier } from "../cloud";
 import { AudioCoordinator } from "./audio";
 import { blobToBase64 as defaultBlobToBase64, framesFromBlobs } from "./blob";
 import { CloudCaps, VisionConsent, type Consent, type KV } from "./cap";
+import type { ClipRecorder } from "./clipRecorder";
 import { VisualDecider, type VisualCandidate } from "./decisions";
 import { DEVICE_TIMEOUT_MS, TimeoutError, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import { buildDevicePrompt, buildQuestions, isDeviceMatch, parseDeviceReply, type DeviceAnswer } from "./devicePrompt";
@@ -56,6 +58,10 @@ export type RouterDeps = {
    * Called without awaiting, after createEvent, only for push or escalate rules.
    */
   uploadSnapshot?: (eventId: string, actions: Action[], blob: Blob) => Promise<string | null>;
+  /** Records sources from the trigger for escalate rules (P26). Without it, no clips. */
+  clips?: ClipRecorder;
+  /** Uploads an event's escalation clip and sets its clipPath (P26); null when refused. */
+  uploadClip?: (eventId: string, actions: Action[], blob: Blob) => Promise<string | null>;
 };
 
 export type Attached = { source: LiveSource; pipeline: Pipeline };
@@ -172,6 +178,7 @@ export function createRouter(deps: RouterDeps): Router {
         alertText: w.result.alertText || `${w.rule.name} in the ${source.room}.`,
       });
       snap(id, w.rule, source, w.frame);
+      clip(id, w.rule, source);
     },
     log: record,
     addTokens: (n) => stats.addTokens(n),
@@ -192,6 +199,38 @@ export function createRouter(deps: RouterDeps): Router {
       },
       (err) => record({ ...d, outcome: "error", reason: `snapshot: ${message(err)}`, framesSent: 0 }),
     );
+  }
+
+  /** Is an enabled rule of this modality on the source going to escalate? Then record from the trigger. */
+  function escalatesOn(source: Source, modality: "visual" | "audio"): boolean {
+    return rulesForSource(rules, source).some((r) => r.enabled && r.modality === modality && shouldUploadClip(r.actions));
+  }
+
+  function startClip(source: LiveSource, at: number): void {
+    try {
+      deps.clips?.start(source, at);
+    } catch {
+      // A recorder problem must never cost the alert.
+    }
+  }
+
+  /**
+   * The escalation clip (P26): only once the event is confirmed (or failed open), never for
+   * dismissed ones. Fire-and-forget; a failure is logged, never retried.
+   */
+  function clip(eventId: string, rule: Rule, source: Source): void {
+    const { clips, uploadClip } = deps;
+    if (!clips || !uploadClip || !shouldUploadClip(rule.actions)) return;
+    const d = { at: now(), where: "cloud" as const, kind: "clip" as const, sourceId: source.id, sourceName: source.name, room: source.room, ruleIds: [rule.id], latencyMs: null, framesSent: 0 };
+    clips
+      .claim(source.id)
+      .then((blob) => (blob ? uploadClip(eventId, rule.actions, blob) : null))
+      .then(
+        (path) => {
+          if (path !== null) record({ ...d, outcome: "confirmed" });
+        },
+        (err) => record({ ...d, outcome: "error", reason: `clip: ${message(err)}` }),
+      );
   }
 
   function eventBase(rule: Rule, source: Source, unattended: boolean | null) {
@@ -235,6 +274,7 @@ export function createRouter(deps: RouterDeps): Router {
       record({ ...base(c), where: "cloud", kind: "vision", ruleIds: [], outcome: "capped", latencyMs: null, framesSent: 0 });
       return;
     }
+    if (deps.clips && escalatesOn(toSource(a.source), "visual")) startClip(a.source, c.at);
     queue.push({ sourceId: a.source.id, reason: c.reason, at: c.at, payload: { a, c, mode: m, recent: c.recentFrames() } });
     stats.setQueueDepth(queue.size());
     pump();
@@ -336,11 +376,15 @@ export function createRouter(deps: RouterDeps): Router {
     try {
       if (vision) {
         const { personPresent: _p, ...cloud } = device;
-        snap(await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText }), rule, source, c.jpeg);
+        const id = await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText });
+        snap(id, rule, source, c.jpeg);
+        clip(id, rule, source);
         return;
       }
       if (!rule.confirmInCloud) {
-        snap(await repos.createEvent({ ...ev, device, cloud: null, status: "confirmed", alertText: localText }), rule, source, c.jpeg);
+        const id = await repos.createEvent({ ...ev, device, cloud: null, status: "confirmed", alertText: localText });
+        snap(id, rule, source, c.jpeg);
+        clip(id, rule, source);
         return;
       }
       const id = await repos.createEvent({ ...ev, device, cloud: null, status: "pending", alertText: localText });
@@ -349,7 +393,7 @@ export function createRouter(deps: RouterDeps): Router {
       runCloud(() =>
         confirm(id, cand, source, c, recent).catch(async (err) => {
           logErr(err);
-          await repos.failOpenEvent(id, localText).catch(logErr);
+          await repos.failOpenEvent(id, localText).then(() => clip(id, rule, source), logErr);
         }),
       );
     } catch (err) {
@@ -363,6 +407,7 @@ export function createRouter(deps: RouterDeps): Router {
     if (!caps.tryCall(now())) {
       record({ ...d, outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 });
       await repos.failOpenEvent(id, localText);
+      clip(id, rule, source);
       return;
     }
     const frames = await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at);
@@ -372,10 +417,13 @@ export function createRouter(deps: RouterDeps): Router {
     record({ ...d, outcome, latencyMs: r.latencyMs, framesSent: frames.length, ...(r.ok ? {} : { reason: r.reason }) });
     if (!r.ok || outcome === "undecided") {
       await repos.failOpenEvent(id, localText);
+      clip(id, rule, source);
       return;
     }
-    if (outcome === "confirmed") await repos.recordCloudVerdict(id, toCloudVerdict(r), "confirmed", r.alertText || localText);
-    else await repos.recordCloudVerdict(id, toCloudVerdict(r), "dismissed");
+    if (outcome === "confirmed") {
+      await repos.recordCloudVerdict(id, toCloudVerdict(r), "confirmed", r.alertText || localText);
+      clip(id, rule, source);
+    } else await repos.recordCloudVerdict(id, toCloudVerdict(r), "dismissed");
   }
 
   // ---- availability -------------------------------------------------------
@@ -416,6 +464,7 @@ export function createRouter(deps: RouterDeps): Router {
     stop() {
       stopped = true;
       if (pollTimer !== undefined) clearTimer(pollTimer);
+      deps.clips?.stop();
       for (const { offs } of attached.values()) offs.forEach((o) => o());
       attached.clear();
       queue.clear();
@@ -427,7 +476,10 @@ export function createRouter(deps: RouterDeps): Router {
       const offs = [
         a.pipeline.on("frame-candidate", (c) => onCandidate(a, c)),
         a.pipeline.on("audio-event", (e) => {
-          if (!stopped) audio.handle(toSource(a.source), rules, e);
+          if (stopped) return;
+          const source = toSource(a.source);
+          if (deps.clips && a.source.modalities.includes("video") && escalatesOn(source, "audio")) startClip(a.source, e.at);
+          audio.handle(source, rules, e);
         }),
       ];
       attached.set(id, { a, offs });

@@ -1,12 +1,14 @@
 // The real dependencies: Firebase AI Logic (on-device Nano, cloud verifier, cloud vision)
 // and the Firestore repos for household `hid`.
 import { getAI, GoogleAIBackend } from "firebase/ai";
+import { uploadEventClip } from "../../alerts/clips";
 import { uploadEventSnapshot } from "../../alerts/snapshots";
 import { app, db, storage } from "../../firebase/app";
 import { createEvent, failOpenEvent, recordCloudVerdict } from "../../rules/eventsRepo";
 import { loadPresence, savePresence } from "../../rules/presenceRepo";
 import { createCloudVerifier, firebaseModelCall, loadCloudConfig } from "../cloud";
 import { browserKV } from "./cap";
+import { createClipRecorder } from "./clipRecorder";
 import { cloudVisionRunner, nanoAvailability, onDeviceRunner } from "./deviceModel";
 import { createRouter, type Router } from "./router";
 
@@ -27,5 +29,7 @@ export async function createFirebaseRouter(hid: string): Promise<Router> {
     availability: () => nanoAvailability(),
     kv: browserKV(),
     uploadSnapshot: (id, actions, blob) => uploadEventSnapshot({ db, storage }, hid, id, actions, blob),
+    clips: createClipRecorder(),
+    uploadClip: (id, actions, blob) => uploadEventClip({ db, storage }, hid, id, actions, blob),
   });
 }
