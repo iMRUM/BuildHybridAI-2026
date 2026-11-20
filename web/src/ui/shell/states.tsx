@@ -1,0 +1,54 @@
+// Shared empty / loading / error states (P15). Every screen renders these, never ad-hoc text.
+
+export function Loading({ label }: { label: string }) {
+  return (
+    <p className="state-loading muted" role="status">
+      <span className="spinner" aria-hidden="true" />
+      {label}
+    </p>
+  );
+}
+
+export function Empty({
+  title,
+  hint,
+  action,
+}: {
+  title: string;
+  hint?: string;
+  action?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div className="state-empty">
+      <p className="state-title">{title}</p>
+      {hint && <p className="muted">{hint}</p>}
+      {action && (
+        <button className="primary" onClick={action.onClick}>
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function ErrorState({
+  message,
+  onRetry,
+  title,
+}: {
+  message: string;
+  onRetry?: () => void;
+  /** Tooltip, e.g. the raw error for debugging. */
+  title?: string;
+}) {
+  return (
+    <div className="banner error state-error" role="alert" title={title}>
+      <span>{message}</span>
+      {onRetry && (
+        <button className="compact" onClick={onRetry}>
+          Retry
+        </button>
+      )}
+    </div>
+  );
+}

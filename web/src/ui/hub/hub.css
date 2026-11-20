@@ -1,31 +1,9 @@
-/* Hub dashboard (P09). Uses the tokens in styles.css. */
-:root {
-  --ok: #15803d;
-  --warn: #b45309;
-  --crit: #b91c1c;
-  --cloud: #1d4ed8;
-  --device: #0f766e;
-  --tile-bg: #1d1b19;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ok: #4ade80;
-    --warn: #fbbf24;
-    --crit: #f87171;
-    --cloud: #93c5fd;
-    --device: #5eead4;
-    --tile-bg: #0c0b0a;
-  }
-}
-
+/* Hub dashboard (P09; P15 moved tokens and shared components to styles.css). */
 .container:has(.hub) { max-width: 90rem; padding-top: 0.75rem; }
 .hub { display: flex; flex-direction: column; gap: 0.75rem; }
 .hub h2 { font-size: 1rem; margin: 0; }
 .hub .small { font-size: 0.85rem; }
-.hub button { padding: 0.4rem 0.75rem; min-height: 36px; }
-.hub button.link { border: none; background: none; padding: 0.25rem; min-height: 0; color: var(--muted); text-decoration: underline; }
-.hub .spacer { flex: 1; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hub button:not(.link), .hub .button { padding: 0.4rem 0.75rem; min-height: 36px; }
 
 /* Strip */
 .hub-strip {
@@ -35,7 +13,6 @@
 .hub-strip-counts { display: flex; flex-direction: column; flex: 1; min-width: 16rem; }
 .hub-strip-counts strong { font-weight: 600; }
 .hub-strip-counts .muted { font-size: 0.85rem; }
-.pill { display: inline-flex; gap: 0.35rem; align-items: center; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); font-size: 0.9rem; white-space: nowrap; }
 .pill-ok span { color: var(--ok); }
 .pill-warn span { color: var(--warn); }
 .pill-bad { border-color: var(--crit); }
@@ -52,9 +29,6 @@
 /* Banners */
 .hub-banners:empty { display: none; }
 .hub-banners { display: flex; flex-direction: column; gap: 0.4rem; }
-.banner { margin: 0; padding: 0.5rem 0.9rem; border-radius: 0.5rem; border: 1px solid var(--line); background: var(--card); }
-.banner.warn { border-color: var(--warn); }
-.banner.error { border-color: var(--crit); color: var(--crit); }
 
 /* Sounds and test actions (P12; P15 restyles) */
 .hub-panel { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); padding: 0.6rem 0.9rem; margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -89,13 +63,6 @@
 .tone-critical > span:first-child { color: var(--crit); font-weight: 700; }
 .tone-muted > span:first-child { color: var(--muted); }
 .tile-actions { display: flex; gap: 0.5rem; align-items: center; justify-content: flex-end; font-size: 0.85rem; }
-.badge { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 0.35rem; border: 1px solid; white-space: nowrap; }
-.badge-device { color: var(--device); border-color: var(--device); }
-.badge-cloud { color: var(--cloud); border-color: var(--cloud); border-style: dashed; }
-.button {
-  display: inline-block; padding: 0.4rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--line);
-  background: var(--card); cursor: pointer;
-}
 
 /* Add source */
 .add-source { margin-bottom: 0.75rem; min-height: 0; gap: 0.6rem; }
