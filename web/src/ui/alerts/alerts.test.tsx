@@ -53,6 +53,7 @@ function detail(path: string, ev: EventDoc | null | (() => EventDoc | null), ext
     }) as never,
     ack,
     loadSnapshot: vi.fn(async () => ({ kind: "expired" as const })),
+    loadClip: vi.fn(async () => ({ kind: "expired" as const })),
     now: clock,
     ...extra,
   };
@@ -284,6 +285,41 @@ describe("detail", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("plays the escalation clip with the snapshot as its poster", async () => {
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const loadSnapshot = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:snap" }));
+    const loadClip = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:clip" }));
+    detail(
+      "/alerts/u1/e1",
+      event({ actions: [{ type: "escalate" }], snapshotPath: "households/u1/events/e1/snapshot.jpg", clipPath: "households/u1/events/e1/clip.webm" }),
+      { loadSnapshot, loadClip },
+    );
+    const video = (await screen.findByLabelText("Clip: Unattended fire in Kitchen")) as HTMLVideoElement;
+    await waitFor(() => expect(video.getAttribute("src")).toBe("blob:clip"));
+    expect(loadClip).toHaveBeenCalledWith("households/u1/events/e1/clip.webm");
+    expect(video.controls).toBe(true);
+    expect(video.muted).toBe(true);
+    expect(video.loop).toBe(true);
+    expect(video.hasAttribute("playsinline")).toBe(true);
+    await waitFor(() => expect(video.getAttribute("poster")).toBe("blob:snap"));
+  });
+
+  it("shows clip uploading for a fresh escalate event, nothing for push-only, and expired", async () => {
+    const at = Timestamp.fromMillis(NOW - 5_000);
+    const a = detail("/alerts/u1/e1", event({ actions: [{ type: "escalate" }], createdAt: at }));
+    expect(await screen.findByText("Clip uploading…")).toBeTruthy();
+    a.unmount();
+
+    const b = detail("/alerts/u1/e1", event({ actions: [{ type: "push" }], createdAt: at }));
+    await screen.findByText("Snapshot uploading…");
+    expect(screen.queryByText(/Clip/)).toBeNull();
+    expect(document.querySelector("video")).toBeNull();
+    b.unmount();
+
+    detail("/alerts/u1/e1", event({ actions: [{ type: "escalate" }], clipPath: "households/u1/events/e1/clip.webm" }));
+    expect(await screen.findByText("Clip expired (deleted after 7 days).")).toBeTruthy();
   });
 
   it("flips uploading to the image when snapshotPath arrives live", async () => {

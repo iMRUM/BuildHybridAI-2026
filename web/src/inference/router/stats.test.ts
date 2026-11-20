@@ -48,6 +48,17 @@ describe("RouterStats", () => {
     expect(counterText(snap)).toContain("2 frames uploaded");
   });
 
+  it("clip decisions count confirmed uploads as video clips and nothing else", () => {
+    const { s } = setup();
+    s.record(d({ where: "cloud", kind: "clip", outcome: "confirmed", framesSent: 0, latencyMs: null }));
+    s.record(d({ where: "cloud", kind: "clip", outcome: "error", framesSent: 0, latencyMs: null, reason: "clip: x" }));
+    const snap = s.snapshot();
+    expect(snap.videoClipsUploaded).toBe(1);
+    expect(snap.framesUploaded).toEqual({ confirm: 0, vision: 0, snapshot: 0 });
+    expect(snap.cloud.confirmations).toBe(0);
+    expect(snap.log).toHaveLength(2);
+  });
+
   it("splits confirm outcomes and adds framesSent to framesUploaded.confirm", () => {
     const { s } = setup();
     s.record(d({ where: "cloud", kind: "confirm", outcome: "confirmed", framesSent: 3 }));
