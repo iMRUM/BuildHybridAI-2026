@@ -12,6 +12,10 @@ SA_NAME=turn-relay
 SA="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
 SECRET=turn-shared-secret
 HOST_SECRET=turn-host
+NETWORK=${NETWORK:-default}
+TURN_ALLOW="udp:3478,tcp:3478,udp:49152-49252"
+TURN_RANGES=0.0.0.0/0
+TURN_TAGS=turn
 DIR=$(cd "$(dirname "$0")" && pwd)
 g() { gcloud --project "$PROJECT" --quiet "$@"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -48,17 +52,39 @@ fi
 IP=$(g compute addresses describe "$IP_NAME" --region "$REGION" --format='value(address)')
 echo "$IP"
 
+step "Network ($NETWORK)"
+if ! g compute networks describe "$NETWORK" >/dev/null 2>&1; then
+  echo "network $NETWORK not found in $PROJECT; set NETWORK=<name> to use another" >&2
+  exit 1
+fi
+echo "exists"
+
 step "Firewall (allow-turn)"
+# "<allowed>|<source ranges>|<target tags>", each sorted and comma-joined, allowed in TURN_ALLOW's form.
+fw_shape() {
+  python3 -c '
+import json, sys
+r = json.load(sys.stdin)
+allow = sorted(a["IPProtocol"] + ":" + p for a in r.get("allowed", []) for p in a.get("ports", [""]))
+print(",".join(allow) + "|" + ",".join(sorted(r.get("sourceRanges", []))) + "|" + ",".join(sorted(r.get("targetTags", []))))
+'
+}
+WANT="$(python3 -c 'import sys; print(",".join(sorted(sys.argv[1].split(","))))' "$TURN_ALLOW")|$TURN_RANGES|$TURN_TAGS"
 if ! g compute firewall-rules describe allow-turn >/dev/null 2>&1; then
-  g compute firewall-rules create allow-turn --network=default --direction=INGRESS --target-tags=turn \
-    --source-ranges=0.0.0.0/0 --allow=udp:3478,tcp:3478,udp:49152-49252
+  g compute firewall-rules create allow-turn --network="$NETWORK" --direction=INGRESS --target-tags="$TURN_TAGS" \
+    --source-ranges="$TURN_RANGES" --allow="$TURN_ALLOW"
+elif [ "$(g compute firewall-rules describe allow-turn --format=json | fw_shape)" != "$WANT" ]; then
+  g compute firewall-rules update allow-turn --allow="$TURN_ALLOW" --source-ranges="$TURN_RANGES" --target-tags="$TURN_TAGS"
+  echo "updated to $WANT"
+else
+  echo "matches"
 fi
 
 step "VM ($VM)"
 if ! g compute instances describe "$VM" --zone "$ZONE" >/dev/null 2>&1; then
   g compute instances create "$VM" --zone "$ZONE" --machine-type=e2-micro \
     --image-family=debian-12 --image-project=debian-cloud --boot-disk-size=10GB --boot-disk-type=pd-standard \
-    --address="$IP" --tags=turn --service-account="$SA" --scopes=cloud-platform \
+    --network="$NETWORK" --address="$IP" --tags="$TURN_TAGS" --service-account="$SA" --scopes=cloud-platform \
     --metadata-from-file="startup-script=$DIR/startup.sh,turn-conf=$DIR/turnserver.conf.tmpl"
 else
   g compute instances add-metadata "$VM" --zone "$ZONE" \

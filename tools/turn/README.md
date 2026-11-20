@@ -18,14 +18,14 @@ gcloud compute ssh hearthguard-turn --zone us-central1-a --project hearthguard-2
 npx -y firebase-tools@latest deploy --only functions:getIceServers --project hearthguard-2026
 ```
 
-Self-test on the VM: an allocation with signed credentials over UDP and TCP, and a wrong password, which must be refused.
+Self-test on the VM: an allocation with signed credentials over UDP and TCP, and a wrong password, which must be refused. It ends with `PASS` (exit 0) or `FAIL (<n>)` (exit 1).
 
 ```bash
 gcloud compute scp tools/turn/selftest.sh hearthguard-turn:/tmp/ --zone us-central1-a --project hearthguard-2026
 gcloud compute ssh hearthguard-turn --zone us-central1-a --project hearthguard-2026 --command 'bash /tmp/selftest.sh'
 ```
 
-`deploy.sh` is idempotent. A second run after editing `startup.sh` or the template updates the VM metadata. Then reset the VM to apply it: `gcloud compute instances reset hearthguard-turn --zone us-central1-a --project hearthguard-2026`.
+`deploy.sh` is idempotent. It uses the `default` network (set `NETWORK=<name>` for another) and stops if that network is missing. If `allow-turn` already exists with other ports, source ranges or tags, it updates the rule to the expected ones. A second run after editing `startup.sh` or the template updates the VM metadata. Then reset the VM to apply it: `gcloud compute instances reset hearthguard-turn --zone us-central1-a --project hearthguard-2026`.
 
 ## Rotate the secret
 
