@@ -41,10 +41,10 @@ Spec §5.4: escalated events also upload a short clip. A backup contact deciding
 
 - A new `ClipRecorder` module owns at most one in-flight recording per source. It records the source's `MediaStream` (`LiveSource.start()` is idempotent and returns it) with `MediaRecorder`, `mimeType: "video/webm"`, `videoBitsPerSecond: 1_000_000`, for `CLIP_MS = 5000`. Audio tracks are included when the source has them ("Someone calling for help" is an audio rule).
 - **When it starts:**
-  - Visual: on each `frame-candidate` that is queued, if an enabled visual rule with `escalate` covers the source.
+  - Visual: when the on-device check (or cloud vision) matches a rule with `escalate` on the source, before the event is written. *Amended 2026-11-20 after the final review:* starting on every queued `frame-candidate` would encode every 20–30 s on idle heartbeats (Unattended fire covers all cameras), which contradicts the reason for approach B. The clip starts about 1–6 s after the trigger.
   - Audio: on each `audio-event`, if an enabled audio rule with `escalate` covers the source and the source has video.
-  - If a recording for that source is already running or finished less than 30 s ago, it is reused, not restarted.
-- **Kept or dropped:** a finished recording waits up to 30 s (`CLIP_KEEP_MS`) to be claimed by an event, then it is dropped from memory. Each recording is claimed at most once.
+  - If an unclaimed recording for that source is still running, it is reused, not restarted (a finished one would show an earlier moment).
+- **Kept or dropped:** the event takes (claims) the recording when it is written, before any cloud call, so a slow confirmation cannot outlast it. An unclaimed recording is dropped from memory 30 s (`CLIP_KEEP_MS`) after it started. Each recording is claimed at most once. A claim with no recording is logged as a skipped `clip` decision.
 - Injected into the router as a dependency (like `uploadSnapshot`), so router tests use a fake. With no recorder injected, nothing changes.
 
 ### Upload

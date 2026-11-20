@@ -806,14 +806,17 @@ describe("createRouter: escalation clips (P26)", () => {
     return c;
   }
 
-  it("records from the trigger and uploads once the cloud confirms", async () => {
+  it("records from the on-device match, holds it at event creation, uploads once the cloud confirms", async () => {
     const clips = fakeClips();
     const t = setup({ clips });
-    const c = await unattendedFire(t);
-    expect(clips.start).toHaveBeenCalledWith(t.src, c.at);
-    expect(clips.start.mock.invocationCallOrder[0]).toBeLessThan(t.device.mock.invocationCallOrder[0]);
+    await unattendedFire(t);
+    expect(clips.start).toHaveBeenCalledTimes(1);
+    expect(clips.start).toHaveBeenCalledWith(t.src, expect.any(Number));
+    expect(clips.start.mock.invocationCallOrder[0]).toBeGreaterThan(t.device.mock.invocationCallOrder[0]);
     expect(t.verdicts).toEqual([expect.objectContaining({ id: "e1", status: "confirmed" })]);
     expect(clips.claim).toHaveBeenCalledWith("cam1");
+    // Held before the (possibly slow) cloud call, so the recording cannot expire first.
+    expect(clips.claim.mock.invocationCallOrder[0]).toBeLessThan(t.verifier.verifyVisual.mock.invocationCallOrder[0]);
     expect(t.uploadClip).toHaveBeenCalledTimes(1);
     expect(t.uploadClip).toHaveBeenCalledWith("e1", t.events[0].actions, VIDEO);
     const verdict = (t.repos.recordCloudVerdict as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0];
@@ -827,8 +830,23 @@ describe("createRouter: escalation clips (P26)", () => {
     const t = setup({ clips, visual: async (i) => cloudOk(i.rule.id, false) });
     await unattendedFire(t);
     expect(t.verdicts).toEqual([expect.objectContaining({ status: "dismissed" })]);
-    expect(clips.claim).not.toHaveBeenCalled();
     expect(t.uploadClip).not.toHaveBeenCalled();
+    expect(clipLog(t)).toEqual([]);
+  });
+
+  it("idle checks with no escalate match never record", async () => {
+    const clips = fakeClips();
+    const t = setup({ clips });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(false, false));
+    for (let i = 0; i < 3; i++) {
+      t.setNow(t.getNow() + 30_000);
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow(), "heartbeat"));
+      await t.flush();
+    }
+    expect(t.device).toHaveBeenCalledTimes(3);
+    expect(clips.start).not.toHaveBeenCalled();
   });
 
   it("uploads the clip when the cloud fails and the event fails open", async () => {
@@ -904,13 +922,14 @@ describe("createRouter: escalation clips (P26)", () => {
     expect(clips.start).not.toHaveBeenCalled();
   });
 
-  it("no recording to claim means no upload and nothing logged", async () => {
+  it("no recording to claim means no upload, logged as skipped", async () => {
     const clips = fakeClips(null);
     const t = setup({ clips });
     await unattendedFire(t);
     expect(clips.claim).toHaveBeenCalledTimes(1);
     expect(t.uploadClip).not.toHaveBeenCalled();
-    expect(clipLog(t)).toEqual([]);
+    expect(clipLog(t)).toEqual([expect.objectContaining({ outcome: "skipped", reason: "clip: no recording" })]);
+    expect(t.router.stats.snapshot().videoClipsUploaded).toBe(0);
   });
 
   it("an upload failure is logged; event and snapshot are unaffected", async () => {

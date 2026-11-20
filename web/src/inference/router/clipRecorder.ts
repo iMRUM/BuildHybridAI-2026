@@ -1,4 +1,4 @@
-// Escalation clips (P26): records ~5 s of a source from the moment a trigger arrives,
+// Escalation clips (P26): records ~5 s of a source once an escalate rule matches,
 // so a confirmed escalate event can upload what happened. Nothing records while idle;
 // an unclaimed recording is forgotten after CLIP_KEEP_MS and never leaves the hub.
 import type { LiveSource } from "../../sources/types";
@@ -18,7 +18,7 @@ export type RecorderLike = {
 };
 
 export type ClipRecorder = {
-  /** Starts recording the source unless an unclaimed recording began within CLIP_KEEP_MS. Never throws. */
+  /** Starts recording the source unless an unclaimed recording of it is still running. Never throws. */
   start(source: LiveSource, at: number): void;
   /** The source's current recording, once: resolves when it ends; null if none, already claimed, or failed. */
   claim(sourceId: string): Promise<Blob | null>;
@@ -80,7 +80,8 @@ export function createClipRecorder(
       if (stopped) return;
       const id = source.id;
       const existing = recs.get(id);
-      if (existing && !existing.claimed && at - existing.startedAt < CLIP_KEEP_MS) return;
+      // Reuse only a recording still in progress: a finished one shows an earlier moment.
+      if (existing && !existing.claimed && at - existing.startedAt < CLIP_MS) return;
       const rec: Rec = { startedAt: at, blob: Promise.resolve(null), claimed: false, recorder: null, timers: [] };
       rec.blob = record(rec, source);
       rec.timers.push(setTimer(() => recs.get(id) === rec && recs.delete(id), CLIP_KEEP_MS));

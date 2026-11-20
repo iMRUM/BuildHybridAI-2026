@@ -90,15 +90,22 @@ describe("createClipRecorder", () => {
     expect(await t.rec.claim("cam1")).toBeNull();
   });
 
-  it("reuses an unclaimed recording for triggers within CLIP_KEEP_MS", async () => {
+  it("reuses an unclaimed recording only while it is still running", async () => {
     const t = setup();
     t.rec.start(t.source, t.getNow());
+    await t.flush();
     await t.advance(2_000);
-    t.rec.start(t.source, t.getNow());
-    await t.advance(10_000);
     t.rec.start(t.source, t.getNow());
     await t.flush();
     expect(t.createRecorder).toHaveBeenCalledTimes(1);
+    await t.advance(CLIP_MS);
+    t.rec.start(t.source, t.getNow());
+    await t.flush();
+    expect(t.createRecorder).toHaveBeenCalledTimes(2);
+    await t.advance(CLIP_MS);
+    // The claim gets the newer recording, not the one that ended before this trigger.
+    expect(await t.rec.claim("cam1")).not.toBeNull();
+    expect(t.recorders[1].stop).toHaveBeenCalled();
   });
 
   it("starts a new recording after a claim", async () => {
