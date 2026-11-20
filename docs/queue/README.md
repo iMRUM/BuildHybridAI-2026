@@ -86,7 +86,7 @@ short label for grouping.
 | P11 | [Phone camera node](items/P11-phone-camera-node.md) | done | P07 | web/src/ui/node, web/src/sources/webrtc | C |
 | P27 | [Phone node on home Wi-Fi: TURN fallback and ICE-failure hint](items/P27-phone-node-on-home-wi-fi-turn-fallback.md) | done | P11 | web/src/sources/webrtc, web/src/ui/node, functions/, hosted:firebase | C |
 | P25 | [Fire verdict flips to "people present" mid-clip](items/P25-fire-verdict-flips-to-people-present-mid.md) | done |  | web/src/rules, web/src/inference/router | C |
-| P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | todo | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
+| P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | done | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
 | P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | done | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
 | P29 | [index.html no-cache on Hosting](items/P29-index-html-no-cache-on-hosting.md) | done |  | firebase.json, hosted:firebase | D |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
