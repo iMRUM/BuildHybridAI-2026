@@ -113,6 +113,18 @@ describe("RulesDrawer list", () => {
   });
 });
 
+describe("RulesDrawer test panel", () => {
+  it("a visual custom rule offers Test on a camera with the hub's live sources", () => {
+    const live = { ...cam, status: () => "live" as const, start: vi.fn(), stop: vi.fn(), onStatus: () => () => {} };
+    render(
+      <RulesDrawer state={ready([...BUILTINS])} repo={repo()} sources={[cam]} liveSources={[live]} uploads={[]} nano={{ state: "available" }} onClose={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    expect(screen.getByRole("region", { name: "Test on a camera" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Camera to test")).toHaveValue("s1");
+  });
+});
+
 describe("BuiltinEditor", () => {
   it("has no Delete, saves only changed fields and can reset", async () => {
     const { r } = renderDrawer(ready([...BUILTINS]));

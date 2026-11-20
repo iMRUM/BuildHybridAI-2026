@@ -7,6 +7,7 @@ import type { HubModelStatus } from "../routerPort";
 import { BuiltinEditor } from "./BuiltinEditor";
 import { CustomEditor } from "./CustomEditor";
 import { RuleRow } from "./RuleRow";
+import { RuleTestPanel } from "./RuleTestPanel";
 import type { RulesRepo } from "./rulesRepoPort";
 import type { RulesState } from "./useRules";
 import "./rules.css";
@@ -18,9 +19,9 @@ export function RulesDrawer({
   state,
   repo,
   sources,
-  liveSources: _liveSources,
+  liveSources,
   uploads,
-  nano: _nano,
+  nano,
   onPreview,
   onClose,
 }: {
@@ -74,6 +75,7 @@ export function RulesDrawer({
         sources={sources}
         uploads={uploads}
         onPreview={onPreview}
+        testSlot={(draft) => <RuleTestPanel draft={draft} liveSources={liveSources} nano={nano} />}
         onDone={toList}
       />
     );
