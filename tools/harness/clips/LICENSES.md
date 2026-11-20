@@ -21,6 +21,13 @@ Every clip the harness uses is listed here with its source and licence. Only CC0
 | `visual/red-kettle.jpg` | Project 365 #291: Steam Machine | comedy_nose | https://www.flickr.com/photos/23408922@N07/14946566483 | Public Domain Mark 1.0 (by the author) | ≤640 px |
 | `visual/tea-steam.jpg` | Tea on the countertop | freestocks.org | https://www.flickr.com/photos/135396164@N05/34419804081 | CC0 1.0 | ≤640 px |
 | `visual/child-kneeling.jpg` | Game Child | Kristin Hardwick | https://stocksnap.io/photo/game-child-COUUDH0SZ0 | CC0 1.0 (StockSnap) | ≤640 px |
+| `visual/stove-pot-rape.jpg` | A pot of rape cooking on stove | Olgatladi2020 | https://commons.wikimedia.org/wiki/File:A_pot_of_rape_cooking_on_stove.jpg | CC0 1.0 | ≤640 px |
+| `visual/stove-asparagus.jpg` | Steam-boiling green asparagus | W.carter | https://commons.wikimedia.org/wiki/File:Steam-boiling_green_asparagus.jpg | CC0 1.0 | ≤640 px |
+| `visual/stove-pot-boiling.mp4` | Milkwatcher Milchklopfer | Lulumara | https://commons.wikimedia.org/wiki/File:Milkwatcher_Milchklopfer.webm | CC0 1.0 | P31: 0–6.4 s, ≤640 px, H.264, no audio |
+| `visual/stove-cooktop-off.jpg` | Two High End Oven Cooktop Combinations | Stilfehler | https://commons.wikimedia.org/wiki/File:Two_High_End_Oven_Cooktop_Combinations.jpg | CC0 1.0 | ≤640 px |
+| `visual/stove-kitchen-empty.jpg` | Newly renovated kitchen with cabinets refrigerator stove and hardwood floor | Tomwsulcer | https://commons.wikimedia.org/wiki/File:Newly_renovated_kitchen_with_cabinets_refrigerator_stove_and_hardwood_floor.jpg | CC0 1.0 | ≤640 px |
+| `visual/stove-electric-off.jpg` | Westinghouse electric stove at NTM museum, Prague | Kotivalo | https://commons.wikimedia.org/wiki/File:Westinghouse_electric_stove_at_NTM_museum,_Prague.jpg | CC0 1.0 | ≤640 px |
+| `visual/stove-gas-off.mp4` | USVI MVI 5153 - Modern stainless steel stove with granite countertops and a stand mixer in the background | Government of the United States Virgin Islands | https://commons.wikimedia.org/wiki/File:USVI_MVI_5153_-_Modern_stainless_steel_stove_with_granite_countertops_and_a_stand_mixer_in_the_background.webm | Public domain (Commons licence tag) | P31: 0–10 s, ≤640 px, H.264, no audio |
 | `audio/smoke-alarm-real-1.mp3` | smoke alarm | opalmirage | https://freesound.org/people/opalmirage/sounds/666761/ | CC0 1.0 | from HQ preview, 2–8 s, mono |
 | `audio/smoke-alarm-real-2.mp3` | LOUD Smoke Alarm unplug.wav | LiftPizzas | https://freesound.org/people/LiftPizzas/sounds/557484/ | CC0 1.0 | from HQ preview, 0–6 s, mono |
 | `audio/smoke-alarm-t3-noisy.mp3` | Smoke-alarm T3 beep, far away | Hearthguard (ffmpeg) | `assets/demo/smoke-alarm.mp3` | generated | volume 0.3 + pink noise |

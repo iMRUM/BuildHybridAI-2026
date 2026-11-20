@@ -155,7 +155,8 @@
    "file": "tools/harness/clips/visual/red-kettle.jpg",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "stove-left-on": false
    },
    "room": "Kitchen",
    "unattended": true
@@ -165,11 +166,99 @@
    "file": "tools/harness/clips/visual/tea-steam.jpg",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "stove-left-on": false
    },
    "room": "Kitchen",
    "unattended": true,
    "note": "faint steam, amber tea in sunlight"
+  },
+  {
+   "id": "stove-pot-rape",
+   "file": "tools/harness/clips/visual/stove-pot-rape.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "steaming pot on an electric burner glowing red; nobody in frame"
+  },
+  {
+   "id": "stove-asparagus",
+   "file": "tools/harness/clips/visual/stove-asparagus.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "pot of asparagus boiling and steaming on a white hob"
+  },
+  {
+   "id": "stove-pot-boiling",
+   "file": "tools/harness/clips/visual/stove-pot-boiling.mp4",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "fallback staged clip for the live check: pot of water boiling on a steel hob, nobody in frame (6.4 s, loop it)",
+   "frames": {
+    "startSec": 0.5,
+    "count": 5,
+    "spacingMs": 1000
+   }
+  },
+  {
+   "id": "stove-cooktop-off",
+   "file": "tools/harness/clips/visual/stove-cooktop-off.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "cold gas hob in a showroom, empty pot on top"
+  },
+  {
+   "id": "stove-kitchen-empty",
+   "file": "tools/harness/clips/visual/stove-kitchen-empty.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "empty kitchen, gas range off; its oven clock display is lit (not the hob)"
+  },
+  {
+   "id": "stove-electric-off",
+   "file": "tools/harness/clips/visual/stove-electric-off.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "cold electric coil hob, museum exhibit, lid on one zone"
+  },
+  {
+   "id": "stove-gas-off",
+   "file": "tools/harness/clips/visual/stove-gas-off.mp4",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "empty kitchen, camera panning past a cold gas range",
+   "frames": {
+    "startSec": 0,
+    "count": 5,
+    "spacingMs": 2000
+   }
   },
   {
    "id": "child-kneeling",

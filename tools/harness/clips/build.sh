@@ -49,6 +49,15 @@ video "$(fetch "$C/0/0b/Flameless_candle_2.webm" led-candle-2.webm)" visual/led-
 image "$(fetch https://live.staticflickr.com/5131/5490154356_567c89df34_b.jpg empty-room-lights.jpg)" visual/empty-room-lights.jpg
 image "$(fetch https://live.staticflickr.com/5606/14946566483_805968fcc5_b.jpg red-kettle.jpg)" visual/red-kettle.jpg
 image "$(fetch https://live.staticflickr.com/4168/34419804081_3ae747a143_b.jpg tea-steam.jpg)" visual/tea-steam.jpg
+# --- visual: stove-left-on (P31). Sources: Wikimedia Commons, CC0
+image "$(fetch "$C/7/71/A_pot_of_rape_cooking_on_stove.jpg" pot-rape.jpg)" visual/stove-pot-rape.jpg
+image "$(fetch "$C/e/e7/Steam-boiling_green_asparagus.jpg" asparagus.jpg)" visual/stove-asparagus.jpg
+# fallback staged clip for the live check: a pot boiling on a hob, nobody in frame (6.4 s source; the live check loops it)
+video "$(fetch "$C/4/43/Milkwatcher_Milchklopfer.webm" milkwatcher.webm)" visual/stove-pot-boiling.mp4 0 6.4
+image "$(fetch "$C/c/c9/Two_High_End_Oven_Cooktop_Combinations.jpg" cooktop-two.jpg)" visual/stove-cooktop-off.jpg
+image "$(fetch "$C/3/35/Newly_renovated_kitchen_with_cabinets_refrigerator_stove_and_hardwood_floor.jpg" kitchen-renovated.jpg)" visual/stove-kitchen-empty.jpg
+image "$(fetch "$C/8/8c/Westinghouse_electric_stove_at_NTM_museum%2C_Prague.jpg" westinghouse.jpg)" visual/stove-electric-off.jpg
+video "$(fetch "$C/f/f3/USVI_MVI_5153_-_Modern_stainless_steel_stove_with_granite_countertops_and_a_stand_mixer_in_the_background.webm" usvi-stove.webm)" visual/stove-gas-off.mp4 0 10
 # --- visual: fall negative
 image "$(fetch https://cdn.stocksnap.io/img-thumbs/960w/COUUDH0SZ0.jpg child-kneeling.jpg)" visual/child-kneeling.jpg
 

@@ -59,7 +59,7 @@ describe("repo manifest", () => {
   });
 
   it("has at least 3 positives and 3 negatives for each scored rule", () => {
-    for (const id of ["unattended-fire", "smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"]) {
+    for (const id of ["unattended-fire", "smoke-alarm", "baby-crying", "glass-breaking", "call-for-help", "stove-left-on"]) {
       const labels = r.clips.flatMap((c) => (id in c.labels ? [c.labels[id]] : []));
       expect(labels.filter(Boolean).length, id).toBeGreaterThanOrEqual(3);
       expect(labels.filter((l) => !l).length, id).toBeGreaterThanOrEqual(3);
