@@ -2,6 +2,7 @@ import type { EventDoc, Rule, Severity } from "../../rules/model";
 import { decisionPath } from "./decisionPath";
 import { eventTime } from "./format";
 import type { EventsState } from "./useEvents";
+import { Empty, ErrorState, Loading } from "../shell/states";
 
 const GLYPH: Record<Severity, string> = { critical: "▲", warning: "●", info: "·" };
 
@@ -33,15 +34,10 @@ export function EventTimeline({ state, rules, now = Date.now() }: { state: Event
   return (
     <section className="hub-timeline" aria-label="Events">
       <h2>Events</h2>
-      {state.status === "loading" && <p className="muted">Loading events…</p>}
-      {state.status === "error" && (
-        <div className="error">
-          <p>Couldn't load events: {state.message}</p>
-          <button onClick={state.retry}>Retry</button>
-        </div>
-      )}
+      {state.status === "loading" && <Loading label="Loading events…" />}
+      {state.status === "error" && <ErrorState message={`Couldn't load events: ${state.message}`} onRetry={state.retry} />}
       {state.status === "ready" && state.events.length === 0 && (
-        <p className="muted">No events yet. When a rule matches, it shows up here.</p>
+        <Empty title="No events yet." hint="When a rule matches, it shows up here." />
       )}
       {state.status === "ready" && state.events.length > 0 && (
         <ol className="events">

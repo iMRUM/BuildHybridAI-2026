@@ -349,7 +349,8 @@ describe("EventTimeline", () => {
     const { rerender } = render(<EventTimeline state={{ status: "loading" }} rules={rules} />);
     expect(screen.getByText("Loading events…")).toBeInTheDocument();
     rerender(<EventTimeline state={{ status: "ready", events: [] }} rules={rules} />);
-    expect(screen.getByText("No events yet. When a rule matches, it shows up here.")).toBeInTheDocument();
+    expect(screen.getByText("No events yet.")).toBeInTheDocument();
+    expect(screen.getByText("When a rule matches, it shows up here.")).toBeInTheDocument();
   });
   it("rows with path, alert text, just now, ack", () => {
     render(

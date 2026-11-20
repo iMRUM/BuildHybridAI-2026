@@ -1,4 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
+import { ErrorState, Loading } from "../shell/states";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
@@ -125,7 +126,13 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
     // readSource is a stable default or an injected test double.
   }, [pairing.hid, pairing.sourceId, attempt]);
 
-  if (loaded.status === "loading") return <div className="node"><h1>Camera node</h1><p className="muted">Loading…</p></div>;
+  if (loaded.status === "loading")
+    return (
+      <div className="node">
+        <h1>Camera node</h1>
+        <Loading label="Loading this camera…" />
+      </div>
+    );
   if (loaded.status === "denied")
     return (
       <div className="node">
@@ -146,8 +153,7 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
     return (
       <div className="node">
         <h1>Camera node</h1>
-        <p>Couldn't load this camera: {loaded.message}</p>
-        <button type="button" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+        <ErrorState message={`Couldn't load this camera: ${loaded.message}`} onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
   return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} player={deps?.player} />;
@@ -222,8 +228,8 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
   return (
     <div className="node">
       <h1>Camera node</h1>
-      <p>{info.name} · {info.room}</p>
-      <fieldset className="choice" disabled={running}>
+      <p className="node-where">{info.name} · {info.room}</p>
+      <fieldset className="segmented" disabled={running}>
         <legend className="sr-only">Camera</legend>
         <label><input type="radio" name="camera" checked={camera === "rear"} onChange={() => setCamera("rear")} /> Rear</label>
         <label><input type="radio" name="camera" checked={camera === "front"} onChange={() => setCamera("front")} /> Front</label>
@@ -231,7 +237,9 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
       {running ? (
         <>
           <video ref={video} autoPlay muted playsInline />
-          <p className="status" role="status">{STATUS[st.state]}</p>
+          <p className="node-status" role="status">
+            <span className={`pill node-${st.state}`}>{STATUS[st.state]}</span>
+          </p>
           {st.state === "cant-connect" && <p className="small">{CANT_CONNECT_HINT}</p>}
           <p className="small">
             {wake.state === "on"
@@ -246,13 +254,13 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
               Played {played.sound} · {new Date(played.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </p>
           )}
-          <button type="button" onClick={() => void session.stop()}>Stop</button>
+          <button type="button" className="block" onClick={() => void session.stop()}>Stop</button>
         </>
       ) : (
         <>
-          {st.state === "taken-over" && <p className="status" role="status">{STATUS["taken-over"]}</p>}
-          {errorText != null && <p className="status" role="alert">Something went wrong: {errorText}</p>}
-          <button type="button" onClick={start}>Start</button>
+          {st.state === "taken-over" && <p className="banner warn" role="status">{STATUS["taken-over"]}</p>}
+          {errorText != null && <p className="banner error" role="alert">Something went wrong: {errorText}</p>}
+          <button type="button" className="primary block" onClick={start}>Start</button>
         </>
       )}
     </div>

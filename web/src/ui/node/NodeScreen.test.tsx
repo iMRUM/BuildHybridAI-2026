@@ -127,6 +127,7 @@ describe("NodeScreen", () => {
     await screen.findByText("Connecting…");
     act(() => f.emit("live"));
     expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(screen.getByText("Live")).toHaveClass("pill", "node-live");
     expect(screen.getByText(/Screen may turn off/)).toBeInTheDocument(); // jsdom has no wakeLock
     act(() => f.ping(Date.now()));
     expect(screen.getByText(/Last ping \d+ s ago/)).toBeInTheDocument();

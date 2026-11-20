@@ -6,6 +6,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db, storage } from "../../firebase/app";
 import { ackEvent, type watchEvent as watchEventFn } from "../../rules/eventsRepo";
 import type { AckKind, EventDoc } from "../../rules/model";
+import { Empty, ErrorState, Loading } from "../shell/states";
 import { HouseholdError } from "../../household/HouseholdError";
 import { useHousehold } from "../../household/useHousehold";
 import { ago } from "../hub/format";
@@ -38,7 +39,7 @@ function WithHousehold({ deps }: { deps: DetailDeps }) {
   return (
     <div className="alert-detail">
       <Link to="/alerts">All alerts</Link>
-      {household.status === "error" ? <HouseholdError state={household} /> : <p className="muted">Loading household…</p>}
+      {household.status === "error" ? <HouseholdError state={household} /> : <Loading label="Loading household…" />}
     </div>
   );
 }
@@ -56,10 +57,10 @@ function DetailBody({ myHid, deps }: { myHid: string; deps: DetailDeps }) {
   const loadClip = deps.loadClip ?? ((p: string) => loadClipFn(storage, p));
 
   let body;
-  if (!mine) body = <p className="error">This alert belongs to another household.</p>;
-  else if (state.status === "loading") body = <p className="muted">Loading…</p>;
-  else if (state.status === "missing") body = <p>This alert no longer exists.</p>;
-  else if (state.status === "error") body = <p className="error">Couldn't load this alert: {state.message}</p>;
+  if (!mine) body = <ErrorState message="This alert belongs to another household." />;
+  else if (state.status === "loading") body = <Loading label="Loading alert…" />;
+  else if (state.status === "missing") body = <Empty title="This alert no longer exists." />;
+  else if (state.status === "error") body = <ErrorState message={`Couldn't load this alert: ${state.message}`} />;
   else body = <Body event={state.event} now={now} ack={ack} load={load} loadClip={loadClip} hid={hid} />;
 
   return (

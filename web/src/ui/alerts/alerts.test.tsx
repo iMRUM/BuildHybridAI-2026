@@ -176,6 +176,30 @@ describe("feed", () => {
     expect(await screen.findByText("No alerts yet.")).toBeTruthy();
   });
 
+  it("shows an error with Retry that re-subscribes", async () => {
+    const watch = vi.fn((_db: unknown, _hid: string, _cb: unknown, opts: { onError?: (e: Error) => void }) => {
+      if (watch.mock.calls.length === 1) opts.onError?.(new Error("offline"));
+      return () => {};
+    });
+    feed([], { watchEvents: watch as never });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Couldn't load alerts: offline");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(watch).toHaveBeenCalledTimes(2));
+  });
+
+  it("explains the empty feed", async () => {
+    feed([]);
+    expect(await screen.findByText("When something needs your attention, it shows up here.")).toBeTruthy();
+  });
+
+  it("marks where each alert was decided", async () => {
+    feed([event({ id: "a", cloud: null }), event({ id: "b", cloud: { match: true, confidence: 0.9, note: "", latencyMs: 1 } })]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].textContent).toContain("on-device");
+    expect(links[1].textContent).toContain("cloud-confirmed");
+  });
+
   it("shows a dismissible banner for a foreground push", async () => {
     let fire: (t: string) => void = () => {};
     feed([], {

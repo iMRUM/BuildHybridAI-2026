@@ -17,6 +17,7 @@ import { AddSourcePanel } from "./AddSourcePanel";
 import { SoundBanners, SoundIndicator } from "./SoundBanners";
 import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
+import { Empty, Loading } from "../shell/states";
 import { useActionRunner } from "./useActionRunner";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
@@ -71,7 +72,7 @@ function WithHousehold() {
   const household = useHousehold(user);
   const uid = user?.uid;
   if (household.status === "error") return <HouseholdError state={household} />;
-  if (household.status !== "ready" || !uid) return <p className="muted">Loading household…</p>;
+  if (household.status !== "ready" || !uid) return <Loading label="Loading household…" />;
   if (household.household.id !== uid) {
     return (
       <p className="muted">
@@ -91,7 +92,7 @@ function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; setti
     return m;
   }, [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
-  if (!router) return <p className="muted">Loading household…</p>;
+  if (!router) return <Loading label="Starting the hub…" />;
   return <HubBody manager={manager} router={router} hid={uid} settings={settings} canPairPhone={canPair} routerState={routerState} />;
 }
 
@@ -274,7 +275,11 @@ function HubBody({
             />
           )}
           {hub.sources.length === 0 && !adding && (
-            <p className="muted">No cameras or mics yet. Add this laptop's camera, or a video file, to start watching.</p>
+            <Empty
+              title="No cameras or mics yet."
+              hint="Add this laptop's camera, a phone, or a video file to start watching."
+              action={{ label: "+ Add a camera", onClick: () => setAdding(true) }}
+            />
           )}
           <div className="tiles">
             {hub.sources.map((v) => (

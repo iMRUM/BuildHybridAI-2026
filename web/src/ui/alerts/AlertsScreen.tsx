@@ -11,6 +11,7 @@ import { useHousehold } from "../../household/useHousehold";
 import { ago } from "../hub/format";
 import { useEvents } from "../hub/useEvents";
 import { PushCard } from "./PushCard";
+import { Empty, ErrorState, Loading } from "../shell/states";
 import "./alerts.css";
 
 export type AlertsDeps = {
@@ -56,7 +57,7 @@ function WithHousehold({ deps }: { deps: AlertsDeps }) {
   const { user } = useAuth();
   const household = useHousehold(user);
   if (household.status === "error") return <HouseholdError state={household} />;
-  if (household.status !== "ready") return <p className="muted">Loading household…</p>;
+  if (household.status !== "ready") return <Loading label="Loading household…" />;
   return <AlertsBody hid={household.household.id} deps={deps} />;
 }
 
@@ -131,18 +132,16 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
     <div className="alerts">
       <h1>Alerts</h1>
       {banner && (
-        <p className="banner" role="status">
+        <p className="banner warn" role="status">
           {banner} <button className="link" onClick={() => setBanner(null)}>Dismiss</button>
         </p>
       )}
       {support && <PushCard support={support} onEnable={enable} error={enableError} pending={pending} />}
-      {events.status === "loading" && <p className="muted">Loading alerts…</p>}
-      {events.status === "error" && (
-        <p className="error">
-          Couldn't load alerts: {events.message} <button onClick={events.retry}>Retry</button>
-        </p>
+      {events.status === "loading" && <Loading label="Loading alerts…" />}
+      {events.status === "error" && <ErrorState message={`Couldn't load alerts: ${events.message}`} onRetry={events.retry} />}
+      {events.status === "ready" && events.events.length === 0 && (
+        <Empty title="No alerts yet." hint="When something needs your attention, it shows up here." />
       )}
-      {events.status === "ready" && events.events.length === 0 && <p className="muted">No alerts yet.</p>}
       {events.status === "ready" && events.events.length > 0 && (
         <ul className="alert-list">
           {events.events.map((e) => (
@@ -154,6 +153,12 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
   );
 }
 
+/** Where the decision was made: on this home's hub, or confirmed / heard in the cloud. */
+function where(e: EventDoc): string {
+  if (e.cloud) return e.device ? "cloud-confirmed" : "cloud";
+  return "on-device";
+}
+
 function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
   const muted = e.status === "pending" || e.status === "dismissed";
   return (
@@ -162,7 +167,8 @@ function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
         <span className="alert-sev">{e.severity}</span>
         <strong>{e.ruleName}</strong>
         <span>{e.room}</span>
-        <span className="muted">{e.createdAt ? ago(e.createdAt.toMillis(), now) : "just now"}</span>
+        <span className={`badge ${e.cloud ? "badge-cloud" : "badge-device"}`}>{where(e)}</span>
+        <span className="muted alert-time">{e.createdAt ? ago(e.createdAt.toMillis(), now) : "just now"}</span>
         {e.ack && <span className="badge">{ackLabel[e.ack.kind]}</span>}
         {e.alertText && <span className="alert-text">{e.alertText}</span>}
       </Link>
