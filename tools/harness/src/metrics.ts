@@ -69,10 +69,10 @@ const sec = (v: number | null) => (v === null ? "–" : `${(v / 1000).toFixed(1)
 
 export function toMarkdown(
   stats: RuleStats[],
-  meta: { model: string; promptVersion: number; date: string; costUsd: number; thresholds: Record<string, number> },
+  meta: { model: string; promptVersion: number; date: string; costUsd: number; thresholds: Record<string, number>; where?: "cloud" | "on-device" },
 ): string {
   const lines = [
-    `Harness run ${meta.date}: model \`${meta.model}\`, cloud prompt v${meta.promptVersion}, cost $${meta.costUsd.toFixed(4)}`,
+    `Harness run ${meta.date}${meta.where ? `, Where: ${meta.where}` : ""}: model \`${meta.model}\`, ${meta.where === "on-device" ? "device" : "cloud"} prompt v${meta.promptVersion}, cost $${meta.costUsd.toFixed(4)}`,
     "",
     "| rule | TP | FP | FN | TN | precision | recall | p50 | p95 | errors | invalid | threshold | note |",
     "|---|---|---|---|---|---|---|---|---|---|---|---|---|",

@@ -23,6 +23,10 @@ npm --prefix web run test:harness     # type check + unit tests (no live calls)
 
 The page also exposes `window.__harness` (config, clips, `lastRun`) for automation.
 
+## On-device mode
+
+Set **Where** to *on-device* to run the visual rules through Gemini Nano in this Chrome instead of the cloud. There is no dry run and no budget gate (nothing is spent); the page shows "Nano unavailable" if Nano is not ready. All selected visual rules go in one batched prompt per frame (the hub's real prompt, `DEVICE_PROMPT_VERSION`). A clip matches a rule when any frame does. Extra rows: **presence** (person-present per frame vs `unattended`) and **fire-on-stove+** (how often the fire question also matches `stove-left-on` clips). The raw run is in `window.__harness.lastDeviceRun`.
+
 ## Budget
 
 The owner capped all of P06's live calls at **$1.50** (2026-11-18). The running total is kept in this browser's `localStorage` (`hearthguard.p06.spentUsd`), using the real token counts from each reply. Prices are in `src/pricing.ts`, with the date they were checked. Ask the owner before any run that would go past the cap.

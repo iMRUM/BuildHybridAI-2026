@@ -4,7 +4,9 @@ import type { ClipEntry } from "./manifest";
 import { costUsd, estimateCall } from "./pricing";
 
 export const FIRE_RULES = ["unattended-fire", "fire-attended"];
-export const VISUAL_RULES = [...FIRE_RULES, "person-fallen"];
+/** Visual rules asked as their own question (everything but the shared fire question). */
+export const OTHER_VISUAL_RULES = ["person-fallen", "stove-left-on"];
+export const VISUAL_RULES = [...FIRE_RULES, ...OTHER_VISUAL_RULES];
 export const AUDIO_RULES = ["smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"];
 /** Audio clips are ~6 s; the estimate assumes a little more. */
 const AUDIO_EST_SEC = 8;
@@ -31,8 +33,9 @@ export function planJobs(clips: ClipEntry[], selected: string[], repeats: number
       const fire = pick(c.labels, FIRE_RULES.filter((r) => selected.includes(r)));
       const fireRule = Object.keys(fire)[0];
       if (fireRule) once.push({ clipId: c.id, kind: "visual", callRuleIds: [fireRule], score: fire, frames });
-      if ("person-fallen" in c.labels && selected.includes("person-fallen"))
-        once.push({ clipId: c.id, kind: "visual", callRuleIds: ["person-fallen"], score: pick(c.labels, ["person-fallen"]), frames });
+      for (const id of OTHER_VISUAL_RULES)
+        if (id in c.labels && selected.includes(id))
+          once.push({ clipId: c.id, kind: "visual", callRuleIds: [id], score: pick(c.labels, [id]), frames });
     } else {
       const callRuleIds = AUDIO_RULES.filter((r) => selected.includes(r));
       const score = pick(c.labels, callRuleIds);

@@ -32,6 +32,12 @@ describe("planJobs", () => {
     expect(jobs[0].frames).toBe(1);
   });
 
+  it("a clip labelled stove-left-on plans one visual job calling stove-left-on", () => {
+    const stove: ClipEntry = { ...fireClip, id: "stove", labels: { "stove-left-on": true } };
+    const jobs = planJobs([stove], [...all, "stove-left-on"], 1);
+    expect(jobs.map((j) => [j.kind, j.callRuleIds, j.score])).toEqual([["visual", ["stove-left-on"], { "stove-left-on": true }]]);
+  });
+
   it("makes one audio call with every selected audio rule", () => {
     const [j] = planJobs([audio], all, 1);
     expect(j.callRuleIds).toEqual(["smoke-alarm", "baby-crying"]);
