@@ -25,7 +25,10 @@ import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { canPairPhone, registerPhoneSources } from "./phoneSources";
 import type { HubRouter } from "./routerPort";
 import { SourceTile } from "./SourceTile";
-import { useEvents, useRuleIndex } from "./useEvents";
+import { useEvents } from "./useEvents";
+import { RulesDrawer } from "./rules/RulesDrawer";
+import { firebaseRulesRepo, type RulesRepo } from "./rules/rulesRepoPort";
+import { useRules } from "./rules/useRules";
 import { useHubRouter, useOwnedRouter, pickRouter } from "./useHubRouter";
 import { useHubSources, type HubSourceManager } from "./useHubSources";
 import { tileVerdict } from "./verdict";
@@ -49,6 +52,8 @@ type Deps = {
   resolveSound?: (id: string) => Promise<SoundRef>;
   soundsRepo?: SoundsRepo;
   createRule?: (input: CustomRuleInput) => Promise<string>;
+  /** P15 rules editor writes; defaults to Firebase for `hid`. */
+  rulesRepo?: RulesRepo;
   /** Defaults to `location.search`; `?debug=actions` shows the Test actions panel. */
   search?: string;
 };
@@ -132,6 +137,7 @@ function HubBody({
   resolveSound,
   soundsRepo = firebaseSoundsRepo,
   createRule,
+  rulesRepo,
   search,
 }: Deps) {
   const snap = useHubRouter(router);
@@ -143,7 +149,13 @@ function HubBody({
   }, [router, settings]);
   const hub = useHubSources(manager, router, start);
   const events = useEvents(hid, watchEvents);
-  const rules = useRuleIndex(hid, watchRules);
+  const rulesState = useRules(hid, watchRules);
+  const rules = useMemo(
+    () => new Map((rulesState.status === "ready" ? rulesState.rules : []).map((r) => [r.id, r])),
+    [rulesState],
+  );
+  const repo = useMemo(() => rulesRepo ?? firebaseRulesRepo(hid), [rulesRepo, hid]);
+  const [showRules, setShowRules] = useState(false);
   const hidden = useHidden();
   const now = useNow();
   const [adding, setAdding] = useState(false);
@@ -186,6 +198,18 @@ function HubBody({
     <div className="hub">
       <h1 className="sr-only">Hub</h1>
       <HybridStrip snap={snap} fake={isFake(router)} />
+      {showRules && (
+        <RulesDrawer
+          state={rulesState}
+          repo={repo}
+          sources={hub.sources.map((v) => v.source)}
+          liveSources={hub.sources.filter((v) => v.status === "live").map((v) => v.source)}
+          uploads={uploads}
+          nano={snap.model}
+          onPreview={(sound) => void resolve(sound).then((ref) => player.play(ref)).catch((e: unknown) => setError(String(e)))}
+          onClose={() => setShowRules(false)}
+        />
+      )}
       <div className="hub-banners">
         <SoundBanners player={player} runner={runner} />
         {insecure && (
@@ -209,6 +233,9 @@ function HubBody({
             <h2>Cameras &amp; mics</h2>
             <span className="spacer" />
             <SoundIndicator player={player} />
+            <button onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
+              Rules
+            </button>
             <button onClick={() => setShowSounds((v) => !v)} aria-expanded={showSounds}>
               Sounds
             </button>

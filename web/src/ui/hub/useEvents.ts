@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { db } from "../../firebase/app";
 import { watchEvents } from "../../rules/eventsRepo";
-import type { EventDoc, Rule } from "../../rules/model";
-import { watchRules } from "../../rules/rulesRepo";
+import type { EventDoc } from "../../rules/model";
 
 export type EventsState =
   | { status: "loading" }
@@ -25,11 +24,4 @@ export function useEvents(hid: string, watch: typeof watchEvents = watchEvents):
   }, [hid, watch, attempt]);
 
   return state;
-}
-
-/** Effective rules by id (for decision paths and rule severity). */
-export function useRuleIndex(hid: string, watch: typeof watchRules = watchRules): Map<string, Rule> {
-  const [rules, setRules] = useState<Rule[]>([]);
-  useEffect(() => watch(db, hid, setRules), [hid, watch]);
-  return useMemo(() => new Map(rules.map((r) => [r.id, r])), [rules]);
 }

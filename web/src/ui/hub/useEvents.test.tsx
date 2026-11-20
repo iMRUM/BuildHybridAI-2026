@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { EventDoc, Rule } from "../../rules/model";
-import { useEvents, useRuleIndex } from "./useEvents";
+import { useEvents } from "./useEvents";
 import { event, rule } from "./fixtures.test-util";
 
 function fakeWatch() {
@@ -40,22 +40,5 @@ describe("useEvents", () => {
     const { unmount } = renderHook(() => useEvents("h1", watch as never));
     unmount();
     expect(subs[0].unsub).toHaveBeenCalled();
-  });
-});
-
-describe("useRuleIndex", () => {
-  it("maps rules by id and unsubscribes on unmount", () => {
-    let cb: (r: Rule[]) => void = () => {};
-    const unsub = vi.fn();
-    const watch = vi.fn((_db: unknown, _hid: string, c: (r: Rule[]) => void) => {
-      cb = c;
-      return unsub;
-    });
-    const { result, unmount } = renderHook(() => useRuleIndex("h1", watch as never));
-    expect(result.current.size).toBe(0);
-    act(() => cb([rule({ id: "a" }), rule({ id: "b" })]));
-    expect([...result.current.keys()]).toEqual(["a", "b"]);
-    unmount();
-    expect(unsub).toHaveBeenCalled();
   });
 });

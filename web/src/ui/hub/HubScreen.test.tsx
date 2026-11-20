@@ -83,6 +83,44 @@ describe("HubScreen", () => {
     router.stop();
   });
 
+  it("opens the rules drawer from the hub while the tiles stay rendered", async () => {
+    const cam = src("s1", "Kitchen cam", "idle");
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => [cam]),
+      list: () => [cam],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const watchRules = vi.fn((_db: unknown, _hid: string, cb: (r: Rule[]) => void) => {
+      cb([rule({ id: "unattended-fire", name: "Unattended fire" })]);
+      return () => {};
+    });
+    render(
+      <HubScreen
+        deps={{ manager, router, hid: "h1", start: start as never, watchEvents: none as never, watchRules: watchRules as never, soundsRepo: fakeSoundsRepo() }}
+      />,
+    );
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+    expect(screen.getByRole("dialog", { name: "Rules" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Unattended fire" })).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(watchRules).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
+    expect(screen.queryByRole("dialog", { name: "Rules" })).toBeNull();
+    router.stop();
+  });
+
   it("shows why the router could not start, and passes household settings to it", async () => {
     const manager: HubSourceManager = {
       load: vi.fn(async () => []),
