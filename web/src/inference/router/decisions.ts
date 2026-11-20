@@ -13,6 +13,9 @@ import { isDeviceMatch, type ParsedDevice, type Question } from "./devicePrompt"
 /** A still run is reset when a source's checks are further apart than this (missed heartbeats). */
 export const STILL_GAP_MS = 60_000;
 
+/** A stove (or other `yieldsTo: "fire"` rule) stays quiet this long after a fire match on the same camera. */
+export const FIRE_YIELD_MS = 60_000;
+
 export type VisualCandidate = { rule: Rule; device: DeviceVerdict; unattended: boolean | null; localText: string };
 export type VisualOutcome = {
   candidates: VisualCandidate[];
@@ -42,6 +45,8 @@ export class VisualDecider {
   private lastCheck = new Map<string, number>();
   /** Per room: when fire last resolved unattended there. */
   private fireLatch = new Map<string, number>();
+  /** Per source: when a fire question last matched the device there (whether or not a fire rule resolved). */
+  private lastFireMatch = new Map<string, number>();
 
   constructor(private readonly deps: { presence: PresenceTracker; stillness: StillnessTracker; cooldown: CooldownGate }) {}
 
@@ -64,6 +69,10 @@ export class VisualDecider {
 
     const mine = rulesForSource(rules, source);
     const out: VisualOutcome = { candidates: [], skipped: [], anyMatch: false };
+
+    if (questions.some((q) => q.group === "fire" && isDeviceMatch(parsed.answers.get(q.q)))) {
+      this.lastFireMatch.set(source.id, at);
+    }
 
     for (const q of questions) {
       const ans = parsed.answers.get(q.q);
@@ -111,6 +120,11 @@ export class VisualDecider {
         const still = rule.kind === "builtin" ? rule.stillForSec : undefined;
         if (rule.kind === "builtin" && rule.condition === "unattended") {
           if (!matched) continue;
+          const fireAt = this.lastFireMatch.get(source.id);
+          if (rule.yieldsTo === "fire" && fireAt !== undefined && at - fireAt <= FIRE_YIELD_MS) {
+            out.skipped.push({ ruleIds: [rule.id], outcome: "yielded" });
+            continue;
+          }
           const win = rule.unattendedForSec ?? settings.unattendedWindowSec;
           if (presence.isUnattended(source.room, at, win)) consider(rule, true, win);
           else out.skipped.push({ ruleIds: [rule.id], outcome: "attended" });

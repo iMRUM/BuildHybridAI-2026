@@ -67,6 +67,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
       "A gas flame also counts. A cold, dark hob, or a kettle or cup steaming away from the hob, does not.",
     condition: "unattended",
     unattendedForSec: 600,
+    yieldsTo: "fire",
     severity: "warning",
     actions: [push],
     cooldownSec: 1800,
