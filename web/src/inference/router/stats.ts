@@ -3,7 +3,7 @@
 
 export type Where = "device" | "cloud";
 /** "snapshot": an alert frame uploaded to Storage after its event was written (P24). */
-export type DecisionKind = "frame-check" | "confirm" | "audio" | "vision" | "snapshot";
+export type DecisionKind = "frame-check" | "confirm" | "audio" | "vision" | "snapshot" | "clip";
 export type Outcome =
   | "match"
   | "no-match"
@@ -64,6 +64,8 @@ export type StatsSnapshot = {
   };
   framesUploaded: { confirm: number; vision: number; snapshot: number };
   framesUploadedWithoutCause: 0;
+  /** Escalation clips that left the home (P26), one per clip. */
+  videoClipsUploaded: number;
   log: Decision[];
 };
 
@@ -92,6 +94,7 @@ export class RouterStats {
   private device = { checks: 0, matches: 0, failures: 0, dropped: 0, paused: 0 };
   private cloud = { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audio: 0, vision: 0, capped: 0, tokens: 0 };
   private frames = { confirm: 0, vision: 0, snapshot: 0 };
+  private videoClips = 0;
   private deviceLat: number[] = [];
   private cloudLat: number[] = [];
   private log: Decision[] = [];
@@ -107,7 +110,10 @@ export class RouterStats {
   }
 
   record(d: Decision): void {
-    if (d.kind === "snapshot") {
+    if (d.kind === "clip") {
+      // Only the left-the-home count; the frames counters stay per-frame.
+      if (d.outcome === "confirmed") this.videoClips++;
+    } else if (d.kind === "snapshot") {
       // Only the frames-that-left-the-home counter: no cloud check or latency happened.
       this.frames.snapshot += d.framesSent;
     } else if (d.where === "device" && d.kind === "frame-check") {
@@ -166,6 +172,7 @@ export class RouterStats {
         cloud: { ...this.cloud, latency: latencyOf(this.cloudLat) },
         framesUploaded: { ...this.frames },
         framesUploadedWithoutCause: 0,
+        videoClipsUploaded: this.videoClips,
         log: [...this.log],
       };
     return this.cached;

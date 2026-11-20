@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import { clipPlaceholder, loadClip as loadClipFn, type ClipState } from "../../alerts/clips";
 import { loadSnapshot as loadSnapshotFn, snapshotPlaceholder, type SnapshotState } from "../../alerts/snapshots";
 import { useAuth } from "../../auth/AuthProvider";
 import { db, storage } from "../../firebase/app";
@@ -18,6 +19,7 @@ export type DetailDeps = {
   watchEvent?: typeof watchEventFn;
   ack?: (hid: string, eventId: string, kind: AckKind) => Promise<void>;
   loadSnapshot?: (path: string) => Promise<SnapshotState>;
+  loadClip?: (path: string) => Promise<ClipState>;
   now?: () => number;
 };
 
@@ -51,13 +53,14 @@ function DetailBody({ myHid, deps }: { myHid: string; deps: DetailDeps }) {
   const now = useNow(deps.now);
   const ack = deps.ack ?? ((h: string, id: string, kind: AckKind) => ackEvent(db, h, id, uid ?? "", kind));
   const load = deps.loadSnapshot ?? ((p: string) => loadSnapshotFn(storage, p));
+  const loadClip = deps.loadClip ?? ((p: string) => loadClipFn(storage, p));
 
   let body;
   if (!mine) body = <p className="error">This alert belongs to another household.</p>;
   else if (state.status === "loading") body = <p className="muted">Loading…</p>;
   else if (state.status === "missing") body = <p>This alert no longer exists.</p>;
   else if (state.status === "error") body = <p className="error">Couldn't load this alert: {state.message}</p>;
-  else body = <Body event={state.event} now={now} ack={ack} load={load} hid={hid} />;
+  else body = <Body event={state.event} now={now} ack={ack} load={load} loadClip={loadClip} hid={hid} />;
 
   return (
     <div className="alert-detail">
@@ -81,11 +84,13 @@ type BodyProps = {
   now: number;
   ack: NonNullable<DetailDeps["ack"]>;
   load: NonNullable<DetailDeps["loadSnapshot"]>;
+  loadClip: NonNullable<DetailDeps["loadClip"]>;
   hid: string;
 };
 
-function Body({ event: ev, now, ack, load, hid }: BodyProps) {
-  const snap = useSnapshot(ev, now, load);
+function Body({ event: ev, now, ack, load, loadClip, hid }: BodyProps) {
+  const snap: SnapshotState = useStoredMedia(ev.snapshotPath, load, { kind: snapshotPlaceholder(ev, now) });
+  const clip: ClipState = useStoredMedia(ev.clipPath, loadClip, { kind: clipPlaceholder(ev, now) });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const send = (kind: AckKind) => {
@@ -112,6 +117,24 @@ function Body({ event: ev, now, ack, load, hid }: BodyProps) {
         {snap.kind === "expired" && <p className="muted">Snapshot expired (deleted after 7 days).</p>}
         {snap.kind === "error" && <p className="error">Couldn't load the snapshot: {snap.message}</p>}
       </div>
+      {clip.kind !== "none" && (
+        <div className="clip">
+          {clip.kind === "loaded" && (
+            <video
+              src={clip.url}
+              poster={snap.kind === "loaded" ? snap.url : undefined}
+              controls
+              muted
+              loop
+              playsInline
+              aria-label={`Clip: ${ev.ruleName} in ${ev.room}`}
+            />
+          )}
+          {clip.kind === "uploading" && <p className="muted">Clip uploading…</p>}
+          {clip.kind === "expired" && <p className="muted">Clip expired (deleted after 7 days).</p>}
+          {clip.kind === "error" && <p className="error">Couldn't load the clip: {clip.message}</p>}
+        </div>
+      )}
       {ev.ack ? (
         <p>
           Marked {ackLabel[ev.ack.kind]} {ago(ev.ack.at ? ev.ack.at.toMillis() : now, now)}
@@ -127,10 +150,11 @@ function Body({ event: ev, now, ack, load, hid }: BodyProps) {
   );
 }
 
-/** Loads the stored snapshot; revokes its object URL when it changes and on unmount. */
-function useSnapshot(ev: EventDoc, now: number, load: (path: string) => Promise<SnapshotState>): SnapshotState {
-  const path = ev.snapshotPath;
-  const [loaded, setLoaded] = useState<{ path: string; state: SnapshotState } | null>(null);
+type Stored = { kind: "loaded"; url: string } | { kind: "uploading" } | { kind: "error"; message: string } | { kind: string };
+
+/** Loads a stored snapshot or clip; revokes its object URL when it changes and on unmount. */
+function useStoredMedia<S extends Stored>(path: string | null, load: (path: string) => Promise<S>, placeholder: S): S {
+  const [loaded, setLoaded] = useState<{ path: string; state: S } | null>(null);
   // The loader is often a fresh closure per render; keep the latest in a ref so the
   // effect (and the object URL it owns) depends only on the path.
   const loadRef = useRef(load);
@@ -141,9 +165,9 @@ function useSnapshot(ev: EventDoc, now: number, load: (path: string) => Promise<
     let url: string | null = null;
     loadRef
       .current(path)
-      .catch((e: unknown): SnapshotState => ({ kind: "error", message: e instanceof Error ? e.message : String(e) }))
+      .catch((e: unknown) => ({ kind: "error", message: e instanceof Error ? e.message : String(e) }) as S)
       .then((s) => {
-        if (s.kind === "loaded") url = s.url;
+        if (s.kind === "loaded") url = (s as { url: string }).url;
         if (live) setLoaded({ path, state: s });
         else if (url) URL.revokeObjectURL(url);
       });
@@ -153,7 +177,7 @@ function useSnapshot(ev: EventDoc, now: number, load: (path: string) => Promise<
     };
   }, [path]);
 
-  if (!path) return { kind: snapshotPlaceholder(ev, now) };
+  if (!path) return placeholder;
   if (loaded && loaded.path === path) return loaded.state;
-  return { kind: "uploading" };
+  return { kind: "uploading" } as S;
 }

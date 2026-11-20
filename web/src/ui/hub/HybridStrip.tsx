@@ -22,7 +22,7 @@ function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn"
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-function counterText(checks: number, confirmations: number, frames: number, clips: number, withoutCause: number): string {
+function counterText(checks: number, confirmations: number, frames: number, clips: number, withoutCause: number, videoClips: number): string {
   const framesText =
     withoutCause > 0
       ? `${n(frames, "frame left the home", "frames left the home")}, ${withoutCause} without a reason`
@@ -32,6 +32,7 @@ function counterText(checks: number, confirmations: number, frames: number, clip
     n(confirmations, "cloud confirmation", "cloud confirmations"),
     framesText,
     n(clips, "sound clip checked in the cloud", "sound clips checked in the cloud"),
+    ...(videoClips > 0 ? [n(videoClips, "video clip left the home", "video clips left the home")] : []),
   ].join(" · ");
 }
 
@@ -53,7 +54,7 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
         {snap.connected ? (
           <>
             <strong>
-              {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded, snap.framesUploadedWithoutCause)}
+              {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded, snap.framesUploadedWithoutCause, snap.videoClipsUploaded)}
             </strong>
             <span className="muted">{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
           </>
@@ -82,6 +83,8 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
             <dd>{snap.framesUploadedWithoutCause}</dd>
             <dt>Sound clips checked in the cloud</dt>
             <dd>{snap.audioClipsUploaded}</dd>
+            <dt>Video clips sent to backup contacts</dt>
+            <dd>{snap.videoClipsUploaded}</dd>
             <dt>False alarms avoided</dt>
             <dd>{snap.cloud.dismissed}</dd>
             <dt>Dropped / capped / failed checks</dt>

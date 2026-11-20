@@ -103,6 +103,20 @@ describe("HybridStrip", () => {
     const dt = screen.getByText("Alert snapshots sent to phones");
     expect(dt.nextElementSibling?.textContent).toBe("4");
   });
+  it("escalation clips appear in the headline only once one left the home", () => {
+    const s = connected();
+    const { rerender } = render(<HybridStrip snap={{ ...s, videoClipsUploaded: 0 }} />);
+    expect(screen.queryByText(/video clip/)).toBeNull();
+    rerender(<HybridStrip snap={{ ...s, videoClipsUploaded: 1 }} />);
+    expect(screen.getByText(/· 1 video clip left the home$/)).toBeInTheDocument();
+    rerender(<HybridStrip snap={{ ...s, videoClipsUploaded: 2 }} />);
+    expect(screen.getByText(/· 2 video clips left the home$/)).toBeInTheDocument();
+  });
+  it("details list the video clips sent to backup contacts", () => {
+    render(<HybridStrip snap={{ ...connected(), videoClipsUploaded: 2 }} />);
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    expect(screen.getByText("Video clips sent to backup contacts").nextElementSibling?.textContent).toBe("2");
+  });
   it("details toggle shows the last 10 decisions", () => {
     render(<HybridStrip snap={connected()} />);
     const btn = screen.getByRole("button", { name: /details/i });

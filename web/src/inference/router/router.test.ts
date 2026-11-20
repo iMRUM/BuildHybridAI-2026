@@ -6,6 +6,7 @@ import type { AudioTriggerEvent, FrameCandidate, Pipeline } from "../../triggers
 import type { CloudResult, CloudVerifier, VisualInput } from "../cloud";
 import type { KV } from "./cap";
 import { DEVICE_TIMEOUT_MS, type FrameRunner, type NanoAvailability } from "./deviceModel";
+import type { ClipRecorder } from "./clipRecorder";
 import { createRouter, type RouterRepos } from "./router";
 
 const WINDOW_MS = 120_000;
@@ -106,6 +107,8 @@ function setup(
     kv?: KV;
     visual?: (i: VisualInput) => Promise<CloudResult>;
     uploadSnapshot?: (id: string, actions: Rule["actions"], blob: Blob) => Promise<string | null>;
+    clips?: ClipRecorder;
+    uploadClip?: (id: string, actions: Rule["actions"], blob: Blob) => Promise<string | null>;
   } = {},
 ) {
   let now = 200_000;
@@ -135,9 +138,11 @@ function setup(
   } as unknown as CloudVerifier & { verifyVisual: ReturnType<typeof vi.fn>; classifyAudio: ReturnType<typeof vi.fn> };
   let avail: NanoAvailability = opts.avail ?? "available";
   const uploadSnapshot = vi.fn(opts.uploadSnapshot ?? (async (id: string) => `households/h/events/${id}/snapshot.jpg`));
+  const uploadClip = vi.fn(opts.uploadClip ?? (async (id: string) => `households/h/events/${id}/clip.webm`));
   const router = createRouter({
     repos,
     uploadSnapshot,
+    ...(opts.clips ? { clips: opts.clips, uploadClip } : {}),
     verifier,
     device,
     cloudVision,
@@ -172,6 +177,7 @@ function setup(
     router,
     repos,
     uploadSnapshot,
+    uploadClip,
     device,
     cloudVision,
     verifier,
@@ -776,6 +782,183 @@ describe("createRouter: snapshots (P24)", () => {
     (t.repos.createEvent as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("permission-denied"));
     await attendedFireEvent(t);
     expect(t.uploadSnapshot).not.toHaveBeenCalled();
+  });
+});
+
+describe("createRouter: escalation clips (P26)", () => {
+  const VIDEO = new Blob(["v"], { type: "video/webm" });
+  const fakeClips = (blob: Blob | null = VIDEO) => ({
+    start: vi.fn(),
+    claim: vi.fn(async () => blob),
+    stop: vi.fn(),
+  });
+  const clipLog = (t: ReturnType<typeof setup>) => t.router.stats.snapshot().log.filter((d) => d.kind === "clip");
+
+  /** Nobody seen for the window, then fire on cam1 → unattended-fire (push, siren, escalate), pending. */
+  async function unattendedFire(t: ReturnType<typeof setup>) {
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    const c = candidate("cam1", t.getNow());
+    t.pipe.emit("frame-candidate", c);
+    await t.flush();
+    return c;
+  }
+
+  it("records from the on-device match, holds it at event creation, uploads once the cloud confirms", async () => {
+    const clips = fakeClips();
+    const t = setup({ clips });
+    await unattendedFire(t);
+    expect(clips.start).toHaveBeenCalledTimes(1);
+    expect(clips.start).toHaveBeenCalledWith(t.src, expect.any(Number));
+    expect(clips.start.mock.invocationCallOrder[0]).toBeGreaterThan(t.device.mock.invocationCallOrder[0]);
+    expect(t.verdicts).toEqual([expect.objectContaining({ id: "e1", status: "confirmed" })]);
+    expect(clips.claim).toHaveBeenCalledWith("cam1");
+    // Held before the (possibly slow) cloud call, so the recording cannot expire first.
+    expect(clips.claim.mock.invocationCallOrder[0]).toBeLessThan(t.verifier.verifyVisual.mock.invocationCallOrder[0]);
+    expect(t.uploadClip).toHaveBeenCalledTimes(1);
+    expect(t.uploadClip).toHaveBeenCalledWith("e1", t.events[0].actions, VIDEO);
+    const verdict = (t.repos.recordCloudVerdict as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0];
+    expect(t.uploadClip.mock.invocationCallOrder[0]).toBeGreaterThan(verdict);
+    expect(clipLog(t)).toEqual([expect.objectContaining({ outcome: "confirmed", sourceId: "cam1", ruleIds: ["unattended-fire"], framesSent: 0 })]);
+    expect(t.router.stats.snapshot().videoClipsUploaded).toBe(1);
+  });
+
+  it("uploads no clip when the cloud dismisses the event", async () => {
+    const clips = fakeClips();
+    const t = setup({ clips, visual: async (i) => cloudOk(i.rule.id, false) });
+    await unattendedFire(t);
+    expect(t.verdicts).toEqual([expect.objectContaining({ status: "dismissed" })]);
+    expect(t.uploadClip).not.toHaveBeenCalled();
+    expect(clipLog(t)).toEqual([]);
+  });
+
+  it("idle checks with no escalate match never record", async () => {
+    const clips = fakeClips();
+    const t = setup({ clips });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(false, false));
+    for (let i = 0; i < 3; i++) {
+      t.setNow(t.getNow() + 30_000);
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow(), "heartbeat"));
+      await t.flush();
+    }
+    expect(t.device).toHaveBeenCalledTimes(3);
+    expect(clips.start).not.toHaveBeenCalled();
+  });
+
+  it("uploads the clip when the cloud fails and the event fails open", async () => {
+    const clips = fakeClips();
+    const t = setup({ clips, visual: async (i) => cloudFail(i.rule.id) });
+    await unattendedFire(t);
+    expect(t.failOpen).toHaveLength(1);
+    expect(t.uploadClip).toHaveBeenCalledTimes(1);
+  });
+
+  it("uploads the clip when the daily cap fails the event open", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 0, calls: 500 }));
+    const clips = fakeClips();
+    const t = setup({ clips, kv });
+    await unattendedFire(t);
+    expect(t.failOpen).toHaveLength(1);
+    expect(t.uploadClip).toHaveBeenCalledTimes(1);
+  });
+
+  it("push-only and sound-only rules never record or upload", async () => {
+    const clips = fakeClips();
+    const rules = BUILTINS.map((r) =>
+      r.id === "fire-attended"
+        ? { ...r, actions: [{ type: "push" as const }], confirmInCloud: false }
+        : r.id === "baby-crying"
+          ? { ...r, actions: [{ type: "sound" as const, sound: "bark" as const, on: "detecting" as const }] }
+          : { ...r, enabled: false },
+    );
+    const t = setup({ clips, rules });
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, true));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    const mic = fakeSource("mic1", "Nursery", ["video", "audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: mic, pipeline: pipe.p });
+    pipe.emit("audio-event", { sourceId: "mic1", sourceName: "mic1 cam", room: "Nursery", reason: "sustained", at: t.getNow(), levelDbfs: -20, floorDbfs: -50, alarmPattern: null, frame: null, clip: async () => new Blob(["wav"]) });
+    await t.flush();
+    expect(t.events.map((e) => e.ruleId)).toEqual(["fire-attended", "baby-crying"]);
+    expect(clips.start).not.toHaveBeenCalled();
+    expect(t.uploadClip).not.toHaveBeenCalled();
+  });
+
+  it("an escalating audio rule records the camera and uploads after the event", async () => {
+    const clips = fakeClips();
+    const rules = BUILTINS.map((r) => (r.id === "call-for-help" ? { ...r, enabled: true } : r));
+    const t = setup({ clips, rules });
+    t.verifier.classifyAudio.mockImplementation(async (i: { rules: Rule[] }) => i.rules.map((r) => cloudOk(r.id, r.id === "call-for-help")));
+    await t.router.start();
+    const cam = fakeSource("mic1", "Hall", ["video", "audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: cam, pipeline: pipe.p });
+    const at = t.getNow();
+    pipe.emit("audio-event", { sourceId: "mic1", sourceName: "mic1 cam", room: "Hall", reason: "sustained", at, levelDbfs: -20, floorDbfs: -50, alarmPattern: null, frame: null, clip: async () => new Blob(["wav"]) });
+    await t.flush();
+    expect(clips.start).toHaveBeenCalledWith(cam, at);
+    expect(t.events).toEqual([expect.objectContaining({ ruleId: "call-for-help", status: "confirmed" })]);
+    expect(t.uploadClip).toHaveBeenCalledWith("e1", t.events[0].actions, VIDEO);
+  });
+
+  it("an audio-only source never records", async () => {
+    const clips = fakeClips();
+    const rules = BUILTINS.map((r) => (r.id === "call-for-help" ? { ...r, enabled: true } : r));
+    const t = setup({ clips, rules });
+    await t.router.start();
+    const mic = fakeSource("mic1", "Hall", ["audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: mic, pipeline: pipe.p });
+    pipe.emit("audio-event", { sourceId: "mic1", sourceName: "mic1", room: "Hall", reason: "sustained", at: t.getNow(), levelDbfs: -20, floorDbfs: -50, alarmPattern: null, frame: null, clip: async () => new Blob(["wav"]) });
+    await t.flush();
+    expect(clips.start).not.toHaveBeenCalled();
+  });
+
+  it("no recording to claim means no upload, logged as skipped", async () => {
+    const clips = fakeClips(null);
+    const t = setup({ clips });
+    await unattendedFire(t);
+    expect(clips.claim).toHaveBeenCalledTimes(1);
+    expect(t.uploadClip).not.toHaveBeenCalled();
+    expect(clipLog(t)).toEqual([expect.objectContaining({ outcome: "skipped", reason: "clip: no recording" })]);
+    expect(t.router.stats.snapshot().videoClipsUploaded).toBe(0);
+  });
+
+  it("an upload failure is logged; event and snapshot are unaffected", async () => {
+    const clips = fakeClips();
+    const t = setup({ clips, uploadClip: async () => Promise.reject(new Error("storage/unauthorized")) });
+    await unattendedFire(t);
+    expect(t.verdicts).toEqual([expect.objectContaining({ status: "confirmed" })]);
+    expect(t.uploadSnapshot).toHaveBeenCalledTimes(1);
+    expect(clipLog(t)).toEqual([expect.objectContaining({ outcome: "error", reason: "clip: storage/unauthorized" })]);
+    expect(t.router.stats.snapshot().videoClipsUploaded).toBe(0);
+  });
+
+  it("a recorder that throws on start does not stop the event or snapshot", async () => {
+    const clips = fakeClips();
+    clips.start.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    const t = setup({ clips });
+    await unattendedFire(t);
+    expect(t.verdicts).toEqual([expect.objectContaining({ status: "confirmed" })]);
+    expect(t.uploadSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it("stop() stops the recorder", async () => {
+    const clips = fakeClips();
+    const t = setup({ clips });
+    await t.router.start();
+    t.router.stop();
+    expect(clips.stop).toHaveBeenCalled();
   });
 });
 

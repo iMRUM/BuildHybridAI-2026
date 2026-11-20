@@ -40,6 +40,7 @@ export function toHubSnapshot(s: StatsSnapshot, a: NanoAvailability): HubRouterS
     cloud: { ...cloud, audioChecks: audio, visionChecks: vision },
     framesUploaded: s.framesUploaded,
     audioClipsUploaded: audio,
+    videoClipsUploaded: s.videoClipsUploaded,
     framesUploadedWithoutCause: s.framesUploadedWithoutCause,
     queueDepth: s.queueDepth,
     recent: s.log,

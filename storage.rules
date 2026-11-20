@@ -1,6 +1,7 @@
 rules_version = '2';
-// Event snapshots (P10). Only events whose actions include push or escalate
-// may carry a snapshot; only the household primary writes it, once.
+// Event snapshots (P10) and escalation clips (P26). A snapshot needs an event whose
+// actions include push or escalate; a clip needs escalate. Only the household
+// primary writes either, once.
 service firebase.storage {
   match /b/{bucket}/o {
     function household(hid) {
@@ -24,14 +25,29 @@ service firebase.storage {
           || {"type": "escalate"} in firestore.get(path).data.actions);
     }
 
+    function escalates(hid, eid) {
+      let path = /databases/(default)/documents/households/$(hid)/events/$(eid);
+      return firestore.exists(path)
+        && {"type": "escalate"} in firestore.get(path).data.actions;
+    }
+    function snapshotOk(hid, eid, file) {
+      return file.matches('snapshot[.](jpg|png)')
+        && pushOrEscalate(hid, eid)
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png)');
+    }
+    function clipOk(hid, eid, file) {
+      return file == 'clip.webm'
+        && escalates(hid, eid)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('video/webm.*');
+    }
+
     match /households/{hid}/events/{eid}/{file} {
       allow read: if isMember(hid);
       allow create: if isPrimary(hid)
-        && pushOrEscalate(hid, eid)
         && resource == null
-        && file.matches('snapshot[.](jpg|png)')
-        && request.resource.size < 2 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png)');
+        && (snapshotOk(hid, eid, file) || clipOk(hid, eid, file));
       allow update, delete: if false;
     }
 

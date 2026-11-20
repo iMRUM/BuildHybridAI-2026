@@ -404,3 +404,26 @@ Dated entries, newest last. Grep, do not read whole.
   - Phones that cached `index.html` under the old 1-hour header can be stale one last time, until that hour runs out.
 - **Live deploys:** hosting was deployed from this branch four times. The current live build is master at `ae162c1`'s web code plus this config.
 - **Blockers:** none. **Next:** none from this item. **Owner owes:** nothing.
+
+## 2026-11-20: P26 escalation clip upload — done
+
+- **Changed:** escalated events now carry about 5 s of video.
+  - When an `escalate` rule matches on-device, the hub records that camera, using MediaRecorder WebM. Audio escalate rules start recording on the sound.
+  - The event holds the recording from the moment it is written. It uploads `households/{hid}/events/{eventId}/clip.webm` and sets `clipPath` only once the event is confirmed or fails open. A dismissed event's clip never leaves the hub.
+  - The alert detail plays the clip in a loop, with the snapshot as its poster. The hub strip counts "video clips left the home".
+- **Verified:**
+  - Unit 840, emulator 138, build OK.
+  - Live on hearthguard-2026: an Unattended fire from `assets/demo/fire-unattended.mp4` uploaded a 731 KB, 5.37 s clip. It plays on desktop Chrome and on the Pixel 7a. Push-only fire events uploaded no clip.
+- **Deployed:** storage rules and hosting from the P26 branch. The live web build is this branch until it merges.
+- **Decisions made for the owner:**
+  - Clips are allowed for `escalate` events only, not push events. The item's Decided section said so; its Done-when said "push/escalate".
+  - Recording starts at the on-device match, about 1–6 s after the trigger, not at the trigger itself. Starting at every trigger would encode video every 20–30 s on idle heartbeats on every camera, because Unattended fire covers all cameras. The cost: a clip of a fast event (the fall itself) starts slightly after it.
+- **Deferred minors (from the final review):**
+  - "Clip uploading…" shows for 30 s even when no clip will come (a mic-only source, or no recording).
+  - The hub details label "Video clips sent to backup contacts" overstates: the clip goes to household Storage, and escalation may never fire.
+  - A recording replaced while running, or on a detached source, escapes `stop()`. It ends on its own 5 s timer, so nothing leaks.
+- **Gotchas:**
+  - **Live-testing unattended fire:** the hub treats every room as attended for 2 minutes after it starts. Nano also counts a hand holding a lighter as a person.
+  - **Reliable test:** add a video-file source with no people in its own room, and wait 2 minutes.
+  - **Pixel checks without touching the phone:** `adb forward tcp:9333 localabstract:chrome_devtools_remote`, then CDP `Runtime.evaluate` on the page.
+- **Blockers:** none. **Next:** P15 / P14. **Owner owes:** nothing.
