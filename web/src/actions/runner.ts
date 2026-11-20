@@ -308,7 +308,11 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
     },
     stopSiren: endSiren,
     ack(eventId) {
-      if (siren?.eventIds.includes(eventId)) endSiren();
+      // The siren keeps sounding while any event it covers is still unacknowledged.
+      if (!siren?.eventIds.includes(eventId)) return;
+      siren.eventIds = siren.eventIds.filter((id) => id !== eventId);
+      if (siren.eventIds.length === 0) endSiren();
+      else notify();
     },
     siren: () => (siren ? { eventIds: [...siren.eventIds], until: siren.until } : null),
     log: () => [...entries],

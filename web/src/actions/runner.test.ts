@@ -280,6 +280,18 @@ describe("action runner", () => {
     expect(mute).toHaveBeenLastCalledWith(HUB_IDS, 105_000 + MUTE_TAIL_MS);
   });
 
+  it("acking one of two sirened events keeps the siren for the other", async () => {
+    const r = make();
+    await r.handle(ev([{ type: "siren" }]));
+    await r.handle(ev([{ type: "siren" }], LOCAL, "e2"));
+    r.ack("e1");
+    expect(fp.stop).not.toHaveBeenCalled();
+    expect(r.siren()?.eventIds).toEqual(["e2"]);
+    r.ack("e2");
+    expect(fp.stop).toHaveBeenCalledWith("siren");
+    expect(r.siren()).toBeNull();
+  });
+
   it("stopSiren stops it; it ends by itself at SIREN_MAX_MS", async () => {
     const r = make();
     await r.handle(ev([{ type: "siren" }]));

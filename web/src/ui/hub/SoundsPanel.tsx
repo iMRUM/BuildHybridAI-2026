@@ -56,6 +56,8 @@ export function SoundsPanel({
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  /** Bumped after an upload to remount (clear) the uncontrolled file input. */
+  const [fileKey, setFileKey] = useState(0);
 
   const preview = async (id: string) => {
     setNote(null);
@@ -82,6 +84,7 @@ export function SoundsPanel({
       await repo.upload(hid, uid, file, name);
       setName("");
       setFile(null);
+      setFileKey((k) => k + 1);
       setNote(`Uploaded "${name.trim()}".`);
     } catch (e) {
       setErrors([`Upload failed: ${e instanceof Error ? e.message : String(e)}`]);
@@ -140,6 +143,7 @@ export function SoundsPanel({
           <label>
             File{" "}
             <input
+              key={fileKey}
               type="file"
               accept="audio/*"
               onChange={(e) => {

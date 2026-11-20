@@ -66,8 +66,9 @@ export class SoundPlayer {
     if (!this.ctx) {
       const ctx = this.ctxFactory();
       this.ctx = ctx;
-      this.lastState = ctx.state === "running" ? "on" : "blocked";
       ctx.addEventListener("statechange", () => this.emit());
+      // Before the context existed we reported "blocked"; a context born running is a change.
+      this.emit();
     }
     return this.ctx;
   }

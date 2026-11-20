@@ -32,7 +32,7 @@ export function SoundIndicator({ player }: { player: SoundPlayer }) {
       🔊 Sound on
     </span>
   ) : (
-    <span className="pill pill-warn" title="Click anywhere on the page to let this tab play alarms and rule sounds.">
+    <span className="pill pill-warn" title="Click or press a key anywhere on the page to let this tab play alarms and rule sounds.">
       🔇 Sound off
     </span>
   );

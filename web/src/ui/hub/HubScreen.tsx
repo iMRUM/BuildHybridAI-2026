@@ -163,11 +163,18 @@ function HubBody({
     if (!runner) return;
     for (const e of evs) if (e.ack != null) runner.ack(e.id);
   }, [runner, evs]);
-  // Any click on the hub page satisfies Chrome's autoplay policy.
+  // Any click or key press on the hub page satisfies Chrome's autoplay policy. Kept armed,
+  // so a context that gets suspended again later (device change) is resumed by the next gesture.
   useEffect(() => {
-    const unlock = () => void player.unlock().catch(() => {});
-    document.addEventListener("pointerdown", unlock, { once: true });
-    return () => document.removeEventListener("pointerdown", unlock);
+    const unlock = () => {
+      if (player.state() === "blocked") void player.unlock().catch(() => {});
+    };
+    document.addEventListener("pointerdown", unlock);
+    document.addEventListener("keydown", unlock);
+    return () => {
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+    };
   }, [player]);
   const decisions = snap.connected ? snap.recent : null;
   const Banner = router.Banner;

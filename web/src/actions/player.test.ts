@@ -70,6 +70,15 @@ describe("SoundPlayer", () => {
     expect(seen).toEqual(["on"]);
   });
 
+  it("a context created already running reports on to listeners", async () => {
+    const { player } = make("running");
+    const seen: string[] = [];
+    player.onState((s) => seen.push(s));
+    await player.play(bark);
+    expect(player.state()).toBe("on");
+    expect(seen).toEqual(["on"]);
+  });
+
   it("play returns blocked when suspended and plays nothing", async () => {
     const { player, sources } = make();
     expect(await player.play(bark)).toEqual({ result: "blocked" });
