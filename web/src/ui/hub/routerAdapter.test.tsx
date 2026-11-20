@@ -105,6 +105,9 @@ describe("toHubSnapshot", () => {
     expect(h.state).toBe("running");
     expect(h.model).toEqual({ state: "available" });
     expect(h.audioClipsUploaded).toBe(3);
+    expect(h.videoClipsUploaded).toBe(0);
+    stats.record(decision({ where: "cloud", kind: "clip", outcome: "confirmed", latencyMs: null }));
+    expect(toHubSnapshot(stats.snapshot(), "available").videoClipsUploaded).toBe(1);
     expect(h.cloud.audioChecks).toBe(3);
     expect(h.cloud.visionChecks).toBe(2);
     expect(h.framesUploaded).toEqual({ confirm: 0, vision: 2, snapshot: 0 });
