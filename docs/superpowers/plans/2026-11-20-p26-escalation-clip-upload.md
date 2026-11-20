@@ -114,7 +114,7 @@
   - cloud dismisses → `uploadClip` not called
   - cloud fails / daily cap (fail-open) → `uploadClip` called once
   - a push-only rule set (`fire-attended` with `[{type:"push"}]`, other escalate rules disabled) → `clips.start` and `uploadClip` never called
-  - audio escalate (`calling-for-help`, classifier returns match for it) on a source whose `modalities` include video → `clips.start` called on the audio event, `uploadClip` called after the confirmed event; a sound-only rule never calls either
+  - audio escalate (`call-for-help`, classifier returns match for it) on a source whose `modalities` include video → `clips.start` called on the audio event, `uploadClip` called after the confirmed event; a sound-only rule never calls either
   - `claim` resolves `null` → `uploadClip` not called, nothing logged as confirmed
   - `uploadClip` rejects → a `clip` decision with outcome `error` is logged; the snapshot upload and event are unaffected
   - `clips.start` throws → event and snapshot still happen
