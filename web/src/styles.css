@@ -93,7 +93,12 @@ input, select, textarea {
   font: inherit; color: var(--fg); background: var(--bg);
   border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0.45rem 0.6rem;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+/* Text-like controls show focus by their border; checkboxes, radios and switches keep an outline. */
+input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+input.switch:focus-visible, .chip:has(input:focus-visible), .action-flag input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.chip input:focus-visible { outline: none; }
 textarea { resize: vertical; min-height: 4.5rem; width: 100%; }
 .field { display: flex; flex-direction: column; gap: var(--s1); border: none; padding: 0; margin: 0; min-width: 0; }
 .field > label, .field > legend, .field-label { font-weight: 600; font-size: var(--t-sm); padding: 0; }
