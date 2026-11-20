@@ -26,7 +26,7 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     // env.clearStorage() only deletes root-level objects, so remove ours by path.
     for (const e of ["ePush", "eSound", "eEsc"]) {
-      for (const f of ["snapshot.jpg", "snapshot.png"]) {
+      for (const f of ["snapshot.jpg", "snapshot.png", "clip.webm"]) {
         await deleteObject(ref(ctx.storage(), path(e, f))).catch((err) => {
           if (err?.code !== "storage/object-not-found") throw err;
         });
@@ -103,5 +103,48 @@ describe("snapshot storage rules", () => {
     await assertSucceeds(uploadBytes(ref(st("alice"), path("ePush")), jpeg, meta));
     await assertSucceeds(getBytes(ref(st("bob"), path("ePush"))));
     await assertFails(getBytes(ref(st("carol"), path("ePush"))));
+  });
+});
+
+describe("clip storage rules (P26)", () => {
+  const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
+  const vmeta = { contentType: "video/webm" };
+  const clip = (e: string) => path(e, "clip.webm");
+
+  it("lets a primary upload a clip for an escalate event", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), clip("eEsc")), webm, vmeta));
+  });
+
+  it("accepts a codecs suffix on the content type", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), clip("eEsc")), webm, { contentType: "video/webm;codecs=vp8" }));
+  });
+
+  it("refuses a clip for push-only and sound-only events", async () => {
+    await assertFails(uploadBytes(ref(st("alice"), clip("ePush")), webm, vmeta));
+    await assertFails(uploadBytes(ref(st("alice"), clip("eSound")), webm, vmeta));
+  });
+
+  it("refuses a second write of the clip", async () => {
+    const r = ref(st("alice"), clip("eEsc"));
+    await assertSucceeds(uploadBytes(r, webm, vmeta));
+    await assertFails(uploadBytes(r, webm, vmeta));
+  });
+
+  it("refuses secondaries and non-members writing", async () => {
+    await assertFails(uploadBytes(ref(st("bob"), clip("eEsc")), webm, vmeta));
+    await assertFails(uploadBytes(ref(st("carol"), clip("eEsc")), webm, vmeta));
+  });
+
+  it("refuses wrong types, names and sizes", async () => {
+    const a = st("alice");
+    await assertFails(uploadBytes(ref(a, clip("eEsc")), webm, { contentType: "image/jpeg" }));
+    await assertFails(uploadBytes(ref(a, path("eEsc", "clip.mp4")), webm, { contentType: "video/mp4" }));
+    await assertFails(uploadBytes(ref(a, clip("eEsc")), new Uint8Array(5 * 1024 * 1024), vmeta));
+  });
+
+  it("lets members read the clip", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), clip("eEsc")), webm, vmeta));
+    await assertSucceeds(getBytes(ref(st("bob"), clip("eEsc"))));
+    await assertFails(getBytes(ref(st("carol"), clip("eEsc"))));
   });
 });
