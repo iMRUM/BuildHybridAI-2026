@@ -5,6 +5,7 @@ import { auth } from "../../firebase/app";
 import { useAuth } from "../../auth/AuthProvider";
 import { retryHousehold, useHousehold, type HouseholdState } from "../../household/useHousehold";
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
+import { Mark } from "./Mark";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
@@ -29,9 +30,12 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
   return (
     <>
       <header className="header">
-        <Link to="/" className="brand">Hearthguard</Link>
+        <Link to="/" className="brand">
+          <Mark />
+          Hearthguard
+        </Link>
         <span
-          className={household.status === "error" ? "error" : "muted"}
+          className={`pill small ${household.status === "error" ? "error" : "muted"}`}
           title={household.status === "error" ? household.message : undefined}
         >
           {householdText(household)}
@@ -42,12 +46,12 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
         {user && !user.isAnonymous && <Link to="/household">Household</Link>}
         <Link to="/">Switch mode</Link>
         <button onClick={() => void handleSignOut()}>Sign out</button>
-        {signOutFailed && (
-          <p role="alert" className="error">
-            Couldn't sign out. Check your connection and try again.
-          </p>
-        )}
       </header>
+      {signOutFailed && (
+        <p role="alert" className="banner error header-banner">
+          Couldn't sign out. Check your connection and try again.
+        </p>
+      )}
       <main className="container">
         <Outlet />
       </main>

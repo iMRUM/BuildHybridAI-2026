@@ -174,13 +174,22 @@ describe("header", () => {
     vi.mocked(signOut).mockRejectedValueOnce(new Error("offline"));
     render(tree("/hub", { user: user(), loading: false }));
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Couldn't sign out. Check your connection and try again.",
-    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't sign out. Check your connection and try again.");
+    // A banner under the header, not squeezed into its flex row.
+    expect(screen.getByRole("banner")).not.toContainElement(alert);
     expect(screen.getByText("Ada")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(/Couldn't sign out/)).not.toBeInTheDocument();
+  });
+
+  it("shows the Hearthguard mark and an icon card per mode", () => {
+    render(tree("/", { user: user(), loading: false }));
+    expect(screen.getByRole("link", { name: "Hearthguard" }).querySelector("svg")).not.toBeNull();
+    const cards = screen.getAllByRole("link", { name: /Hub|Camera node|Alerts/ }).filter((a) => a.classList.contains("mode-card"));
+    expect(cards).toHaveLength(3);
+    cards.forEach((c) => expect(c.querySelector("svg")).not.toBeNull());
   });
 
   it("labels a guest", () => {
