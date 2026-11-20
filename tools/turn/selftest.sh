@@ -4,7 +4,9 @@
 # never passes it on a command line. Exits 0 only if every check gives the expected result.
 set -uo pipefail
 HOST=$(curl -fsS -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/network-interfaces/0/ip)
-USERNAME="$(( $(date +%s) + 600 )):selftest"
+# coturn applies user-quota to the part after the colon: a unique name per run keeps a rerun within
+# the allocation lifetime from hitting the quota.
+USERNAME="$(( $(date +%s) + 600 )):selftest-$$"
 # The secret goes from the config file to python on stdin: never in a variable or in argv.
 CRED=$(sudo sed -n 's/^static-auth-secret=//p' /etc/turnserver.conf | python3 -c '
 import base64, hashlib, hmac, sys
