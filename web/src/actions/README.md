@@ -28,7 +28,7 @@ Before playback the runner calls `router.muteAudio(sourceIds, until)`, so audio 
 
 ## Siren
 
-The siren loops `siren.mp3` on the hub until **Stop siren** is pressed, the event is acknowledged ("Seen it" / "False alarm"), or 3 minutes pass. A second siren event extends it and doesn't restart it. If the tab's sound is off, the siren waits and starts as soon as sound is turned on.
+The siren loops `siren.mp3` on the hub until **Stop siren** is pressed, every event it is sounding for is acknowledged ("Seen it" / "False alarm"), or 3 minutes pass. A second siren event extends it and doesn't restart it. If the tab's sound is off, the siren waits and starts as soon as sound is turned on.
 
 ## Autoplay
 
