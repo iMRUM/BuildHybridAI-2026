@@ -17,5 +17,6 @@
 .alert-text { flex-basis: 100%; }
 .badge { padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: 0.8rem; }
 .snapshot img { max-width: 100%; border-radius: 0.5rem; }
+.clip video { width: 100%; max-width: 100%; border-radius: 0.5rem; background: #000; }
 .ack-buttons { display: flex; gap: 0.75rem; }
 .ack-buttons button { min-height: 44px; flex: 1; }
