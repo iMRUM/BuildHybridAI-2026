@@ -446,3 +446,23 @@ Dated entries, newest last. Grep, do not read whole.
   - Source "Remove" has an inline "Yes" confirm.
   - A trusted tap on the phone page: CDP `Input.dispatchTouchEvent` (needed for the audio-unlocking Start tap).
 - **Blockers:** none. **Next:** P15 (rules editor and design polish; it needed P12). P28 and P30 are unblocked now that P12 frees `web/src/sources/webrtc`. **Owner owes:** nothing.
+
+## 2026-11-20: P30 WebRTC relay hardening done
+
+- **What changed:**
+  - Relay credentials: stale-while-revalidate, so a refresh never delays an ICE restart, and a 60 s negative cache after a failure (`console.warn`, at most once a minute).
+  - The phone no longer ICE-restarts a peer that came back live during the credential fetch.
+  - The hub still answers when the fetch rejects.
+  - `tools/turn`: coturn is masked before its first install, the secret read is retried, the secret never appears in argv, `selftest.sh` exits PASS/0 or FAIL/1 with a unique user per run, and `deploy.sh` checks the network and reconciles the `allow-turn` ports.
+- **Verified:**
+  - 929/929 web tests, tsc and shellcheck clean.
+  - Live VM: `deploy.sh` and a reset, coturn active, self-test PASS.
+  - Debian 12 container: the first-boot mask path works.
+  - Details are in the P30 Log.
+- **Blockers:** none.
+- **New work (not queued, after judging):**
+  - P30 item 5: prefetch relay credentials only for households that can pair a phone. Until then, guest hubs log a warning once a minute.
+  - P30 item 6: expiry independent of the client clock (a relative TTL from `getIceServers`, then a functions deploy).
+  - Review minors: a warn-again test assertion, a README rotation note, and the network compare in `deploy.sh`.
+- **Next:** P28 once P15 lands (they share `web/src/ui/node`).
+- **Owner owes:** nothing new. The relay VM was reset once during the test and is running.
