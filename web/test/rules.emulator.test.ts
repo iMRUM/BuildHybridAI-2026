@@ -11,6 +11,7 @@ import {
   createCustomRule,
   deleteCustomRule,
   listRules,
+  resetBuiltinOverride,
   setBuiltinOverride,
   updateCustomRule,
 } from "../src/rules/rulesRepo";
@@ -59,6 +60,17 @@ describe("rules repository (emulators)", () => {
     await setBuiltinOverride(db, hid, "baby-crying", { enabled: false });
     const r = (await listRules(db, hid)).find((x) => x.id === "baby-crying");
     expect(r).toMatchObject({ enabled: false, actions: [{ type: "siren" }], cooldownSec: 300 });
+  });
+
+  it("resetBuiltinOverride restores the built-in default", async () => {
+    await setBuiltinOverride(db, hid, "person-fallen", { enabled: false, cooldownSec: 10 });
+    await resetBuiltinOverride(db, hid, "person-fallen");
+    const r = (await listRules(db, hid)).find((x) => x.id === "person-fallen");
+    expect(r).toEqual(BUILTINS.find((b) => b.id === "person-fallen"));
+  });
+
+  it("resetBuiltinOverride rejects a custom id", async () => {
+    await expect(resetBuiltinOverride(db, hid, "abc123")).rejects.toThrow("unknown built-in: abc123");
   });
 
   it("refuses an override for an unknown built-in", async () => {

@@ -67,8 +67,13 @@ export async function listRules(db: Firestore, hid: string): Promise<Rule[]> {
   return fromSnapshot(await getDocs(rulesCol(db, hid)));
 }
 
-export function watchRules(db: Firestore, hid: string, cb: (rules: Rule[]) => void): Unsubscribe {
-  return onSnapshot(rulesCol(db, hid), (snap) => cb(fromSnapshot(snap)));
+export function watchRules(
+  db: Firestore,
+  hid: string,
+  cb: (rules: Rule[]) => void,
+  onError?: (e: Error) => void,
+): Unsubscribe {
+  return onSnapshot(rulesCol(db, hid), (snap) => cb(fromSnapshot(snap)), (e) => onError?.(e));
 }
 
 /** Partial: only the given fields change; the others keep their current value or default. */
@@ -123,4 +128,13 @@ export async function updateCustomRule(
 export async function deleteCustomRule(db: Firestore, hid: string, id: string): Promise<void> {
   if (isBuiltinId(id)) throw new Error(`${id} is a built-in and cannot be deleted; turn it off instead`);
   await deleteDoc(ruleRef(db, hid, id));
+}
+
+/**
+ * Back to the built-in defaults (P15). Overwrites the override doc with no fields rather than
+ * deleting it: the security rules never let a built-in's doc be deleted.
+ */
+export async function resetBuiltinOverride(db: Firestore, hid: string, id: string): Promise<void> {
+  if (!isBuiltinId(id)) throw new Error(`unknown built-in: ${id}`);
+  await setDoc(ruleRef(db, hid, id), { kind: "builtin", updatedAt: serverTimestamp() });
 }
