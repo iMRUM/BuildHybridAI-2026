@@ -13,7 +13,7 @@ import { StreamSource } from "../base";
 import type { LiveSource, LiveSourceFactory } from "../types";
 import { CommandChannel, type Reply } from "./commands";
 import { defaultIceServers, type IceServersFn } from "./iceServers";
-import type { Cand, SessionDoc, SignalingStore } from "./signaling";
+import { DEFAULT_ICE_SERVERS, type Cand, type SessionDoc, type SignalingStore } from "./signaling";
 
 export type WebRtcDeps = {
   signaling: SignalingStore;
@@ -169,7 +169,8 @@ export class WebRtcSource extends StreamSource {
   private async answerFresh(sessionId: string): Promise<void> {
     const token = { sessionId };
     this.pending = token;
-    const iceServers = await this.iceServers();
+    // An injected IceServersFn may reject: answer over public STUN rather than not at all.
+    const iceServers = await this.iceServers().catch(() => DEFAULT_ICE_SERVERS);
     if (this.pending !== token) return; // superseded by a newer session or close()
     this.pending = null;
     const doc = this.latest;
@@ -188,9 +189,10 @@ export class WebRtcSource extends StreamSource {
     try {
       if (doc.restart > 0) {
         // Fresh credentials: the peer's may have expired since it was created.
-        const iceServers = await this.iceServers();
+        // A rejected fetch keeps the peer's current servers; the restart is still answered.
+        const iceServers = await this.iceServers().catch(() => null);
         if (this.peer !== peer || peer.restart !== doc.restart) return;
-        pc.setConfiguration({ ...pc.getConfiguration(), iceServers });
+        if (iceServers) pc.setConfiguration({ ...pc.getConfiguration(), iceServers });
       }
       await pc.setRemoteDescription({ type: "offer", sdp: doc.offer.sdp });
       if (this.peer !== peer) return;
