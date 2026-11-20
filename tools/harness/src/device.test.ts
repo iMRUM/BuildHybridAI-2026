@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../../web/src/rules/builtins";
 import { buildQuestions, type DeviceAnswer } from "../../../web/src/inference/router/devicePrompt";
-import { clipVerdict, deviceStats, emptyFramePersonRate, type DeviceClipRow, type FrameReply } from "./device";
+import type { ClipEntry } from "./manifest";
+import { clipVerdict, deviceStats, emptyFramePersonRate, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
 
 const rules = BUILTINS.filter((r) => ["unattended-fire", "fire-attended", "stove-left-on"].includes(r.id));
 const questions = buildQuestions(rules); // 1 = fire group, 2 = stove
@@ -63,5 +64,31 @@ describe("device scoring", () => {
     expect([s.tp, s.fn, s.recall]).toEqual([1, 1, 0.5]);
     const noFire = { ...a, questions: [questions[1]] };
     expect(deviceStats([noFire]).find((x) => x.ruleId === "fire-on-stove+")).toBeUndefined();
+  });
+});
+
+describe("planDeviceClips", () => {
+  const mk = (id: string, count: number, labels: Record<string, boolean>): ClipEntry => ({
+    id,
+    file: `${id}.mp4`,
+    modality: "visual",
+    labels,
+    room: "R",
+    frames: { startSec: 0, count, spacingMs: 500 },
+  });
+  const a = mk("a", 4, { "stove-left-on": true });
+  const b = mk("b", 2, { "person-fallen": false });
+  const au: ClipEntry = { id: "au", file: "x.mp3", modality: "audio", labels: { "stove-left-on": true }, room: "R" };
+
+  it("repeats the visual clips with a selected label, pass by pass", () => {
+    const out = planDeviceClips([a, au, b], ["stove-left-on"], 2, 100);
+    expect(out.clips.map((c) => c.id)).toEqual(["a", "a"]);
+    expect(out.truncated).toBe(false);
+  });
+
+  it("stops before a clip that would exceed the frame-call cap", () => {
+    const out = planDeviceClips([a, b], ["stove-left-on", "person-fallen"], 2, 10);
+    expect(out.clips.map((c) => c.id)).toEqual(["a", "b", "a"]);
+    expect(out.truncated).toBe(true);
   });
 });

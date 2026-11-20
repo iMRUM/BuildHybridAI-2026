@@ -1,5 +1,6 @@
 // Pure scoring for the harness's on-device (Nano) mode. No Firebase imports.
 import { isDeviceMatch, type DeviceAnswer, type Question } from "../../../web/src/inference/router/devicePrompt";
+import type { ClipEntry } from "./manifest";
 import type { RuleStats } from "./metrics";
 import { FIRE_RULES } from "./plan";
 
@@ -137,6 +138,31 @@ export function deviceStats(rows: DeviceClipRow[]): RuleStats[] {
   }
   if (fireAsked) out.push(finish("fire-on-stove+", fireOnStove));
   return out;
+}
+
+/**
+ * The clips an on-device run visits: visual clips with a selected label, the whole list
+ * repeated `repeats` times. Each frame is one model call; stop before a clip that would
+ * push the total past `maxCalls`.
+ */
+export function planDeviceClips(
+  clips: ClipEntry[],
+  selected: string[],
+  repeats: number,
+  maxCalls: number,
+): { clips: ClipEntry[]; truncated: boolean } {
+  const once = clips.filter((c) => c.modality === "visual" && selected.some((id) => id in c.labels));
+  const out: ClipEntry[] = [];
+  let calls = 0;
+  for (let r = 0; r < Math.max(1, repeats); r++) {
+    for (const c of once) {
+      const n = c.frames?.count ?? 1;
+      if (calls + n > maxCalls) return { clips: out, truncated: true };
+      calls += n;
+      out.push(c);
+    }
+  }
+  return { clips: out, truncated: false };
 }
 
 export function emptyFramePersonRate(rows: DeviceClipRow[]): { frames: number; withPerson: number } {

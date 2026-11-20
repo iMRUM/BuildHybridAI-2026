@@ -16,7 +16,7 @@ import {
 import { buildDevicePrompt, buildQuestions, DEVICE_PROMPT_VERSION, DEVICE_THRESHOLD, parseDeviceReply } from "../../../web/src/inference/router/devicePrompt";
 import { DEVICE_TIMEOUT_MS, nanoAvailability, onDeviceRunner } from "../../../web/src/inference/router/deviceModel";
 import { BUILTINS } from "../../../web/src/rules/builtins";
-import { emptyFramePersonRate, deviceStats, type DeviceClipRow, type FrameReply } from "./device";
+import { emptyFramePersonRate, deviceStats, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
 import { createBudget } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAudio, repoUrl } from "./media";
@@ -257,7 +257,8 @@ async function runDevice() {
   window.__harness.running = true;
   $<HTMLButtonElement>("run").disabled = true;
   $<HTMLButtonElement>("stop").disabled = false;
-  const todo = clips.filter((c) => c.modality === "visual" && wanted.some((id) => id in c.labels));
+  const plan = planDeviceClips(clips, wanted, s.repeats, s.maxCalls);
+  const todo = plan.clips;
   try {
     for (const [i, clip] of todo.entries()) {
       if (stopRequested) {
@@ -285,7 +286,12 @@ async function runDevice() {
       rows.push({ clipId: clip.id, labels: clip.labels, unattended: clip.unattended ?? null, questions, frames });
       renderDevice(rows, date);
     }
-    if (!stopRequested) status(`Done: ${rows.length} clips on-device.`);
+    if (!stopRequested)
+      status(
+        plan.truncated
+          ? `<span class="bad">Stopped at ${rows.length} clips: the next would exceed max calls ${s.maxCalls} (one call per frame).</span>`
+          : `Done: ${rows.length} clips on-device.`,
+      );
   } catch (err) {
     status(`<span class="bad">Run failed: ${esc(String(err))}</span>`);
   } finally {
