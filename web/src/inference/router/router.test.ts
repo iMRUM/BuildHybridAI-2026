@@ -66,13 +66,14 @@ function candidate(sourceId: string, at: number, reason: "motion" | "heartbeat" 
   };
 }
 
-/** Reply with the fire question (q1, the only one with BUILTINS visual rules except person-fallen q2). */
+/** Reply with the fire question (q1; person-fallen is q2 and stove-left-on q3). */
 const reply = (fire: boolean, personPresent: boolean) =>
   JSON.stringify({
     peopleVisible: personPresent ? 1 : 0,
     answers: [
       { q: 1, match: fire, confidence: fire ? 0.96 : 0.02, note: fire ? "flames on the stove" : "" },
       { q: 2, match: false, confidence: 0.01, note: "" },
+      { q: 3, match: false, confidence: 0.01, note: "" },
     ],
   });
 
@@ -358,7 +359,7 @@ describe("createRouter: on-device path", () => {
     await t.flush();
     const s = t.router.stats.snapshot();
     expect(s.device.failures).toBe(1);
-    expect(s.log[0]).toMatchObject({ outcome: "failed", reason: "unanswered: q1" });
+    expect(s.log[0]).toMatchObject({ outcome: "failed", reason: "unanswered: q1, q3" });
   });
 
   it("a confirmation that throws fails open instead of leaving the event pending", async () => {
@@ -410,6 +411,15 @@ describe("createRouter: on-device path", () => {
     expect(t.pipe.boost).toHaveBeenCalledTimes(1);
     expect(t.presenceSaves.flat()).toContainEqual({ room: "Kitchen", lastPersonSeenAt: t.getNow(), lastSourceId: "cam1" });
     expect(t.router.lastFrame("cam1")).toMatchObject({ personPresent: true });
+  });
+
+  it("a camera in a room with only the stove rule enabled still gets a frame check (presence needed)", async () => {
+    const t = setup({ rules: BUILTINS.map((b) => ({ ...b, enabled: b.id === "stove-left-on" })) });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.device).toHaveBeenCalledTimes(1);
   });
 
   it("does nothing with frames when no visual rule is active", async () => {

@@ -268,12 +268,12 @@ export function createRouter(deps: RouterDeps): Router {
   // ---- visual -------------------------------------------------------------
   const anyVisual = () => rules.some((r) => r.enabled && r.modality === "visual");
 
-  /** Fire rules depend on room presence, so cameras in a room with fire coverage still answer personPresent. */
+  /** Fire and other unattended-gated rules depend on room presence, so cameras in a room they cover still answer personPresent. */
   function presenceNeeded(source: Source): boolean {
     const room = roomKey(source.room);
     const inRoom = [...attached.values()].map((x) => x.a.source).filter((s) => roomKey(s.room) === room);
     return rules.some(
-      (r) => r.enabled && isFire(r) && inRoom.some((s) => r.sources === "all" || r.sources.includes(s.id)),
+      (r) => r.enabled && (isFire(r) || (r.kind === "builtin" && r.condition === "unattended")) && inRoom.some((s) => r.sources === "all" || r.sources.includes(s.id)),
     );
   }
 

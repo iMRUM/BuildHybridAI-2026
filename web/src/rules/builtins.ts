@@ -1,4 +1,4 @@
-// The 7 built-in rules (spec §5.2). Prompts are first drafts (promptVersion 1);
+// The 8 built-in rules (spec §5.2). Prompts are first drafts (promptVersion 1);
 // P08 may override them from Remote Config key `builtin_prompts`.
 // glass-breaking and call-for-help ship disabled: on gemini-3.5-flash-lite with cloud prompt v2 they
 // missed the P16 harness recall bar (2026-11-19; see docs/queue/items/P16-*.md).
@@ -54,6 +54,22 @@ export const BUILTINS: readonly BuiltinRule[] = [
     severity: "critical",
     actions: [push, escalate],
     cooldownSec: 300,
+    enabled: true,
+  },
+  {
+    ...base,
+    id: "stove-left-on",
+    name: "Stove left on",
+    modality: "visual",
+    detect:
+      "A cooking hob or stove that is switched on: an electric coil or cooking zone glowing red or orange, " +
+      "a pan or pot on the hob visibly boiling, simmering or giving off steam, or the hob's display or indicator lights showing it is on. " +
+      "A gas flame also counts. A cold, dark hob, or a kettle or cup steaming away from the hob, does not.",
+    condition: "unattended",
+    unattendedForSec: 600,
+    severity: "warning",
+    actions: [push],
+    cooldownSec: 1800,
     enabled: true,
   },
   {

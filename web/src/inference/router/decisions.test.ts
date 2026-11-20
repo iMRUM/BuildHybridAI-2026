@@ -204,3 +204,43 @@ describe("unattended fire latch (P25)", () => {
     expect(ids(run(130_000, true, ["fire-attended"]))).toEqual(["fire-attended"]);
   });
 });
+
+describe("presence-gated built-ins (P31)", () => {
+  it("stove matched, room empty 600 s → one stove-left-on candidate", () => {
+    const { run } = setup();
+    const out = run(600_000, false, ["stove-left-on"]);
+    expect(out.candidates.map((c) => c.rule.id)).toEqual(["stove-left-on"]);
+    expect(out.candidates[0].unattended).toBe(true);
+    expect(out.candidates[0].localText).toBe(
+      "Stove left on in the Kitchen, and no one has been seen there for 10 minutes.",
+    );
+  });
+
+  it("stove matched, room empty 599 s → attended skip", () => {
+    const { run } = setup();
+    const out = run(599_000, false, ["stove-left-on"]);
+    expect(out.candidates).toEqual([]);
+    expect(out.skipped).toEqual([{ ruleIds: ["stove-left-on"], outcome: "attended" }]);
+  });
+
+  it("a person seen at t=300 s restarts the clock", () => {
+    const { run } = setup();
+    run(300_000, true, []);
+    expect(run(600_000, false, ["stove-left-on"]).skipped).toEqual([{ ruleIds: ["stove-left-on"], outcome: "attended" }]);
+    expect(run(900_000, false, ["stove-left-on"]).candidates.map((c) => c.rule.id)).toEqual(["stove-left-on"]);
+  });
+
+  it("household window 120 s: unattended fire fires at 120 s while the stove is attended", () => {
+    const { run } = setup();
+    const out = run(120_000, false, ["unattended-fire", "stove-left-on"]);
+    expect(out.candidates.map((c) => c.rule.id)).toEqual(["unattended-fire"]);
+    expect(out.skipped).toEqual([{ ruleIds: ["stove-left-on"], outcome: "attended" }]);
+  });
+
+  it("stove not matched → no candidate and no skip", () => {
+    const { run } = setup();
+    const out = run(600_000, false, []);
+    expect(out.candidates).toEqual([]);
+    expect(out.skipped).toEqual([]);
+  });
+});

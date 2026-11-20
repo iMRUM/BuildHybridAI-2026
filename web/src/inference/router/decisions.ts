@@ -16,7 +16,7 @@ export const STILL_GAP_MS = 60_000;
 export type VisualCandidate = { rule: Rule; device: DeviceVerdict; unattended: boolean | null; localText: string };
 export type VisualOutcome = {
   candidates: VisualCandidate[];
-  skipped: { ruleIds: string[]; outcome: "cooldown" | "no-rule" }[];
+  skipped: { ruleIds: string[]; outcome: "cooldown" | "no-rule" | "attended" | "yielded" }[];
   anyMatch: boolean;
 };
 
@@ -33,6 +33,8 @@ export function localAlertText(rule: Rule, room: string, unattended: boolean | n
   if (isFire && unattended)
     return `Possible fire or smoke in the ${room}, and no one has been seen there for ${windowWords(windowSec)}.`;
   if (isFire) return `Possible fire or smoke in the ${room}. People are in the room.`;
+  if (unattended && rule.kind === "builtin" && rule.condition === "unattended")
+    return `${rule.name} in the ${room}, and no one has been seen there for ${windowWords(windowSec)}.`;
   return `${rule.name} in the ${room}.`;
 }
 
@@ -76,7 +78,7 @@ export class VisualDecider {
         latencyMs,
       };
 
-      const consider = (rule: Rule, unattended: boolean | null) => {
+      const consider = (rule: Rule, unattended: boolean | null, windowSec = settings.unattendedWindowSec) => {
         if (!cooldown.allow(rule, source.id, at)) {
           out.skipped.push({ ruleIds: [rule.id], outcome: "cooldown" });
           return;
@@ -85,7 +87,7 @@ export class VisualDecider {
           rule,
           device,
           unattended,
-          localText: localAlertText(rule, source.room, unattended, settings.unattendedWindowSec),
+          localText: localAlertText(rule, source.room, unattended, windowSec),
         });
       };
 
@@ -107,7 +109,12 @@ export class VisualDecider {
         const rule = mine.find((r) => r.id === id);
         if (!rule) continue;
         const still = rule.kind === "builtin" ? rule.stillForSec : undefined;
-        if (still !== undefined) {
+        if (rule.kind === "builtin" && rule.condition === "unattended") {
+          if (!matched) continue;
+          const win = rule.unattendedForSec ?? settings.unattendedWindowSec;
+          if (presence.isUnattended(source.room, at, win)) consider(rule, true, win);
+          else out.skipped.push({ ruleIds: [rule.id], outcome: "attended" });
+        } else if (still !== undefined) {
           if (gap) stillness.reset(source.id);
           stillness.observe(source.id, matched, at);
           if (matched && stillness.isStill(source.id, at, still)) consider(rule, null);

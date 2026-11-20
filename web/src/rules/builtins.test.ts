@@ -9,11 +9,12 @@ const byId = (id: string) => {
 };
 
 describe("built-in rules", () => {
-  it("are the 7 rules from the spec, in order", () => {
+  it("are the 8 rules from the spec, in order", () => {
     expect(BUILTIN_IDS).toEqual([
       "unattended-fire",
       "fire-attended",
       "person-fallen",
+      "stove-left-on",
       "smoke-alarm",
       "baby-crying",
       "glass-breaking",

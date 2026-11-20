@@ -16,6 +16,8 @@ export type Outcome =
   | "capped"
   | "cooldown"
   | "no-rule"
+  | "attended"
+  | "yielded"
   | "rejected"
   | "error"
   | "skipped";
