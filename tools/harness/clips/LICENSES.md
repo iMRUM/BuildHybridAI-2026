@@ -1,6 +1,6 @@
 # Harness clip licences
 
-Every clip the harness uses is listed here with its source and licence. Only CC0, public-domain, Public Domain Mark (applied by the author) and generated media are used. No file shows third-party logos.
+Every clip the harness uses is listed here with its source and licence. Only CC0, public-domain, Public Domain Mark (applied by the author) and generated media are used. The `gen-*` clips are synthetic test footage made with Veo (P33, `tools/clipgen`). No file shows third-party logos.
 
 - Rebuild the extras with `bash tools/harness/clips/build.sh`.
 - Licences were checked on each source page on 2026-11-18 (P16 clips: 2026-11-19).
@@ -60,3 +60,8 @@ Every clip the harness uses is listed here with its source and licence. Only CC0
 | `audio/crowd-cheering.mp3` | Crowd Cheering | SoundsExciting | https://freesound.org/people/SoundsExciting/sounds/365132/ | CC0 1.0 | P16: from HQ preview, 1–7 s, mono |
 | `audio/tv-dialogue.mp3` | TV in the room | ZyryTSounds, cheesepuff / Hearthguard | `audio/people-talking.mp3` and `audio/piano-music.mp3` sources (rows above) | CC0 1.0 | P16: talking 8–14 s + piano 20–26 s at 0.25, both band-limited 250–4000 Hz |
 | `audio/children-playing.mp3` | children playing | goldkelchen | https://freesound.org/people/goldkelchen/sounds/371377/ | CC0 1.0 | P16: from HQ preview, 11–17 s, mono |
+| `tools/harness/clips/visual/gen-fall.mp4` | Adult falls in a hallway (synthetic test footage) | Hearthguard (generated) | `tools/clipgen/prompts.json` (`fall`) | synthetic test footage, generated with Vertex AI veo-3.1-fast-generate-001 on 2026-11-21 | 640 px, 15 fps, 0–8 s, no audio |
+| `tools/harness/clips/visual/gen-fall-b.mp4` | Adult falls in a living room (synthetic test footage) | Hearthguard (generated) | `tools/clipgen/prompts.json` (`fall-b`) | synthetic test footage, generated with Vertex AI veo-3.1-fast-generate-001 on 2026-11-21 | 640 px, 15 fps, 0–8 s, no audio |
+| `tools/harness/clips/visual/gen-fall-c.mp4` | Adult falls in a kitchen (synthetic test footage) | Hearthguard (generated) | `tools/clipgen/prompts.json` (`fall-c`) | synthetic test footage, generated with Vertex AI veo-3.1-fast-generate-001 on 2026-11-21 | 640 px, 15 fps, 0–8 s, no audio |
+| `tools/harness/clips/visual/gen-fire-attended.mp4` | Person reading beside a lit candle (synthetic test footage) | Hearthguard (generated) | `tools/clipgen/prompts.json` (`fire-attended`) | synthetic test footage, generated with Vertex AI veo-3.1-fast-generate-001 on 2026-11-21 | 640 px, 15 fps, 0–8 s, no audio |
+| `tools/harness/clips/visual/gen-fire-attended-b.mp4` | Person sitting beside a fireplace (synthetic test footage) | Hearthguard (generated) | `tools/clipgen/prompts.json` (`fire-attended-b`) | synthetic test footage, generated with Vertex AI veo-3.1-fast-generate-001 on 2026-11-21 | 640 px, 15 fps, 0–8 s, no audio |

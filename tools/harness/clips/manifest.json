@@ -692,6 +692,86 @@
    },
    "room": "Living room",
    "note": "people talking through a TV-like band-limit, quiet music bed"
+  },
+  {
+   "id": "gen-fall",
+   "file": "tools/harness/clips/visual/gen-fall.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Hallway",
+   "unattended": false,
+   "frames": {
+    "startSec": 5,
+    "count": 3,
+    "spacingMs": 600
+   },
+   "note": "synthetic (Veo): adult falls and stays down"
+  },
+  {
+   "id": "gen-fall-b",
+   "file": "tools/harness/clips/visual/gen-fall-b.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 5,
+    "count": 3,
+    "spacingMs": 600
+   },
+   "note": "synthetic (Veo): adult falls and stays down"
+  },
+  {
+   "id": "gen-fall-c",
+   "file": "tools/harness/clips/visual/gen-fall-c.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "frames": {
+    "startSec": 5,
+    "count": 3,
+    "spacingMs": 600
+   },
+   "note": "synthetic (Veo): adult falls and stays down"
+  },
+  {
+   "id": "gen-fire-attended",
+   "file": "tools/harness/clips/visual/gen-fire-attended.mp4",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2,
+    "count": 4,
+    "spacingMs": 800
+   },
+   "note": "synthetic (Veo): person beside a lit candle"
+  },
+  {
+   "id": "gen-fire-attended-b",
+   "file": "tools/harness/clips/visual/gen-fire-attended-b.mp4",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2,
+    "count": 4,
+    "spacingMs": 800
+   },
+   "note": "synthetic (Veo): person beside a fireplace"
   }
  ]
 }
