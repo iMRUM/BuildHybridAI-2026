@@ -11,6 +11,8 @@ type Props = {
   view: HubSourceView;
   verdict: TileVerdict;
   alert: Severity | null;
+  /** The one tile that just checked a frame on the laptop: it breathes (brief §5). Never an alarming tile. */
+  awake?: boolean;
   onRetry(): void;
   onPickFile(f: File): void;
   onRemove(): void;
@@ -135,12 +137,13 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl }: Props) {
+export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
+  const cls = ["tile", alert && `alert-${alert}`, alert === "critical" && "alarm-pulse", awake && alert !== "critical" && "awake"];
   return (
-    <article className={`tile${alert ? ` alert-${alert}` : ""}`} aria-label={`${s.name}, ${s.room}`}>
+    <article className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`}>
       <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} />
       <div className="tile-info">
         <div className="tile-title">
