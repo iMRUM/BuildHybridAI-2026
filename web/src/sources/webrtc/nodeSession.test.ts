@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CommandChannel } from "./commands";
+import { CommandChannel, type Handler } from "./commands";
 import { createFakePeerPair, FakeMediaStream, FakeMediaTrack, FakePeer } from "./fakePeer.test-util";
 import { createFakeSignaling } from "./fakeSignaling.test-util";
 import { NodeSession, type NodeState } from "./nodeSession";
@@ -7,7 +7,7 @@ import { DEFAULT_ICE_SERVERS, type Camera, type SignalingStore } from "./signali
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
-function setup(o: { iceServers?: () => Promise<RTCIceServer[]> } = {}) {
+function setup(o: { iceServers?: () => Promise<RTCIceServer[]>; handlers?: Record<string, Handler> } = {}) {
   const sig = createFakeSignaling();
   const store: SignalingStore = { ...sig.store };
   const spies = {
@@ -41,6 +41,7 @@ function setup(o: { iceServers?: () => Promise<RTCIceServer[]> } = {}) {
     win,
     doc,
     iceServers: o.iceServers,
+    handlers: o.handlers,
   });
   const states: NodeState[] = [];
   session.onState((s) => states.push(s));
@@ -354,6 +355,16 @@ describe("NodeSession", () => {
     expect(reply).toMatchObject({ type: "pong", sentAt: 7 });
     expect(onPing).toHaveBeenCalledTimes(1);
     expect(t.session.lastPingAt()).toBe(1_005_000);
+  });
+
+  it("answers custom handlers and still answers ping", async () => {
+    const t = setup({ handlers: { "play-sound": (c) => ({ type: "played", echo: c.sound }) } });
+    await t.session.start("rear");
+    const hubPeer = new FakePeer({}, []);
+    hubPeer.connect(t.node());
+    const hub = new CommandChannel(hubPeer.channels[0]);
+    expect(await hub.send({ type: "play-sound", sound: "bark" })).toMatchObject({ type: "played", echo: "bark" });
+    expect(await hub.send({ type: "ping", sentAt: 1 })).toMatchObject({ type: "pong" });
   });
 
   it("stop ends the session, stops tracks, closes the peer and goes idle", async () => {
@@ -785,5 +796,31 @@ describe("NodeSession cant-connect (P27)", () => {
     await t.session.stop();
     await t.session.start("rear");
     expect(t.session.state()).toBe("connecting");
+  });
+});
+
+describe("NodeSession ICE restart vs. recovery (P30)", () => {
+  it("a peer that reconnects during the credential fetch is not restarted", async () => {
+    let calls = 0;
+    let release: (s: RTCIceServer[]) => void = () => {};
+    const t = setup({
+      iceServers: () => (++calls === 1 ? Promise.resolve([{ urls: "turn:a" }]) : new Promise((r) => (release = r))),
+    });
+    await t.session.start("rear");
+    await t.goLive();
+    const pc = t.node();
+    const offer = vi.spyOn(pc, "createOffer");
+    pc.setConnectionState("failed"); // ICE restart begins; its credential fetch is held
+    await flush();
+    expect(calls).toBe(2);
+    pc.setConnectionState("connected"); // recovered by itself meanwhile
+    release([{ urls: "turn:b" }]);
+    await flush();
+    expect(offer).not.toHaveBeenCalledWith({ iceRestart: true });
+    expect(t.spies.restartSession).not.toHaveBeenCalled();
+    expect(t.session.state()).toBe("live");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.session.state()).toBe("live");
+    expect(t.states.slice(t.states.lastIndexOf("live"))).not.toContain("hub-not-answering");
   });
 });

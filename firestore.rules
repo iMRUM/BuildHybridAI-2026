@@ -86,6 +86,12 @@ rules_version = '2';
 //   - room: string 1..40, lastPersonSeenAt: timestamp | null,
 //     lastSourceId: string 1..128 | null, updatedAt (== request.time). Primaries write.
 //
+// households/{hid}/sounds/{soundId}   household's own uploaded sounds (P12)
+//   - name: string 1..40, path: "households/{hid}/sounds/{soundId}",
+//     contentType: audio/(mpeg|wav|x-wav|ogg|webm|mp4|aac|x-m4a), size: int 1..1048575,
+//     createdAt (== request.time), createdBy (== auth uid). Members read; primaries
+//     create and delete; never updated.
+//
 // Every other path is denied.
 // ===============================================================
 
@@ -245,6 +251,18 @@ service cloud.firestore {
         && d.enabled is bool
         && d.createdAt is timestamp
         && d.updatedAt == request.time;
+    }
+
+    function isValidSound(hid, soundId, d) {
+      let fields = ["name", "path", "contentType", "size", "createdAt", "createdBy"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isText(d.name, 1, 40)
+        && d.path == "households/" + hid + "/sounds/" + soundId
+        && isIntIn(d.size, 1, 1048575)
+        && d.contentType is string
+        && d.contentType.matches('audio/(mpeg|wav|x-wav|ogg|webm|mp4|aac|x-m4a)')
+        && d.createdAt == request.time
+        && d.createdBy == request.auth.uid;
     }
 
     function isValidSource(d) {
@@ -531,6 +549,13 @@ service cloud.firestore {
           (isPrimaryOf(hid) && isPrimaryEventUpdate())
           || (isMemberOf(hid) && isAckOnlyUpdate()));
         allow delete: if false;
+      }
+
+      match /sounds/{soundId} {
+        allow read: if isMemberOf(hid);
+        allow create: if isPrimaryOf(hid) && isValidSound(hid, soundId, request.resource.data);
+        allow update: if false;
+        allow delete: if isPrimaryOf(hid);
       }
 
       match /invites/{inviteId} {

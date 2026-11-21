@@ -4,7 +4,7 @@ import type { LiveSourceStatus } from "../types";
 import { createFakePeerPair, FakeMediaStream, type FakeMediaTrack, type FakePeer } from "./fakePeer.test-util";
 import { createFakeSignaling } from "./fakeSignaling.test-util";
 import { NodeSession } from "./nodeSession";
-import type { SignalingStore } from "./signaling";
+import { DEFAULT_ICE_SERVERS, type SignalingStore } from "./signaling";
 import { isWebRtcSource, WebRtcSource, webrtcFactory } from "./webrtcSource";
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
@@ -585,5 +585,32 @@ describe("WebRtcSource while ICE servers are being fetched (P27)", () => {
     await flush();
     expect(t.hubPeers).toHaveLength(0);
     expect(t.setAnswer).not.toHaveBeenCalled();
+  });
+});
+
+describe("WebRtcSource with a failing ICE server fetch (P30)", () => {
+  it("answers a new session with public STUN when iceServers rejects", async () => {
+    const t = setup({ iceServers: () => Promise.reject(new Error("offline")) });
+    void t.src.start();
+    await t.node.start("rear");
+    await flush();
+    expect(t.hub().config).toEqual({ iceServers: DEFAULT_ICE_SERVERS });
+    expect(t.setAnswer).toHaveBeenCalledWith("s1", 0, expect.objectContaining({ type: "answer" }));
+  });
+
+  it("answers an ICE restart when the refresh rejects", async () => {
+    let calls = 0;
+    const t = setup({
+      iceServers: () => (++calls === 1 ? Promise.resolve([{ urls: "turn:h" }]) : Promise.reject(new Error("offline"))),
+    });
+    const started = t.src.start();
+    await t.node.start("rear");
+    await flush();
+    await t.connect();
+    await started;
+    t.nodePeer().setConnectionState("failed"); // node ICE-restarts: restart 1
+    await flush();
+    expect(calls).toBeGreaterThanOrEqual(2);
+    expect(t.setAnswer).toHaveBeenLastCalledWith("s1", 1, expect.objectContaining({ type: "answer" }));
   });
 });

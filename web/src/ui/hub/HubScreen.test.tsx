@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Timestamp } from "firebase/firestore";
+import { fakeRouter } from "./fakeRouter";
+import { fakePlayer, fakeSoundsRepo, resolveBuiltin } from "./soundFakes.test-util";
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import type { EventDoc, Rule } from "../../rules/model";
 import { MemoryRouter } from "react-router";
@@ -162,6 +165,72 @@ describe("HubScreen", () => {
       if (secure) Object.defineProperty(window, "isSecureContext", secure);
       else delete (window as { isSecureContext?: boolean }).isSecureContext;
     }
+  });
+});
+
+describe("HubScreen sound actions (P12)", () => {
+  const manager = (): HubSourceManager => ({
+    load: vi.fn(async () => []),
+    list: () => [],
+    addLocal: vi.fn(),
+    addFile: vi.fn(),
+    addWebRtc: vi.fn(),
+    addRtsp: vi.fn(),
+    provideFile: vi.fn(),
+    remove: vi.fn(),
+  });
+  const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+    cb([]);
+    return () => {};
+  });
+
+  it("an acknowledged event stops the siren it raised", async () => {
+    const router = fakeRouter();
+    const { player } = fakePlayer(true);
+    let push: (e: EventDoc[]) => void = () => {};
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      push = cb;
+      cb([]);
+      return () => {};
+    });
+    render(
+      <HubScreen
+        deps={{ manager: manager(), router, hid: "h1", player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: watchEvents as never, watchRules: none as never }}
+      />,
+    );
+    const src = { id: "s1", name: "Kitchen cam", room: "Kitchen", kind: "file" as const, modalities: ["video" as const] };
+    await waitFor(() => expect(screen.getByText("🔊 Sound on")).toBeInTheDocument());
+    act(() => router.emitConfirmed({ eventId: "e1", rule: rule({ actions: [{ type: "siren" }] }), source: src, at: 1 }));
+    expect(await screen.findByRole("button", { name: "Stop siren" })).toBeInTheDocument();
+    act(() => push([event({ id: "e1", ack: { by: "u", at: Timestamp.fromMillis(2), kind: "seen" } })]));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stop siren" })).toBeNull());
+    router.stop();
+  });
+
+  it("shows the Test actions panel only with ?debug=actions", async () => {
+    const common = { manager: manager(), hid: "h1", player: fakePlayer(true).player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: none as never, watchRules: none as never };
+    const r1 = fakeRouter();
+    const first = render(<HubScreen deps={{ ...common, router: r1, search: "" }} />);
+    await screen.findByRole("button", { name: "Sounds" });
+    expect(screen.queryByText("Test actions")).toBeNull();
+    first.unmount();
+    r1.stop();
+    const r2 = fakeRouter();
+    render(<HubScreen deps={{ ...common, router: r2, search: "?debug=actions" }} />);
+    expect(await screen.findByText("Test actions")).toBeInTheDocument();
+    r2.stop();
+  });
+
+  it("the Sounds button opens the sound library", async () => {
+    const router = fakeRouter();
+    render(
+      <HubScreen
+        deps={{ manager: manager(), router, hid: "h1", player: fakePlayer(true).player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: none as never, watchRules: none as never }}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Sounds" }));
+    expect(screen.getByRole("region", { name: "Sounds" })).toBeInTheDocument();
+    router.stop();
   });
 });
 

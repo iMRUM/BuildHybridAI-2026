@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { NanoAvailability } from "../../inference/router/deviceModel";
-import type { Router } from "../../inference/router/router";
+import type { ConfirmedEvent, Router } from "../../inference/router/router";
 import { RouterStats, type Decision } from "../../inference/router/stats";
 import type { HouseholdSettings, Rule } from "../../rules/model";
 import type { LiveSource } from "../../sources/types";
@@ -13,6 +13,7 @@ function fakeInner(avail: NanoAvailability = "available") {
   let a = avail;
   const availSubs = new Set<(x: NanoAvailability) => void>();
   const detachers: ReturnType<typeof vi.fn>[] = [];
+  const confirmedSubs = new Set<(e: ConfirmedEvent) => void>();
   const consent = { get: () => null, give: vi.fn(), revoke: vi.fn() };
   const r = {
     stats,
@@ -33,8 +34,14 @@ function fakeInner(avail: NanoAvailability = "available") {
     },
     consent,
     lastFrame: () => null,
+    onConfirmed: vi.fn((cb: (e: ConfirmedEvent) => void) => {
+      confirmedSubs.add(cb);
+      return () => confirmedSubs.delete(cb);
+    }),
+    muteAudio: vi.fn(),
   };
   return {
+    emitConfirmed: (e: ConfirmedEvent) => confirmedSubs.forEach((cb) => cb(e)),
     router: r as unknown as Router,
     r,
     detachers,
@@ -264,5 +271,47 @@ describe("createRouterAdapter", () => {
     await flush();
     await act(() => new Promise((r) => setTimeout(r, 300)));
     expect(screen.getByText(/On-device AI isn't ready on this hub/)).toBeTruthy();
+  });
+
+  describe("confirmed events and audio mute", () => {
+    const ev = { eventId: "e1", rule: { id: "r1" } as Rule, source: { id: "s1" } as unknown as ConfirmedEvent["source"], at: 5 };
+
+    it("forwards onConfirmed registered before the router is ready", async () => {
+      const t = setup();
+      const cb = vi.fn();
+      t.adapter.onConfirmed!(cb);
+      await flush();
+      t.inner.emitConfirmed(ev);
+      expect(cb).toHaveBeenCalledWith(ev);
+    });
+
+    it("unsubscribe stops forwarding", async () => {
+      const t = setup();
+      const cb = vi.fn();
+      const off = t.adapter.onConfirmed!(cb);
+      await flush();
+      off();
+      t.inner.emitConfirmed(ev);
+      expect(cb).not.toHaveBeenCalled();
+    });
+
+    it("muteAudio before ready is ignored, after ready reaches inner.muteAudio with the same args", async () => {
+      const t = setup();
+      t.adapter.muteAudio!(["a"], 1);
+      await flush();
+      expect(t.inner.r.muteAudio).not.toHaveBeenCalled();
+      t.adapter.muteAudio!(["s1", "s2"], 99);
+      expect(t.inner.r.muteAudio).toHaveBeenCalledWith(["s1", "s2"], 99);
+    });
+
+    it("stop() drops listeners", async () => {
+      const t = setup();
+      const cb = vi.fn();
+      t.adapter.onConfirmed!(cb);
+      await flush();
+      t.adapter.stop();
+      t.inner.emitConfirmed(ev);
+      expect(cb).not.toHaveBeenCalled();
+    });
   });
 });

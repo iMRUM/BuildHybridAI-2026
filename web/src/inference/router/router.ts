@@ -64,6 +64,9 @@ export type RouterDeps = {
   uploadClip?: (eventId: string, actions: Action[], blob: Blob) => Promise<string | null>;
 };
 
+/** An event that ended `confirmed` (created so, cloud-confirmed, or failed open): the hub runs its actions. */
+export type ConfirmedEvent = { eventId: string; rule: Rule; source: Source; at: number };
+
 export type Attached = { source: LiveSource; pipeline: Pipeline };
 
 export type Router = {
@@ -78,6 +81,10 @@ export type Router = {
   refreshAvailability(): Promise<void>;
   onAvailability(cb: (a: NanoAvailability) => void): () => void;
   consent: { get(): Consent; give(): void; revoke(): void };
+  /** Called once per event that ends confirmed. A throwing listener is logged, never propagated. */
+  onConfirmed(cb: (e: ConfirmedEvent) => void): () => void;
+  /** Ignore audio events from these sources until `untilMs` (replaces any earlier end, so a smaller value shortens it). */
+  muteAudio(sourceIds: string[], untilMs: number): void;
   lastFrame(sourceId: string): { personPresent: boolean; answers: DeviceAnswer[]; at: number } | null;
 };
 
@@ -111,6 +118,9 @@ export function createRouter(deps: RouterDeps): Router {
   const attached = new Map<string, { a: Attached; offs: (() => void)[] }>();
   const lastFrames = new Map<string, { personPresent: boolean; answers: DeviceAnswer[]; at: number }>();
   const availSubs = new Set<(a: NanoAvailability) => void>();
+  const confirmedSubs = new Set<(e: ConfirmedEvent) => void>();
+  const fired = new Set<string>();
+  const muteUntil = new Map<string, number>();
 
   let rules: Rule[] = [];
   let settings: HouseholdSettings = DEFAULT_SETTINGS;
@@ -132,6 +142,20 @@ export function createRouter(deps: RouterDeps): Router {
 
   const mode = (): Mode => (avail === "available" ? "running" : consentStore.get() ? "cloud-vision" : "paused");
   const updateState = () => stats.setState(stopped ? "stopped" : !started ? "starting" : mode());
+
+  /** Tell listeners an event is confirmed; once per event id, whichever path gets there first. */
+  function emitConfirmed(eventId: string, rule: Rule, source: Source): void {
+    if (fired.has(eventId)) return;
+    fired.add(eventId);
+    const e: ConfirmedEvent = { eventId, rule, source, at: now() };
+    for (const cb of [...confirmedSubs]) {
+      try {
+        cb(e);
+      } catch (err) {
+        record({ at: e.at, where: "cloud", kind: "confirm", sourceId: source.id, sourceName: source.name, room: source.room, ruleIds: [rule.id], outcome: "error", latencyMs: null, reason: `onConfirmed: ${message(err)}`, framesSent: 0 });
+      }
+    }
+  }
 
   queue.onDrop = (item: QueueItem<Payload>, why) => {
     const vision = item.payload.mode === "cloud-vision";
@@ -181,6 +205,7 @@ export function createRouter(deps: RouterDeps): Router {
       });
       snap(id, w.rule, source, w.frame);
       clip(id, w.rule, source, holdClip(w.rule, source));
+      emitConfirmed(id, w.rule, source);
     },
     log: record,
     addTokens: (n) => stats.addTokens(n),
@@ -396,12 +421,14 @@ export function createRouter(deps: RouterDeps): Router {
         const id = await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText });
         snap(id, rule, source, c.jpeg);
         clip(id, rule, source, held);
+        emitConfirmed(id, rule, source);
         return;
       }
       if (!rule.confirmInCloud) {
         const id = await repos.createEvent({ ...ev, device, cloud: null, status: "confirmed", alertText: localText });
         snap(id, rule, source, c.jpeg);
         clip(id, rule, source, held);
+        emitConfirmed(id, rule, source);
         return;
       }
       const id = await repos.createEvent({ ...ev, device, cloud: null, status: "pending", alertText: localText });
@@ -410,7 +437,10 @@ export function createRouter(deps: RouterDeps): Router {
       runCloud(() =>
         confirm(id, cand, source, c, recent, held).catch(async (err) => {
           logErr(err);
-          await repos.failOpenEvent(id, localText).then(() => clip(id, rule, source, held), logErr);
+          await repos.failOpenEvent(id, localText).then(() => {
+            clip(id, rule, source, held);
+            emitConfirmed(id, rule, source);
+          }, logErr);
         }),
       );
     } catch (err) {
@@ -425,6 +455,7 @@ export function createRouter(deps: RouterDeps): Router {
       record({ ...d, outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 });
       await repos.failOpenEvent(id, localText);
       clip(id, rule, source, held);
+      emitConfirmed(id, rule, source);
       return;
     }
     const frames = await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at);
@@ -435,11 +466,13 @@ export function createRouter(deps: RouterDeps): Router {
     if (!r.ok || outcome === "undecided") {
       await repos.failOpenEvent(id, localText);
       clip(id, rule, source, held);
+      emitConfirmed(id, rule, source);
       return;
     }
     if (outcome === "confirmed") {
       await repos.recordCloudVerdict(id, toCloudVerdict(r), "confirmed", r.alertText || localText);
       clip(id, rule, source, held);
+      emitConfirmed(id, rule, source);
     } else await repos.recordCloudVerdict(id, toCloudVerdict(r), "dismissed");
   }
 
@@ -494,6 +527,11 @@ export function createRouter(deps: RouterDeps): Router {
         a.pipeline.on("frame-candidate", (c) => onCandidate(a, c)),
         a.pipeline.on("audio-event", (e) => {
           if (stopped) return;
+          const until = muteUntil.get(id);
+          if (until !== undefined && now() < until) {
+            record({ at: e.at, where: "cloud", kind: "audio", sourceId: id, sourceName: a.source.name, room: a.source.room, ruleIds: [], outcome: "skipped", latencyMs: null, reason: "own sound playing", framesSent: 0 });
+            return;
+          }
           const source = toSource(a.source);
           if (deps.clips && a.source.modalities.includes("video") && audioEscalatesOn(source)) startClip(a.source, e.at);
           audio.handle(source, rules, e);
@@ -535,6 +573,13 @@ export function createRouter(deps: RouterDeps): Router {
         if (mode() !== before) queue.clear();
         updateState();
       },
+    },
+    onConfirmed(cb) {
+      confirmedSubs.add(cb);
+      return () => confirmedSubs.delete(cb);
+    },
+    muteAudio(sourceIds, untilMs) {
+      for (const id of sourceIds) muteUntil.set(id, untilMs);
     },
     lastFrame: (id) => lastFrames.get(id) ?? null,
   };

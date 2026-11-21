@@ -2,7 +2,11 @@ import { doc, getDoc } from "firebase/firestore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
-import { db } from "../../firebase/app";
+import { playSoundHandler } from "../../actions/nodeHandlers";
+import { sharedPlayer, type SoundPlayer } from "../../actions/player";
+import { firebaseConfig } from "../../firebase/config";
+import { db, storageEmulatorOrigin } from "../../firebase/app";
+import type { Handler } from "../../sources/webrtc/commands";
 import { setLastMode } from "../../modes";
 import type { Camera } from "../../sources/webrtc";
 import { firestoreSignaling, NodeSession, randomId, type NodeState } from "../../sources/webrtc";
@@ -14,7 +18,11 @@ import "./node.css";
 
 type SourceInfo = { name: string; room: string };
 type ReadSource = (p: Pairing) => Promise<SourceInfo | "denied" | "missing">;
-type Deps = { session?: (p: Pairing) => NodeSession; readSource?: ReadSource };
+type Deps = {
+  session?: (p: Pairing, handlers: Record<string, Handler>) => NodeSession;
+  readSource?: ReadSource;
+  player?: SoundPlayer;
+};
 
 const defaultReadSource: ReadSource = async (p) => {
   try {
@@ -142,15 +150,24 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
         <button type="button" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
       </div>
     );
-  return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} />;
+  return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} player={deps?.player} />;
 }
 
-function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: string; info: SourceInfo; makeSession?: (p: Pairing) => NodeSession }) {
-  const session = useMemo(
-    () =>
-      makeSession
-        ? makeSession(pairing)
-        : new NodeSession({
+type Played = { sound: string; at: number };
+
+function Running({ pairing, uid, info, makeSession, player: injected }: { pairing: Pairing; uid?: string; info: SourceInfo; makeSession?: Deps["session"]; player?: SoundPlayer }) {
+  const player = useMemo(() => injected ?? sharedPlayer(), [injected]);
+  const [played, setPlayed] = useState<Played | null>(null);
+  const session = useMemo(() => {
+    const handlers = playSoundHandler(
+      player,
+      { origin: location.origin, bucket: firebaseConfig.storageBucket, emulatorOrigin: storageEmulatorOrigin() },
+      (sound, at) => setPlayed({ sound, at }),
+    );
+    return makeSession
+      ? makeSession(pairing, handlers)
+      : new NodeSession({
+            handlers,
             signaling: firestoreSignaling(db, pairing.hid, pairing.sourceId),
             uid: uid ?? "",
             getMedia: (c) =>
@@ -158,10 +175,9 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
             createPeer: (cfg) => new RTCPeerConnection(cfg),
             iceServers: cloudIceServers,
             newId: randomId,
-          }),
+          });
     // One session per pairing; deps are fixed for the life of the screen.
-    [pairing.hid, pairing.sourceId, uid],
-  );
+  }, [pairing.hid, pairing.sourceId, uid]);
 
   const [camera, setCamera] = useState<Camera>("rear");
   const [st, setSt] = useState<{ state: NodeState; err?: string }>({ state: session.state() });
@@ -192,9 +208,12 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
   const now = useNow(running);
 
   const start = useCallback(() => {
+    // Synchronous, inside the click: Chrome only honours an AudioContext resume within the gesture.
+    // A failure (no Web Audio) is not fatal: play-sound then answers blocked or error.
+    player.unlock().catch(() => {});
     // Real failures arrive as the session's "error" state; a rejection after Stop is not one.
     session.start(camera).catch(() => {});
-  }, [session, camera]);
+  }, [session, camera, player]);
 
   const errorText = st.state === "error" ? (st.err ?? "unknown error") : null;
   const ping = session.lastPingAt();
@@ -222,6 +241,11 @@ function Running({ pairing, uid, info, makeSession }: { pairing: Pairing; uid?: 
                 : "Keeping screen on…"}
           </p>
           {ago != null && <p className="small">Last ping {ago} s ago</p>}
+          {played && (
+            <p className="small">
+              Played {played.sound} · {new Date(played.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </p>
+          )}
           <button type="button" onClick={() => void session.stop()}>Stop</button>
         </>
       ) : (

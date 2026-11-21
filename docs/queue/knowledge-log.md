@@ -427,3 +427,42 @@ Dated entries, newest last. Grep, do not read whole.
   - **Reliable test:** add a video-file source with no people in its own room, and wait 2 minutes.
   - **Pixel checks without touching the phone:** `adb forward tcp:9333 localabstract:chrome_devtools_remote`, then CDP `Runtime.evaluate` on the page.
 - **Blockers:** none. **Next:** P15 / P14. **Owner owes:** nothing.
+
+## 2026-11-20: P12 rule actions and sounds — done
+
+- **Changed:** rules now act.
+  - The router emits `onConfirmed` for every event that ends `confirmed`. The hub's action runner plays `sound` actions on the hub, the detecting phone (`play-sound` over the WebRTC `cmd` channel), or all devices.
+  - `siren` loops on the hub until every covered event is acked, Stop is pressed, or 3 min pass.
+  - Built-in bark, clap, siren and chime sounds, plus household uploads (Storage `households/{hid}/sounds/{id}` + Firestore, primary only, under 1 MB).
+  - A device's own playback mutes its own audio triggers for the sound's length + 2 s.
+  - See `web/src/actions/README.md`.
+- **Verified:** unit 920, emulator 149, typecheck clean. On the Pixel 7a over USB, all four manual checks pass: cat photo → bark on the phone with the cooldown holding; siren on the hub for unattended fire, stopping on "Seen it"; an uploaded sound on the phone; the sound-off banner.
+- **Merged master (P26)** with conflicts in the router: both the clip recording and `onConfirmed` now run at every confirm point.
+- **Not deployed:** the Firestore and Storage rules for `sounds` ship with the next deploying item.
+- **Gaps:** the own-sound mute was checked on a hub file source with audio, not the hub mic. Chrome's mic permission for localhost was never granted. The code path is the same.
+- **Gotchas:**
+  - Emulator Google sign-in opens a popup outside the Chrome MCP tab group; drive it with `xdotool` + `xwd`, or have the owner click it.
+  - Phone and hub must sign in as the same emulator account.
+  - Source "Remove" has an inline "Yes" confirm.
+  - A trusted tap on the phone page: CDP `Input.dispatchTouchEvent` (needed for the audio-unlocking Start tap).
+- **Blockers:** none. **Next:** P15 (rules editor and design polish; it needed P12). P28 and P30 are unblocked now that P12 frees `web/src/sources/webrtc`. **Owner owes:** nothing.
+
+## 2026-11-20: P30 WebRTC relay hardening done
+
+- **What changed:**
+  - Relay credentials: stale-while-revalidate, so a refresh never delays an ICE restart, and a 60 s negative cache after a failure (`console.warn`, at most once a minute).
+  - The phone no longer ICE-restarts a peer that came back live during the credential fetch.
+  - The hub still answers when the fetch rejects.
+  - `tools/turn`: coturn is masked before its first install, the secret read is retried, the secret never appears in argv, `selftest.sh` exits PASS/0 or FAIL/1 with a unique user per run, and `deploy.sh` checks the network and reconciles the `allow-turn` ports.
+- **Verified:**
+  - 929/929 web tests, tsc and shellcheck clean.
+  - Live VM: `deploy.sh` and a reset, coturn active, self-test PASS.
+  - Debian 12 container: the first-boot mask path works.
+  - Details are in the P30 Log.
+- **Blockers:** none.
+- **New work (not queued, after judging):**
+  - P30 item 5: prefetch relay credentials only for households that can pair a phone. Until then, guest hubs log a warning once a minute.
+  - P30 item 6: expiry independent of the client clock (a relative TTL from `getIceServers`, then a functions deploy).
+  - Review minors: a warn-again test assertion, a README rotation note, and the network compare in `deploy.sh`.
+- **Next:** P28 once P15 lands (they share `web/src/ui/node`).
+- **Owner owes:** nothing new. The relay VM was reset once during the test and is running.

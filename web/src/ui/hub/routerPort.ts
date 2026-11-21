@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { ConfirmedEvent } from "../../inference/router/router";
 import type { HouseholdSettings } from "../../rules/model";
 import type { LiveSource } from "../../sources/types";
 import type { Pipeline } from "../../triggers/pipeline";
@@ -94,6 +95,8 @@ export type HubRouterSnapshot = {
   error?: string;
 };
 
+export type { ConfirmedEvent };
+
 export interface HubRouter {
   snapshot(): HubRouterSnapshot;
   /** For useSyncExternalStore. */
@@ -103,6 +106,10 @@ export interface HubRouter {
   stop(): void;
   /** Household settings (unattended window etc.); routers that don't need them omit it. */
   setSettings?(s: HouseholdSettings): void;
+  /** Cloud-confirmed rule events (P12); registrations made before the router is ready still fire once it is. */
+  onConfirmed?(cb: (e: ConfirmedEvent) => void): () => void;
+  /** Ignore audio from these sources until `untilMs` (own-sound playback); no-op until ready. */
+  muteAudio?(sourceIds: string[], untilMs: number): void;
   /** Optional UI slot from P08 (pause banner + cloud-vision consent). */
   Banner?: ComponentType;
 }

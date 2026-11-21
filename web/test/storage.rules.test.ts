@@ -32,6 +32,11 @@ beforeEach(async () => {
         });
       }
     }
+    for (const s of ["s1", "s2"]) {
+      await deleteObject(ref(ctx.storage(), soundPath(s))).catch((err) => {
+        if (err?.code !== "storage/object-not-found") throw err;
+      });
+    }
     const db = ctx.firestore();
     await db.doc("households/alice").set({ members: { alice: "primary", bob: "secondary" } });
     await db.doc("households/alice/events/ePush").set({ actions: [{ type: "push" }] });
@@ -45,6 +50,7 @@ beforeEach(async () => {
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 const meta = { contentType: "image/jpeg" };
 const st = (uid: string) => env.authenticatedContext(uid).storage();
+const soundPath = (s: string) => `households/alice/sounds/${s}`;
 const path = (e: string, f = "snapshot.jpg") => `households/alice/events/${e}/${f}`;
 
 describe("snapshot storage rules", () => {
@@ -103,6 +109,45 @@ describe("snapshot storage rules", () => {
     await assertSucceeds(uploadBytes(ref(st("alice"), path("ePush")), jpeg, meta));
     await assertSucceeds(getBytes(ref(st("bob"), path("ePush"))));
     await assertFails(getBytes(ref(st("carol"), path("ePush"))));
+  });
+});
+
+describe("sound storage rules", () => {
+  const audio = new Uint8Array(10);
+  const am = { contentType: "audio/mpeg" };
+
+  it("lets a primary upload audio", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), soundPath("s1")), audio, am));
+  });
+
+  it("refuses secondaries and non-members", async () => {
+    await assertFails(uploadBytes(ref(st("bob"), soundPath("s1")), audio, am));
+    await assertFails(uploadBytes(ref(st("carol"), soundPath("s1")), audio, am));
+  });
+
+  it("refuses wrong types and sizes", async () => {
+    const a = st("alice");
+    await assertFails(uploadBytes(ref(a, soundPath("s1")), audio, { contentType: "image/png" }));
+    await assertFails(uploadBytes(ref(a, soundPath("s1")), new Uint8Array(1048576), am));
+    await assertSucceeds(uploadBytes(ref(a, soundPath("s2")), new Uint8Array(1048575), am));
+  });
+
+  it("refuses overwrite, allows primary delete", async () => {
+    const r = ref(st("alice"), soundPath("s1"));
+    await assertSucceeds(uploadBytes(r, audio, am));
+    await assertFails(uploadBytes(r, audio, am));
+    await assertSucceeds(deleteObject(r));
+  });
+
+  it("refuses a secondary delete", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), soundPath("s1")), audio, am));
+    await assertFails(deleteObject(ref(st("bob"), soundPath("s1"))));
+  });
+
+  it("lets members read, not others", async () => {
+    await assertSucceeds(uploadBytes(ref(st("alice"), soundPath("s1")), audio, am));
+    await assertSucceeds(getBytes(ref(st("bob"), soundPath("s1"))));
+    await assertFails(getBytes(ref(st("carol"), soundPath("s1"))));
   });
 });
 

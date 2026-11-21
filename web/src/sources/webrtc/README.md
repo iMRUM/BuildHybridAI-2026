@@ -65,5 +65,5 @@ All passed on 2026-11-19, run over USB with the TURN relay above (see the P11 it
 - [x] (e) Reload the hub tab: the phone recovers.
 - [x] (f) Switch to Front: the hub tile restarts by itself.
 
-## P12 hand-off
-The hub sends commands with `WebRtcSource.send({ type: "play-sound", ... })`. The node answers unknown types with an error reply, so P12 adds a handler on the node side through the `handlers` option of `CommandChannel` (next to `PING_HANDLER`, used in `nodeSession.ts`).
+## Commands
+The hub sends commands with `WebRtcSource.send(...)` over the `cmd` data channel. The node answers `ping` (`PING_HANDLER`) and, since P12, `play-sound` (`web/src/actions/nodeHandlers.ts`, passed in through `NodeDeps.handlers`). Unknown types get an error reply. See `web/src/actions/README.md` for `play-sound`.
