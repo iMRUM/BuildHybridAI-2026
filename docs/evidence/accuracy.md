@@ -6,8 +6,8 @@ Measured 2026-11-21 (P46) with the cloud verifier harness (`tools/harness`) on t
 
 - **Cloud model:** `gemini-3.5-flash-lite`, cloud prompt v5, lowest thinking level (Remote Config `cloud_model_name`, `cloud_prompt_version`).
 - **Visual cloud check:** fire and stove send the newest frame only; falls and custom rules send up to 5 frames.
-- **Audio cloud check:** a 5 s, 16 kHz mono clip around the trigger: 4 s before and 1 s after today. A follow-up item moves it to 2 s before and 3 s after (P47 owns the trigger code).
-- **On the device:** Gemini Nano checks the sampled camera frames first (on motion and a heartbeat) (visual rules only, because Nano takes no audio). A smoke-alarm match also needs the beep pattern the device hears (T3/T4) before the app accepts it.
+- **Audio cloud check:** a 5 s, 16 kHz mono clip around the trigger: 4 s before and 1 s after today. A follow-up queue item will move it to 2 s before and 3 s after, once P47 (which owns the trigger code) has merged.
+- **On the device:** Gemini Nano checks the sampled camera frames first (on motion and a heartbeat; visual rules only, because Nano takes no audio). A smoke-alarm match also needs the beep pattern the device hears (T3/T4) before the app accepts it.
 
 ## Per rule
 
@@ -16,9 +16,9 @@ Measured 2026-11-21 (P46) with the cloud verifier harness (`tools/harness`) on t
 | rule | clips (pos / neg) | on-device (Nano) | cloud alone | app | $ per cloud call | p50 cloud |
 |---|---|---|---|---|---|---|
 | unattended fire | 7 / 11 | 67 / 67 † | 100 / 100 | 100 / 100 | $0.00054 | 1.1 s |
-| fire, attended | 2 / 0 | 67 / 100 † | 100 / 100 | 100 / 100 | $0.00055 | 1.2 s |
+| fire, attended | 2 / 10 § | n too small † | n too small § | n too small § | $0.00055 | 1.2 s |
 | stove left on | 5 / 10 | 63 / 100 | 100 / 100 | 100 / 100 | $0.00056 | 1.1 s |
-| person fallen | 3 / 3 | 100 / 100 | 100 / 100 | 100 / 100 | $0.00120 (5 frames) | 1.1 s |
+| person fallen | 3 / 3 | 100 / 100 | 100 / 100 | 100 / 100 | $0.00120 (5 frames) | 1.3 s |
 | smoke alarm | 4 / 24 | – (audio) | 72 / 75 | **100** / 75 | $0.00081 ‡ | 1.9 s |
 | baby crying | 4 / 24 | – (audio) | 100 / 63 | 100 / 63 | ‡ | 1.9 s |
 | glass breaking | 5 / 23 | – (audio) | 50 / 60 | 50 / 60 | ‡ | 1.9 s |
@@ -26,8 +26,9 @@ Measured 2026-11-21 (P46) with the cloud verifier harness (`tools/harness`) on t
 
 † Six fire clips (candles, a fireplace, one frame of a tree fire) failed to load while Nano ran and are not counted; on-device fire numbers rest on the rest.
 ‡ One audio call checks all four audio rules at once: $0.00081 per call in total.
+§ The cloud asks one fire question; whether a fire is attended comes from whether a person was seen in the room. So the cloud never scores attended-fire negatives on their own (2 positives, 0 negatives scored), and the on-device run has only 2 positives. Both are too few to report a percentage.
 
-**Hybrid in practice:** Nano's false alarms on fire and stove (precision 63–67%) never reach the caregiver. Each on-device match is confirmed in the cloud, and the cloud check was 100/100 on these clips. A frame goes to the cloud only after a device match (or with cloud vision switched on), and audio only after a trigger.
+**Hybrid in practice:** Nano's false alarms on fire and stove (precision 63–67%) are dismissed whenever the cloud check answers: each on-device match is confirmed in the cloud, and the cloud check was 100/100 on these clips. If the cloud is unreachable or the daily cloud cap is reached, the app fails open and alerts on the device's verdict. A frame goes to the cloud only after a device match (or with cloud vision switched on), and audio only after a trigger.
 
 ### Audio after the window change (follow-up)
 
@@ -40,7 +41,16 @@ Same model and prompt, clip 2 s before + 3 s after the trigger, 8 repeats:
 | glass breaking | 95 / 45 | 95 / 45 |
 | call for help | 81 / 66 | 81 / 66 |
 
-Glass false alarms fall from 18 to 1 in 8 repeats, and glass recall falls from 60% to 45%. The price is unchanged.
+Glass false alarms fall from 18 in 6 repeats to 1 in 8 repeats, and glass recall falls from 60% to 45%. The price is unchanged.
+
+## Known misses
+
+Clips the app gets wrong in most repeats (final runs on master's clips, 3 repeats each):
+
+- **Today's window (4 s + 1 s):**
+  - Missed: one real smoke alarm (`smoke-alarm-real-2`), the cat-like baby cry (`baby-crying-2`), a quiet distant baby (`baby-crying-far`), a bottle smash (`glass-break-3`), a shouted "help" (`help-shout-2`) and a wordless scream (`distress-scream`).
+  - False glass-breaking alarms: a door slam, children playing and TV dialogue.
+- **2 s + 3 s window:** no false alarms in most repeats, but four of the five glass clips are missed (`glass-break-1`, `-2`, `-3`, `-far`), and `help-shout-2` still is.
 
 ## What was tried and not shipped
 
@@ -48,7 +58,7 @@ Glass false alarms fall from 18 to 1 in 8 repeats, and glass recall falls from 6
 |---|---|
 | 3 or 5 frames for fire and stove | No better than 1 frame, at up to twice the price |
 | JPEG 384 px or 960 px (today 640 px) | Same price (Gemini bills images by a fixed token count); no accuracy gain |
-| Thinking off or LOW (today MINIMAL) | Same price and accuracy on flash-lite |
+| Thinking off or LOW (today MINIMAL) | Same price on flash-lite; no consistent accuracy change (the differences are within the run-to-run noise seen at temperature 0) |
 | Audio 3 s instead of 5 s | Saves ~$0.00002 per call; baby-crying recall drops to 38% |
 | Prompt v6 (name the sound's source first) | Worse than v5 on smoke and help |
 | Example sounds before the clip | The model confuses them with the clip (help matched everything) |
@@ -57,7 +67,7 @@ Glass false alarms fall from 18 to 1 in 8 repeats, and glass recall falls from 6
 
 ## How it was measured
 
-- **Clips:** 59 labelled clips in `tools/harness/clips/manifest.json` (31 visual, 28 audio). They are CC0, public-domain or generated, and each is listed in `tools/harness/clips/LICENSES.md`. Hard negatives include candles, LED candles, a fireplace, steam, microwave beeps, a kettle whistle, music, TV dialogue, children playing and a cat.
+- **Clips:** 59 labelled clips in `tools/harness/clips/manifest.json` (31 visual, 28 audio). Each clip lists the rules it should and should not match. The labels were written when each clip was added, and the generated clips' labels were checked by the owner (P45 review). They are CC0, public-domain or generated, and each is listed in `tools/harness/clips/LICENSES.md`. Hard negatives include candles, LED candles, a fireplace, steam, microwave beeps, a kettle whistle, music, TV dialogue, children playing and a cat.
 - **Audio:** each clip is played into the app's own trigger engine after 4 s of room tone. The window around the first trigger is sent the way the hub records it.
 - **Repeats:** the model is not fully repeatable even at temperature 0, so numbers are pooled over repeats.
 - **Limits:** with 4–5 positive clips per audio rule, one clip is 20–25% of recall. Falls and attended fire have too few clips to support strong claims.
