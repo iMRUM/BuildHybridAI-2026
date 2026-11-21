@@ -13,6 +13,11 @@ bad() { echo "FAIL $1${2:+ ($2)}"; fail=1; }
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=size=320x180:rate=10 \
   -f lavfi -i sine=frequency=440 -t 1 -c:v libx264 -c:a aac -shortest "$tmp/sample.mp4"
 base64 -w0 "$tmp/sample.mp4" > "$tmp/sample.b64"
+# A PNG still and 0.5 s of 24 kHz PCM, as the fake image and TTS models' output.
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=size=1600x900 -frames:v 1 "$tmp/sample.png"
+base64 -w0 "$tmp/sample.png" > "$tmp/png.b64"
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i sine=frequency=300:sample_rate=24000 -t 0.5 -f s16le -ac 1 "$tmp/sample.pcm"
+base64 -w0 "$tmp/sample.pcm" > "$tmp/pcm.b64"
 
 # Fake curl: logs the URL and body, answers by endpoint and FAKE_MODE.
 cat > "$tmp/curl" <<'EOF'
@@ -29,7 +34,14 @@ done
 [ "${body:0:1}" = "@" ] && body="$(cat "${body:1}")"
 echo "$url" >> "$FAKE_DIR/urls"
 case "$url" in
-  *:predictLongRunning) echo "$body" >> "$FAKE_DIR/bodies"; echo '{"name":"op/1"}' ;;
+  *:generateContent)
+    echo "$body" >> "$FAKE_DIR/bodies"
+    if [ "$FAKE_MODE" = filtered ]; then echo '{"promptFeedback":{"blockReason":"SAFETY"}}'; exit 0; fi
+    case "$body" in
+      *'"IMAGE"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/png.b64")" ;;
+      *'"AUDIO"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/l16; rate=24000; channels=1","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/pcm.b64")" ;;
+    esac ;;
+  *:predictLongRunning) echo "$body" >> "$FAKE_DIR/bodies"; [ -n "${FAKE_ADVANCE:-}" ] && echo "$FAKE_ADVANCE" > "$CLIPGEN_NOW_FILE"; echo '{"name":"op/1"}' ;;
   *:fetchPredictOperation)
     n=$(cat "$FAKE_DIR/polls" 2>/dev/null || echo 0); echo $((n+1)) > "$FAKE_DIR/polls"
     if [ "$n" -eq 0 ]; then echo '{"name":"op/1","done":false}'; exit 0; fi
@@ -43,7 +55,7 @@ EOF
 chmod +x "$tmp/curl"
 
 run() { # run <case-dir> <args...>: runs the script against the fake; stderr in <case-dir>/err
-  local d="$1"; shift; mkdir -p "$d"; cp "$tmp/sample.b64" "$d/"
+  local d="$1"; shift; mkdir -p "$d"; cp "$tmp/sample.b64" "$tmp/png.b64" "$tmp/pcm.b64" "$d/"
   FAKE_DIR="$d" FAKE_MODE="${FAKE_MODE:-ok}" CLIPGEN_CURL="$tmp/curl" CLIPGEN_TOKEN_CMD="${CLIPGEN_TOKEN_CMD:-echo faketoken}" \
     CLIPGEN_POLL_S=0 CLIPGEN_OUT="$d/out" python3 "$script" "$@" > "$d/stdout" 2> "$d/err"
 }
@@ -102,6 +114,106 @@ if [ $rc -eq 2 ]; then ok unknown_name; else bad unknown_name "rc $rc"; fi
 
 # prompts.json lists the five clips
 names=$(python3 -c 'import json,sys; print(",".join(c["name"] for c in json.load(open(sys.argv[1]))["clips"]))' "$here/prompts.json" 2>/dev/null)
-if [ "$names" = "fall,fall-b,fall-c,fire-attended,fire-attended-b" ]; then ok prompts_listed; else bad prompts_listed "$names"; fi
+case "$names" in "fall,fall-b,fall-c,fire-attended,fire-attended-b"*) names_ok=1 ;; *) names_ok=0 ;; esac
+if [ $names_ok = 1 ]; then ok prompts_listed; else bad prompts_listed "$names"; fi
+
+# --- P45: kinds and deadline guard. A temporary prompts file keeps these independent of prompts.json.
+P45="$tmp/p45-prompts.json"
+cat > "$P45" <<'JSON'
+{"negativePrompt": "text, captions, signage, printed labels, screens, television, phone, children",
+ "clips": [
+  {"name": "a1", "kind": "audio", "seed": 1, "prompt": "A smoke alarm beeping in a quiet kitchen, heard from the hallway."},
+  {"name": "a2", "kind": "audio", "seed": 2, "prompt": "A glass tumbler dropped onto a tiled kitchen floor and shattering."},
+  {"name": "s1", "kind": "still", "variants": 2, "allowText": true, "prompt": "A plain hand-written sign on a kitchen wall that says no fire here."},
+  {"name": "t1", "kind": "tts", "voice": "Kore", "prompt": "Shout, frightened and loud: Help!"},
+  {"name": "tv", "seed": 3, "allowScreens": true, "prompt": "A living room with a television showing a fireplace video, nobody there."}
+ ]}
+JSON
+prun() { CLIPGEN_PROMPTS="$P45" run "$@"; }
+
+# audio_kind_body: dry run asks for sound
+d="$tmp/akb"; prun "$d" --dry-run a1; rc=$?
+if [ $rc -eq 0 ] && python3 -c 'import json,sys; b=json.load(open(sys.argv[1])); assert b["parameters"]["generateAudio"] is True' "$d/stdout" 2>/dev/null; then
+  ok audio_kind_body; else bad audio_kind_body "rc $rc"; fi
+
+# audio_writes_mp3: an mp3 with audio and no video
+d="$tmp/amp3"; prun "$d" a1; rc=$?
+if [ $rc -eq 0 ] && [ -s "$d/out/a1.mp3" ] && [ -n "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$d/out/a1.mp3")" ] \
+   && [ -z "$(ffprobe -v error -select_streams v -show_entries stream=index -of csv=p=0 "$d/out/a1.mp3")" ]; then
+  ok audio_writes_mp3; else bad audio_writes_mp3 "rc $rc: $(head -c 300 "$d/err")"; fi
+
+# negative_prompt_allow_screens: screens allowed only where asked
+d="$tmp/nps"; prun "$d" --dry-run tv a1; rc=$?
+if [ $rc -eq 0 ] && python3 -c '
+import json,sys
+dec=json.JSONDecoder(); s=open(sys.argv[1]).read().strip(); bodies=[]
+while s: o,i=dec.raw_decode(s); bodies.append(o); s=s[i:].strip()
+tv,a1=[b["parameters"]["negativePrompt"] for b in bodies]
+assert "television" not in tv and "screens" not in tv and "children" in tv
+assert "television" in a1' "$d/stdout" 2>/dev/null; then ok negative_prompt_allow_screens; else bad negative_prompt_allow_screens "rc $rc"; fi
+
+# deadline_refuses: after 2026-11-23 23:59 PT, no request and exit 3
+d="$tmp/dl"; CLIPGEN_NOW=2026-11-24T08:00:00Z prun "$d" a1; rc=$?
+if [ $rc -eq 3 ] && grep -q "2026-11-23 23:59 PT" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok deadline_refuses; else bad deadline_refuses "rc $rc"; fi
+
+# deadline_guard_per_request: the clock passes the cutoff after the first request
+d="$tmp/dlr"; mkdir -p "$d"; echo 2026-11-23T20:00:00Z > "$d/now"
+CLIPGEN_NOW_FILE="$d/now" FAKE_ADVANCE=2026-11-24T09:00:00Z prun "$d" a1 a2; rc=$?
+if [ $rc -eq 3 ] && [ "$(calls "$d")" = "1" ]; then ok deadline_guard_per_request; else bad deadline_guard_per_request "rc $rc, calls $(calls "$d")"; fi
+
+# deadline_override: --i-know-its-billed sends it anyway
+d="$tmp/dlo"; CLIPGEN_NOW=2026-11-24T08:00:00Z prun "$d" --i-know-its-billed a1; rc=$?
+if [ $rc -eq 0 ] && [ "$(calls "$d")" = "1" ]; then ok deadline_override; else bad deadline_override "rc $rc"; fi
+
+# still_body_shape: image request with the relaxed avoid-list folded into the text
+d="$tmp/sbs"; prun "$d" --dry-run s1; rc=$?
+if [ $rc -eq 0 ] && python3 -c '
+import json,sys
+b=json.load(open(sys.argv[1])); g=b["generationConfig"]; t=b["contents"][0]["parts"][0]["text"]
+assert g["responseModalities"]==["IMAGE"] and g["imageConfig"]["aspectRatio"]=="16:9"
+assert "no fire here" in t and "Avoid:" in t and "signage" not in t and "children" in t' "$d/stdout" 2>/dev/null; then
+  ok still_body_shape; else bad still_body_shape "rc $rc"; fi
+
+# still_writes_variants: two JPEGs, two requests, long side <= 1024
+d="$tmp/sv"; prun "$d" s1; rc=$?
+w=$(ffprobe -v error -select_streams v -show_entries stream=width -of csv=p=0 "$d/out/s1-2.jpg" 2>/dev/null)
+if [ $rc -eq 0 ] && [ -s "$d/out/s1-1.jpg" ] && [ -s "$d/out/s1-2.jpg" ] && [ "$(calls "$d" :generateContent)" = "2" ] && [ "${w:-0}" -le 1024 ] && [ "${w:-0}" -gt 0 ]; then
+  ok still_writes_variants; else bad still_writes_variants "rc $rc, w $w: $(head -c 300 "$d/err")"; fi
+
+# still_skip_existing: both variants present -> no request
+rm -f "$d/urls"; prun "$d" s1; rc=$?
+if [ $rc -eq 0 ] && [ "$(calls "$d" :generateContent)" = "0" ]; then ok still_skip_existing; else bad still_skip_existing "rc $rc"; fi
+
+# still_filtered_reported
+d="$tmp/sf"; FAKE_MODE=filtered prun "$d" s1; rc=$?
+if [ $rc -ne 0 ] && grep -q "SAFETY" "$d/err" && [ ! -e "$d/out/s1-1.jpg" ]; then ok still_filtered_reported; else bad still_filtered_reported "rc $rc"; fi
+
+# tts_body_voice
+d="$tmp/tb"; prun "$d" --dry-run t1; rc=$?
+if [ $rc -eq 0 ] && python3 -c '
+import json,sys
+b=json.load(open(sys.argv[1])); g=b["generationConfig"]
+assert g["responseModalities"]==["AUDIO"] and g["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]=="Kore"
+assert b["contents"][0]["parts"][0]["text"]=="Shout, frightened and loud: Help!"' "$d/stdout" 2>/dev/null; then
+  ok tts_body_voice; else bad tts_body_voice "rc $rc"; fi
+
+# tts_writes_mp3: mono mp3
+d="$tmp/tw"; prun "$d" t1; rc=$?
+ch=$(ffprobe -v error -select_streams a -show_entries stream=channels -of csv=p=0 "$d/out/t1.mp3" 2>/dev/null)
+if [ $rc -eq 0 ] && [ "$ch" = "1" ]; then ok tts_writes_mp3; else bad tts_writes_mp3 "rc $rc ch $ch: $(head -c 300 "$d/err")"; fi
+
+# tts_filtered_reported
+d="$tmp/tf"; FAKE_MODE=filtered prun "$d" t1; rc=$?
+if [ $rc -ne 0 ] && grep -q "SAFETY" "$d/err" && [ ! -e "$d/out/t1.mp3" ]; then ok tts_filtered_reported; else bad tts_filtered_reported "rc $rc"; fi
+
+# token_refreshed_per_clip: a token refreshed mid-batch (pushed to the Pi) is used for the next clip
+d="$tmp/tok2"; mkdir -p "$d"; echo 0 > "$d/n"
+cat > "$tmp/tokcmd" <<'EOF'
+#!/usr/bin/env bash
+n=$(( $(cat "$TOKDIR/n") + 1 )); echo $n > "$TOKDIR/n"; echo "tok$n"
+EOF
+chmod +x "$tmp/tokcmd"
+TOKDIR="$d" CLIPGEN_TOKEN_CMD="$tmp/tokcmd" prun "$d" a1 a2; rc=$?
+if [ $rc -eq 0 ] && [ "$(cat "$d/n")" -ge 2 ]; then ok token_refreshed_per_clip; else bad token_refreshed_per_clip "rc $rc, token runs $(cat "$d/n")"; fi
 
 exit $fail
