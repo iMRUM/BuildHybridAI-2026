@@ -538,3 +538,4 @@ Dated entries, newest last. Grep, do not read whole.
 - **Gotchas:** the harness tab must stay visible; Chrome stalls video decoding in a covered window and visual calls then fail as "video never loaded". Runs on 3.8-flash take ~30 min each.
 - **Next:** P04 footage would let person-fallen and fire-attended be scored. If the smoke false alarms matter for the demo, try a structured "sound source" field in the audio schema, not more wording.
 - **Owner owes:** nothing for P32.
+- **Verified live (2026-11-21):** hosting deployed to `hearthguard-2026` (bundle `index-BM5UMRT9.js` contains the v5 help guidance). Remote Config deployed: `cloud_prompt_version` 5, `cloud_model_name` unchanged. The harness against the main project reads "Remote Config: model gemini-3.5-flash-lite, prompt v5 (source: remote)".
