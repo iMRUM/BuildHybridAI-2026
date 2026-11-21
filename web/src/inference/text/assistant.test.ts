@@ -52,6 +52,24 @@ describe("createTextAssistant", () => {
     expect(params.mode).toBe("prefer_on_device");
     expect(params.onDeviceParams.createOptions.expectedInputs).toEqual([{ type: "text" }]);
     expect(params.inCloudParams.model).toBe("cloud-x");
+    const raw = params as unknown as { onDeviceParams: { promptOptions?: unknown }; inCloudParams: { generationConfig: { responseMimeType?: string } } };
+    expect(raw.onDeviceParams.promptOptions).toBeUndefined();
+    expect(raw.inCloudParams.generationConfig.responseMimeType).toBeUndefined();
+  });
+
+  it("JSON mode sets the on-device response constraint and the cloud schema", async () => {
+    const { Schema } = await import("firebase/ai");
+    const cloud = Schema.object({ properties: { x: Schema.string() } });
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("{}", "on_device"), tally: createTextTally() });
+    await a.ask("p", { json: { device: { type: "object" }, cloud } });
+    const params = getGenerativeModel.mock.calls[0][1] as {
+      onDeviceParams: { promptOptions: { responseConstraint: unknown } };
+      inCloudParams: { generationConfig: { responseMimeType: string; responseSchema: unknown; temperature: number } };
+    };
+    expect(params.onDeviceParams.promptOptions.responseConstraint).toEqual({ type: "object" });
+    expect(params.inCloudParams.generationConfig.responseMimeType).toBe("application/json");
+    expect(params.inCloudParams.generationConfig.responseSchema).toBe(cloud);
+    expect(params.inCloudParams.generationConfig.temperature).toBe(0.2);
   });
 
   it("?nano=off forces ONLY_IN_CLOUD and labels cloud", async () => {

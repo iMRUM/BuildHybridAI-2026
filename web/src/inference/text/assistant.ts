@@ -1,7 +1,7 @@
 // Text assistants (P36): the digest and Ask-your-home run on event text only, so they may use
 // the SDK's own hybrid mode, PREFER_ON_DEVICE (spec §10.3). Frames never come here (§5.3).
 // The device/cloud label is the SDK's `inferenceSource`, never guessed.
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type AI, type GenerativeModel } from "firebase/ai";
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type AI, type GenerativeModel, type ObjectSchema } from "firebase/ai";
 import { app } from "../../firebase/app";
 import { DEFAULT_MODEL, loadCloudConfig } from "../cloud/config";
 import { nanoForcedOff } from "../router/deviceModel";
@@ -9,7 +9,9 @@ import { textTally, type TextTally } from "./tally";
 
 export type AnswerSource = "device" | "cloud" | "unknown";
 export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number };
-export type TextAssistant = { ask(prompt: string): Promise<TextAnswer> };
+/** JSON mode: a JSON Schema for Nano's response constraint and the same shape for the cloud model. */
+export type AskOptions = { json?: { device: object; cloud: ObjectSchema } };
+export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer> };
 
 type Generate = (model: GenerativeModel, prompt: string) => Promise<{ response: { text(): string; inferenceSource?: string } }>;
 
@@ -31,12 +33,22 @@ export function createTextAssistant(deps: {
 }): TextAssistant {
   const { ai, cloudModel, forcedCloud, generate = defaultGenerate, clock = () => performance.now(), tally = textTally } = deps;
   return {
-    async ask(prompt) {
+    async ask(prompt, opts) {
+      const json = opts?.json;
       // Built per call: the cloud model name can change once Remote Config loads.
       const model = getGenerativeModel(ai, {
         mode: forcedCloud ? InferenceMode.ONLY_IN_CLOUD : InferenceMode.PREFER_ON_DEVICE,
-        onDeviceParams: { createOptions: { expectedInputs: [{ type: "text" }] } },
-        inCloudParams: { model: cloudModel(), generationConfig: { temperature: 0.2 } },
+        onDeviceParams: {
+          createOptions: { expectedInputs: [{ type: "text" }] },
+          ...(json ? { promptOptions: { responseConstraint: json.device } } : {}),
+        },
+        inCloudParams: {
+          model: cloudModel(),
+          generationConfig: {
+            temperature: 0.2,
+            ...(json ? { responseMimeType: "application/json", responseSchema: json.cloud } : {}),
+          },
+        },
       });
       const t0 = clock();
       const res = await generate(model, prompt);
