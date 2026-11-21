@@ -665,3 +665,4 @@ Dated entries, newest last. Grep, do not read whole.
   - The quota guard refuses calls after Mon 2026-11-23 23:59 PT.
 - **Next:** the audio-window follow-up (after P47); P18 and the Devpost text can quote `docs/evidence/accuracy.md`.
 - **Owner owes:** nothing for P46. The hosting deploy with the 1-frame change is approved and done at merge; see the check below.
+- **Verified live (2026-11-21):** P46 merged into master (`8451c1a`, web 1287 passed and harness 107 passed on the merged tree). Hosting only was deployed to `hearthguard-2026`. The live bundle `assets/index-CqAyquSo.js` is the same file as the merged build and contains `cloudFramesFor` (one frame for unattended-fire, fire-attended and stove-left-on, else 5). Remote Config was not touched (`gemini-3.5-flash-lite`, prompt v5).
