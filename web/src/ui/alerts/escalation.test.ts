@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escalationLine, formatRemaining, type EscalationInput } from "./escalation";
+import { clockTime, escalationLine, formatRemaining, type EscalationInput } from "./escalation";
 
 const base: EscalationInput = {
   severity: "critical",
@@ -37,7 +37,7 @@ describe("escalationLine", () => {
   it("says sent once escalated", () => {
     const at = new Date(2026, 10, 21, 22, 3).getTime();
     const r = line({ escalatedAtMs: at });
-    expect(r).toEqual({ kind: "sent", who: "Dana", at: new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    expect(r).toEqual({ kind: "sent", who: "Dana", at: clockTime(at) });
   });
 
   it("tells a backup contact it came to them", () => {
@@ -51,6 +51,13 @@ describe("escalationLine", () => {
   it("falls back for an unnamed backup and for several", () => {
     expect(line({ backupNames: [""] })).toMatchObject({ who: "your backup contact" });
     expect(line({ backupNames: ["Dana", "Sam"] })).toMatchObject({ who: "your backup contacts" });
+  });
+});
+
+describe("clockTime", () => {
+  it("has no leading zero on the hour (05:03 PM reads oddly on a 12-hour phone)", () => {
+    expect(clockTime(new Date(2026, 10, 21, 5, 3).getTime())).not.toMatch(/^0/);
+    expect(clockTime(new Date(2026, 10, 21, 5, 3).getTime())).toContain("03");
   });
 });
 

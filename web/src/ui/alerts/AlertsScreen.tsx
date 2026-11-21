@@ -11,6 +11,7 @@ import { useHousehold } from "../../household/useHousehold";
 import { ago } from "../hub/format";
 import { useEvents } from "../hub/useEvents";
 import { PushCard } from "./PushCard";
+import { clockTime } from "./escalation";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import "./alerts.css";
 
@@ -159,7 +160,6 @@ export function whereLabel(e: EventDoc): { text: "On the laptop" | "Cloud confir
   return { text: "On the laptop", cls: "badge-device" };
 }
 
-const clockTime = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
   const muted = e.status === "pending" || e.status === "dismissed";

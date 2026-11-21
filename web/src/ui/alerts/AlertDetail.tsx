@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS, type AckKind, type EventDoc } from "../../rules/model
 import type { Household } from "../../household/household";
 import { watchProfiles as watchProfilesFn, type ProfileDoc } from "../../household/members";
 import { Countdown } from "./Countdown";
+import { clockTime } from "./escalation";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import { HouseholdError } from "../../household/HouseholdError";
 import { useHousehold } from "../../household/useHousehold";
@@ -148,7 +149,6 @@ function ReadAloud({ text, speak }: { text: string; speak: BodyProps["speak"] })
   );
 }
 
-const clockTime = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: BodyProps) {
   const snap: SnapshotState = useStoredMedia(ev.snapshotPath, load, { kind: snapshotPlaceholder(ev, now) });

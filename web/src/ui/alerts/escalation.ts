@@ -20,6 +20,11 @@ export type EscalationLine =
   | { kind: "came-to-you" }
   | { kind: "no-backup" };
 
+/** Clock time in the viewer's locale, without a leading zero on the hour ("5:03 PM", "17:03"). */
+export function clockTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
 /** Milliseconds left as "m:ss", rounded up to whole seconds, never negative. */
 export function formatRemaining(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -35,7 +40,7 @@ export function escalationLine(i: EscalationInput, now: number): EscalationLine 
   if (i.severity !== "critical" || i.ack !== null) return { kind: "none" };
   if (i.escalatedAtMs !== null) {
     if (i.viewerRole === "secondary") return { kind: "came-to-you" };
-    const at = new Date(i.escalatedAtMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const at = clockTime(i.escalatedAtMs);
     return { kind: "sent", who: i.backupNames.length ? whoOf(i.backupNames) : "your backup contact", at };
   }
   if (i.backupNames.length === 0) return { kind: "no-backup" };

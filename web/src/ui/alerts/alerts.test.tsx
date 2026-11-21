@@ -278,7 +278,7 @@ describe("detail", () => {
   it("critical detail shows the red block with room, clock time, title and text", async () => {
     detail("/alerts/u1/e1", event({ severity: "critical" }));
     const head = (await screen.findByRole("heading", { level: 1, name: "Unattended fire" })).closest(".alert-head");
-    const time = new Date(1_000_000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const time = new Date(1_000_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     expect(head?.querySelector(".alert-meta")?.textContent).toBe(`Kitchen · ${time}`);
     expect(head?.textContent).toContain("Smoke near the stove");
     expect(screen.queryByText(/^critical$/i)).toBeNull();
@@ -498,7 +498,7 @@ describe("escalation countdown", () => {
   it("says sent after escalation", () => {
     const at = 1_000_000 + 61_000;
     detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(at) }), { household: household(), watchProfiles: profiles });
-    const time = new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const time = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     expect(document.querySelector(".escalation")?.textContent).toBe(`Sent to Dana at ${time}.`);
   });
 
