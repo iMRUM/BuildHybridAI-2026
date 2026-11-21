@@ -104,11 +104,13 @@ function Body({ event: ev, now, ack, load, loadClip, hid }: BodyProps) {
 
   return (
     <>
-      <h1>{ev.ruleName}</h1>
-      <p>
-        <span className={`alert-sev sev-${ev.severity}`}>{ev.severity}</span> {ev.room}{" "}
-        <span className="muted">{ev.createdAt ? ago(ev.createdAt.toMillis(), now) : "just now"}</span>
-      </p>
+      <header className={`alert-head sev-${ev.severity}`}>
+        <span className="alert-sev">{ev.severity}</span>
+        <h1>{ev.ruleName}</h1>
+        <p>
+          {ev.room} <span className="muted">· {ev.createdAt ? ago(ev.createdAt.toMillis(), now) : "just now"}</span>
+        </p>
+      </header>
       {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
       <p className="muted verdicts">{verdictLine(ev)}</p>
       <div className="snapshot">

@@ -168,6 +168,9 @@ describe("feed", () => {
     expect(links[0].textContent).toContain("Smoke near the stove");
     expect(screen.getByText("False alarm")).toBeTruthy();
     expect(links[2].className).toContain("muted");
+    // Fixed row structure: severity and time on top, then title, text, then the badges.
+    expect(links[0].querySelector(".alert-row-head .alert-time")).toBeTruthy();
+    expect(links[1].querySelector(".alert-row-tags")?.textContent).toContain("False alarm");
     expect(links[0].className).not.toContain("muted");
   });
 
@@ -217,6 +220,15 @@ describe("feed", () => {
 });
 
 describe("detail", () => {
+  it("leads with a severity header holding the rule name, room and time", async () => {
+    detail("/alerts/u1/e1", event({ severity: "critical" }));
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    const head = h1.closest(".alert-head");
+    expect(head?.className).toContain("sev-critical");
+    expect(head?.textContent).toMatch(/critical/i);
+    expect(head?.textContent).toContain("Kitchen");
+  });
+
   it("acks Seen it once", async () => {
     const { ack, push } = detail("/alerts/u1/e1", event());
     fireEvent.click(await screen.findByRole("button", { name: "Seen it" }));

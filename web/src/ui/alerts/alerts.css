@@ -6,20 +6,34 @@
 .push-card p:last-child { margin-bottom: 0; }
 .alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .alert-row {
-  display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: baseline; padding: var(--s3) var(--s4); min-height: 44px;
+  display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) var(--s4); min-height: 44px;
   border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: var(--r-md);
   background: var(--card); color: var(--fg); text-decoration: none;
 }
+.alert-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.alert-row-title strong { font-size: var(--t-lg); }
+.alert-row-tags { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .alert-row.sev-critical { border-left-color: var(--crit); }
 .alert-row.sev-warning { border-left-color: var(--warn); }
 .alert-row:hover { border-color: var(--accent); }
 .alert-row.muted { opacity: 0.6; }
-.alert-time { margin-left: auto; font-size: var(--t-sm); }
+.alert-time { font-size: var(--t-sm); white-space: nowrap; }
 .alert-sev { text-transform: uppercase; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); }
 .sev-critical .alert-sev, .alert-sev.sev-critical { color: var(--crit); }
 .sev-warning .alert-sev, .alert-sev.sev-warning { color: var(--warn); }
-.alert-text { flex-basis: 100%; }
 .snapshot img { max-width: 100%; border-radius: var(--r-md); }
 .clip video { width: 100%; max-width: 100%; border-radius: var(--r-md); background: #000; }
 .ack-buttons { display: flex; gap: var(--s3); }
 .ack-buttons button { min-height: 52px; flex: 1; font-weight: 600; }
+/* Detail: a severity header block, flex gaps only (no paragraph margins on top of them). */
+.alert-detail p { margin: 0; }
+.alert-head {
+  display: flex; flex-direction: column; gap: var(--s1); padding: var(--s4);
+  border: 1px solid var(--line); border-left: 6px solid var(--muted); border-radius: var(--r-md); background: var(--info-bg);
+}
+.alert-head .alert-sev { font-size: var(--t-md); }
+.alert-head.sev-critical { border-left-color: var(--crit); background: var(--error-bg); }
+.alert-head.sev-warning { border-left-color: var(--warn); background: var(--warn-bg); }
+@media (max-width: 480px) {
+  .ack-buttons { flex-direction: column; }
+}

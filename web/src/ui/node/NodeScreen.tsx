@@ -140,7 +140,7 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
     return (
       <div className="node">
         <h1>Camera node</h1>
-        <p>This phone is signed in to a different account than the hub.</p>
+        <ErrorState message="This phone is signed in to a different account than the hub." />
         <button type="button" onClick={onForget}>Forget</button>
       </div>
     );

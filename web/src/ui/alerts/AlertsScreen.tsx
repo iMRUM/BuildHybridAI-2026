@@ -164,13 +164,18 @@ function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
   return (
     <li>
       <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${muted ? " muted" : ""}`}>
-        <span className="alert-sev">{e.severity}</span>
-        <strong>{e.ruleName}</strong>
-        <span>{e.room}</span>
-        <span className={`badge ${e.cloud ? "badge-cloud" : "badge-device"}`}>{where(e)}</span>
-        <span className="muted alert-time">{e.createdAt ? ago(e.createdAt.toMillis(), now) : "just now"}</span>
-        {e.ack && <span className="badge">{ackLabel[e.ack.kind]}</span>}
+        <span className="alert-row-head">
+          <span className="alert-sev">{e.severity}</span>
+          <span className="muted alert-time">{e.createdAt ? ago(e.createdAt.toMillis(), now) : "just now"}</span>
+        </span>
+        <span className="alert-row-title">
+          <strong>{e.ruleName}</strong> <span className="muted">{e.room}</span>
+        </span>
         {e.alertText && <span className="alert-text">{e.alertText}</span>}
+        <span className="alert-row-tags">
+          <span className={`badge ${e.cloud ? "badge-cloud" : "badge-device"}`}>{where(e)}</span>
+          {e.ack && <span className="badge">{ackLabel[e.ack.kind]}</span>}
+        </span>
       </Link>
     </li>
   );

@@ -34,18 +34,22 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
           <Mark />
           Hearthguard
         </Link>
-        <span
-          className={`pill small ${household.status === "error" ? "error" : "muted"}`}
-          title={household.status === "error" ? household.message : undefined}
-        >
-          {householdText(household)}
+        <span className="header-status">
+          <span
+            className={`pill small ${household.status === "error" ? "error" : "muted"}`}
+            title={household.status === "error" ? household.message : undefined}
+          >
+            {householdText(household)}
+          </span>
+          {household.status === "error" && <button onClick={retryHousehold}>Retry</button>}
         </span>
-        {household.status === "error" && <button onClick={retryHousehold}>Retry</button>}
         <span className="spacer" />
-        <span>{who}</span>
-        {user && !user.isAnonymous && <Link to="/household">Household</Link>}
-        <Link to="/">Switch mode</Link>
-        <button onClick={() => void handleSignOut()}>Sign out</button>
+        <nav className="header-account" aria-label="Account">
+          <span className="header-who">{who}</span>
+          {user && !user.isAnonymous && <Link to="/household">Household</Link>}
+          <Link to="/">Switch mode</Link>
+          <button onClick={() => void handleSignOut()}>Sign out</button>
+        </nav>
       </header>
       {signOutFailed && (
         <p role="alert" className="banner error header-banner">

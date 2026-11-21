@@ -203,10 +203,20 @@ a.card:hover { border-color: var(--accent); }
 .signin { max-width: 24rem; margin: var(--s6) auto; align-items: flex-start; gap: var(--s3); }
 .signin .brand svg { width: 2.5rem; height: 2.5rem; }
 
-/* Phones: keep the header to two tidy rows; the "Household ready" pill hides, an error never does. */
+.header-status { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; }
+.header-account { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.header-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Phones: brand on the first row, account controls on the second (the name gives way first),
+   and a household error on its own row with its text wrapping. "Household ready" hides; an error never does. */
 @media (max-width: 480px) {
   .header { gap: var(--s2); padding: var(--s2) var(--s3); }
   .header .pill.muted { display: none; }
   .header .brand { flex: 1; }
+  .header .spacer { display: none; }
+  .header-account { flex-basis: 100%; gap: var(--s3); }
+  .header-who { flex: 1; }
+  .header-status:has(.pill.error) { order: 3; flex-basis: 100%; }
+  .header .pill.error { white-space: normal; border-radius: var(--r-sm); flex: 1; }
   .container { padding: var(--s4) var(--s3); }
 }

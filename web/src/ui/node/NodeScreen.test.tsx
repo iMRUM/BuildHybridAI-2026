@@ -89,6 +89,7 @@ describe("NodeScreen", () => {
   it("explains a different account", async () => {
     setup("/node?hid=h1&source=s1", { session: () => fakeSession().session, readSource: async () => "denied" });
     expect(await screen.findByText("This phone is signed in to a different account than the hub.")).toBeInTheDocument();
+    expect(screen.getByRole("alert").textContent).toContain("different account");
   });
 
   it("offers to forget a removed camera", async () => {

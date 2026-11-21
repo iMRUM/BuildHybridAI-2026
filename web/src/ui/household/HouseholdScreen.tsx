@@ -174,7 +174,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
 
   return (
     <section className="household">
-      <h2>Household</h2>
+      <h1>Household</h1>
       {error && <ErrorState message={error} />}
       <ul className="members">
         {memberIds.map((id) => {
