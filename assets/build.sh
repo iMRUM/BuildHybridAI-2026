@@ -88,7 +88,8 @@ want demo/fire-unattended.mp4 && {
 }
 
 # --- Owner-filmed (put originals in assets/.cache/owner/) --------------------
-declare -A OWNER_START=() OWNER_DUR=()   # per-clip trim, seconds
+declare -A OWNER_START=() OWNER_DUR=([fall]=8 [fire-attended]=8)   # per-clip trim, seconds
+# fall and fire-attended are synthetic 8 s Veo clips from P33 (tools/clipgen), not filmed.
 # Trim points are set when the footage arrives; until then these print "waiting for owner".
 for name in cat-counter fall fire-attended; do
   want "demo/$name.mp4" || continue

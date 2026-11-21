@@ -2,6 +2,7 @@
 
 Every file under `assets/demo/` and `assets/sounds/` is listed here with its source and licence.
 Only CC0, CC-BY, owner-contributed (released under this repo's Apache-2.0) and generated media are used.
+`demo/fall.mp4` and `demo/fire-attended.mp4` are **synthetic test footage** made with an AI video model (P33); they show no real people.
 No file shows third-party logos or trademarks. Rebuild everything with `bash assets/build.sh`;
 verify with `bash assets/check.sh`.
 
@@ -13,4 +14,6 @@ verify with `bash assets/check.sh`.
 | `demo/baby-crying.mp3` | Crying newborn baby | the_yura | https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg | CC0 1.0 | trimmed 8.5–19.5 s, mono, 44.1 kHz |
 | `sounds/bark.mp3` | LBS_FX DOG Small Alert Bark001 | LittleBigSounds | https://freesound.org/people/LittleBigSounds/sounds/163459/ | CC0 1.0 | from HQ preview, mono, 44.1 kHz |
 | `demo/fire-unattended.mp4` | Christmas Tree Fire: Watered Tree vs. Dry Tree | National Institute of Standards and Technology (NIST) | https://commons.wikimedia.org/wiki/File:Christmas_Tree_Fire_Watered_Tree_vs._Dry_Tree.webm | Public domain (US government work) | right half cropped to remove caption, logo and timer; 0:10–0:28; no audio |
+| `demo/fall.mp4` | Adult trips and stays down in a hallway (synthetic test footage) | Hearthguard (generated) | P33 `tools/clipgen` (Vertex AI Veo, prompt `fall`) | synthetic test footage, generated with veo-3.1-fast-generate-001 on 2026-11-21; Apache-2.0 with this repo | 8 s, 720p, no audio |
+| `demo/fire-attended.mp4` | Person beside a burning fireplace (synthetic test footage) | Hearthguard (generated) | P33 `tools/clipgen` (Vertex AI Veo, prompt `fire-attended-b`) | synthetic test footage, generated with veo-3.1-fast-generate-001 on 2026-11-21; Apache-2.0 with this repo | 8 s, 720p, no audio |
 | `sounds/clap.mp3` | Hand Clap | adammusic18 | https://freesound.org/people/adammusic18/sounds/208875/ | CC0 1.0 | from HQ preview, mono, 44.1 kHz |
