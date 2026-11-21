@@ -526,3 +526,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Consequence for the demo:** with the toggle done, the Pixel streams direct on home Wi-Fi; the relay VM is only a fallback and can stay stopped while recording at home.
 - **Next:** P32 (in progress elsewhere), then P14 / P19 once P04 footage lands.
 - **Owner owes:** nothing new. The leftover P11 ufw rule (UDP from 192.168.10.0/24) was deleted in this session.
+
+## 2026-11-21: P33 synthetic fall and attended-fire clips generated (Veo, quota)
+
+- **What changed:** `tools/clipgen/generate.py` generates clips with Vertex AI Veo (`veo-3.1-fast-generate-001`) on the quota project through a separate gcloud configuration `hearthguard-quota`. Three falls and two attended fires (fireplace primary, candle variant) are in P04's `assets/.cache/owner/`, and P04's branch now builds and licenses `demo/fall.mp4` and `demo/fire-attended.mp4` as synthetic. Harness copies `gen-*` are in `tools/harness/clips/visual/`. Scores: person-fallen 3/3 in the cloud and on Nano; attended fire 2/2 cloud, 1/2 Nano (candle flame missed), person present in every attended frame.
+- **Blockers:** none. Lesson: "security camera footage" in a Veo prompt adds a camcorder HUD with text; say "static wide shot from a fixed tripod".
+- **Next:** the owner films `cat-counter`, then `/pick P04` closes P04 and unblocks P14. Veo clips are 8 s; P04 lengthens them.
+- **Owner owes:** run nothing on the quota after Mon 2026-11-23 midnight PT (billed). The `hearthguard-quota` gcloud configuration holds the lab account's login; delete it after the sprint (`gcloud config configurations delete hearthguard-quota`, `gcloud auth revoke <lab account>`).
