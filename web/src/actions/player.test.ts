@@ -141,3 +141,39 @@ describe("SoundPlayer", () => {
     expect(fetchBytes).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("SoundPlayer.playBytes", () => {
+  it("decodes the bytes and reports the duration", async () => {
+    const { player, ctx, sources, fetchBytes } = make("running", 1.5);
+    const r = await player.playBytes("speak:k1", new Uint8Array([1, 2, 3]));
+    expect(r).toEqual({ result: "played", durationMs: 1500 });
+    expect(fetchBytes).not.toHaveBeenCalled();
+    const arg = vi.mocked(ctx.decodeAudioData).mock.calls[0][0];
+    expect([...new Uint8Array(arg)]).toEqual([1, 2, 3]);
+    expect(sources[0].started).toBe(true);
+    expect(player.isPlaying("speak:k1")).toBe(true);
+  });
+
+  it("is blocked while the context is suspended", async () => {
+    const { player } = make("suspended");
+    expect(await player.playBytes("speak:k1", new Uint8Array([1]))).toEqual({ result: "blocked" });
+  });
+
+  it("skips a second concurrent play of the same id", async () => {
+    const { player } = make("running");
+    const [a, b] = await Promise.all([
+      player.playBytes("speak:k1", new Uint8Array([1])),
+      player.playBytes("speak:k1", new Uint8Array([1])),
+    ]);
+    expect(a.result).toBe("played");
+    expect(b).toEqual({ result: "skipped" });
+  });
+
+  it("a decode error rejects and frees the id", async () => {
+    const { player, ctx } = make("running");
+    vi.mocked(ctx.decodeAudioData).mockRejectedValueOnce(new Error("bad audio"));
+    await expect(player.playBytes("speak:k1", new Uint8Array([9]))).rejects.toThrow("bad audio");
+    expect(player.isPlaying("speak:k1")).toBe(false);
+    expect((await player.playBytes("speak:k1", new Uint8Array([1]))).result).toBe("played");
+  });
+});

@@ -16,6 +16,7 @@ export function BuiltinEditor({
   sources,
   uploads,
   onPreview,
+  onPreviewSpeak,
   onDone,
 }: {
   rule: BuiltinRule;
@@ -23,6 +24,7 @@ export function BuiltinEditor({
   sources: Source[];
   uploads: SoundDoc[];
   onPreview?: (sound: string) => void;
+  onPreviewSpeak?: (text: string) => void;
   onDone: () => void;
 }) {
   const [sel, setSel] = useState(rule.sources);
@@ -66,7 +68,7 @@ export function BuiltinEditor({
       </fieldset>
       <fieldset className="field">
         <legend>Then</legend>
-        <ActionsPicker value={actions} onChange={setActions} uploads={uploads} onPreview={onPreview} />
+        <ActionsPicker value={actions} onChange={setActions} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} />
       </fieldset>
       <div className="field">
         <label htmlFor="builtin-cooldown">Cooldown (seconds)</label>

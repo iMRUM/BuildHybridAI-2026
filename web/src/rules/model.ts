@@ -17,7 +17,11 @@ export type Action =
   | { type: "push" }
   | { type: "sound"; sound: string; on: SoundTarget }
   | { type: "siren" }
-  | { type: "escalate" };
+  | { type: "escalate" }
+  | { type: "speak"; text: string; on: SoundTarget };
+
+/** Longest phrase a `speak` action may say. */
+export const MAX_SPEAK = 120;
 
 export const MAX_ACTIONS = 6;
 export const MAX_NAME = 60;
@@ -153,6 +157,14 @@ function actionErrors(a: unknown, i: number): string[] {
       if (!onlyKeys(a, ["type", "sound", "on"])) errs.push(`${at} has unknown keys`);
       if (typeof a.sound !== "string" || a.sound.length === 0 || a.sound.length > 200)
         errs.push(`${at}.sound must be a non-empty name`);
+      if (!SOUND_TARGETS.includes(a.on as SoundTarget)) errs.push(`${at}.on must be one of ${SOUND_TARGETS.join(", ")}`);
+      return errs;
+    }
+    case "speak": {
+      const errs: string[] = [];
+      if (!onlyKeys(a, ["type", "text", "on"])) errs.push(`${at} has unknown keys`);
+      if (typeof a.text !== "string" || a.text.trim().length === 0 || a.text.length > MAX_SPEAK)
+        errs.push(`${at}.text must be 1–${MAX_SPEAK} characters`);
       if (!SOUND_TARGETS.includes(a.on as SoundTarget)) errs.push(`${at}.on must be one of ${SOUND_TARGETS.join(", ")}`);
       return errs;
     }

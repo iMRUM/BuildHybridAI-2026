@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { sharedPlayer } from "../../actions/player";
+import { sharedSpeech } from "../../voice";
 import { Link, useParams } from "react-router";
 import { clipPlaceholder, loadClip as loadClipFn, type ClipState } from "../../alerts/clips";
 import { loadSnapshot as loadSnapshotFn, snapshotPlaceholder, type SnapshotState } from "../../alerts/snapshots";
@@ -22,7 +24,17 @@ export type DetailDeps = {
   loadSnapshot?: (path: string) => Promise<SnapshotState>;
   loadClip?: (path: string) => Promise<ClipState>;
   now?: () => number;
+  /** Says the alert text on this device (P35). Default: shared player + speech cache. */
+  speak?: (text: string) => Promise<void>;
 };
+
+async function speakHere(text: string): Promise<void> {
+  const player = sharedPlayer();
+  await player.unlock(); // the click is the gesture Chrome needs
+  const { key, bytes } = await sharedSpeech().get(text);
+  const r = await player.playBytes(`speak:${key}`, bytes);
+  if (r.result === "blocked") throw new Error("sound is off in this tab");
+}
 
 const ackLabel = { seen: "Seen", false_alarm: "False alarm" } as const;
 
@@ -61,7 +73,7 @@ function DetailBody({ myHid, deps }: { myHid: string; deps: DetailDeps }) {
   else if (state.status === "loading") body = <Loading label="Loading alert…" />;
   else if (state.status === "missing") body = <Empty title="This alert no longer exists." />;
   else if (state.status === "error") body = <ErrorState message={`Couldn't load this alert: ${state.message}`} />;
-  else body = <Body event={state.event} now={now} ack={ack} load={load} loadClip={loadClip} hid={hid} />;
+  else body = <Body event={state.event} now={now} ack={ack} load={load} loadClip={loadClip} hid={hid} speak={deps.speak ?? speakHere} />;
 
   return (
     <div className="alert-detail">
@@ -87,9 +99,30 @@ type BodyProps = {
   load: NonNullable<DetailDeps["loadSnapshot"]>;
   loadClip: NonNullable<DetailDeps["loadClip"]>;
   hid: string;
+  speak: NonNullable<DetailDeps["speak"]>;
 };
 
-function Body({ event: ev, now, ack, load, loadClip, hid }: BodyProps) {
+function ReadAloud({ text, speak }: { text: string; speak: BodyProps["speak"] }) {
+  const [speaking, setSpeaking] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = () => {
+    setSpeaking(true);
+    setErr(null);
+    speak(text)
+      .catch((e: unknown) => setErr(e instanceof Error ? e.message : String(e)))
+      .finally(() => setSpeaking(false));
+  };
+  return (
+    <p className="read-aloud">
+      <button type="button" className="compact" onClick={go} disabled={speaking}>
+        {speaking ? "Speaking…" : "Read aloud"}
+      </button>
+      {err && <span className="error"> Couldn't read it aloud: {err}</span>}
+    </p>
+  );
+}
+
+function Body({ event: ev, now, ack, load, loadClip, hid, speak }: BodyProps) {
   const snap: SnapshotState = useStoredMedia(ev.snapshotPath, load, { kind: snapshotPlaceholder(ev, now) });
   const clip: ClipState = useStoredMedia(ev.clipPath, loadClip, { kind: clipPlaceholder(ev, now) });
   const [error, setError] = useState<string | null>(null);
@@ -112,6 +145,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid }: BodyProps) {
         </p>
       </header>
       {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
+      {ev.alertText && <ReadAloud text={ev.alertText} speak={speak} />}
       <p className="muted verdicts">{verdictLine(ev)}</p>
       <div className="snapshot">
         {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} />}

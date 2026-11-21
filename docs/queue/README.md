@@ -97,7 +97,7 @@ short label for grouping.
 | P33 | [Generate missing demo clips on the quota](items/P33-generate-missing-demo-clips-on-the-quota.md) | done |  | tools/clipgen, assets/generated | D |
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
 | P34 | [Fall voice check-in (Live API)](items/P34-fall-voice-check-in-live-api.md) | todo |  | web/src/checkin, web/src/inference/router, functions/, hosted:firebase | D |
-| P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | todo |  | web/src/actions, web/src/voice | D |
+| P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | done |  | web/src/actions, web/src/voice | D |
 | P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | done |  | web/src/ui/hub/digest, web/src/inference/text | D |
 | P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | todo | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |

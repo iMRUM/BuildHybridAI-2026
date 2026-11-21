@@ -554,3 +554,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Lesson: a worktree's dev server needs `web/.env.local` (gitignored App Check debug token) copied from the main checkout, or every cloud AI call fails App Check with 403.
 - **Next:** P37 (plain-English rule writer) is unblocked.
 - **Owner owes:** nothing. Deferred minors from the final review are in P36's Log if a polish pass is wanted.
+
+## 2026-11-21: P35 spoken alerts and the `speak` action done
+
+- **What changed:** rules can `speak(text, on: …)` (1–120 characters) on the detecting device, the hub or all devices; critical alerts are read aloud on the hub before the siren (switch on the hub, on by default); the alerts view has **Read aloud**. TTS is `gemini-3.1-flash-tts-preview` through Firebase AI Logic, cached per phrase (memory + IndexedDB), so repeats cost nothing. Phones receive the WAV over the WebRTC `cmd` channel, once per phrase. See `web/src/voice/README.md`.
+- **Blockers:** none. The `speak` action is in `firestore.rules`, which reaches production with the next item that deploys (`hosted:firebase`).
+- **Next:** P34 (fall voice check-in) can reuse `voice/` for its spoken prompt if useful. Old phones work as nodes: a Galaxy A7 on Chrome 101 paired and spoke.
+- **Owner owes:** nothing for P35. Deferred minors are listed in the P35 Log.
+

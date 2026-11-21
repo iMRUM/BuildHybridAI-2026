@@ -340,8 +340,18 @@ describe("rules", () => {
     await assertFails(getDocs(collection(mallory(), "households/alice/rules")));
   });
 
+  it("accepts a speak action", async () => {
+    const ref = doc(alice(), "households/alice/rules/cat1");
+    await assertSucceeds(setDoc(ref, customRule({ actions: [{ type: "speak", text: "Off the counter!", on: "detecting" }] })));
+  });
+
   it("rejects bad actions", async () => {
     const ref = doc(alice(), "households/alice/rules/cat1");
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "speak", text: "", on: "hub" }] })));
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "speak", text: "   ", on: "hub" }] })));
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "speak", text: "x".repeat(121), on: "hub" }] })));
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "speak", text: "Hi", on: "phone" }] })));
+    await assertFails(setDoc(ref, customRule({ actions: [{ type: "speak", text: "Hi", on: "hub", x: 1 }] })));
     await assertFails(setDoc(ref, customRule({ actions: Array.from({ length: 7 }, () => ({ type: "push" })) })));
     await assertFails(setDoc(ref, customRule({ actions: [{ type: "fly" }] })));
     await assertFails(setDoc(ref, customRule({ actions: [{ type: "sound", sound: "bark", on: "phone" }] })));

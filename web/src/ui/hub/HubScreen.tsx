@@ -14,11 +14,11 @@ import { sharedPlayer, type SoundPlayer, type SoundRef } from "../../actions/pla
 import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
-import { SoundBanners, SoundIndicator } from "./SoundBanners";
+import { ReadAloudToggle, SoundBanners, SoundIndicator } from "./SoundBanners";
 import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
-import { useActionRunner } from "./useActionRunner";
+import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip } from "./HybridStrip";
@@ -54,6 +54,8 @@ type Deps = {
   /** P12 sound actions; default to the tab's shared player and Firebase. */
   player?: SoundPlayer;
   resolveSound?: (id: string) => Promise<SoundRef>;
+  /** Spoken phrases (P35). Default: the tab's Firebase AI Logic TTS cache. */
+  speech?: UseActionRunnerOpts["speech"];
   soundsRepo?: SoundsRepo;
   createRule?: (input: CustomRuleInput) => Promise<string>;
   /** P15 rules editor writes; defaults to Firebase for `hid`. */
@@ -151,6 +153,7 @@ function HubBody({
   routerState,
   player: injectedPlayer,
   resolveSound,
+  speech,
   soundsRepo = firebaseSoundsRepo,
   createRule,
   rulesRepo,
@@ -185,7 +188,7 @@ function HubBody({
 
   const player = injectedPlayer ?? sharedPlayer();
   const resolve = useMemo(() => resolveSound ?? firebaseSoundResolver(hid), [resolveSound, hid]);
-  const runner = useActionRunner({ router, manager, hid, player, resolve });
+  const runner = useActionRunner({ router, manager, hid, player, resolve, speech });
   const uploads = useSounds(hid, soundsRepo);
   const debugActions =
     new URLSearchParams(search ?? (typeof location !== "undefined" ? location.search : "")).get("debug") === "actions";
@@ -228,6 +231,11 @@ function HubBody({
           uploads={uploads}
           nano={snap.model}
           onPreview={(sound) => void resolve(sound).then((ref) => player.play(ref)).catch((e: unknown) => setError(String(e)))}
+          onPreviewSpeak={(text) =>
+            void runner?.speakNow(text).then((r) => {
+              if (r === "error") setError("Couldn't speak that phrase; see the action log (?debug=actions).");
+            })
+          }
           onClose={() => setShowRules(false)}
         />
       )}
@@ -254,6 +262,7 @@ function HubBody({
             <h2>Cameras &amp; mics</h2>
             <span className="spacer" />
             <SoundIndicator player={player} />
+            <ReadAloudToggle />
             <button onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
               Rules
             </button>
