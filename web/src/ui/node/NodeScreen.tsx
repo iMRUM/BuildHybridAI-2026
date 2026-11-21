@@ -179,6 +179,9 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin }:
   const [played, setPlayed] = useState<Played | null>(null);
   const session = useMemo(() => {
     const onPlayed = (sound: string, at: number) => setPlayed({ sound, at });
+    // The mic this phone already streams to the hub: the check-in's fallback where a second capture is silent.
+    let created: { stream(): MediaStream | null } | null = null;
+    const liveAudio = () => created?.stream()?.getAudioTracks().find((t) => t.readyState === "live") ?? null;
     const handlers = {
       ...playSoundHandler(
         player,
@@ -186,9 +189,9 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin }:
         onPlayed,
       ),
       ...speakHandler(player, onPlayed),
-      ...checkinHandler(checkin ?? (() => runCheckin(firebaseCheckinIO()))),
+      ...checkinHandler(checkin ?? (() => runCheckin(firebaseCheckinIO({ liveAudio })))),
     };
-    return makeSession
+    const made = makeSession
       ? makeSession(pairing, handlers)
       : new NodeSession({
             handlers,
@@ -200,6 +203,8 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin }:
             iceServers: cloudIceServers,
             newId: randomId,
           });
+    created = made;
+    return made;
     // One session per pairing; deps are fixed for the life of the screen.
   }, [pairing.hid, pairing.sourceId, uid]);
 

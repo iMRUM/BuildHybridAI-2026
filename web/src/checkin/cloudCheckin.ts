@@ -85,29 +85,68 @@ export const RECORD_AUDIO: MediaTrackConstraints = {
   autoGainControl: true,
 };
 
-async function record(ms: number): Promise<Clip | null> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: RECORD_AUDIO });
-  try {
-    const rec = new MediaRecorder(stream);
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => {
-      if (e.data.size > 0) chunks.push(e.data);
-    };
-    const stopped = new Promise<void>((resolve) => (rec.onstop = () => resolve()));
-    rec.start();
-    await new Promise((r) => setTimeout(r, ms));
-    rec.stop();
-    await stopped;
-    const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-    if (blob.size === 0) return null;
-    return { mimeType: blob.type, data: await blobToBase64(blob) };
-  } finally {
-    stream.getTracks().forEach((t) => t.stop()); // the mic is closed as soon as the reply is recorded
-  }
+async function recordStream(stream: MediaStream, ms: number): Promise<Clip | null> {
+  const rec = new MediaRecorder(stream);
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
+  const stopped = new Promise<void>((resolve) => (rec.onstop = () => resolve()));
+  rec.start();
+  await new Promise((r) => setTimeout(r, ms));
+  rec.stop();
+  await stopped;
+  const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+  if (blob.size === 0) return null;
+  return { mimeType: blob.type, data: await blobToBase64(blob) };
 }
 
+export type RecordDeps = {
+  openRaw: () => Promise<MediaStream>;
+  /** The mic track the device is already streaming (a phone node), if any. */
+  liveAudio?: () => MediaStreamTrack | null;
+  recordStream: (stream: MediaStream, ms: number) => Promise<Clip | null>;
+  wrap?: (track: MediaStreamTrack) => MediaStream;
+};
+
+/**
+ * Records the reply from the raw mic and, at the same time, from a clone of the mic the device is
+ * already streaming. Some phones give a second capture only silence while their camera stream holds
+ * the mic (Galaxy A7, Chrome 101: MediaRecorder wrote 0 bytes, 2026-11-21); the raw clip wins when
+ * it has data. Both run at once because the reply comes only once. The live track itself stays on.
+ */
+export async function recordReply(ms: number, deps: RecordDeps): Promise<Clip | null> {
+  const wrap = deps.wrap ?? ((t: MediaStreamTrack) => new MediaStream([t]));
+  const liveTrack = deps.liveAudio?.() ?? null;
+  const clone = liveTrack ? liveTrack.clone() : null;
+  const capture = async (open: () => Promise<MediaStream>) => {
+    const stream = await open();
+    try {
+      return await deps.recordStream(stream, ms);
+    } finally {
+      stream.getTracks().forEach((t) => t.stop()); // the mic is closed as soon as the reply is recorded
+    }
+  };
+  const [raw, live] = await Promise.allSettled([
+    capture(deps.openRaw),
+    clone ? capture(async () => wrap(clone)) : Promise.resolve(null),
+  ]);
+  if (raw.status === "fulfilled" && raw.value) return raw.value;
+  if (live.status === "fulfilled" && live.value) return live.value;
+  if (raw.status === "rejected" && !clone) throw raw.reason;
+  return null;
+}
+
+export type CheckinIOOpts = { liveAudio?: () => MediaStreamTrack | null };
+
 /** The real device and model, on the hub or a phone node. */
-export function firebaseCheckinIO(): CheckinIO {
+export function firebaseCheckinIO(opts: CheckinIOOpts = {}): CheckinIO {
   const call = firebaseModelCall(getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true }));
+  const record = (ms: number) =>
+    recordReply(ms, {
+      openRaw: () => navigator.mediaDevices.getUserMedia({ audio: RECORD_AUDIO }),
+      liveAudio: opts.liveAudio,
+      recordStream,
+    });
   return { speak, record, classify: (clip) => classifyClip(call, clip) };
 }
