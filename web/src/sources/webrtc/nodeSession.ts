@@ -518,6 +518,8 @@ export class NodeSession {
       // Fresh credentials: the peer's may have expired since it was created.
       const iceServers = await this.iceServers();
       if (gen !== this.gen || this.peer !== peer) return;
+      // Connected again during the fetch: onConnectionState already cleared the fallback, nothing to restart.
+      if (this.st === "live") return;
       peer.pc.setConfiguration({ ...peer.pc.getConfiguration(), iceServers });
       const offer = await peer.pc.createOffer({ iceRestart: true });
       await peer.pc.setLocalDescription(offer);

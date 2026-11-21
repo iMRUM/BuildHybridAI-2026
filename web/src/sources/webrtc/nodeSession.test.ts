@@ -798,3 +798,29 @@ describe("NodeSession cant-connect (P27)", () => {
     expect(t.session.state()).toBe("connecting");
   });
 });
+
+describe("NodeSession ICE restart vs. recovery (P30)", () => {
+  it("a peer that reconnects during the credential fetch is not restarted", async () => {
+    let calls = 0;
+    let release: (s: RTCIceServer[]) => void = () => {};
+    const t = setup({
+      iceServers: () => (++calls === 1 ? Promise.resolve([{ urls: "turn:a" }]) : new Promise((r) => (release = r))),
+    });
+    await t.session.start("rear");
+    await t.goLive();
+    const pc = t.node();
+    const offer = vi.spyOn(pc, "createOffer");
+    pc.setConnectionState("failed"); // ICE restart begins; its credential fetch is held
+    await flush();
+    expect(calls).toBe(2);
+    pc.setConnectionState("connected"); // recovered by itself meanwhile
+    release([{ urls: "turn:b" }]);
+    await flush();
+    expect(offer).not.toHaveBeenCalledWith({ iceRestart: true });
+    expect(t.spies.restartSession).not.toHaveBeenCalled();
+    expect(t.session.state()).toBe("live");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(t.session.state()).toBe("live");
+    expect(t.states.slice(t.states.lastIndexOf("live"))).not.toContain("hub-not-answering");
+  });
+});
