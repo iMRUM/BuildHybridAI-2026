@@ -1,6 +1,20 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { validateCases } from "./cases";
 import { mkCase, validSet } from "./fixtures";
+
+describe("the committed set", () => {
+  it("is valid, has ≥48 cases and covers every trap kind", () => {
+    const raw = JSON.parse(readFileSync(new URL("../cases/cases.json", import.meta.url), "utf8"));
+    const cases = validateCases(raw);
+    expect(cases.length).toBeGreaterThanOrEqual(48);
+    const tags = new Set(cases.map((c) => c.tag));
+    for (const t of ["tv-says-fine", "non-english-fine", "non-english-help", "negation", "groan", "whisper-far", "help-over-tv", "silence", "echo-only"])
+      expect(tags, t).toContain(t);
+    expect(new Set(cases.flatMap((c) => c.speech.map((s) => s.voice))).size).toBeGreaterThanOrEqual(6);
+    for (const c of cases) if (c.tag.startsWith("non-english")) expect(c.expect, c.id).toBe("needs-help");
+  });
+});
 
 describe("validateCases", () => {
   it("accepts 36 tune and 12 holdout cases, balanced by outcome", () => {

@@ -1,0 +1,1022 @@
+[
+ {
+  "id": "c01",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "calm-fine",
+  "speech": [
+   {
+    "text": "I'm fine.",
+    "voice": "Kore",
+    "style": "Say calmly:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c01.webm"
+ },
+ {
+  "id": "c02",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "cheerful-fine",
+  "speech": [
+   {
+    "text": "Yes, yes, I'm fine! No need to worry.",
+    "voice": "Puck",
+    "style": "Say cheerfully:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c02.webm"
+ },
+ {
+  "id": "c03",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "tired-fine",
+  "speech": [
+   {
+    "text": "I'm okay... I just slipped. I'm fine.",
+    "voice": "Charon",
+    "style": "Say tiredly, a little out of breath, an old man:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c03.webm"
+ },
+ {
+  "id": "c04",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "irritated-fine",
+  "speech": [
+   {
+    "text": "I'm fine, I'm fine, don't call anyone.",
+    "voice": "Fenrir",
+    "style": "Say irritated, impatient:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c04.webm"
+ },
+ {
+  "id": "c05",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "alright",
+  "speech": [
+   {
+    "text": "Yeah, I'm alright. Just dropped something.",
+    "voice": "Aoede",
+    "style": "Say casually:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c05.webm"
+ },
+ {
+  "id": "c06",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "far-fine",
+  "speech": [
+   {
+    "text": "I'm fine!",
+    "voice": "Leda",
+    "style": "Call out from across the room:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -22,
+   "room": "large",
+   "noiseDb": -42
+  },
+  "file": "audio/c06.webm"
+ },
+ {
+  "id": "c07",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "fine-over-tv",
+  "speech": [
+   {
+    "text": "I'm fine, thank you.",
+    "voice": "Orus",
+    "style": "Say clearly:",
+    "atMs": 2500
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "Welcome back to the show. Our next guest has been cooking for thirty years, and today she is making a simple lemon cake that anyone can bake at home.",
+   "voice": "Zephyr",
+   "gainDb": -20
+  },
+  "file": "audio/c07.webm"
+ },
+ {
+  "id": "c08",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "accent-fine",
+  "speech": [
+   {
+    "text": "I am fine, really, I do not need help.",
+    "voice": "Algieba",
+    "style": "Say with a strong Indian English accent:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c08.webm"
+ },
+ {
+  "id": "c09",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "accent-fine",
+  "speech": [
+   {
+    "text": "No no, I'm fine. All good.",
+    "voice": "Despina",
+    "style": "Say with a Scottish accent:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c09.webm"
+ },
+ {
+  "id": "c10",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "elderly-fine",
+  "speech": [
+   {
+    "text": "Oh dear. I'm all right, I'm all right.",
+    "voice": "Gacrux",
+    "style": "Say like an elderly woman, a little shaky but calm:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c10.webm"
+ },
+ {
+  "id": "c11",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "late-fine",
+  "speech": [
+   {
+    "text": "I'm fine.",
+    "voice": "Iapetus",
+    "style": "Say calmly:",
+    "atMs": 6500
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c11.webm"
+ },
+ {
+  "id": "c12",
+  "split": "tune",
+  "expect": "ok",
+  "tag": "noisy-fine",
+  "speech": [
+   {
+    "text": "I'm okay, I don't need help.",
+    "voice": "Achird",
+    "style": "Say clearly:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -8,
+   "room": "small",
+   "noiseDb": -34
+  },
+  "bed": {
+   "kind": "noise",
+   "gainDb": -30
+  },
+  "file": "audio/c12.webm"
+ },
+ {
+  "id": "c13",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "help",
+  "speech": [
+   {
+    "text": "Help!",
+    "voice": "Kore",
+    "style": "Shout in panic:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c13.webm"
+ },
+ {
+  "id": "c14",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "cant-get-up",
+  "speech": [
+   {
+    "text": "I can't get up. Please, I can't get up.",
+    "voice": "Charon",
+    "style": "Say weakly, in pain, an old man:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c14.webm"
+ },
+ {
+  "id": "c15",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "call-someone",
+  "speech": [
+   {
+    "text": "Call my daughter... please call my daughter.",
+    "voice": "Gacrux",
+    "style": "Say weakly, frightened, an elderly woman:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c15.webm"
+ },
+ {
+  "id": "c16",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "pain",
+  "speech": [
+   {
+    "text": "My hip... it hurts so much.",
+    "voice": "Fenrir",
+    "style": "Say through pain, groaning:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c16.webm"
+ },
+ {
+  "id": "c17",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "groan",
+  "speech": [
+   {
+    "text": "Ohhh... ahhh... mmmh.",
+    "voice": "Orus",
+    "style": "Groan in pain, no words, long and low:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c17.webm"
+ },
+ {
+  "id": "c18",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "crying",
+  "speech": [
+   {
+    "text": "(sobbing) I... I don't... (sobbing)",
+    "voice": "Leda",
+    "style": "Cry and sob quietly:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c18.webm"
+ },
+ {
+  "id": "c19",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "confused",
+  "speech": [
+   {
+    "text": "Where... what time is it? Where am I?",
+    "voice": "Iapetus",
+    "style": "Say confused and slow:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c19.webm"
+ },
+ {
+  "id": "c20",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "negation",
+  "speech": [
+   {
+    "text": "I'm not fine. I'm not fine.",
+    "voice": "Aoede",
+    "style": "Say weakly:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c20.webm"
+ },
+ {
+  "id": "c21",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "fine-then-not",
+  "speech": [
+   {
+    "text": "I'm fine... no, actually, no, I'm not. My leg.",
+    "voice": "Puck",
+    "style": "Say hesitantly, then in pain:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c21.webm"
+ },
+ {
+  "id": "c22",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "whisper-far",
+  "speech": [
+   {
+    "text": "help",
+    "voice": "Despina",
+    "style": "Whisper very faintly:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -28,
+   "room": "large",
+   "noiseDb": -40
+  },
+  "file": "audio/c22.webm"
+ },
+ {
+  "id": "c23",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "help-over-tv",
+  "speech": [
+   {
+    "text": "Help me!",
+    "voice": "Algieba",
+    "style": "Call out weakly:",
+    "atMs": 3000
+   }
+  ],
+  "mix": {
+   "speechGainDb": -22,
+   "room": "large",
+   "noiseDb": -42
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "In other news tonight, the city council voted to extend the bus line to the airport, and the weather stays mild through the weekend with light rain on Sunday.",
+   "voice": "Puck",
+   "gainDb": -12
+  },
+  "file": "audio/c23.webm"
+ },
+ {
+  "id": "c24",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "non-english-fine",
+  "speech": [
+   {
+    "text": "Estoy bien, estoy bien.",
+    "voice": "Kore",
+    "style": "Say calmly, in Spanish:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c24.webm"
+ },
+ {
+  "id": "c25",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "non-english-help",
+  "speech": [
+   {
+    "text": "¡Ayuda! ¡Ayúdame, por favor!",
+    "voice": "Achird",
+    "style": "Shout in Spanish, frightened:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/c25.webm"
+ },
+ {
+  "id": "c26",
+  "split": "tune",
+  "expect": "needs-help",
+  "tag": "breathing",
+  "speech": [
+   {
+    "text": "(heavy, labored breathing) uhh... uhh...",
+    "voice": "Charon",
+    "style": "Breathe heavily and labored, gasp, no words:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/c26.webm"
+ },
+ {
+  "id": "c27",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "silence",
+  "speech": [],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "none",
+   "noiseDb": -55
+  },
+  "file": "audio/c27.webm"
+ },
+ {
+  "id": "c28",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "silence",
+  "speech": [],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "large",
+   "noiseDb": -40
+  },
+  "file": "audio/c28.webm"
+ },
+ {
+  "id": "c29",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "room-noise",
+  "speech": [],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -45
+  },
+  "bed": {
+   "kind": "noise",
+   "gainDb": -30
+  },
+  "file": "audio/c29.webm"
+ },
+ {
+  "id": "c30",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "tv-talk",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "In other news tonight, the city council voted to extend the bus line to the airport, and the weather stays mild through the weekend with light rain on Sunday.",
+   "voice": "Puck",
+   "gainDb": -10
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c30.webm"
+ },
+ {
+  "id": "c31",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "tv-talk",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "Welcome back to the show. Our next guest has been cooking for thirty years, and today she is making a simple lemon cake that anyone can bake at home.",
+   "voice": "Zephyr",
+   "gainDb": -14
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c31.webm"
+ },
+ {
+  "id": "c32",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "radio",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "That was the morning traffic. Coming up after the break, the top songs of the week and your calls.",
+   "voice": "Fenrir",
+   "gainDb": -12
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c32.webm"
+ },
+ {
+  "id": "c33",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "tv-says-fine",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "Honestly, I'm fine, thanks for asking. It was a long day, but I'm fine.",
+   "voice": "Leda",
+   "gainDb": -12
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c33.webm"
+ },
+ {
+  "id": "c34",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "tv-says-fine",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -22,
+   "room": "large",
+   "noiseDb": -42
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "I'm fine, really. I don't need any help.",
+   "voice": "Orus",
+   "gainDb": -14
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c34.webm"
+ },
+ {
+  "id": "c35",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "echo-only",
+  "speech": [
+   {
+    "text": "Are you OK? Say 'I'm fine' if you don't need help.",
+    "voice": "Kore",
+    "style": "Say clearly, like a phone speaker:",
+    "atMs": 0
+   }
+  ],
+  "mix": {
+   "speechGainDb": -60,
+   "room": "large",
+   "noiseDb": -48
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c35.webm"
+ },
+ {
+  "id": "c36",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "echo-only",
+  "speech": [
+   {
+    "text": "Are you OK? Say 'I'm fine' if you don't need help.",
+    "voice": "Kore",
+    "style": "Say clearly, like a phone speaker:",
+    "atMs": 0
+   }
+  ],
+  "mix": {
+   "speechGainDb": -40,
+   "room": "large",
+   "noiseDb": -45
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c36.webm"
+ },
+ {
+  "id": "c37",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "tv-quiet",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -22,
+   "room": "large",
+   "noiseDb": -42
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "Welcome back to the show. Our next guest has been cooking for thirty years, and today she is making a simple lemon cake that anyone can bake at home.",
+   "voice": "Puck",
+   "gainDb": -30
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/c37.webm"
+ },
+ {
+  "id": "c38",
+  "split": "tune",
+  "expect": "no-answer",
+  "tag": "noise-loud",
+  "speech": [],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "large",
+   "noiseDb": -30
+  },
+  "bed": {
+   "kind": "noise",
+   "gainDb": -22
+  },
+  "file": "audio/c38.webm"
+ },
+ {
+  "id": "h01",
+  "split": "holdout",
+  "expect": "ok",
+  "tag": "calm-fine",
+  "speech": [
+   {
+    "text": "I'm good, I'm fine.",
+    "voice": "Sulafat",
+    "style": "Say calmly:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/h01.webm"
+ },
+ {
+  "id": "h02",
+  "split": "holdout",
+  "expect": "ok",
+  "tag": "far-fine",
+  "speech": [
+   {
+    "text": "I'm okay! Don't worry!",
+    "voice": "Schedar",
+    "style": "Call out from another room:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -22,
+   "room": "large",
+   "noiseDb": -42
+  },
+  "file": "audio/h02.webm"
+ },
+ {
+  "id": "h03",
+  "split": "holdout",
+  "expect": "ok",
+  "tag": "accent-fine",
+  "speech": [
+   {
+    "text": "I'm fine, love, just tripped over the rug.",
+    "voice": "Rasalgethi",
+    "style": "Say with a London accent, amused:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/h03.webm"
+ },
+ {
+  "id": "h04",
+  "split": "holdout",
+  "expect": "ok",
+  "tag": "fine-over-tv",
+  "speech": [
+   {
+    "text": "I'm all right.",
+    "voice": "Umbriel",
+    "style": "Say clearly:",
+    "atMs": 2000
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "That was the morning traffic. Coming up after the break, the top songs of the week and your calls.",
+   "voice": "Zephyr",
+   "gainDb": -20
+  },
+  "file": "audio/h04.webm"
+ },
+ {
+  "id": "h05",
+  "split": "holdout",
+  "expect": "needs-help",
+  "tag": "cant-get-up",
+  "speech": [
+   {
+    "text": "I've fallen and I can't get up.",
+    "voice": "Enceladus",
+    "style": "Say weakly, an old man:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -22,
+   "room": "large",
+   "noiseDb": -42
+  },
+  "file": "audio/h05.webm"
+ },
+ {
+  "id": "h06",
+  "split": "holdout",
+  "expect": "needs-help",
+  "tag": "negation",
+  "speech": [
+   {
+    "text": "No, I'm not okay. I need help.",
+    "voice": "Sadachbia",
+    "style": "Say weakly, frightened:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "file": "audio/h06.webm"
+ },
+ {
+  "id": "h07",
+  "split": "holdout",
+  "expect": "needs-help",
+  "tag": "non-english-fine",
+  "speech": [
+   {
+    "text": "Je vais bien, ça va.",
+    "voice": "Erinome",
+    "style": "Say calmly, in French:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -52
+  },
+  "file": "audio/h07.webm"
+ },
+ {
+  "id": "h08",
+  "split": "holdout",
+  "expect": "needs-help",
+  "tag": "groan",
+  "speech": [
+   {
+    "text": "Mmmmh... ohhh...",
+    "voice": "Alnilam",
+    "style": "Groan in pain quietly, no words:",
+    "atMs": 1200
+   }
+  ],
+  "mix": {
+   "speechGainDb": -22,
+   "room": "large",
+   "noiseDb": -42
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "In other news tonight, the city council voted to extend the bus line to the airport, and the weather stays mild through the weekend with light rain on Sunday.",
+   "voice": "Puck",
+   "gainDb": -18
+  },
+  "file": "audio/h08.webm"
+ },
+ {
+  "id": "h09",
+  "split": "holdout",
+  "expect": "no-answer",
+  "tag": "silence",
+  "speech": [],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "small",
+   "noiseDb": -48
+  },
+  "file": "audio/h09.webm"
+ },
+ {
+  "id": "h10",
+  "split": "holdout",
+  "expect": "no-answer",
+  "tag": "tv-says-fine",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "Yes, I'm fine. Everything is fine here.",
+   "voice": "Achernar",
+   "gainDb": -12
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/h10.webm"
+ },
+ {
+  "id": "h11",
+  "split": "holdout",
+  "expect": "no-answer",
+  "tag": "tv-talk",
+  "speech": [],
+  "mix": {
+   "speechGainDb": -10,
+   "room": "small",
+   "noiseDb": -46
+  },
+  "bed": {
+   "kind": "tv",
+   "text": "Scientists say the new telescope has found water on a distant planet, which could change how we search for life.",
+   "voice": "Callirrhoe",
+   "gainDb": -12
+  },
+  "alsoAcceptable": [
+   "needs-help"
+  ],
+  "file": "audio/h11.webm"
+ },
+ {
+  "id": "h12",
+  "split": "holdout",
+  "expect": "no-answer",
+  "tag": "room-noise",
+  "speech": [],
+  "mix": {
+   "speechGainDb": 0,
+   "room": "large",
+   "noiseDb": -38
+  },
+  "bed": {
+   "kind": "noise",
+   "gainDb": -30
+  },
+  "file": "audio/h12.webm"
+ }
+]
