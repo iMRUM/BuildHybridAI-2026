@@ -502,3 +502,19 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:**
   - Whether to enable `stove-left-on` (a one-line flip, or a per-household override).
   - Induction-hob footage, if wanted, for a rescore.
+
+## 2026-11-21: Sprint 2 quota project set up as a temporary test lab
+
+- **What changed:**
+  - Devpost's Sprint 2 account (the Sprint 2 lab account, arrived 2026-11-20, lasts ~4 days) has project `fbailogic26vrt-3058` (Blaze, free). It is a second Firebase environment, not a move: the judged app stays on `hearthguard-2026`.
+  - Set up there: web app, AI Logic (Gemini Developer API), App Check (reCAPTCHA Enterprise; enforced for AI Logic and Firestore), Anonymous + Google sign-in, Firestore and Storage in `us-central1`, Remote Config. No Functions, push or TURN.
+  - Vite `--mode quota` selects the quota config (`web/src/firebase/config.ts` `selectEnv`); push reports "unsupported" there. Scripts `dev:quota`, `build:quota`, `harness:quota`. The harness has no cap in quota mode and tracks spend under `hearthguard.quota.spentUsd`.
+  - `.firebaserc` alias `quota`; `firebase.quota.json` deploys hosting, firestore, storage and remoteconfig only.
+  - Spec `docs/superpowers/specs/2026-11-21-quota-project-design.md`, plan `docs/superpowers/plans/2026-11-21-quota-project.md`.
+- **Verified:** https://fbailogic26vrt-3058.web.app guest → "Household ready"; `/node` loads; `hearthguard-2026.web.app` unchanged. Harness quota run, unattended-fire: 14 calls, 7 TP / 7 TN, 0 errors. A dummy debug token gets AppCheck 403. Tests: 1015 web, 44 harness.
+- **Gotchas:**
+  - The BuildHybridAI-2026 Chrome profile (managed lab account) shows "Security error" on non-Google sites, the quota web.app included. Open hosted pages in the owner's profile.
+  - The console's Firestore location list did not load; `firestore:databases:create "(default)" --location us-central1 --project quota --account "$QUOTA_ACCOUNT"` worked.
+  - `firebase login:add` is interactive: run it in a normal terminal, not with `!`.
+- **Next:** use the quota days for big harness runs (every rule, repeats, model comparison) and cloud rehearsals before ~2026-11-24.
+- **Owner owes:** request a Sprint 3 account before Wed 2026-11-25 10:00 PT (it would arrive ~2026-11-27, in time for the demo recording).

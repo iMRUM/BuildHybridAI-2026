@@ -7,7 +7,7 @@ import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import { getMessaging, isSupported, type Messaging } from "firebase/messaging";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
-import { firebaseConfig, RECAPTCHA_SITE_KEY } from "./config";
+import { ENV, firebaseConfig, RECAPTCHA_SITE_KEY } from "./config";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -37,8 +37,9 @@ export function getMessagingIfSupported(): Promise<Messaging | null> {
   return messagingPromise;
 }
 
-// Dev talks to the emulators unless VITE_USE_EMULATORS=0.
-export const usingEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS !== "0";
+// Dev talks to the emulators unless VITE_USE_EMULATORS=0. The quota project never uses them.
+export const usingEmulators =
+  import.meta.env.DEV && ENV.name === "main" && import.meta.env.VITE_USE_EMULATORS !== "0";
 // Origin of the Storage emulator, or null when talking to the real backend.
 export function storageEmulatorOrigin(): string | null {
   return usingEmulators ? `http://${location.hostname === "localhost" ? "127.0.0.1" : location.hostname}:9199` : null;

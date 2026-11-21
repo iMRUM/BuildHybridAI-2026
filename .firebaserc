@@ -1,6 +1,7 @@
 {
   "projects": {
-    "default": "hearthguard-2026"
+    "default": "hearthguard-2026",
+    "quota": "fbailogic26vrt-3058"
   },
   "targets": {},
   "etags": {}

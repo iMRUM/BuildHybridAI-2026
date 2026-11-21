@@ -1,6 +1,7 @@
 // Harness page: replays labelled clips through the real cloud verifier and scores it.
 import { getAI, GoogleAIBackend } from "firebase/ai";
 import { app } from "../../../web/src/firebase/app";
+import { ENV } from "../../../web/src/firebase/config";
 import {
   CLOUD_PROMPTS,
   createCloudVerifier,
@@ -17,7 +18,7 @@ import { buildDevicePrompt, buildQuestions, DEVICE_PROMPT_VERSION, DEVICE_THRESH
 import { DEVICE_TIMEOUT_MS, nanoAvailability, onDeviceRunner } from "../../../web/src/inference/router/deviceModel";
 import { BUILTINS } from "../../../web/src/rules/builtins";
 import { emptyFramePersonRate, deviceStats, deviceThresholds, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
-import { createBudget } from "./budget";
+import { createBudget, QUOTA_KEY } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAudio, repoUrl } from "./media";
 import { scoreRun, toMarkdown, type Outcome } from "./metrics";
@@ -36,7 +37,9 @@ try {
 } catch {
   storage = null;
 }
-const budget = createBudget(storage);
+// On the quota project calls are free: no cap, and the spend is tracked apart from P06's.
+const onQuota = ENV.name === "quota";
+const budget = onQuota ? createBudget(storage, Infinity, QUOTA_KEY) : createBudget(storage);
 const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
 
 type RunRow = Outcome & { costUsd: number };
@@ -71,6 +74,11 @@ const keyOf = (s: ReturnType<typeof settings>) => JSON.stringify(s);
 
 function showBudget(extra = "") {
   const spent = budget.spentUsd();
+  if (onQuota) {
+    $("budget").innerHTML =
+      `Quota project <b>${ENV.firebaseConfig.projectId}</b>: no cap. Spent here: <b>$${spent.toFixed(4)}</b>. ${extra}`;
+    return;
+  }
   $("budget").innerHTML =
     `P06 spend so far: <b>$${spent.toFixed(4)}</b> of $${budget.capUsd.toFixed(2)} ` +
     `(remaining $${(budget.capUsd - spent).toFixed(4)}). ${extra}`;

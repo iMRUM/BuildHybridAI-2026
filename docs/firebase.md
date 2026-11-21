@@ -176,3 +176,33 @@ Verified 2026-11-18 on the owner's Pixel 7a. The alerts view was installed as an
   - The bucket needed `storage.cors.json`. Without it, `getBlob` is blocked by CORS.
   - CORS can take about a minute to take effect after `gcloud storage buckets update`.
 - **"Client is offline":** a phone switching networks (for example when it is plugged into USB) can briefly show "Household error: … client is offline". It recovers on reload.
+
+## Quota project (temporary, Sprint 2)
+
+A second Firebase environment for heavy cloud work, set up 2026-11-21. Design: `docs/superpowers/specs/2026-11-21-quota-project-design.md`.
+
+| | |
+|---|---|
+| Project id | `fbailogic26vrt-3058` (number `820208179144`), Blaze, free (no card) |
+| Account | the Sprint 2 lab account from the Devpost email. Its address and password stay out of the repo (no PII); set `QUOTA_ACCOUNT` to the address (it is in `login:list`) for the commands below. |
+| Expires | about **2026-11-24**. The project is then deleted; nothing judged depends on it. |
+| Web app | "Hearthguard Web (quota)", app id `1:820208179144:web:3353df3037520cb863d2fd` |
+| Hosting | https://fbailogic26vrt-3058.web.app |
+| reCAPTCHA Enterprise key | `hearthguard-quota-web` `6LeVLysuAAAAAEZoo16XsZ0x6hrGAw7ZmLVbPNf9` (localhost, both quota hosting domains) |
+| App Check | enforced for AI Logic (basic; replay off) and Cloud Firestore. Debug token `quota-dev`, value only in the gitignored `web/.env.quota.local` |
+| Services | AI Logic (Gemini Developer API, AI monitoring on), Auth (Anonymous, Google), Firestore and Storage in `us-central1`, Remote Config |
+| Not there | Cloud Functions, push (no VAPID key, so push reports "unsupported"), TURN, the Storage lifecycle and CORS settings |
+
+**How to use it.** Vite mode `quota` selects this project (`web/src/firebase/config.ts`, `selectEnv`). Without a mode, everything stays on `hearthguard-2026`.
+
+| Task | Command (from the repo root) |
+|---|---|
+| Harness, uncapped | `npm --prefix web run harness:quota` (spend is tracked under `hearthguard.quota.spentUsd`, apart from P06's $1.50) |
+| Dev server against the quota backend | `npm --prefix web run dev:quota` (never the emulators) |
+| Deploy the copy | `npx -y firebase-tools@latest deploy --config firebase.quota.json --project quota --account "$QUOTA_ACCOUNT" --only hosting,firestore,storage,remoteconfig --force` |
+
+Notes:
+
+- The CLI has both accounts (`login:list`); the owner's stays the default. Always pass `--project quota --account "$QUOTA_ACCOUNT"`, and never deploy `functions` there.
+- The BuildHybridAI-2026 Chrome profile is managed and shows "Security error" on non-Google sites, the quota web.app included. Use it for the console only; open hosted pages in the owner's profile.
+- For a later sprint account: update `QUOTA` in `config.ts`, the `quota` alias in `.firebaserc`, and this section.

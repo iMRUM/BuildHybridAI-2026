@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBudget } from "./budget";
+import { createBudget, QUOTA_KEY } from "./budget";
 import { costUsd, estimateCall, PRICES } from "./pricing";
 
 function memStorage() {
@@ -77,5 +77,16 @@ describe("pricing", () => {
   it("estimates more tokens for more frames", () => {
     expect(estimateCall("visual", 5, 0).inputTokens).toBeGreaterThan(estimateCall("visual", 1, 0).inputTokens);
     expect(estimateCall("audio", 0, 5).inputTokens).toBeGreaterThan(0);
+  });
+});
+
+describe("quota-project budget", () => {
+  it("has no cap and keeps its spend apart from P06's total", () => {
+    const s = memStorage();
+    const b = createBudget(s, Infinity, QUOTA_KEY);
+    expect(b.canAfford(1000)).toBe(true);
+    b.add(0.5);
+    expect(s.getItem("hearthguard.quota.spentUsd")).toBe("0.5");
+    expect(s.getItem("hearthguard.p06.spentUsd")).toBeNull();
   });
 });

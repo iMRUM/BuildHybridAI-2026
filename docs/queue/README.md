@@ -40,7 +40,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Platform: one TypeScript web app (Vite + React) for Chrome. No native apps.
 - No ML outside Firebase AI Logic. Triggers are plain signal processing.
 - On-device Nano accepts only single-turn text plus a JPEG/PNG image (about 9k tokens), with JSON output. Audio and multi-frame checks go to the cloud.
-- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota account (if approved) runs about 2026-11-19 to 2026-11-22.
+- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until about 2026-11-24 (then deleted): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
 

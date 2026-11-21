@@ -4,13 +4,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:quota": "vite --mode quota",
     "dev:lan": "vite --host",
     "emulators:lan": "cd .. && npx -y firebase-tools@latest emulators:start --config firebase.lan.json --only auth,firestore,storage --project hearthguard-2026",
     "build": "tsc --noEmit && vite build",
+    "build:quota": "tsc --noEmit && vite build --mode quota",
     "preview": "vite preview",
     "test": "vitest run --exclude 'test/**'",
     "test:rules": "npx -y firebase-tools@latest emulators:exec --config ../firebase.test.json --project hearthguard-2026 --only firestore,auth,storage \"vitest run test/ --no-file-parallelism\"",
     "harness": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && vite --config ../tools/harness/vite.config.ts",
+    "harness:quota": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && vite --config ../tools/harness/vite.config.ts --mode quota",
     "test:harness": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && tsc --noEmit -p ../tools/harness && vitest run --config ../tools/harness/vite.config.ts"
   },
   "dependencies": {

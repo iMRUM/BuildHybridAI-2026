@@ -4,16 +4,22 @@
 export type Budget = { capUsd: number; spentUsd(): number; add(usd: number): void; canAfford(estUsd: number): boolean };
 
 export const P06_CAP_USD = 1.5;
-const KEY = "hearthguard.p06.spentUsd";
+export const P06_KEY = "hearthguard.p06.spentUsd";
+// Spend on the Sprint 2 quota project (free, uncapped); kept apart from P06's total.
+export const QUOTA_KEY = "hearthguard.quota.spentUsd";
 
-export function createBudget(storage: Pick<Storage, "getItem" | "setItem"> | null, capUsd = P06_CAP_USD): Budget {
+export function createBudget(
+  storage: Pick<Storage, "getItem" | "setItem"> | null,
+  capUsd = P06_CAP_USD,
+  key = P06_KEY,
+): Budget {
   let mem = 0;
   let useStorage = storage !== null;
 
   const read = (): number => {
     if (!useStorage) return mem;
     try {
-      const raw = storage!.getItem(KEY);
+      const raw = storage!.getItem(key);
       if (raw === null) return 0;
       const v = Number(raw);
       return Number.isFinite(v) && v >= 0 ? v : capUsd;
@@ -32,7 +38,7 @@ export function createBudget(storage: Pick<Storage, "getItem" | "setItem"> | nul
       mem = next;
       if (!useStorage) return;
       try {
-        storage!.setItem(KEY, String(next));
+        storage!.setItem(key, String(next));
       } catch {
         useStorage = false;
       }
