@@ -40,14 +40,16 @@ export class CommandChannel {
     ch.addEventListener("close", () => this.rejectAll("channel closed"));
   }
 
-  send(cmd: { type: string; [k: string]: unknown }): Promise<Reply> {
+  /** `opts.timeoutMs` overrides the channel default for this one command (e.g. a 30 s voice check-in). */
+  send(cmd: { type: string; [k: string]: unknown }, opts: { timeoutMs?: number } = {}): Promise<Reply> {
     if (this.ch.readyState !== "open") return Promise.reject(new Error("channel closed"));
+    const timeoutMs = opts.timeoutMs ?? this.timeoutMs;
     const id = this.newId();
     return new Promise<Reply>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error("command timed out"));
-      }, this.timeoutMs);
+      }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       try {
         const { reply: _reply, ...rest } = cmd; // `reply` is reserved for the wire format

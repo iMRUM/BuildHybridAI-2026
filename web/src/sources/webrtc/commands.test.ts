@@ -59,6 +59,21 @@ describe("CommandChannel", () => {
     await assertion;
   });
 
+  it("honours a per-call timeout longer than the channel default (P34 check-in)", async () => {
+    vi.useFakeTimers();
+    const [hubCh] = linkedChannels();
+    const hub = new CommandChannel(hubCh, { timeoutMs: 1000 });
+    let settled = false;
+    const p = hub.send({ type: "check-in" }, { timeoutMs: 40_000 }).catch((e: Error) => {
+      settled = true;
+      return e;
+    });
+    await vi.advanceTimersByTimeAsync(39_000);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(String(await p)).toMatch("command timed out");
+  });
+
   it("rejects with 'channel closed' when the channel is not open", async () => {
     const [hubCh] = linkedChannels();
     const hub = new CommandChannel(hubCh);

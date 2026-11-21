@@ -19,6 +19,7 @@ import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./S
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
 import { useActionRunner } from "./useActionRunner";
+import { useCheckin } from "./useCheckin";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip } from "./HybridStrip";
@@ -166,6 +167,7 @@ function HubBody({
   const player = injectedPlayer ?? sharedPlayer();
   const resolve = useMemo(() => resolveSound ?? firebaseSoundResolver(hid), [resolveSound, hid]);
   const runner = useActionRunner({ router, manager, hid, player, resolve });
+  useCheckin({ router, manager, hid });
   const uploads = useSounds(hid, soundsRepo);
   const debugActions =
     new URLSearchParams(search ?? (typeof location !== "undefined" ? location.search : "")).get("debug") === "actions";
