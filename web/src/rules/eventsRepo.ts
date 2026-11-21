@@ -2,12 +2,15 @@ import {
   addDoc,
   collection,
   doc,
+  getDocs,
   limit as limitTo,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
+  Timestamp,
   updateDoc,
+  where,
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
@@ -115,4 +118,11 @@ export function watchEvent(
     (snap) => cb(snap.exists() ? ({ id: snap.id, ...snap.data() } as EventDoc) : null),
     (e) => onError?.(e),
   );
+}
+
+/** One-shot: events created at or after `since` (ms), newest first (P36 digest window). */
+export async function listEventsSince(db: Firestore, hid: string, since: number, max = 500): Promise<EventDoc[]> {
+  const q = query(eventsCol(db, hid), where("createdAt", ">=", Timestamp.fromMillis(since)), orderBy("createdAt", "desc"), limitTo(max));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as EventDoc);
 }

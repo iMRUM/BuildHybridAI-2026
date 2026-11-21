@@ -39,7 +39,8 @@ function counterText(checks: number, confirmations: number, frames: number, clip
 const time = (at: number) => new Date(at).toLocaleTimeString();
 
 /** Always-visible one-line hybrid story: model status, counts, latencies; details on demand. */
-export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; fake?: boolean }) {
+/** `text`: P36 text-assistant answers (PREFER_ON_DEVICE) by where they ran. */
+export function HybridStrip({ snap, fake = false, text }: { snap: HubRouterSnapshot; fake?: boolean; text?: { device: number; cloud: number } }) {
   const [open, setOpen] = useState(false);
   const model = modelText(snap);
   const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
@@ -62,6 +63,9 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
           <span className="muted">Starting the hybrid loop…</span>
         ) : (
           <span className="muted">Router not connected yet — counts appear when the hybrid loop is running.</span>
+        )}
+        {text && text.device + text.cloud > 0 && (
+          <span className="muted" data-testid="text-tally">{`${n(text.device, "answer", "answers")} on-device · ${text.cloud} in cloud`}</span>
         )}
       </div>
       {snap.connected && (

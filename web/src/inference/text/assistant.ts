@@ -1,0 +1,67 @@
+// Text assistants (P36): the digest and Ask-your-home run on event text only, so they may use
+// the SDK's own hybrid mode, PREFER_ON_DEVICE (spec §10.3). Frames never come here (§5.3).
+// The device/cloud label is the SDK's `inferenceSource`, never guessed.
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type AI, type GenerativeModel } from "firebase/ai";
+import { app } from "../../firebase/app";
+import { DEFAULT_MODEL, loadCloudConfig } from "../cloud/config";
+import { nanoForcedOff } from "../router/deviceModel";
+import { textTally, type TextTally } from "./tally";
+
+export type AnswerSource = "device" | "cloud" | "unknown";
+export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number };
+export type TextAssistant = { ask(prompt: string): Promise<TextAnswer> };
+
+type Generate = (model: GenerativeModel, prompt: string) => Promise<{ response: { text(): string; inferenceSource?: string } }>;
+
+export function sourceOf(inferenceSource: string | undefined, forcedCloud: boolean): AnswerSource {
+  if (inferenceSource === "on_device") return "device";
+  if (inferenceSource === "in_cloud") return "cloud";
+  return forcedCloud ? "cloud" : "unknown";
+}
+
+const defaultGenerate: Generate = (model, prompt) => model.generateContent(prompt);
+
+export function createTextAssistant(deps: {
+  ai: AI;
+  cloudModel: () => string;
+  forcedCloud: boolean;
+  generate?: Generate;
+  clock?: () => number;
+  tally?: TextTally;
+}): TextAssistant {
+  const { ai, cloudModel, forcedCloud, generate = defaultGenerate, clock = () => performance.now(), tally = textTally } = deps;
+  return {
+    async ask(prompt) {
+      // Built per call: the cloud model name can change once Remote Config loads.
+      const model = getGenerativeModel(ai, {
+        mode: forcedCloud ? InferenceMode.ONLY_IN_CLOUD : InferenceMode.PREFER_ON_DEVICE,
+        onDeviceParams: { createOptions: { expectedInputs: [{ type: "text" }] } },
+        inCloudParams: { model: cloudModel(), generationConfig: { temperature: 0.2 } },
+      });
+      const t0 = clock();
+      const res = await generate(model, prompt);
+      const answer: TextAnswer = {
+        text: res.response.text().trim(),
+        source: sourceOf(res.response.inferenceSource, forcedCloud),
+        latencyMs: Math.round(clock() - t0),
+      };
+      tally.record(answer.source);
+      return answer;
+    },
+  };
+}
+
+let shared: TextAssistant | undefined;
+
+/** The hub's assistant: App Check-limited tokens, the Remote Config cloud model, `?nano=off` → cloud. */
+export function defaultTextAssistant(): TextAssistant {
+  if (shared) return shared;
+  let modelName = DEFAULT_MODEL;
+  void loadCloudConfig(app).then((c) => (modelName = c.modelName));
+  shared = createTextAssistant({
+    ai: getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true }),
+    cloudModel: () => modelName,
+    forcedCloud: nanoForcedOff(),
+  });
+  return shared;
+}
