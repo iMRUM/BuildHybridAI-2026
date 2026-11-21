@@ -145,6 +145,51 @@ describe("HubScreen", () => {
     expect(setSettings).toHaveBeenCalledWith(settings);
   });
 
+  it("shows the away digest when given a text assistant, and counts its answer in the strip", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const { createTextTally } = await import("../../inference/text");
+    const tally = createTextTally();
+    const assistant = {
+      ask: vi.fn(async () => {
+        tally.record("device");
+        return { text: "A quiet day.", source: "device" as const, latencyMs: 800 };
+      }),
+    };
+    const list = vi.fn(async () => [event({ createdAt: Timestamp.fromMillis(Date.now() - 60_000) })]);
+    render(
+      <HubScreen
+        deps={{
+          manager,
+          router,
+          hid: "h1",
+          watchEvents: none as never,
+          watchRules: none as never,
+          // Fresh storage: earlier tests' hubs stored a last-seen of "now" for h1.
+          digest: { assistant, list, tally, storage: { getItem: () => null, setItem: () => {} } as unknown as Storage },
+        }}
+      />,
+    );
+    const card = await screen.findByRole("region", { name: "While you were away" });
+    expect(await within(card).findByText("A quiet day.")).toBeInTheDocument();
+    expect(within(card).getByText("On-device · Gemini Nano")).toBeInTheDocument();
+    expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
+    router.stop();
+  });
+
   it("a guest household cannot pair a phone", async () => {
     const manager: HubSourceManager = {
       load: vi.fn(async () => []),

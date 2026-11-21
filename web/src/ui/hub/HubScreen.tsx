@@ -33,6 +33,9 @@ import { useRules } from "./rules/useRules";
 import { useHubRouter, useOwnedRouter, pickRouter } from "./useHubRouter";
 import { useHubSources, type HubSourceManager } from "./useHubSources";
 import { tileVerdict } from "./verdict";
+import { defaultTextAssistant, useTextTally, type TextAssistant, type TextTally } from "../../inference/text";
+import { DigestCard } from "./digest/DigestCard";
+import { digestWindowStart, useLastSeen, type ListEvents } from "./digest/window";
 import "./hub.css";
 
 type Deps = {
@@ -57,6 +60,8 @@ type Deps = {
   rulesRepo?: RulesRepo;
   /** Defaults to `location.search`; `?debug=actions` shows the Test actions panel. */
   search?: string;
+  /** P36 away digest and Ask box; absent: not shown (tests that don't exercise it). */
+  digest?: { assistant: TextAssistant; list?: ListEvents; tally?: TextTally; storage?: Storage };
 };
 
 const ALERT_WINDOW_MS = 10 * 60_000;
@@ -93,7 +98,17 @@ function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; setti
   }, [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
   if (!router) return <Loading label="Starting the hub…" />;
-  return <HubBody manager={manager} router={router} hid={uid} settings={settings} canPairPhone={canPair} routerState={routerState} />;
+  return (
+    <HubBody
+      manager={manager}
+      router={router}
+      hid={uid}
+      settings={settings}
+      canPairPhone={canPair}
+      routerState={routerState}
+      digest={{ assistant: defaultTextAssistant() }}
+    />
+  );
 }
 
 function useHidden(): boolean {
@@ -140,6 +155,7 @@ function HubBody({
   createRule,
   rulesRepo,
   search,
+  digest,
 }: Deps) {
   const snap = useHubRouter(router);
   useEffect(() => {
@@ -159,6 +175,9 @@ function HubBody({
   const [showRules, setShowRules] = useState(false);
   const hidden = useHidden();
   const now = useNow();
+  const lastSeen = useLastSeen(hid, hidden, digest?.storage);
+  const [digestSince] = useState(() => digestWindowStart(lastSeen, Date.now()));
+  const textCounts = useTextTally(digest?.tally);
   const [adding, setAdding] = useState(false);
   const [showSounds, setShowSounds] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -198,7 +217,7 @@ function HubBody({
   return (
     <div className="hub">
       <h1 className="sr-only">Hub</h1>
-      <HybridStrip snap={snap} fake={isFake(router)} />
+      <HybridStrip snap={snap} fake={isFake(router)} text={textCounts} />
       {showRules && (
         <RulesDrawer
           state={rulesState}
@@ -297,7 +316,10 @@ function HubBody({
             ))}
           </div>
         </section>
-        <EventTimeline state={events} rules={rules} now={now} />
+        <div className="hub-side">
+          {digest && <DigestCard hid={hid} since={digestSince} assistant={digest.assistant} list={digest.list} />}
+          <EventTimeline state={events} rules={rules} now={now} />
+        </div>
       </div>
     </div>
   );

@@ -34,6 +34,17 @@ const connected = (): HubRouterSnapshot => ({
 });
 
 describe("HybridStrip", () => {
+  it("text tally: shows text answers by where they ran, even before the router connects", () => {
+    const { unmount } = render(<HybridStrip snap={emptySnapshot({ state: "available" })} text={{ device: 2, cloud: 1 }} />);
+    expect(screen.getByTestId("text-tally")).toHaveTextContent("2 answers on-device · 1 in cloud");
+    unmount();
+    render(<HybridStrip snap={connected()} text={{ device: 1, cloud: 0 }} />);
+    expect(screen.getByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
+  });
+  it("text tally: hidden when no answers yet", () => {
+    render(<HybridStrip snap={connected()} text={{ device: 0, cloud: 0 }} />);
+    expect(screen.queryByTestId("text-tally")).toBeNull();
+  });
   it("disconnected: not-connected copy, no counts", () => {
     render(<HybridStrip snap={emptySnapshot({ state: "available" })} />);
     expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
