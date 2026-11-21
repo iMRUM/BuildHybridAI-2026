@@ -60,14 +60,11 @@ case "${1:-}" in
   fetch)
     rs "$dest:$R/queue.json" "$here/queue.json"
     rs "$dest:$R/review.json" "$here/review.json" 2>/dev/null || echo "no verdicts yet" >&2
-    [ -s "$here/review.json" ] || exit 0
-    kept=$(python3 -c '
-import json,sys
-q={c["id"]:c for c in json.load(open(sys.argv[1]))["clips"]}; r=json.load(open(sys.argv[2]))
-print("\n".join(q[i]["file"] for i,v in r.items() if i in q and v["verdict"]=="keep" and v["labels"]==q[i]["labels"]))' "$here/queue.json" "$here/review.json")
+    # The clips apply_review.py would admit: P45 Keeps, and P53 clips not marked Wrong/Unusable (P53 trusts unreviewed).
+    kept=$(python3 "$repo/tools/clipgen/apply_review.py" --files)
     [ -n "$kept" ] && echo "$kept" | rsync -a -e "${SSH[*]}" --files-from=- "$dest:$R/clips/" "$repo/tools/harness/clips/"
-    python3 -c 'import json,sys,collections; r=json.load(open(sys.argv[1])); print(len(r), "verdicts:", dict(collections.Counter(v["verdict"] for v in r.values())))' "$here/review.json"
-    echo "kept clips fetched: $(echo -n "$kept" | grep -c . || true)"
+    [ -s "$here/review.json" ] && python3 -c 'import json,sys,collections; r=json.load(open(sys.argv[1])); print(len(r), "verdicts:", dict(collections.Counter(v["verdict"] for v in r.values())))' "$here/review.json"
+    echo "admitted clips fetched: $(echo -n "$kept" | grep -c . || true)"
     ;;
   status)
     "${SSH[@]}" "$dest" "systemctl --user is-active hearthguard-review; pgrep -af 'generate.py' | sed 's/ .*generate.py/ generate.py/' | head; tail -n 3 $G/gen-*.log 2>/dev/null"

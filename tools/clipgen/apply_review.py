@@ -84,7 +84,33 @@ def licence_row(e: dict, p: dict, prompts: dict, day: str) -> str:
             f"synthetic test {media}, generated with Vertex AI {MODELS[k]} on {day} | {what} |")
 
 
+P53_SECTION = "## Generated (P53)"
+P53_CAP = {True: 25, False: 35}  # most positives / negatives per custom rule in the scored set
+TABLE = "| File | Title | Author | Source | Licence | Changes |\n|---|---|---|---|---|---|\n"
+
+
+def _verdict(review: dict, e: dict):
+    """The verdict given for the entry's current labels, or None."""
+    r = review.get(e["id"])
+    return r["verdict"] if r and r.get("labels") == e["labels"] else None
+
+
+def _entry(e: dict, p: dict) -> dict:
+    k = kind_of(p)
+    model = f"derived from {p['derive'].get('from') or Path(p['derive']['fromFile']).name}" if k == "derived" else MODELS[k]
+    entry = {"id": e["id"], "file": PREFIX + e["file"], "modality": "audio" if e["kind"] == "audio" else "visual",
+             "labels": e["labels"], "room": e.get("room") or "Room"}
+    if "unattended" in e:
+        entry["unattended"] = e["unattended"]
+    if e["kind"] == "video":
+        entry["frames"] = e.get("frames") or DEFAULT_FRAMES
+    entry["note"] = f"synthetic ({model}): {scene(e['prompt'])}"
+    return entry
+
+
 def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cross: dict):
+    """P45 entries enter only with a Keep. P53 entries (`p53`) enter with a Keep or with no verdict (trusted: the
+    owner checks a sample), never with Wrong or Unusable, at most P53_CAP per rule and label, reviewed ones first."""
     m = copy.deepcopy(manifest)
     queued = {e["id"] for e in queue}
     m["clips"] = [c for c in m["clips"] if c["id"] not in queued]
@@ -92,44 +118,63 @@ def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cr
         if c["id"] in cross:
             c["labels"] = merge_cross(c["labels"], cross[c["id"]])
     rep = Counter(kept=0, wrong=0, unusable=0, unreviewed=0, spare=0)
-    rows, still_taken = [], set()
+    if any(e.get("p53") for e in queue):
+        rep.update(trusted=0, capped=0)
+    rows, taken, p53 = [], set(), []
     for e in queue:
-        r = review.get(e["id"])
-        if not r or r.get("labels") != e["labels"]:
+        v = _verdict(review, e)
+        if v not in (None, "keep"):
+            rep[v] += 1
+            continue
+        if v is None and not e.get("p53"):
             rep["unreviewed"] += 1
             continue
-        if r["verdict"] != "keep":
-            rep[r["verdict"]] += 1
-            continue
         p = prompts[e["source"]]
-        if kind_of(p) == "still":
-            if e["source"] in still_taken:
+        if kind_of(p) == "still" or e.get("p53"):  # one clip per scene prompt
+            if e["source"] in taken:
                 rep["spare"] += 1
                 continue
-            still_taken.add(e["source"])
-        k = kind_of(p)
-        model = f"derived from {p['derive'].get('from') or Path(p['derive']['fromFile']).name}" if k == "derived" else MODELS[k]
-        entry = {"id": e["id"], "file": PREFIX + e["file"], "modality": "audio" if e["kind"] == "audio" else "visual",
-                 "labels": e["labels"], "room": e.get("room") or "Room"}
-        if "unattended" in e:
-            entry["unattended"] = e["unattended"]
-        if e["kind"] == "video":
-            entry["frames"] = e.get("frames") or DEFAULT_FRAMES
-        entry["note"] = f"synthetic ({model}): {scene(e['prompt'])}"
-        m["clips"].append(entry)
+            taken.add(e["source"])
+        if e.get("p53"):
+            p53.append((v, e, p))
+            continue
+        m["clips"].append(_entry(e, p))
         rows.append(licence_row(e, p, prompts, day))
         rep["kept"] += 1
+    used = Counter()
+    for v, e, p in sorted(p53, key=lambda t: t[0] != "keep"):  # stable: reviewed first, then queue order
+        cls = next(iter(e["labels"].items()))
+        if used[cls] >= P53_CAP[cls[1]]:
+            rep["capped"] += 1
+            continue
+        used[cls] += 1
+        m["clips"].append(_entry(e, p))
+        rows.append(licence_row(e, p, prompts, day))
+        rep["kept" if v == "keep" else "trusted"] += 1
     return m, rows, dict(rep)
 
 
+def admitted_files(manifest: dict, queue: list) -> list:
+    """Harness-relative files of the generated clips now in the manifest (what sync.sh fetch copies back)."""
+    queued = {e["id"] for e in queue}
+    return [c["file"][len(PREFIX):] for c in manifest["clips"] if c["id"] in queued]
+
+
 def licence_text(text: str, rows: list) -> str:
-    head = text.split(SECTION)[0].rstrip() + "\n"
-    if not rows:
-        return head
-    return (head + f"\n{SECTION}\n\nSynthetic test media made with `tools/clipgen` on the Sprint 2 quota project and reviewed "
-            "by the owner on the P45 review page (`tools/clipgen/review/review.json`). Prompts avoid brands, readable text "
-            "(except the deliberate sign trap), children and real people.\n\n"
-            "| File | Title | Author | Source | Licence | Changes |\n|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n")
+    """Rewrites the P45 and P53 generated sections; P53 rows are the gen-p53-* files."""
+    head = text.split(SECTION)[0].split(P53_SECTION)[0].rstrip() + "\n"
+    p53 = [r for r in rows if "gen-p53-" in r.split("|")[1]]
+    p45 = [r for r in rows if r not in p53]
+    if p45:
+        head += (f"\n{SECTION}\n\nSynthetic test media made with `tools/clipgen` on the Sprint 2 quota project and reviewed "
+                 "by the owner on the P45 review page (`tools/clipgen/review/review.json`). Prompts avoid brands, readable text "
+                 "(except the deliberate sign trap), children and real people.\n\n" + TABLE + "\n".join(p45) + "\n")
+    if p53:
+        head += (f"\n{P53_SECTION}\n\nSynthetic test media for custom rules beyond the home (P53), made with `tools/clipgen` "
+                 "on the Sprint 2 quota project by the autonomous Pi loop. Labels are by construction; the owner checked a "
+                 "random sample and every clip the cloud run disagreed with (`tools/clipgen/review/review.json`). Prompts "
+                 "avoid brands, readable text, children and real people.\n\n" + TABLE + "\n".join(p53) + "\n")
+    return head
 
 
 def counts(manifest: dict) -> dict:
@@ -144,6 +189,7 @@ def counts(manifest: dict) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--files", action="store_true", help="print the files of the admitted generated clips and exit")
     ap.add_argument("--date", default=date.today().isoformat())
     a = ap.parse_args()
     queue = json.loads((HERE / "review" / "queue.json").read_text())["clips"]
@@ -152,6 +198,9 @@ def main() -> int:
     prompts = {c["name"]: c for c in json.loads((HERE / "prompts.json").read_text())["clips"]}
     mpath = CLIPS / "manifest.json"
     m, rows, rep = apply(queue, review, json.loads(mpath.read_text()), prompts, a.date, CROSS_LABELS)
+    if a.files:
+        print("\n".join(admitted_files(m, queue)))
+        return 0
     print("review:", rep)
     for k, (pos, neg) in sorted(counts(m).items()):
         print(f"  {k:16} {pos:3} pos {neg:3} neg {'' if pos >= 10 and neg >= 15 else '  <- below 10/15'}")

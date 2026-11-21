@@ -125,6 +125,68 @@ class ApplyReview(unittest.TestCase):
         self.assertIn("| `x` | y |", out)
         self.assertTrue(out.startswith("# Licences\n\n| a | b |\n"))
 
+    # --- P53: sampled clips need Keep only if reviewed; unreviewed ones are trusted; Wrong/Unusable never enter.
+    @staticmethod
+    def p53q(n_pos, n_neg, sampled=()):
+        out = []
+        for pos, n in ((True, n_pos), (False, n_neg)):
+            for i in range(n):
+                name = f"p53-r-{'p' if pos else 'n'}{i}-0"
+                out.append(q(f"gen-{name}-1", f"visual/gen-{name}-1.jpg", "still", name, {"turtle-hatched": pos},
+                             p53=True, sampled=f"gen-{name}-1" in sampled))
+        return out
+
+    @staticmethod
+    def p53prompts(queue):
+        return {**PROMPTS, **{e["source"]: {"name": e["source"], "kind": "still", "prompt": "Hatchlings on sand."}
+                              for e in queue}}
+
+    def apply53(self, queue, review):
+        return ar.apply(QUEUE + queue, review, base_manifest(), self.p53prompts(queue), "2026-11-22", {})
+
+    def test_p53_unreviewed_trusted_p45_not(self):
+        m, _, rep = self.apply53(self.p53q(2, 2), {})
+        ids = self.ids(m)
+        self.assertIn("gen-p53-r-p0-0-1", ids)
+        self.assertNotIn("gen-smoke", ids)
+        self.assertEqual(rep["trusted"], 4)
+
+    def test_p53_wrong_and_unusable_excluded(self):
+        queue = self.p53q(2, 2, sampled={"gen-p53-r-p0-0-1"})
+        review = {"gen-p53-r-p0-0-1": rv(queue[0], "wrong"), "gen-p53-r-n1-0-1": rv(queue[3], "unusable")}
+        m, _, rep = self.apply53(queue, review)
+        self.assertNotIn("gen-p53-r-p0-0-1", self.ids(m))
+        self.assertNotIn("gen-p53-r-n1-0-1", self.ids(m))
+        self.assertEqual((rep["wrong"], rep["unusable"], rep["trusted"]), (1, 1, 2))
+
+    def test_p53_cap_per_rule_keeps_reviewed_first(self):
+        queue = self.p53q(27, 1)
+        last = queue[26]
+        m, _, rep = self.apply53(queue, {last["id"]: rv(last, "keep")})
+        pos = [c for c in m["clips"] if c["labels"].get("turtle-hatched") is True]
+        self.assertEqual(len(pos), 25)
+        self.assertIn(last["id"], [c["id"] for c in pos])
+        self.assertEqual(rep["capped"], 2)
+
+    def test_p53_licence_rows_get_own_section(self):
+        queue = self.p53q(1, 0)
+        _, rows, _ = self.apply53(queue, {"gen-smoke": rv(QUEUE[0], "keep")})
+        text = "# Licences\n\n| a | b |\n"
+        for _ in range(2):
+            text = ar.licence_text(text, rows)
+        self.assertEqual(text.count("## Generated (P45)"), 1)
+        self.assertEqual(text.count("## Generated (P53)"), 1)
+        p45, p53 = text.split("## Generated (P53)")
+        self.assertIn("gen-smoke.mp3", p45)
+        self.assertIn("gen-p53-r-p0-0-1.jpg", p53)
+        self.assertNotIn("gen-p53", p45)
+
+    def test_admitted_files_lists_p45_kept_and_p53(self):
+        queue = self.p53q(1, 1)
+        m, _, _ = self.apply53(queue, {"gen-smoke": rv(QUEUE[0], "keep")})
+        self.assertEqual(ar.admitted_files(m, QUEUE + queue),
+                         ["audio/gen-smoke.mp3", "visual/gen-p53-r-p0-0-1.jpg", "visual/gen-p53-r-n0-0-1.jpg"])
+
 
 if __name__ == "__main__":
     unittest.main()
