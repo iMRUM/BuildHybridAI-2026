@@ -53,3 +53,9 @@ A fall alert alone tells a caregiver that something happened, not whether the pe
 ## Left to the builder
 
 The exact prompt wording, timer details, UI copy and layout, and how the fall is simulated for the live check (e.g. the harness or a debug trigger).
+
+## Amendment 2026-11-21: no Live API (App Check bug)
+
+The live test on the hosted app showed that Firebase AI Logic's Live API cannot run with App Check enforced on the web. `@firebase/ai` 3.1.0 (the newest) sends no App Check token on the Live WebSocket (only `?key=`), and the server closes it with "Firebase App Check token is invalid" ([firebase-js-sdk #10018](https://github.com/firebase/firebase-js-sdk/issues/10018)). App Check enforcement is mandatory for AI Logic and for the hackathon.
+
+Owner's decision: keep the check-in and drop the Live API. The device speaks the question (the browser's `speechSynthesis`; P35 can swap in Gemini TTS), records about 10 s from the mic, and sends the clip once to cloud Gemini through Firebase AI Logic (`generateContent`, which carries App Check). It uses the same cloud model as the verifier, with JSON output `{ outcome: "ok" | "needs-help" | "no-answer", heard }`. Everything else above stands: who runs it, the event field, the rules, immediate escalation, the alert view. `heard` is now Gemini's transcription of the reply, not a paraphrase. The Live API is not used, so the submission must not claim it.
