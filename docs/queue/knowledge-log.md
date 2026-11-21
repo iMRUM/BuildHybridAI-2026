@@ -554,3 +554,14 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Lesson: a worktree's dev server needs `web/.env.local` (gitignored App Check debug token) copied from the main checkout, or every cloud AI call fails App Check with 403.
 - **Next:** P37 (plain-English rule writer) is unblocked.
 - **Owner owes:** nothing. Deferred minors from the final review are in P36's Log if a polish pass is wanted.
+
+## 2026-11-21: P37 plain-English rule writer done (PREFER_ON_DEVICE, JSON)
+- **What changed:** the New rule form has "Describe it in your own words" → **Write it for me**. Nano (or the cloud as fallback) returns a JSON draft and the form shows it for review, labelled "Drafted on this laptop / in the cloud". `createTextAssistant.ask(prompt, { json })` now supports JSON output on both paths. Verified live on Nano, in the cloud, and in the hub UI on the emulators. 1096 tests pass.
+- **Reusable:**
+  - JSON mode on the text assistant, for any structured `PREFER_ON_DEVICE` text task.
+  - `web/src/ui/hub/rules/writeRule.ts` shows the pattern for turning model output into a rule: the model names rooms, code maps them to ids, repairs come with notes, and bad drafts are rejected.
+- **Lessons:**
+  - Nano follows prompt rules loosely. It copied the prompt's example for gibberish, ignored "bark if…", and listed every room. Read requests from the owner's own words in code, and add an explicit `understood` field to the schema.
+  - In a worktree, a `web/node_modules` symlink to the main checkout's shows as untracked, because `node_modules/` in .gitignore doesn't match a symlink. Don't `git add -A` in `web/`.
+- **When P35 lands:** add `speak` to the rule writer's allowed actions, both in the prompt and in the `RULE_DRAFT_JSON_SCHEMA` / cloud schema enums.
+- **Owner owes:** nothing. The deferred minors are in P37's Log.
