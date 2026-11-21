@@ -157,3 +157,36 @@ describe("classifyError", () => {
     expect(classifyError(new AIError("parse-failed", "bad")).reason).toBe("invalid_response");
   });
 });
+
+describe("thinking override (P46)", () => {
+  it("maps each mode to a level; off sends none", () => {
+    expect(thinkingLevelFor("gemini-3.5-flash-lite", "auto")).toBe(ThinkingLevel.MINIMAL);
+    expect(thinkingLevelFor("gemini-3.5-flash-lite", "off")).toBeUndefined();
+    expect(thinkingLevelFor("gemini-3.5-flash-lite", "low")).toBe(ThinkingLevel.LOW);
+    expect(thinkingLevelFor("gemini-3.8-flash", "minimal")).toBe(ThinkingLevel.MINIMAL);
+  });
+
+  it("passes the verifier's thinking mode to every call", async () => {
+    const call = fake(async () => ({ text: reply(), usage }));
+    await createCloudVerifier({ call, config, thinking: "off" }).verifyVisual(visual([frame(0)]));
+    expect(call.mock.calls[0][0].thinking).toBe("off");
+  });
+
+  it("leaves thinking unset by default", async () => {
+    const call = fake(async () => ({ text: reply(), usage }));
+    await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]));
+    expect(call.mock.calls[0][0].thinking).toBeUndefined();
+  });
+
+  it("prompt v6 asks for a sound source in the audio schema", async () => {
+    const call = fake(async () => ({ text: JSON.stringify({ source: "beeping", results: [] }), usage }));
+    await createCloudVerifier({ call, config: { ...config, promptVersion: 6 } }).classifyAudio({
+      rules: [rule("smoke-alarm")],
+      clip: { mimeType: "audio/wav", data: "A", durationMs: 5000 },
+      room: "Kitchen",
+      sourceName: "Mic",
+    });
+    const schema = JSON.parse(JSON.stringify(call.mock.calls[0][0].schema));
+    expect(schema.properties.source).toBeDefined();
+  });
+});

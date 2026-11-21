@@ -9,5 +9,6 @@ export {
   MAX_FRAMES,
   type CloudVerifier,
   type ModelCall,
+  type ThinkingMode,
 } from "./verifier";
 export type * from "./types";
