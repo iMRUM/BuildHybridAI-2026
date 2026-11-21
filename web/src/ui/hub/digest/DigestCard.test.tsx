@@ -31,7 +31,7 @@ describe("DigestCard", () => {
     expect(screen.getByText("On-device · Gemini Nano")).toBeInTheDocument();
     expect(screen.getByText(/7 events/)).toBeInTheDocument();
     expect(a.ask).toHaveBeenCalledTimes(1);
-    expect(a.ask.mock.calls[0][0]).toContain("Kitchen 5");
+    expect(a.ask.mock.calls[0][0]).toContain("Kitchen 4");
   });
 
   it("cloud label", async () => {

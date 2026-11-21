@@ -12,6 +12,7 @@ describe("digestPrompt", () => {
     expect(p).toContain(`<log>\n${log.text}\n</log>`);
     expect(p).toContain("most serious first");
     expect(p).toContain("2-4");
+    expect(p).toContain("Mention every type of real event at least briefly");
   });
   it("never mentions images", () => {
     expect(p).not.toMatch(/image|frame|photo/i);
@@ -24,6 +25,7 @@ describe("askPrompt", () => {
     expect(p).toContain("<question>Was there a fall?</question>");
     expect(p).toContain(log.text);
     expect(p).toContain("I don't know");
+    expect(p).toContain("Only when you don't know");
     expect(p).not.toMatch(/image|frame|photo/i);
   });
   it("cuts a long question", () => {

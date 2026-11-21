@@ -44,6 +44,8 @@ function tally(label: string, counts: Map<string, number>, unit: string): string
   return `${label}: ${head.join(", ")}${rest > 0 ? `, and ${rest} more ${unit}` : ""}.`;
 }
 
+const isFalseAlarm = (e: EventDoc) => e.status === "dismissed" || e.ack?.kind === "false_alarm";
+
 function bump(m: Map<string, number>, k: string) {
   m.set(k, (m.get(k) ?? 0) + 1);
 }
@@ -54,27 +56,41 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
   const clock = clockFormat(opts.timeZone);
   const sorted = [...events].sort((a, b) => atOf(b, now) - atOf(a, now));
 
+  // False alarms (dismissed by the cloud check, or marked by the owner) are counted apart from
+  // real events and named, so a small model cannot attach "false alarm" to the wrong event.
   const rooms = new Map<string, number>();
   const rules = new Map<string, number>();
-  let confirmed = 0;
-  let dismissed = 0;
+  const falseAlarms: string[] = [];
   let unacked = 0;
   let escalated = 0;
   for (const e of sorted) {
+    if (isFalseAlarm(e)) {
+      const by = e.status === "dismissed" ? "" : " (marked by the owner)";
+      falseAlarms.push(`${e.ruleName} in the ${e.room} at ${clock(atOf(e, now), now)}${by}`);
+      continue;
+    }
     bump(rooms, e.room);
     bump(rules, e.ruleName);
-    if (e.status === "confirmed") confirmed++;
-    if (e.status === "dismissed") dismissed++;
-    if (e.status !== "dismissed" && !e.ack) unacked++;
+    if (!e.ack) unacked++;
     if (e.escalatedAt) escalated++;
   }
-  const header = [`Window: ${sorted.length} events.`];
-  if (sorted.length > 0) {
+  const real = sorted.length - falseAlarms.length;
+  const header = [
+    sorted.length === 0
+      ? "Window: 0 events."
+      : `Window: ${sorted.length} events: ${real} real, ${falseAlarms.length} false alarm${falseAlarms.length === 1 ? "" : "s"} avoided.`,
+  ];
+  if (real > 0) {
     header.push(
-      tally("By room", rooms, "rooms"),
-      tally("By rule", rules, "rules"),
-      `Confirmed: ${confirmed}. False alarms avoided (dismissed by cloud): ${dismissed}. Not acknowledged: ${unacked}. Escalated: ${escalated}.`,
+      tally("Real events by room", rooms, "rooms"),
+      tally("Real events by type", rules, "types"),
+      `Escalated to backup contacts: ${escalated}. Not acknowledged: ${unacked}.`,
     );
+  }
+  if (falseAlarms.length > 0) {
+    const head = falseAlarms.slice(0, MAX_TALLY_ITEMS);
+    const rest = falseAlarms.length - head.length;
+    header.push(`False alarms avoided (the cloud check found nothing; not real): ${head.join("; ")}${rest > 0 ? `; and ${rest} more` : ""}.`);
   }
 
   // Group same rule + room + status; groups keep the position of their newest event.

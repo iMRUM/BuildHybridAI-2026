@@ -11,9 +11,11 @@ describe("compactLog", () => {
   it("tallies the demo log", () => {
     const log = compactLog(demoEvents(NOW), opts);
     expect(log.total).toBe(7);
-    expect(log.text).toContain("By room: Kitchen 5, Hallway 1, Nursery 1.");
-    expect(log.text).toContain("False alarms avoided (dismissed by cloud): 1.");
-    expect(log.text).toContain("Escalated: 1.");
+    expect(log.text).toContain("Window: 7 events: 6 real, 1 false alarm avoided.");
+    expect(log.text).toContain("Real events by room: Kitchen 4, Hallway 1, Nursery 1.");
+    expect(log.text).toContain("Real events by type: Cat on counter 3, Baby crying 1, Person fallen 1, Unattended fire 1.");
+    expect(log.text).toContain("False alarms avoided (the cloud check found nothing; not real): Unattended fire in the Kitchen at 13:00.");
+    expect(log.text).toContain("Escalated to backup contacts: 1. Not acknowledged: 2.");
   });
 
   it("merges repeats", () => {
