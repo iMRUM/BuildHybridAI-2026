@@ -14,4 +14,24 @@ export default defineConfig({
   // from the directory named by TEXTEVAL_ENV_DIR / HARNESS_ENV_DIR (the main checkout's web/ in a worktree).
   envDir: process.env.TEXTEVAL_ENV_DIR || process.env.HARNESS_ENV_DIR || fileURLToPath(new URL("../../web", import.meta.url)),
   test: { include: ["src/**/*.test.ts"], environment: "jsdom" },
+  plugins: [
+    {
+      name: "save-results",
+      configureServer(server) {
+        server.watcher.unwatch(fileURLToPath(new URL("./results", import.meta.url)));
+        // POST /save?name=<file>.json writes the body to tools/texteval/results/<file>.json (dev only).
+        server.middlewares.use("/save", async (req, res) => {
+          const { mkdirSync, writeFileSync } = await import("node:fs");
+          const name = new URL(req.url ?? "/", "http://x").searchParams.get("name") ?? "";
+          if (req.method !== "POST" || !/^[\w.-]+\.json$/.test(name)) return void ((res.statusCode = 400), res.end("bad request"));
+          const chunks: Buffer[] = [];
+          for await (const c of req) chunks.push(c as Buffer);
+          const dir = fileURLToPath(new URL("./results", import.meta.url));
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(`${dir}/${name}`, Buffer.concat(chunks));
+          res.end("saved");
+        });
+      },
+    },
+  ],
 });

@@ -62,6 +62,32 @@ describe("runCase", () => {
     expect(r).toMatchObject({ pass: false, error: "Nano unavailable" });
   });
 
+  it("retries a rate-limited call (HTTP 429) and then grades it", async () => {
+    let calls = 0;
+    const a = fake(() => (++calls < 3 ? Promise.reject(new Error("AppCheck: HTTP status: 429.")) : { text: draft }));
+    const r = await runCase(a, "m", { suite: "rules", c: sofa, home }, { now: NOW_MS, retryDelaysMs: [0, 0, 0] });
+    expect(calls).toBe(3);
+    expect(r.pass).toBe(true);
+  });
+
+  it("gives up after the last retry and does not retry other errors", async () => {
+    let calls = 0;
+    const limited = fake(() => (calls++, Promise.reject(new Error("HTTP status: 429"))));
+    const r = await runCase(limited, "m", { suite: "rules", c: sofa, home }, { now: NOW_MS, retryDelaysMs: [0, 0] });
+    expect(calls).toBe(3);
+    expect(r.error).toMatch(/429/);
+    let other = 0;
+    await runCase(fake(() => (other++, Promise.reject(new Error("Nano unavailable")))), "nano", { suite: "rules", c: sofa, home }, { now: NOW_MS, retryDelaysMs: [0, 0] });
+    expect(other).toBe(1);
+  });
+
+  it("retries a rate-limited judge call too", async () => {
+    let calls = 0;
+    const judge = fake(() => (++calls < 2 ? Promise.reject(new Error("429 Too Many Requests")) : { text: '{"faithful":5,"complete":5,"issue":""}' }));
+    const r = await runCase(fake(() => ({ text: "Yes, in the Hallway." })), "m", { suite: "logs", c: fall }, { now: NOW_MS, judge, retryDelaysMs: [0] });
+    expect(r.pass).toBe(true);
+  });
+
   it("a call that never answers times out", async () => {
     const r = await runCase(fake(() => new Promise(() => {})), "nano", { suite: "rules", c: sofa, home }, { now: NOW_MS, timeoutMs: 10 });
     expect(r.pass).toBe(false);

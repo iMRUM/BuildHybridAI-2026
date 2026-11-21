@@ -22,7 +22,29 @@ export function cloudAllowed(env: "quota" | "main", now: number, mainTicked: boo
 }
 
 export type RunItem = { suite: "rules"; c: RuleCase; home: Home } | { suite: "logs"; c: LogCase };
-export type RunDeps = { now: number; judge?: TextAssistant; priceModel?: string; judgePriceModel?: string; timeoutMs?: number };
+export type RunDeps = {
+  now: number;
+  judge?: TextAssistant;
+  priceModel?: string;
+  judgePriceModel?: string;
+  timeoutMs?: number;
+  /** Waits before each retry of a rate-limited (HTTP 429) call. */
+  retryDelaysMs?: number[];
+};
+
+export const RETRY_DELAYS_MS = [2_000, 8_000, 20_000];
+const RATE_LIMITED = /\b429\b|RESOURCE_EXHAUSTED|too many requests/i;
+
+async function callWithRetry<T>(call: () => Promise<T>, timeoutMs: number, delays: number[]): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await withTimeout(call(), timeoutMs);
+    } catch (e) {
+      if (attempt >= delays.length || !RATE_LIMITED.test(message(e))) throw e;
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
+  }
+}
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -53,13 +75,15 @@ export function promptFor(item: RunItem, now: number): { prompt: string; logText
 
 export async function runCase(assistant: TextAssistant, target: string, item: RunItem, deps: RunDeps): Promise<CaseResult> {
   const timeoutMs = deps.timeoutMs ?? CALL_TIMEOUT_MS;
+  const delays = deps.retryDelaysMs ?? RETRY_DELAYS_MS;
   const base = { target, caseId: item.c.id, suite: item.suite, judgeCostUsd: null } as const;
   const { prompt, logText, json } = promptFor(item, deps.now);
   let answer: TextAnswer;
   try {
-    answer = await withTimeout(
-      assistant.ask(prompt, json ? { json: { device: RULE_DRAFT_JSON_SCHEMA, cloud: ruleDraftCloudSchema() } } : undefined),
+    answer = await callWithRetry(
+      () => assistant.ask(prompt, json ? { json: { device: RULE_DRAFT_JSON_SCHEMA, cloud: ruleDraftCloudSchema() } } : undefined),
       timeoutMs,
+      delays,
     );
   } catch (e) {
     return { ...base, pass: false, error: message(e), checks: [], answer: "", latencyMs: timeoutMs, costUsd: null };
@@ -77,9 +101,11 @@ export async function runCase(assistant: TextAssistant, target: string, item: Ru
   if (!deps.judge || !checksPass) return { ...common, pass: checksPass, checks };
   let reply: TextAnswer;
   try {
-    reply = await withTimeout(
-      deps.judge.ask(judgePrompt(item.c, logText ?? "", answer.text), { json: { device: JUDGE_JSON_SCHEMA, cloud: judgeCloudSchema() } }),
+    const judgeAssistant = deps.judge;
+    reply = await callWithRetry(
+      () => judgeAssistant.ask(judgePrompt(item.c, logText ?? "", answer.text), { json: { device: JUDGE_JSON_SCHEMA, cloud: judgeCloudSchema() } }),
       timeoutMs,
+      delays,
     );
   } catch (e) {
     return { ...common, pass: false, checks, error: `judge: ${message(e)}` };

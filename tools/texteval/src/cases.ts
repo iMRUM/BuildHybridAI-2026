@@ -88,7 +88,6 @@ export function validateRuleCase(c: unknown, homes: Map<string, Home>): string[]
   if (!home) errs.push(`${at("home")}: unknown home "${String(c.home)}"`);
   const e = c.expect;
   if (!isObj(e) || typeof e.ok !== "boolean") return [...errs, `${at("expect.ok")} must be a boolean`];
-  if (e.ok && e.modality !== "visual" && e.modality !== "audio") errs.push(`${at("expect.modality")} is required when ok`);
   if (e.modality !== undefined && e.modality !== "visual" && e.modality !== "audio") errs.push(`${at("expect.modality")} must be visual or audio`);
   if (e.rooms !== undefined && e.rooms !== "all") {
     if (!Array.isArray(e.rooms)) errs.push(`${at("expect.rooms")} must be a list or "all"`);

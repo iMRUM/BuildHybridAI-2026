@@ -26,7 +26,9 @@ const errors = validateAll(rules, logs, homes);
 
 // The eval's own tally, so the app's on-device/cloud counter is not touched.
 const tally = createTextTally();
-const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
+// Regular (cached) App Check tokens: a limited-use token per call hits the token exchange's
+// rate limit (HTTP 429) within a few hundred calls. This is a local dev page, never deployed.
+const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: false });
 const assistantFor = (model: string | null): TextAssistant =>
   model === null
     ? createTextAssistant({ ai, cloudModel: () => "gemini-3.5-flash-lite", forcedCloud: false, mode: "device", tally })
@@ -42,7 +44,28 @@ declare global {
     __texteval: unknown;
   }
 }
-window.__texteval = { env: ENV.name, targets: TARGETS, get lastRun() { return state.results; }, cases: { rules, logs, homes } };
+/** Writes a run into tools/texteval/results/ through the dev server (vite.config.ts "save-results"). */
+async function saveToRepo(name: string, results: CaseResult[] = state.results): Promise<string> {
+  const body = JSON.stringify({ savedAt: new Date().toISOString(), env: ENV.name, nowMs: NOW_MS, pricesChecked: PRICES_CHECKED, judgeModel: JUDGE_MODEL, results }, null, 1);
+  const res = await fetch(`/save?name=${encodeURIComponent(name)}`, { method: "POST", body });
+  return `${res.status} ${await res.text()}`;
+}
+const report = (results: CaseResult[]) => {
+  const md = toMarkdown(summarize(results), { date: new Date().toISOString().slice(0, 10), pricesChecked: PRICES_CHECKED, judgeModel: JUDGE_MODEL });
+  const cloud = [...new Set(results.map((r) => r.target))].filter((t) => t !== "nano");
+  const dis = results.some((r) => r.target === "nano") ? cloud.map((t) => `nano vs ${t}: ${disagreements(results, "nano", t).join(", ") || "none"}`) : [];
+  return `${md}\n\nDisagreements: ${dis.join("; ") || "none"}`;
+};
+window.__texteval = {
+  env: ENV.name,
+  targets: TARGETS,
+  get lastRun() {
+    return state.results;
+  },
+  cases: { rules, logs, homes },
+  saveToRepo,
+  report,
+};
 
 function selectedTargets(): Target[] {
   return TARGETS.filter((t) => ($(`t-${t.name}`) as HTMLInputElement).checked);

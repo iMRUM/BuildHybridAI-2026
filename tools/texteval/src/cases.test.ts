@@ -26,8 +26,9 @@ describe("validateRuleCase", () => {
   it("flags a room not in the home", () => {
     expect(validateRuleCase(rule({ ok: true, modality: "visual", rooms: ["Attic"] }), homes).join(" ")).toMatch(/Attic/);
   });
-  it("needs a modality when ok", () => {
-    expect(validateRuleCase(rule({ ok: true }), homes).join(" ")).toMatch(/modality/);
+  it("a case without modality accepts either (ambiguous sentences)", () => {
+    expect(validateRuleCase(rule({ ok: true }), homes)).toEqual([]);
+    expect(validateRuleCase(rule({ ok: true, modality: "smell" }), homes).join(" ")).toMatch(/modality/);
   });
   it("flags an unknown sound", () => {
     expect(validateRuleCase(rule({ ok: true, modality: "audio", actionsInclude: ["sound:moo"] }), homes).join(" ")).toMatch(/moo/);
