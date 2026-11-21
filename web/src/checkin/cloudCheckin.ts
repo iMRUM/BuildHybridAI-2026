@@ -37,9 +37,9 @@ export function audioUnlockError(nav: NavLike | undefined): string | null {
 }
 
 /** One cloud call: what did the person reply? Throws on a failed call or a reply that is not JSON. */
-export async function classifyClip(call: ModelCall, clip: Clip): Promise<Record<string, unknown>> {
+export async function classifyClip(call: ModelCall, clip: Clip, model: string = CHECKIN_MODEL): Promise<Record<string, unknown>> {
   const res = await call({
-    model: CHECKIN_MODEL,
+    model,
     prompt: CLASSIFY_PROMPT,
     // MediaRecorder gives "audio/webm;codecs=opus"; the API's types have no parameters.
     parts: [{ inlineData: { mimeType: clip.mimeType.split(";")[0].trim(), data: clip.data } }],

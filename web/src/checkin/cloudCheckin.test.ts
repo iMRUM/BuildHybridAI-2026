@@ -30,6 +30,12 @@ describe("classifyClip", () => {
     expect(JSON.stringify(args.schema)).toMatch(/no-answer/);
   });
 
+  it("passes a model override, defaulting to CHECKIN_MODEL", async () => {
+    const call = vi.fn<ModelCall>(async () => ({ text: '{"outcome":"ok","heard":"fine"}', usage: null }));
+    await classifyClip(call, { mimeType: "audio/webm", data: "AAAA" }, "gemini-3.8-flash");
+    expect(call.mock.calls[0][0].model).toBe("gemini-3.8-flash");
+  });
+
   it("throws on a reply that is not JSON, so the check-in falls back to no-answer", async () => {
     const call: ModelCall = async () => ({ text: "sorry", usage: null });
     await expect(classifyClip(call, { mimeType: "audio/webm", data: "AAAA" })).rejects.toThrow();
