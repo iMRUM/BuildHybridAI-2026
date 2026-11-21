@@ -70,3 +70,17 @@ amendments, "premise wrong" corrections.
   | jpeg-960 | 960 px | visual all 100/100 | $0.00102 | – | 1.2 s | drop |
 
   Findings: JPEG size does not change the price (fixed tokens per image), and thinking level does not either on flash-lite (output tokens identical). Audio length is not a price lever either (2 s ≈ 64 tokens). The only price lever is the frame count: 1 frame halves visual cost and latency with no loss on these clips. person-fallen has only 3 positives, so one frame for falls is not proven. The accuracy lever is the audio window's placement. Owner (2026-11-21): try both 1+4 and 2+3 in the accuracy batch.
+- 2026-11-21: **accuracy batch** (4 configs, 364 calls, 2 repeats). Raw: `docs/evidence/runs/sweep-2026-11-21T19-14-44-498Z.json` (cumulative: every record so far).
+
+  | config | audio app P / R (smoke, baby, glass, help) | visual | $/audio call | p50 |
+  |---|---|---|---|---|
+  | v5 at 1+4 (price batch) | 100/75, 100/88, 100/70, 100/88 | – | $0.00081 | 2.0 s |
+  | v6 at 1+4, 1 frame | 100/63, 100/88, 78/70, 100/50 | all 100/100 at $0.00055 | $0.00085 | 1.9 s |
+  | v6 at 2+3 | 100/50, 100/88, 75/60, 100/50 | – | $0.00085 | 1.9 s |
+  | v6 + example sounds at 1+4 | 100/25, 100/25, 100/30, 17/100 | – | $0.00092 | 3.1 s |
+  | gemini-3.8-flash v6 at 1+4, 1 frame | 100/75, 86/75, 100/30, 100/100 | fire P93, others 100 | $0.00201 | 5.5 s |
+
+  - Prompt v6 (a "source" field first) is worse than v5 at both windows; it stays registered (append-only) but is not recommended.
+  - Example sounds confuse flash-lite: it hears the reference shout as the clip (help matches everything). Dropped; no follow-up item.
+  - Cheap first with handoff to 3.8-flash gains nothing: flash-lite is almost never unsure (band 0.3–0.7 hands off no call; 0.1–0.9 hands off a few at no gain; always handing off is worse, 212 vs 217 correct). Its mistakes are confident.
+  - Model per rule: only call-for-help is better on 3.8-flash (one more clip), at a second call per audio trigger and ~5 s. Not recommended.
