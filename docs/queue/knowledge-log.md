@@ -526,3 +526,15 @@ Dated entries, newest last. Grep, do not read whole.
 - **Consequence for the demo:** with the toggle done, the Pixel streams direct on home Wi-Fi; the relay VM is only a fallback and can stay stopped while recording at home.
 - **Next:** P32 (in progress elsewhere), then P14 / P19 once P04 footage lands.
 - **Owner owes:** nothing new. The leftover P11 ufw rule (UDP from 192.168.10.0/24) was deleted in this session.
+
+## 2026-11-21: P32 cloud tuning on the quota project done; prompt v5 live
+
+- **What changed:**
+  - Full harness comparison on the quota project (174 calls per run): flash-lite v2/v3/v4 and gemini-3.8-flash v2/v4. Table in `docs/queue/items/P32-cloud-tuning-on-the-quota-project.md`.
+  - New cloud prompt v5 (v2 plus v4's call-for-help guidance). Owner chose it: `LATEST_PROMPT_VERSION` and Remote Config `cloud_prompt_version` = 5. Model stays `gemini-3.5-flash-lite`.
+  - Harness fixes: video seek and load timeouts, audio duration without a media element, a media error marks the clip instead of ending the run.
+- **Results (flash-lite, audio P/R):** v5 smoke 67/100, baby 100/83, glass 100/73, help 100/75 (v2 was help 88/58, glass 92/80). Fire and stove 100/100 in every config.
+- **Not fixed by any wording or model:** microwave-beeps and kettle-whistle are called a smoke alarm on every repeat. gemini-3.8-flash catches every call for help but misses real smoke alarms (R55–73) and is ~3× slower.
+- **Gotchas:** the harness tab must stay visible; Chrome stalls video decoding in a covered window and visual calls then fail as "video never loaded". Runs on 3.8-flash take ~30 min each.
+- **Next:** P04 footage would let person-fallen and fire-attended be scored. If the smoke false alarms matter for the demo, try a structured "sound source" field in the audio schema, not more wording.
+- **Owner owes:** nothing for P32.
