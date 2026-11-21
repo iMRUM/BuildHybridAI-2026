@@ -5,7 +5,7 @@ import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { playSoundHandler } from "../../actions/nodeHandlers";
 import { checkinHandler } from "../../checkin/nodeHandler";
-import { firebaseLivePort } from "../../checkin/liveCheckin";
+import { firebaseCheckinIO } from "../../checkin/cloudCheckin";
 import { runCheckin } from "../../checkin/session";
 import type { CheckinResult } from "../../rules/model";
 import { sharedPlayer, type SoundPlayer } from "../../actions/player";
@@ -179,7 +179,7 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin }:
       { origin: location.origin, bucket: firebaseConfig.storageBucket, emulatorOrigin: storageEmulatorOrigin() },
       (sound, at) => setPlayed({ sound, at }),
     );
-    Object.assign(handlers, checkinHandler(checkin ?? (() => runCheckin(firebaseLivePort()))));
+    Object.assign(handlers, checkinHandler(checkin ?? (() => runCheckin(firebaseCheckinIO()))));
     return makeSession
       ? makeSession(pairing, handlers)
       : new NodeSession({

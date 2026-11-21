@@ -1,140 +1,94 @@
 import { describe, expect, it, vi } from "vitest";
-import { runCheckin, type LivePort } from "./session";
+import { CHECKIN_QUESTION, runCheckin, type CheckinIO, type Clip } from "./session";
 
-type FakePort = LivePort & { call(a: Record<string, unknown>): void; stopped: number; prompts: string[] };
+const CLIP: Clip = { mimeType: "audio/webm", data: "AAAA" };
 
-/** A fake Live port: `call` simulates the model calling report_checkin. */
-function fakePort(opts: { startFails?: boolean } = {}): FakePort {
-  let onCall: ((args: Record<string, unknown>) => void) | null = null;
-  const port: FakePort = {
-    stopped: 0,
-    prompts: [],
-    async start(cb) {
-      if (opts.startFails) throw new DOMException("Permission denied", "NotAllowedError");
-      onCall = cb;
+/** A fake device: speaks instantly, records `clip`, and the cloud answers `reply`. */
+function fakeIO(over: Partial<CheckinIO> & { reply?: Record<string, unknown> } = {}) {
+  const calls: string[] = [];
+  const io: CheckinIO = {
+    speak: async (t) => {
+      calls.push(`speak:${t}`);
     },
-    async prompt(t) {
-      port.prompts.push(t);
+    record: async (ms) => {
+      calls.push(`record:${ms}`);
+      return CLIP;
     },
-    async stop() {
-      port.stopped++;
+    classify: async (c) => {
+      calls.push(`classify:${c.data}`);
+      return over.reply ?? { outcome: "ok", heard: "I'm fine" };
     },
-    call(a) {
-      onCall?.(a);
-    },
+    ...over,
   };
-  return port;
+  return { io, calls };
 }
 
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const opts = { listenMs: 10_000, capMs: 35_000 };
 
-describe("runCheckin", () => {
-  it("returns ok with what the person said, and stops the session", async () => {
-    const port = fakePort();
-    const p = runCheckin(port, { listenMs: 1000, capMs: 2000 });
-    await flush();
-    expect(port.prompts).toHaveLength(1);
-    port.call({ outcome: "ok", heard: "I'm fine" });
-    await expect(p).resolves.toEqual({ outcome: "ok", transcript: "I'm fine" });
-    expect(port.stopped).toBe(1);
+describe("runCheckin (record + classify)", () => {
+  it("speaks the question, then records, then classifies the clip: ok", async () => {
+    const { io, calls } = fakeIO();
+    await expect(runCheckin(io, opts)).resolves.toEqual({ outcome: "ok", transcript: "I'm fine" });
+    expect(calls).toEqual([`speak:${CHECKIN_QUESTION}`, "record:10000", "classify:AAAA"]);
   });
 
   it("returns needs-help when the person asks for help", async () => {
-    const port = fakePort();
-    const p = runCheckin(port, { listenMs: 1000, capMs: 2000 });
-    await flush();
-    port.call({ outcome: "needs-help", heard: "help" });
-    await expect(p).resolves.toEqual({ outcome: "needs-help", transcript: "help" });
+    const { io } = fakeIO({ reply: { outcome: "needs-help", heard: "help me" } });
+    await expect(runCheckin(io, opts)).resolves.toEqual({ outcome: "needs-help", transcript: "help me" });
   });
 
-  it("returns no-answer when nothing is reported within the listen window", async () => {
+  it("returns no-answer when the cloud hears no reply", async () => {
+    const { io } = fakeIO({ reply: { outcome: "no-answer", heard: "" } });
+    await expect(runCheckin(io, opts)).resolves.toEqual({ outcome: "no-answer", transcript: "" });
+  });
+
+  it("returns no-answer without a cloud call when nothing was recorded", async () => {
+    const classify = vi.fn();
+    const { io } = fakeIO({ record: async () => null, classify });
+    await expect(runCheckin(io, opts)).resolves.toMatchObject({ outcome: "no-answer", transcript: "" });
+    expect(classify).not.toHaveBeenCalled();
+  });
+
+  it("falls back to no-answer with a reason when speaking, the mic or the cloud fails", async () => {
+    for (const io of [
+      fakeIO({ speak: async () => Promise.reject(new Error("audio not unlocked")) }).io,
+      fakeIO({ record: async () => Promise.reject(new DOMException("Permission denied", "NotAllowedError")) }).io,
+      fakeIO({ classify: async () => Promise.reject(new Error("quota exceeded")) }).io,
+    ]) {
+      const r = await runCheckin(io, opts);
+      expect(r.outcome).toBe("no-answer");
+      expect(r.reason).toMatch(/audio not unlocked|Permission denied|quota exceeded/);
+    }
+  });
+
+  it("returns no-answer with a reason at the hard cap", async () => {
     vi.useFakeTimers();
     try {
-      const port = fakePort();
-      let done = false;
-      const p = runCheckin(port, { listenMs: 15_000, capMs: 25_000 }).finally(() => (done = true));
-      await vi.advanceTimersByTimeAsync(14_999);
-      expect(done).toBe(false);
-      await vi.advanceTimersByTimeAsync(2);
-      await expect(p).resolves.toEqual({ outcome: "no-answer", transcript: "" });
-      expect(port.stopped).toBe(1);
+      const { io } = fakeIO({ classify: () => new Promise(() => {}) });
+      const p = runCheckin(io, opts);
+      await vi.advanceTimersByTimeAsync(35_001);
+      expect(await p).toMatchObject({ outcome: "no-answer", reason: expect.stringMatching(/cap/) });
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("returns no-answer at the hard cap even if the prompt never finishes", async () => {
-    vi.useFakeTimers();
-    try {
-      const port = fakePort();
-      port.prompt = () => new Promise(() => {});
-      const p = runCheckin(port, { listenMs: 15_000, capMs: 25_000 });
-      await vi.advanceTimersByTimeAsync(25_001);
-      await expect(p).resolves.toMatchObject({ outcome: "no-answer" });
-    } finally {
-      vi.useRealTimers();
+  it("does not take ok without a real answer: an empty or echoed reply is needs-help", async () => {
+    for (const heard of ["", "   ", "Are you OK? Say 'I'm fine' if you don't need help.", "say i'm fine"]) {
+      const { io } = fakeIO({ reply: { outcome: "ok", heard } });
+      expect((await runCheckin(io, opts)).outcome).toBe("needs-help");
     }
-  });
-
-  it("falls back to no-answer with a reason when the mic or the session fails", async () => {
-    const port = fakePort({ startFails: true });
-    const r = await runCheckin(port, { listenMs: 1000, capMs: 2000 });
-    expect(r.outcome).toBe("no-answer");
-    expect(r.transcript).toBe("");
-    expect(r.reason).toMatch(/Permission denied/);
-    expect(port.stopped).toBe(1);
-  });
-
-  it("keeps the first report and ignores later ones", async () => {
-    const port = fakePort();
-    const p = runCheckin(port, { listenMs: 1000, capMs: 2000 });
-    await flush();
-    port.call({ outcome: "ok", heard: "fine" });
-    port.call({ outcome: "needs-help", heard: "help" });
-    await expect(p).resolves.toEqual({ outcome: "ok", transcript: "fine" });
-    expect(port.stopped).toBe(1);
   });
 
   it("treats an unknown outcome as needs-help (fail safe)", async () => {
-    const port = fakePort();
-    const p = runCheckin(port, { listenMs: 1000, capMs: 2000 });
-    await flush();
-    port.call({ outcome: "maybe", heard: "uh" });
-    await expect(p).resolves.toEqual({ outcome: "needs-help", transcript: "uh" });
+    const { io } = fakeIO({ reply: { outcome: "maybe", heard: "uh" } });
+    await expect(runCheckin(io, opts)).resolves.toEqual({ outcome: "needs-help", transcript: "uh" });
   });
 
   it("collapses the transcript to one line of at most 200 chars", async () => {
-    const port = fakePort();
-    const p = runCheckin(port, { listenMs: 1000, capMs: 2000 });
-    await flush();
-    port.call({ outcome: "ok", heard: "I'm\n  fine " + "x".repeat(300) });
-    const r = await p;
+    const { io } = fakeIO({ reply: { outcome: "ok", heard: "I'm\n  fine " + "x".repeat(300) } });
+    const r = await runCheckin(io, opts);
     expect(r.transcript).toHaveLength(200);
     expect(r.transcript.startsWith("I'm fine x")).toBe(true);
-  });
-});
-
-describe("review fixes", () => {
-  it("does not take ok without a real answer: an empty or echoed 'heard' is needs-help", async () => {
-    for (const heard of ["", "   ", "Are you OK? Say 'I'm fine' if you don't need help.", "say i'm fine"]) {
-      const port = fakePort();
-      const p = runCheckin(port, { listenMs: 1000, capMs: 2000 });
-      await flush();
-      port.call({ outcome: "ok", heard });
-      expect((await p).outcome).toBe("needs-help");
-    }
-  });
-
-  it("gives the cap a reason when listening never started", async () => {
-    vi.useFakeTimers();
-    try {
-      const port = fakePort();
-      port.start = () => new Promise(() => {});
-      const p = runCheckin(port, { listenMs: 15_000, capMs: 25_000 });
-      await vi.advanceTimersByTimeAsync(25_001);
-      expect((await p).reason).toMatch(/before listening started/);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

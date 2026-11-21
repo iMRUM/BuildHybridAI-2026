@@ -1,22 +1,27 @@
-// One voice check-in after a confirmed fall (P34). SDK-free: the Live API sits behind LivePort.
-// Spec: docs/superpowers/specs/2026-11-21-p34-fall-voice-check-in-design.md
+// One voice check-in after a confirmed fall (P34): speak, record, classify in the cloud.
+// SDK-free: the device and the model sit behind CheckinIO.
+// Spec: docs/superpowers/specs/2026-11-21-p34-fall-voice-check-in-design.md (see its amendment:
+// the Live API cannot run with App Check on the web, so the reply is recorded and classified).
 import { MAX_CHECKIN_TRANSCRIPT, type CheckinOutcome, type CheckinResult } from "../rules/model";
 
 /** The question the device speaks. */
 export const CHECKIN_QUESTION = "Are you OK? Say 'I'm fine' if you don't need help.";
-/** Counted from the cue being sent: about 3 s for the spoken question, then 15 s of listening. */
-export const LISTEN_MS = 18_000;
-/** Hard cap from the start, connect included. */
-export const CAP_MS = 28_000;
+/** How long the device records the reply, after the question has been spoken. */
+export const LISTEN_MS = 10_000;
+/** Hard cap from the start: speaking, recording and the cloud call. */
+export const CAP_MS = 35_000;
 
-/** A Live audio session that can report the model's `report_checkin` calls. */
-export type LivePort = {
-  /** Opens the session, mic and speaker. `onCall` gets each report_checkin's arguments. */
-  start(onCall: (args: Record<string, unknown>) => void): Promise<void>;
-  /** Sends a text turn (the cue to speak the question). Resolves once it is sent. */
-  prompt(text: string): Promise<void>;
-  /** Closes the mic, the speaker and the session. Safe to call more than once. */
-  stop(): Promise<void>;
+/** A recorded clip, base64. */
+export type Clip = { mimeType: string; data: string };
+
+/** The device's speaker and mic, and the cloud model that hears the reply. */
+export type CheckinIO = {
+  /** Speaks the text aloud; resolves when it has finished. */
+  speak(text: string): Promise<void>;
+  /** Records the mic for `ms`; null when nothing was captured. */
+  record(ms: number): Promise<Clip | null>;
+  /** Asks the cloud model what the reply was: `{ outcome, heard }`, unvalidated. */
+  classify(clip: Clip): Promise<Record<string, unknown>>;
 };
 
 type Timer = unknown;
@@ -34,57 +39,46 @@ export function oneLine(s: unknown): string {
   return typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, MAX_CHECKIN_TRANSCRIPT) : "";
 }
 
-/** The device's own question coming back through the mic (speakers, no headphones). */
+/** The device's own question coming back through the mic. */
 const ECHO = /are you ok|say\W*i'?m fine/i;
 
 /**
- * Anything but a clear "ok" counts as needs-help: a wrong guess must escalate, not stay silent.
+ * Anything unclear counts as needs-help: a wrong guess must escalate, not stay silent.
  * "ok" also needs a real answer in `heard`: an empty one, or the question echoed, is not an answer.
  */
 function toOutcome(o: unknown, heard: string): CheckinOutcome {
+  if (o === "no-answer") return "no-answer";
   if (o !== "ok") return "needs-help";
   return heard.length === 0 || ECHO.test(heard) ? "needs-help" : "ok";
 }
 
-/**
- * Runs one check-in: start, cue the question, then wait for the first report_checkin or
- * the end of the listen window (no-answer). Never rejects; failures are no-answer with a reason.
- */
-export function runCheckin(port: LivePort, opts: CheckinOpts = {}): Promise<CheckinResult> {
+/** Runs one check-in. Never rejects: failures and the cap are no-answer with a reason. */
+export function runCheckin(io: CheckinIO, opts: CheckinOpts = {}): Promise<CheckinResult> {
   const listenMs = opts.listenMs ?? LISTEN_MS;
   const capMs = opts.capMs ?? CAP_MS;
   const setTimer = opts.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
   const clearTimer = opts.clearTimer ?? ((t: Timer) => clearTimeout(t as ReturnType<typeof setTimeout>));
 
-  return new Promise<CheckinResult>((resolve) => {
-    let settled = false;
-    const timers: Timer[] = [];
-    const finish = (r: CheckinResult) => {
-      if (settled) return;
-      settled = true;
-      timers.forEach(clearTimer);
-      void port.stop().catch(() => {});
-      resolve(r);
-    };
-    const noAnswer = (reason?: string) =>
-      finish(reason ? { outcome: "no-answer", transcript: "", reason } : { outcome: "no-answer", transcript: "" });
+  const noAnswer = (reason?: string): CheckinResult =>
+    reason ? { outcome: "no-answer", transcript: "", reason } : { outcome: "no-answer", transcript: "" };
 
-    let listening = false;
-    timers.push(setTimer(() => noAnswer(listening ? undefined : "cap reached before listening started"), capMs));
-    void (async () => {
-      try {
-        await port.start((args) => {
-          const heard = oneLine(args.heard);
-          finish({ outcome: toOutcome(args.outcome, heard), transcript: heard });
-        });
-        if (settled) return;
-        await port.prompt("Begin the check-in now.");
-        if (settled) return;
-        listening = true;
-        timers.push(setTimer(() => noAnswer(), listenMs));
-      } catch (e) {
-        noAnswer(errMsg(e));
-      }
-    })();
+  const run = async (): Promise<CheckinResult> => {
+    try {
+      await io.speak(CHECKIN_QUESTION);
+      const clip = await io.record(listenMs);
+      if (!clip || clip.data.length === 0) return noAnswer("nothing recorded");
+      const reply = await io.classify(clip);
+      const heard = oneLine(reply.heard);
+      const outcome = toOutcome(reply.outcome, heard);
+      return { outcome, transcript: outcome === "no-answer" ? "" : heard };
+    } catch (e) {
+      return noAnswer(errMsg(e));
+    }
+  };
+
+  let timer: Timer;
+  const cap = new Promise<CheckinResult>((resolve) => {
+    timer = setTimer(() => resolve(noAnswer("cap reached")), capMs);
   });
+  return Promise.race([run(), cap]).finally(() => clearTimer(timer));
 }

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { db } from "../../firebase/app";
 import { createCheckinDispatcher, type CheckinDispatcher } from "../../checkin/dispatch";
-import { firebaseLivePort } from "../../checkin/liveCheckin";
+import { firebaseCheckinIO } from "../../checkin/cloudCheckin";
 import { runCheckin } from "../../checkin/session";
 import type { PhoneTarget } from "../../actions/runner";
 import { recordCheckin } from "../../rules/eventsRepo";
@@ -35,7 +35,7 @@ export function useCheckin({ router, manager, hid, run, record }: UseCheckinOpts
   useEffect(() => {
     if (!router.onConfirmed) return;
     const d = createCheckinDispatcher({
-      run: () => (runRef.current ?? (() => runCheckin(firebaseLivePort())))(),
+      run: () => (runRef.current ?? (() => runCheckin(firebaseCheckinIO())))(),
       phones: () =>
         managerRef.current
           .list()
