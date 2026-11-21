@@ -38,3 +38,19 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-21: added by `/superbrainstorming` (quota push: more eval cases, best results at the lowest price, before the quota ends Mon 2026-11-23 23:59 PT).
+- 2026-11-21: spec `docs/superpowers/specs/2026-11-21-p46-cost-quality-sweep-design.md`, plan `docs/superpowers/plans/2026-11-21-p46-cost-quality-sweep.md`. Owner: even split of price and accuracy work, sweep mode, report both "cloud alone" and "app" columns, keep changes up to 2x cost for ≥ 1 clip gained with none lost.
+- 2026-11-21: harness sweep mode built. The harness now sends audio as the app does: 16 kHz mono WAV, the app's `TriggerEngine` run over the clip, window 4 s before the trigger + 1 s after. Prices re-checked (unchanged; audio input billed like text).
+- 2026-11-21: **baseline** (live config: flash-lite, v5, thinking auto, 5 frames, 640 px, 3 repeats, 189 calls, $0.1756, quota project). Real tokens: audio call ≈ 590 in / 130 out (4 rules ≈ $0.0008); visual 5 frames ≈ $0.001, 1 frame ≈ $0.0005.
+
+  | rule | n+ / n− | cloud P / R | app P / R |
+  |---|---|---|---|
+  | unattended-fire | 7 / 7 | 100 / 100 | 100 / 100 |
+  | stove-left-on | 5 / 10 | 100 / 100 | 100 / 100 |
+  | person-fallen | 3 / 1 | 100 / 100 | 100 / 100 (n too small) |
+  | fire-attended | 2 / 0 | 100 / 100 | (n too small) |
+  | smoke-alarm | 4 / 24 | 73 / 67 | **100** / 67 |
+  | baby-crying | 4 / 24 | 100 / 67 | 100 / 67 |
+  | glass-breaking | 5 / 23 | 47 / 53 | 47 / 53 |
+  | call-for-help | 4 / 24 | 78 / 58 | 78 / 58 |
+
+  The beep-pattern check removes every cloud smoke false alarm (microwave, kettle, piano). Audio is far below P32 (whole clips: glass P100/R73, help P100/R75) because the app's window holds only ~1 s of the event after the trigger. So the window's placement became a sweep axis (`audioAfterMs`). Raw run: `docs/evidence/runs/sweep-2026-11-21T18-32-48-778Z.json`.
