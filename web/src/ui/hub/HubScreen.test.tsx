@@ -183,7 +183,7 @@ describe("HubScreen", () => {
         }}
       />,
     );
-    const card = await screen.findByRole("region", { name: "While you were away" });
+    const card = await screen.findByRole("region", { name: "While you were out" });
     expect(await within(card).findByText("A quiet day.")).toBeInTheDocument();
     expect(within(card).getByText("On-device · Gemini Nano")).toBeInTheDocument();
     expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");

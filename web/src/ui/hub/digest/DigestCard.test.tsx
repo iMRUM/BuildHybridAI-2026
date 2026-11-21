@@ -28,7 +28,9 @@ describe("DigestCard", () => {
     const a = assistant(ok("A fire in the Kitchen was escalated."));
     renderCard(a);
     expect(await screen.findByText("A fire in the Kitchen was escalated.")).toBeInTheDocument();
-    expect(screen.getByText("On-device · Gemini Nano")).toBeInTheDocument();
+    expect(screen.getByText("On-device · Gemini Nano")).toHaveClass("where-badge", "where-device");
+    expect(screen.getByRole("region", { name: "While you were out" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "While you were out" })).toBeInTheDocument();
     expect(screen.getByText(/7 events/)).toBeInTheDocument();
     expect(a.ask).toHaveBeenCalledTimes(1);
     expect(a.ask.mock.calls[0][0]).toContain("Kitchen 4");
@@ -36,7 +38,7 @@ describe("DigestCard", () => {
 
   it("cloud label", async () => {
     renderCard(assistant(ok("All quiet.", "cloud")));
-    expect(await screen.findByText("Cloud · Gemini")).toBeInTheDocument();
+    expect(await screen.findByText("Cloud · Gemini")).toHaveClass("where-badge", "where-cloud");
   });
 
   it("empty window", async () => {
