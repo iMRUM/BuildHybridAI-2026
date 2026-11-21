@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ModelCall } from "../inference/cloud/verifier";
-import { audioUnlockError, CLASSIFY_PROMPT, classifyClip, CHECKIN_MODEL } from "./cloudCheckin";
+import { audioUnlockError, CLASSIFY_PROMPT, classifyClip, CHECKIN_MODEL, RECORD_AUDIO } from "./cloudCheckin";
 import { CHECKIN_QUESTION } from "./session";
 
 describe("audioUnlockError", () => {
@@ -8,6 +8,12 @@ describe("audioUnlockError", () => {
     expect(audioUnlockError({ userActivation: { hasBeenActive: false } })).toMatch(/audio not unlocked/);
     expect(audioUnlockError({ userActivation: { hasBeenActive: true } })).toBeNull();
     expect(audioUnlockError({})).toBeNull(); // browsers without the API: try anyway
+  });
+});
+
+describe("RECORD_AUDIO", () => {
+  it("records the raw mic with gain: no echo cancellation or noise suppression, which erased a reply in the live test", () => {
+    expect(RECORD_AUDIO).toEqual({ echoCancellation: false, noiseSuppression: false, autoGainControl: true });
   });
 });
 

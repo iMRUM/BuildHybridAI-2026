@@ -74,10 +74,19 @@ function speak(text: string): Promise<void> {
   });
 }
 
+/**
+ * The raw mic, with gain. Recording starts after the question has finished, so there is no echo
+ * to cancel, and a person on the floor across the room is faint: Chrome's noise suppression took a
+ * reply down to the noise floor in the live test (2026-11-21).
+ */
+export const RECORD_AUDIO: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: true,
+};
+
 async function record(ms: number): Promise<Clip | null> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true },
-  });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: RECORD_AUDIO });
   try {
     const rec = new MediaRecorder(stream);
     const chunks: Blob[] = [];
