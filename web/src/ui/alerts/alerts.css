@@ -21,19 +21,33 @@
 .alert-sev { text-transform: uppercase; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); }
 .sev-critical .alert-sev, .alert-sev.sev-critical { color: var(--crit-text); }
 .sev-warning .alert-sev, .alert-sev.sev-warning { color: var(--warn); }
-.snapshot img { max-width: 100%; border-radius: var(--r-md); }
-.clip video { width: 100%; max-width: 100%; border-radius: var(--r-md); background: #000; }
-.ack-buttons { display: flex; gap: var(--s3); }
-.ack-buttons button { min-height: 52px; flex: 1; font-weight: 600; }
-/* Detail: a severity header block, flex gaps only (no paragraph margins on top of them). */
+/* Detail (P42, brief §7): a critical alert breaks the calm with one solid red block; the rest stays quiet. */
 .alert-detail p { margin: 0; }
+.back-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
 .alert-head {
-  display: flex; flex-direction: column; gap: var(--s1); padding: var(--s4);
-  border: 1px solid var(--line); border-left: 6px solid var(--muted); border-radius: var(--r-md); background: var(--info-bg);
+  display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4);
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card);
 }
-.alert-head .alert-sev { font-size: var(--t-md); }
-.alert-head.sev-critical { border-left-color: var(--crit-line); background: var(--error-bg); }
-.alert-head.sev-warning { border-left-color: var(--warn); background: var(--warn-bg); }
+.alert-head h1 { font-size: var(--t-xl); }
+.alert-meta { font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.alert-head .alert-text { font-size: var(--t-md); line-height: 1.5; }
+.alert-head.sev-warning .alert-meta { color: var(--warn); }
+.alert-head.sev-critical { background: var(--crit); border-color: var(--crit); color: var(--crit-fg); padding: var(--s5) var(--s4); }
+.alert-head.sev-critical .alert-meta { color: var(--crit-fg); }
+.snapshot:empty { display: none; }
+.snapshot img { display: block; width: 100%; border-radius: var(--r-md); }
+.clip video { display: block; width: 100%; border-radius: var(--r-md); background: var(--tile-bg); }
+.verdicts { font-size: var(--t-sm); }
+.escalation, .acked { padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--soft); color: var(--fg); }
+.escalation .tabular { font-weight: 700; }
+.escalation a { color: var(--accent-line); font-weight: 700; }
+.ack-buttons { display: flex; gap: var(--s3); }
+.ack-buttons button { min-height: 52px; flex: 1; font-weight: 700; }
+.read-aloud button { min-height: 48px; }
 @media (max-width: 480px) {
+  /* The red block runs edge to edge on a phone, under the header. */
+  .alert-head.sev-critical { margin-inline: calc(-1 * var(--s3)); border-radius: 0; border-inline: 0; }
+}
+@media (max-width: 360px) {
   .ack-buttons { flex-direction: column; }
 }
