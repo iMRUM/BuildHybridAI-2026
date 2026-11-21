@@ -18,7 +18,7 @@ describe("ruleWriterPrompt", () => {
 
 describe("rule draft schemas", () => {
   it("require detect and modality", () => {
-    expect(RULE_DRAFT_JSON_SCHEMA.required).toEqual(expect.arrayContaining(["detect", "modality"]));
+    expect(RULE_DRAFT_JSON_SCHEMA.required).toEqual(expect.arrayContaining(["understood", "detect", "modality"]));
     expect(ruleDraftCloudSchema().properties).toHaveProperty("detect");
   });
 });

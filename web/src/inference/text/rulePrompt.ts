@@ -15,12 +15,14 @@ export function ruleWriterPrompt(sentence: string, rooms: string[]): string {
     `Rooms in this home:\n${roomList}`,
     [
       "Fill these fields:",
-      '- detect: what to watch or listen for, as a short phrase starting with "A" or "An", e.g. "A dog on the sofa". Leave out "tell me if" and similar.',
+      "- understood: true if the sentence describes something a camera could see or a microphone could hear in a home; false for anything else (random letters, questions, chit-chat).",
+      '- detect: what to watch or listen for, as a short phrase, e.g. "A cat on the table" or "A smoke alarm beeping". Leave out "tell me if" and similar.',
       '- modality: "visual" for something a camera would see, "audio" for something a microphone would hear (barking, crying, alarms, glass breaking).',
-      "- rooms: rooms from the list above that the sentence names or clearly implies (a sofa is usually in the living room, a stove in the kitchen). Use the exact names from the list. Empty if none fits.",
+      "- rooms: rooms from the list above that the sentence names or clearly implies (a sofa is usually in the living room, a stove in the kitchen). Use the exact names from the list. If the sentence names no place, use an empty list: the rule then covers the whole home.",
       `- severity: one of ${SEVERITIES.join(", ")}. Use info unless the sentence implies danger.`,
-      `- actions: a list. {"type":"push"} sends a phone alert; use it when the sentence says tell me, let me know, alert me, or warn me. ` +
-        `{"type":"sound","sound":one of ${BUILTIN_SOUNDS.join(", ")},"on":one of ${SOUND_TARGETS.join(", ")}} plays a sound ("detecting" is the device that saw or heard it); use it only when the sentence asks for a sound. ` +
+      `- actions: a list of what Hearthguard does when it happens. {"type":"push"} sends a phone alert; it is the default, used whenever the sentence asks for no other action. ` +
+        `A sound action is a sound Hearthguard plays, never the sound it hears: "if the dog barks" listens for barking and pushes. ` +
+        `{"type":"sound","sound":one of ${BUILTIN_SOUNDS.join(", ")},"on":one of ${SOUND_TARGETS.join(", ")}} plays a sound ("detecting" is the device that saw or heard it); use it when the sentence asks for a sound, e.g. "bark if…" means {"type":"sound","sound":"bark","on":"detecting"} and no push unless it also says tell me. ` +
         `{"type":"siren"} and {"type":"escalate"} only for emergencies the sentence describes.`,
       "- cooldownSec: seconds before the rule can fire again; 30 unless the sentence says otherwise.",
     ].join("\n"),
@@ -32,6 +34,7 @@ export function ruleWriterPrompt(sentence: string, rooms: string[]): string {
 export const RULE_DRAFT_JSON_SCHEMA = {
   type: "object",
   properties: {
+    understood: { type: "boolean" },
     detect: { type: "string" },
     modality: { type: "string", enum: ["visual", "audio"] },
     rooms: { type: "array", items: { type: "string" } },
@@ -50,13 +53,14 @@ export const RULE_DRAFT_JSON_SCHEMA = {
     },
     cooldownSec: { type: "integer", minimum: 0 },
   },
-  required: ["detect", "modality", "rooms", "severity", "actions", "cooldownSec"],
+  required: ["understood", "detect", "modality", "rooms", "severity", "actions", "cooldownSec"],
 } as const;
 
 /** The same shape for the cloud model. */
 export function ruleDraftCloudSchema(): ObjectSchema {
   return Schema.object({
     properties: {
+      understood: Schema.boolean(),
       detect: Schema.string(),
       modality: Schema.enumString({ enum: ["visual", "audio"] }),
       rooms: Schema.array({ items: Schema.string() }),

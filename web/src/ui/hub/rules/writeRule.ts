@@ -65,7 +65,12 @@ function parseCooldown(raw: unknown, notes: string[]): number {
 function mapRooms(raw: unknown, visual: boolean, sources: Source[], notes: string[]): CustomRuleInput["sources"] {
   const kind = visual ? "video" : "audio";
   const ids: string[] = [];
-  for (const room of Array.isArray(raw) ? raw : []) {
+  const rooms = Array.isArray(raw) ? raw : [];
+  // Naming every room in the home (Nano does, for "if the dog barks") means the whole home.
+  const homeKeys = new Set(sources.map((s) => roomKey(s.room)));
+  const named = new Set(rooms.filter((r): r is string => typeof r === "string" && r.trim() !== "").map(roomKey));
+  if (homeKeys.size > 1 && [...homeKeys].every((k) => named.has(k))) return "all";
+  for (const room of rooms) {
     if (typeof room !== "string" || !room.trim()) continue;
     const key = roomKey(room);
     const hits = sources.filter((s) => s.modalities.includes(kind) && roomKey(s.room) === key);
@@ -76,7 +81,21 @@ function mapRooms(raw: unknown, visual: boolean, sources: Source[], notes: strin
   return ids.length ? ids : "all";
 }
 
-export function parseRuleDraft(text: string, sources: Source[]): Parsed {
+const SOUND_WORDS = BUILTIN_SOUNDS.filter((s) => s !== "siren").join("|");
+const SOUND_ASK = new RegExp(`^\\s*(${SOUND_WORDS})\\b|\\bplay (?:a |the )?(${BUILTIN_SOUNDS.join("|")})\\b`, "i");
+const TELL_ME = /\b(tell|let me know|alert|notify|warn|ping|message)\b/i;
+
+/** Nano often misses "bark if…": read the sound request from the owner's own words. */
+function soundFromSentence(sentence: string, actions: Action[]): Action[] {
+  const m = sentence.match(SOUND_ASK);
+  if (!m) return actions;
+  const sound = (m[1] ?? m[2]).toLowerCase();
+  const rest = actions.filter((a) => a.type !== "sound" && (a.type !== "push" || TELL_ME.test(sentence)));
+  const bark: Action = { type: "sound", sound, on: "detecting" };
+  return [...rest, bark].slice(0, MAX_ACTIONS);
+}
+
+export function parseRuleDraft(text: string, sources: Source[], sentence = ""): Parsed {
   let raw: unknown;
   try {
     raw = JSON.parse(unfence(text));
@@ -84,11 +103,17 @@ export function parseRuleDraft(text: string, sources: Source[]): Parsed {
     return { ok: false, reason: "the reply wasn't valid JSON" };
   }
   if (!isObj(raw)) return { ok: false, reason: "the reply wasn't a rule" };
+  if (raw.understood === false) return { ok: false, reason: "it didn't read as something to watch or listen for" };
   if (typeof raw.detect !== "string" || !raw.detect.trim()) return { ok: false, reason: "it didn't say what to watch for" };
   if (raw.modality !== "visual" && raw.modality !== "audio") return { ok: false, reason: "it didn't say whether to look or listen" };
 
   const notes: string[] = [];
-  const detect = raw.detect.trim().replace(/\s+/g, " ").slice(0, MAX_DETECT);
+  // Nano sometimes writes "An cat"; fix the article before a consonant.
+  const detect = raw.detect
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^An (?=[b-df-hj-np-tv-z])/i, "A ")
+    .slice(0, MAX_DETECT);
   let severity: Severity = "info";
   if (SEVERITIES.includes(raw.severity as Severity)) severity = raw.severity as Severity;
   else notes.push("Severity set to Info.");
@@ -99,7 +124,7 @@ export function parseRuleDraft(text: string, sources: Source[]): Parsed {
     modality: raw.modality,
     sources: mapRooms(raw.rooms, raw.modality === "visual", sources, notes),
     severity,
-    actions: parseActions(raw.actions, notes),
+    actions: soundFromSentence(sentence, parseActions(raw.actions, notes)),
     cooldownSec: parseCooldown(raw.cooldownSec, notes),
     confirmInCloud: false,
     enabled: true,
@@ -117,7 +142,7 @@ export async function writeRule(assistant: TextAssistant, sentence: string, sour
     const answer = await assistant.ask(ruleWriterPrompt(sentence, rooms), {
       json: { device: RULE_DRAFT_JSON_SCHEMA, cloud: ruleDraftCloudSchema() },
     });
-    const parsed = parseRuleDraft(answer.text, sources);
+    const parsed = parseRuleDraft(answer.text, sources, sentence);
     if (!parsed.ok) return { ok: false, message: failMessage(parsed.reason) };
     return { ...parsed, source: answer.source };
   } catch (e) {

@@ -76,6 +76,12 @@ describe("parseRuleDraft", () => {
     expect(n.ok && n.notes).toEqual([]);
   });
 
+  it("every room in the home means the whole home: all, no notes", () => {
+    const r = parseRuleDraft(j({ ...sofa, modality: "audio", rooms: ["Living room", "Kitchen", "Hallway"] }), sources);
+    expect(r.ok && r.draft.sources).toBe("all");
+    expect(r.ok && r.notes).toEqual([]);
+  });
+
   it("a camera room is not used for a sound rule", () => {
     const r = parseRuleDraft(j({ ...sofa, modality: "audio", rooms: ["Living room"] }), sources);
     expect(r.ok && r.draft.sources).toBe("all");
@@ -102,6 +108,30 @@ describe("parseRuleDraft", () => {
     expect(r.ok && r.notes).toEqual(expect.arrayContaining(["Cooldown adjusted to 86400 s.", "Severity set to Info."]));
     const m = parseRuleDraft(j({ ...sofa, cooldownSec: "soon" }), sources);
     expect(m.ok && m.draft.cooldownSec).toBe(30);
+  });
+
+  it('fixes "An" before a consonant and keeps it before a vowel', () => {
+    const r = parseRuleDraft(j({ ...sofa, detect: "An cat on the counter" }), sources);
+    expect(r.ok && r.draft.detect).toBe("A cat on the counter");
+    const e = parseRuleDraft(j({ ...sofa, detect: "An owl at the window" }), sources);
+    expect(e.ok && e.draft.detect).toBe("An owl at the window");
+  });
+
+  it("rejects a sentence the model says it didn't understand", () => {
+    expect(parseRuleDraft(j({ ...sofa, understood: false }), sources)).toEqual({
+      ok: false,
+      reason: "it didn't read as something to watch or listen for",
+    });
+    expect(parseRuleDraft(j({ ...sofa, understood: true }), sources).ok).toBe(true);
+  });
+
+  it('"bark if…" gets a bark on the detecting device instead of a push', () => {
+    const r = parseRuleDraft(j(sofa), sources, "bark if the cat is on the kitchen counter");
+    expect(r.ok && r.draft.actions).toEqual([{ type: "sound", sound: "bark", on: "detecting" }]);
+    const p = parseRuleDraft(j(sofa), sources, "play a chime and tell me when the door opens");
+    expect(p.ok && p.draft.actions).toEqual([{ type: "push" }, { type: "sound", sound: "chime", on: "detecting" }]);
+    const n = parseRuleDraft(j(sofa), sources, "tell me if the dog barks");
+    expect(n.ok && n.draft.actions).toEqual([{ type: "push" }]);
   });
 
   it("trims an over-long sentence to the rule limit", () => {
