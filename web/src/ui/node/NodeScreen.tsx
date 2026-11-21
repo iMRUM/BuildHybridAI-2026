@@ -49,7 +49,7 @@ const STATUS: Record<NodeState, string> = {
 };
 const RUNNING: readonly NodeState[] = ["connecting", "live", "reconnecting", "cant-connect", "hub-not-answering"];
 const CANT_CONNECT_HINT =
-  "The hub answered, but no network path between this phone and the hub works. Try: make sure both have internet, switch this phone between Wi-Fi and mobile data, and keep the hub tab open. Still trying…";
+  "The hub answered, but no network path between this phone and the hub works. Try: make sure both have internet, switch this phone between Wi-Fi and mobile data, and keep the hub tab open. On Android, turn Chrome's Nearby devices permission off and on again (Settings → Apps → Chrome → Permissions). Still trying…";
 
 type Loaded =
   | { status: "loading" }
