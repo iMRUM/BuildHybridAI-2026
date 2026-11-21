@@ -134,6 +134,37 @@ describe("parseRuleDraft", () => {
     expect(n.ok && n.draft.actions).toEqual([{ type: "push" }]);
   });
 
+  it("the sound check ignores noun phrases that start with a sound word", () => {
+    for (const s of ["Chime from the front door", "Clap of thunder at night", "Bark coming from the yard"]) {
+      const r = parseRuleDraft(j(sofa), sources, s);
+      expect(r.ok && r.draft.actions).toEqual([{ type: "push" }]);
+    }
+  });
+
+  it("the sound check keeps a sound the model chose", () => {
+    const r = parseRuleDraft(
+      j({ ...sofa, actions: [{ type: "sound", sound: "chime", on: "hub" }] }),
+      sources,
+      "chime when the front door opens",
+    );
+    expect(r.ok && r.draft.actions).toEqual([{ type: "sound", sound: "chime", on: "hub" }]);
+  });
+
+  it("escalate keeps its push even when the sound check drops push", () => {
+    const r = parseRuleDraft(
+      j({ ...sofa, actions: [{ type: "push" }, { type: "escalate" }] }),
+      sources,
+      "bark if someone breaks in and call my backup contacts",
+    );
+    expect(r.ok && r.draft.actions).toEqual([{ type: "push" }, { type: "escalate" }, { type: "sound", sound: "bark", on: "detecting" }]);
+  });
+
+  it("a room without a camera is left out when another room matched", () => {
+    const r = parseRuleDraft(j({ ...sofa, rooms: ["Living room", "Garage"] }), sources);
+    expect(r.ok && r.draft.sources).toEqual(["cam1"]);
+    expect(r.ok && r.notes).toEqual(['No camera in "Garage", so it was left out.']);
+  });
+
   it("trims an over-long sentence to the rule limit", () => {
     const r = parseRuleDraft(j({ ...sofa, detect: "x".repeat(400) }), sources);
     expect(r.ok && r.draft.detect.length).toBe(300);

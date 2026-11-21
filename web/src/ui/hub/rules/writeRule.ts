@@ -49,8 +49,12 @@ function parseActions(raw: unknown, notes: string[]): Action[] {
     } else dropped = true;
   }
   if (dropped) notes.push("Left out an action Hearthguard doesn't have.");
-  // Escalation without a first alert would page the backups for something nobody was told about.
-  if (out.some((x) => x.type === "escalate") && !out.some((x) => x.type === "push")) out.unshift({ type: "push" });
+  return out;
+}
+
+/** Escalation without a first alert would page the backups for something nobody was told about. Runs last. */
+function pushBeforeEscalate(actions: Action[]): Action[] {
+  const out = actions.some((x) => x.type === "escalate") && !actions.some((x) => x.type === "push") ? [{ type: "push" } as Action, ...actions] : actions;
   return out.slice(0, MAX_ACTIONS);
 }
 
@@ -70,29 +74,33 @@ function mapRooms(raw: unknown, visual: boolean, sources: Source[], notes: strin
   const homeKeys = new Set(sources.map((s) => roomKey(s.room)));
   const named = new Set(rooms.filter((r): r is string => typeof r === "string" && r.trim() !== "").map(roomKey));
   if (homeKeys.size > 1 && [...homeKeys].every((k) => named.has(k))) return "all";
+  const missing: string[] = [];
   for (const room of rooms) {
     if (typeof room !== "string" || !room.trim()) continue;
     const key = roomKey(room);
     const hits = sources.filter((s) => s.modalities.includes(kind) && roomKey(s.room) === key);
-    if (hits.length === 0)
-      notes.push(visual ? `No camera in "${room.trim()}", so it watches all cameras.` : `No mic in "${room.trim()}", so it listens to all mics.`);
+    if (hits.length === 0 && !missing.includes(room.trim())) missing.push(room.trim());
     for (const s of hits) if (!ids.includes(s.id)) ids.push(s.id);
   }
+  const what = visual ? "camera" : "mic";
+  const fallback = visual ? "so it watches all cameras." : "so it listens to all mics.";
+  for (const room of missing) notes.push(`No ${what} in "${room}", ${ids.length ? "so it was left out." : fallback}`);
   return ids.length ? ids : "all";
 }
 
 const SOUND_WORDS = BUILTIN_SOUNDS.filter((s) => s !== "siren").join("|");
-const SOUND_ASK = new RegExp(`^\\s*(${SOUND_WORDS})\\b|\\bplay (?:a |the )?(${BUILTIN_SOUNDS.join("|")})\\b`, "i");
+// A command ("bark if…", "chime when…", "play a chime"), not a noun phrase ("Chime from the front door").
+const SOUND_ASK = new RegExp(`^\\s*(${SOUND_WORDS})\\s+(?:if|when|whenever)\\b|\\bplay (?:a |the )?(${BUILTIN_SOUNDS.join("|")})\\b`, "i");
 const TELL_ME = /\b(tell|let me know|alert|notify|warn|ping|message)\b/i;
 
-/** Nano often misses "bark if…": read the sound request from the owner's own words. */
+/** Nano often misses "bark if…": add the sound from the owner's own words when the model chose none. */
 function soundFromSentence(sentence: string, actions: Action[]): Action[] {
   const m = sentence.match(SOUND_ASK);
-  if (!m) return actions;
+  if (!m || actions.some((a) => a.type === "sound")) return actions;
   const sound = (m[1] ?? m[2]).toLowerCase();
-  const rest = actions.filter((a) => a.type !== "sound" && (a.type !== "push" || TELL_ME.test(sentence)));
+  const rest = actions.filter((a) => a.type !== "push" || TELL_ME.test(sentence));
   const bark: Action = { type: "sound", sound, on: "detecting" };
-  return [...rest, bark].slice(0, MAX_ACTIONS);
+  return [...rest, bark];
 }
 
 export function parseRuleDraft(text: string, sources: Source[], sentence = ""): Parsed {
@@ -124,7 +132,7 @@ export function parseRuleDraft(text: string, sources: Source[], sentence = ""): 
     modality: raw.modality,
     sources: mapRooms(raw.rooms, raw.modality === "visual", sources, notes),
     severity,
-    actions: soundFromSentence(sentence, parseActions(raw.actions, notes)),
+    actions: pushBeforeEscalate(soundFromSentence(sentence, parseActions(raw.actions, notes))),
     cooldownSec: parseCooldown(raw.cooldownSec, notes),
     confirmInCloud: false,
     enabled: true,
