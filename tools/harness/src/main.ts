@@ -311,7 +311,12 @@ async function runDevice() {
       }
       status(`Clip ${i + 1} of ${todo.length}: ${esc(clip.id)} (on-device)…`);
       const frames: FrameReply[] = [];
-      for (const f of await extractFrames(clip.file, clip.frames)) {
+      // As in the cloud loop: a clip whose video never loads is an error for that clip, not the run.
+      const extracted = await extractFrames(clip.file, clip.frames).catch((err) => {
+        frames.push({ ok: false, message: `media: ${String(err)}`, latencyMs: 0 });
+        return [];
+      });
+      for (const f of extracted) {
         const t0 = performance.now();
         try {
           const bytes = Uint8Array.from(atob(f.data), (ch) => ch.charCodeAt(0));
