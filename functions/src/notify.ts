@@ -16,7 +16,16 @@ export type EventLike = {
   alertText: string | null;
 };
 
-export type EscalationLike = EventLike & { ack: unknown | null; escalatedAt: unknown | null };
+/** P34: the voice check-in after a fall, when one ran. */
+export type CheckinLike = { outcome?: unknown } | null | undefined;
+
+export type EscalationLike = EventLike & {
+  ack: unknown | null;
+  escalatedAt: unknown | null;
+  checkin?: CheckinLike;
+};
+
+const checkinOutcome = (ev: { checkin?: CheckinLike } | undefined): unknown => ev?.checkin?.outcome;
 
 /**
  * Codes that mean the token will never work again: its device doc is pruned.
@@ -40,7 +49,14 @@ export function shouldEscalate(ev: EscalationLike | undefined): boolean {
   if (!ev) return false;
   if (ev.status !== "confirmed") return false;
   if (!Array.isArray(ev.actions) || !ev.actions.some((a) => a?.type === "escalate")) return false;
+  if (checkinOutcome(ev) === "ok") return false; // the person said they are fine (P34)
   return ev.ack == null && ev.escalatedAt == null;
+}
+
+/** P34: escalate now, not after the delay: the check-in got no answer or a call for help. */
+export function escalateNow(ev: EscalationLike | undefined): boolean {
+  const o = checkinOutcome(ev);
+  return (o === "needs-help" || o === "no-answer") && shouldEscalate(ev);
 }
 
 /** A text-only web push (no image), tagged by event and linking to its alert page. */
@@ -79,7 +95,14 @@ export function buildEscalationMessage(
   const m = buildMessage(ev, hid, eventId, tokens, origin);
   const n = m.webpush!.notification!;
   n.title = `Backup alert: ${ev.ruleName} — ${ev.room}`;
-  n.body = `No one has responded for ${afterSec} s. ${ev.alertText ?? ev.ruleName}`;
+  const text = ev.alertText ?? ev.ruleName;
+  const o = checkinOutcome(ev as EscalationLike);
+  n.body =
+    o === "needs-help"
+      ? `Asked for help at the voice check-in. ${text}`
+      : o === "no-answer"
+        ? `No answer to the voice check-in. ${text}`
+        : `No one has responded for ${afterSec} s. ${text}`;
   return m;
 }
 

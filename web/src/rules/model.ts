@@ -106,12 +106,22 @@ export type EventInput = {
   clipPath: string | null;
 };
 
+/** P34 voice check-in after a confirmed fall. */
+export type CheckinOutcome = "ok" | "no-answer" | "needs-help";
+export const CHECKIN_OUTCOMES: readonly CheckinOutcome[] = ["ok", "no-answer", "needs-help"];
+/** What a check-in produced. `reason` (why it fell back to no-answer) is logged, never stored. */
+export type CheckinResult = { outcome: CheckinOutcome; transcript: string; reason?: string };
+export type Checkin = { outcome: CheckinOutcome; transcript: string; at: Timestamp | null };
+export const MAX_CHECKIN_TRANSCRIPT = 200;
+
 export type EventDoc = EventInput & {
   id: string;
   createdAt: Timestamp | null;
   ack: Ack | null;
   notifiedAt: Timestamp | null;
   escalatedAt: Timestamp | null;
+  /** Absent on events from before P34 and on events that had no check-in. */
+  checkin?: Checkin | null;
 };
 
 export type SourceKind = "local" | "webrtc" | "rtsp" | "file";

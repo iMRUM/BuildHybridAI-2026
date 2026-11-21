@@ -36,7 +36,8 @@
    "file": "assets/demo/fire-unattended.mp4",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Living room",
    "unattended": true,
@@ -112,7 +113,8 @@
    "file": "tools/harness/clips/visual/led-candle-1.mp4",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Dining room",
    "unattended": true,
@@ -128,7 +130,8 @@
    "file": "tools/harness/clips/visual/led-candle-2.mp4",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Dining room",
    "unattended": true,
@@ -144,7 +147,8 @@
    "file": "tools/harness/clips/visual/empty-room-lights.jpg",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Living room",
    "unattended": true,
@@ -156,7 +160,8 @@
    "modality": "visual",
    "labels": {
     "unattended-fire": false,
-    "stove-left-on": false
+    "stove-left-on": false,
+    "fire-attended": false
    },
    "room": "Kitchen",
    "unattended": true
@@ -167,7 +172,8 @@
    "modality": "visual",
    "labels": {
     "unattended-fire": false,
-    "stove-left-on": false
+    "stove-left-on": false,
+    "fire-attended": false
    },
    "room": "Kitchen",
    "unattended": true,
@@ -200,7 +206,9 @@
    "file": "tools/harness/clips/visual/stove-cooktop-off.jpg",
    "modality": "visual",
    "labels": {
-    "stove-left-on": false
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Kitchen",
    "unattended": true,
@@ -211,7 +219,9 @@
    "file": "tools/harness/clips/visual/stove-kitchen-empty.jpg",
    "modality": "visual",
    "labels": {
-    "stove-left-on": false
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Kitchen",
    "unattended": true,
@@ -222,7 +232,9 @@
    "file": "tools/harness/clips/visual/stove-electric-off.jpg",
    "modality": "visual",
    "labels": {
-    "stove-left-on": false
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Kitchen",
    "unattended": true,
@@ -299,7 +311,9 @@
    "file": "tools/harness/clips/visual/stove-range-cold.jpg",
    "modality": "visual",
    "labels": {
-    "stove-left-on": false
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
    },
    "room": "Kitchen",
    "unattended": true,
@@ -746,7 +760,8 @@
    "file": "tools/harness/clips/visual/gen-fire-attended.mp4",
    "modality": "visual",
    "labels": {
-    "fire-attended": true
+    "fire-attended": true,
+    "person-fallen": false
    },
    "room": "Living room",
    "unattended": false,
@@ -762,7 +777,8 @@
    "file": "tools/harness/clips/visual/gen-fire-attended-b.mp4",
    "modality": "visual",
    "labels": {
-    "fire-attended": true
+    "fire-attended": true,
+    "person-fallen": false
    },
    "room": "Living room",
    "unattended": false,

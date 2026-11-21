@@ -15,7 +15,7 @@ const HUB = "Hub";
 export type PhoneTarget = {
   id: string;
   name: string;
-  send(cmd: { type: string; [k: string]: unknown }): Promise<Reply>;
+  send(cmd: { type: string; [k: string]: unknown }, opts?: { timeoutMs?: number }): Promise<Reply>;
 };
 export type ActionResult = "played" | "skipped" | "blocked" | "offline" | "error";
 export type ActionLogEntry = {

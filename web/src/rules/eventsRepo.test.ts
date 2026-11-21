@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boundCloudVerdict, boundDeviceVerdict, boundText } from "./eventsRepo";
+import { boundCloudVerdict, boundDeviceVerdict, boundText, checkinPatch } from "./eventsRepo";
 
 describe("bounding model output before it is written", () => {
   it("truncates long text to the rules' limit", () => {
@@ -32,5 +32,17 @@ describe("bounding model output before it is written", () => {
   it("leaves a null verdict alone", () => {
     expect(boundDeviceVerdict(null)).toBeNull();
     expect(boundCloudVerdict(null)).toBeNull();
+  });
+});
+
+describe("checkinPatch (P34)", () => {
+  it("writes only the check-in, with a one-line transcript of at most 200 chars and no reason", () => {
+    const p = checkinPatch({ outcome: "needs-help", transcript: "help\n  me " + "x".repeat(300), reason: "r" });
+    expect(Object.keys(p)).toEqual(["checkin"]);
+    expect(p.checkin.outcome).toBe("needs-help");
+    expect(p.checkin.transcript).toHaveLength(200);
+    expect(p.checkin.transcript.startsWith("help me x")).toBe(true);
+    expect(p.checkin).not.toHaveProperty("reason");
+    expect(p.checkin).toHaveProperty("at");
   });
 });

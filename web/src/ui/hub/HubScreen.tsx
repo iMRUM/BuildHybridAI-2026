@@ -19,6 +19,9 @@ import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./S
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
 import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
+import { useCheckin } from "./useCheckin";
+import { simulateFall } from "../../checkin/simulate";
+import { createEvent } from "../../rules/eventsRepo";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip, ModelStatus } from "./HybridStrip";
@@ -191,6 +194,7 @@ function HubBody({
   const player = injectedPlayer ?? sharedPlayer();
   const resolve = useMemo(() => resolveSound ?? firebaseSoundResolver(hid), [resolveSound, hid]);
   const runner = useActionRunner({ router, manager, hid, player, resolve, speech });
+  const checkin = useCheckin({ router, manager, hid });
   const uploads = useSounds(hid, soundsRepo);
   const debugActions =
     new URLSearchParams(search ?? (typeof location !== "undefined" ? location.search : "")).get("debug") === "actions";
@@ -310,6 +314,11 @@ function HubBody({
               sources={hub.sources.map((v) => v.source)}
               uploads={uploads}
               createRule={createRule}
+              onSimulateFall={
+                checkin
+                  ? (source) => simulateFall(source, { createEvent: (input) => createEvent(db, hid, input), checkin })
+                  : undefined
+              }
             />
           )}
           {adding && (
