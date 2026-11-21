@@ -3,15 +3,18 @@
 
   python3 tools/clipgen/generate.py [--dry-run] [--force] [--deliver DIR] [name ...]
 
-Writes tools/clipgen/.out/<name>.mp4 with the audio stripped. --deliver DIR copies each clip
+Writes tools/clipgen/.out/<name>.mp4 with the audio stripped (kind "audio": <name>.mp3, the
+soundtrack only). Refuses to call the quota after 2026-11-23 23:59 PT (P45) unless --i-know-its-billed. --deliver DIR copies each clip
 to DIR/assets/.cache/owner/<name>.mp4 (P04's owner-footage folder). Existing outputs are
 skipped unless --force, so a rerun never pays twice. Exits 0 only if every named clip exists.
 """
 import argparse, base64, json, os, shlex, shutil, subprocess, sys, tempfile, time
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PROMPTS = HERE / "prompts.json"
+PROMPTS = Path(os.environ.get("CLIPGEN_PROMPTS", HERE / "prompts.json"))
 OUT = Path(os.environ.get("CLIPGEN_OUT", HERE / ".out"))
 CURL = os.environ.get("CLIPGEN_CURL", "curl")
 TOKEN_CMD = os.environ.get("CLIPGEN_TOKEN_CMD", "gcloud auth print-access-token --configuration hearthguard-quota")
@@ -20,6 +23,10 @@ MAX_POLLS = int(os.environ.get("CLIPGEN_MAX_POLLS", "90"))
 MODEL = os.environ.get("CLIPGEN_MODEL", "veo-3.1-fast-generate-001")
 PROJECT = os.environ.get("CLIPGEN_PROJECT", "fbailogic26vrt-3058")
 REGION = "us-central1"
+# The Sprint 2 quota is free only until this moment; later calls are billed (P45).
+DEADLINE = datetime(2026, 11, 23, 23, 59, 59, tzinfo=ZoneInfo("America/Los_Angeles"))
+SCREEN_TERMS = ("screens", "television", "phone")
+TEXT_TERMS = ("text", "captions", "subtitles", "signage", "printed labels")
 SETUP_HINT = ("no access token. Sign in once: gcloud auth login --no-launch-browser "
               "--configuration hearthguard-quota (see tools/clipgen/README.md)")
 
@@ -28,13 +35,47 @@ def err(msg: str) -> None:
     print(msg, file=sys.stderr)
 
 
+def now() -> datetime:
+    """The clock, re-read before every request. CLIPGEN_NOW_FILE or CLIPGEN_NOW (ISO 8601) fake it in tests."""
+    f = os.environ.get("CLIPGEN_NOW_FILE")
+    raw = Path(f).read_text().strip() if f else os.environ.get("CLIPGEN_NOW")
+    return datetime.fromisoformat(raw.replace("Z", "+00:00")) if raw else datetime.now(timezone.utc)
+
+
+BILLED_OK = False  # set by --i-know-its-billed
+
+
+def check_deadline(t: datetime) -> None:
+    if t > DEADLINE and not BILLED_OK:
+        err("refusing: the quota ends 2026-11-23 23:59 PT and later calls are billed "
+            "(pass --i-know-its-billed to send anyway)")
+        raise SystemExit(3)
+
+
+def negative_prompt(spec: dict, clip: dict) -> str:
+    drop = (SCREEN_TERMS if clip.get("allowScreens") else ()) + (TEXT_TERMS if clip.get("allowText") else ())
+    terms = [t.strip() for t in spec["negativePrompt"].split(",")]
+    return ", ".join(t for t in terms if t not in drop)
+
+
+def kind(clip: dict) -> str:
+    return clip.get("kind", "video")
+
+
+def out_paths(clip: dict) -> list:
+    n, k = clip["name"], kind(clip)
+    if k == "still":
+        return [OUT / f"{n}-{i}.jpg" for i in range(1, int(clip.get("variants", 1)) + 1)]
+    return [OUT / f"{n}.{'mp4' if k == 'video' else 'mp3'}"]
+
+
 def request_body(spec: dict, clip: dict) -> dict:
     return {
         "instances": [{"prompt": clip["prompt"]}],
         "parameters": {
             "sampleCount": 1, "durationSeconds": 8, "aspectRatio": "16:9", "resolution": "720p",
-            "generateAudio": False, "personGeneration": "allow_adult",
-            "negativePrompt": spec["negativePrompt"], "seed": clip["seed"],
+            "generateAudio": kind(clip) == "audio", "personGeneration": "allow_adult",
+            "negativePrompt": negative_prompt(spec, clip), "seed": clip["seed"],
         },
     }
 
@@ -46,6 +87,8 @@ class Vertex:
                      f"/locations/{REGION}/publishers/google/models/{MODEL}")
 
     def call(self, endpoint: str, body: dict) -> dict:
+        if endpoint != "fetchPredictOperation":
+            check_deadline(now())
         req = self.work / "req.json"
         req.write_text(json.dumps(body))
         r = subprocess.run([CURL, "-sS", "-X", "POST", "-H", f"Authorization: Bearer {self.token}",
@@ -88,8 +131,12 @@ def generate(vx: Vertex, spec: dict, clip: dict, dest: Path) -> bool:
         return False
     raw = vx.work / "raw.mp4"
     raw.write_bytes(base64.b64decode(data))
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(raw), "-an",
-                        "-c:v", "copy", "-movflags", "+faststart", str(dest)], capture_output=True, text=True)
+    if kind(clip) == "audio":  # keep the soundtrack, drop the picture
+        args = ["-ss", str(clip.get("audioStartSec", 1)), "-i", str(raw), "-vn", "-ac", "1", "-b:a", "96k", "-t", "6"]
+    else:
+        args = ["-i", str(raw), "-an", "-c:v", "copy", "-movflags", "+faststart"]
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args, str(dest)],
+                       capture_output=True, text=True)
     if r.returncode != 0:
         dest.unlink(missing_ok=True)
         err(f"{name}: ffmpeg failed: {r.stderr.strip()[:300]}")
@@ -103,8 +150,11 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="print the request bodies; send nothing")
     ap.add_argument("--force", action="store_true", help="regenerate clips that already exist")
     ap.add_argument("--deliver", metavar="DIR", help="copy clips to DIR/assets/.cache/owner/")
+    ap.add_argument("--i-know-its-billed", action="store_true", help="allow quota calls after the deadline")
     ap.add_argument("names", nargs="*")
     a = ap.parse_args()
+    global BILLED_OK
+    BILLED_OK = a.i_know_its_billed
 
     spec = json.loads(PROMPTS.read_text())
     clips = {c["name"]: c for c in spec["clips"]}
@@ -122,14 +172,15 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     need = []
     for n in names:
-        p = OUT / f"{n}.mp4"
-        if a.force or not (p.exists() and p.stat().st_size > 0):
+        ps = out_paths(clips[n])
+        if a.force or not all(p.exists() and p.stat().st_size > 0 for p in ps):
             need.append(n)
         else:
-            print(f"exists: {p} (skip; --force to redo)")
+            print(f"exists: {', '.join(map(str, ps))} (skip; --force to redo)")
 
     ok = True
     if need:
+        check_deadline(now())
         t = subprocess.run(shlex.split(TOKEN_CMD), capture_output=True, text=True)
         token = t.stdout.strip()
         if t.returncode != 0 or not token:
@@ -138,7 +189,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as work:
             vx = Vertex(token, Path(work))
             for n in need:
-                ok = generate(vx, spec, clips[n], OUT / f"{n}.mp4") and ok
+                ok = generate(vx, spec, clips[n], out_paths(clips[n])[0]) and ok
 
     if a.deliver:
         dest = Path(a.deliver) / "assets" / ".cache" / "owner"
@@ -149,7 +200,7 @@ def main() -> int:
                 shutil.copyfile(src, dest / src.name)
                 print(f"delivered {dest / src.name}")
 
-    return 0 if ok and all((OUT / f"{n}.mp4").exists() for n in names) else 1
+    return 0 if ok and all(p.exists() for n in names for p in out_paths(clips[n])) else 1
 
 
 if __name__ == "__main__":

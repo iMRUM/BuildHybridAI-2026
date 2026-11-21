@@ -29,7 +29,7 @@ done
 [ "${body:0:1}" = "@" ] && body="$(cat "${body:1}")"
 echo "$url" >> "$FAKE_DIR/urls"
 case "$url" in
-  *:predictLongRunning) echo "$body" >> "$FAKE_DIR/bodies"; echo '{"name":"op/1"}' ;;
+  *:predictLongRunning) echo "$body" >> "$FAKE_DIR/bodies"; [ -n "${FAKE_ADVANCE:-}" ] && echo "$FAKE_ADVANCE" > "$CLIPGEN_NOW_FILE"; echo '{"name":"op/1"}' ;;
   *:fetchPredictOperation)
     n=$(cat "$FAKE_DIR/polls" 2>/dev/null || echo 0); echo $((n+1)) > "$FAKE_DIR/polls"
     if [ "$n" -eq 0 ]; then echo '{"name":"op/1","done":false}'; exit 0; fi
@@ -102,6 +102,53 @@ if [ $rc -eq 2 ]; then ok unknown_name; else bad unknown_name "rc $rc"; fi
 
 # prompts.json lists the five clips
 names=$(python3 -c 'import json,sys; print(",".join(c["name"] for c in json.load(open(sys.argv[1]))["clips"]))' "$here/prompts.json" 2>/dev/null)
-if [ "$names" = "fall,fall-b,fall-c,fire-attended,fire-attended-b" ]; then ok prompts_listed; else bad prompts_listed "$names"; fi
+case "$names" in "fall,fall-b,fall-c,fire-attended,fire-attended-b"*) names_ok=1 ;; *) names_ok=0 ;; esac
+if [ $names_ok = 1 ]; then ok prompts_listed; else bad prompts_listed "$names"; fi
+
+# --- P45: kinds and deadline guard. A temporary prompts file keeps these independent of prompts.json.
+P45="$tmp/p45-prompts.json"
+cat > "$P45" <<'JSON'
+{"negativePrompt": "text, captions, signage, printed labels, screens, television, phone, children",
+ "clips": [
+  {"name": "a1", "kind": "audio", "seed": 1, "prompt": "A smoke alarm beeping in a quiet kitchen, heard from the hallway."},
+  {"name": "a2", "kind": "audio", "seed": 2, "prompt": "A glass tumbler dropped onto a tiled kitchen floor and shattering."},
+  {"name": "tv", "seed": 3, "allowScreens": true, "prompt": "A living room with a television showing a fireplace video, nobody there."}
+ ]}
+JSON
+prun() { CLIPGEN_PROMPTS="$P45" run "$@"; }
+
+# audio_kind_body: dry run asks for sound
+d="$tmp/akb"; prun "$d" --dry-run a1; rc=$?
+if [ $rc -eq 0 ] && python3 -c 'import json,sys; b=json.load(open(sys.argv[1])); assert b["parameters"]["generateAudio"] is True' "$d/stdout" 2>/dev/null; then
+  ok audio_kind_body; else bad audio_kind_body "rc $rc"; fi
+
+# audio_writes_mp3: an mp3 with audio and no video
+d="$tmp/amp3"; prun "$d" a1; rc=$?
+if [ $rc -eq 0 ] && [ -s "$d/out/a1.mp3" ] && [ -n "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$d/out/a1.mp3")" ] \
+   && [ -z "$(ffprobe -v error -select_streams v -show_entries stream=index -of csv=p=0 "$d/out/a1.mp3")" ]; then
+  ok audio_writes_mp3; else bad audio_writes_mp3 "rc $rc: $(head -c 300 "$d/err")"; fi
+
+# negative_prompt_allow_screens: screens allowed only where asked
+d="$tmp/nps"; prun "$d" --dry-run tv a1; rc=$?
+if [ $rc -eq 0 ] && python3 -c '
+import json,sys
+dec=json.JSONDecoder(); s=open(sys.argv[1]).read().strip(); bodies=[]
+while s: o,i=dec.raw_decode(s); bodies.append(o); s=s[i:].strip()
+tv,a1=[b["parameters"]["negativePrompt"] for b in bodies]
+assert "television" not in tv and "screens" not in tv and "children" in tv
+assert "television" in a1' "$d/stdout" 2>/dev/null; then ok negative_prompt_allow_screens; else bad negative_prompt_allow_screens "rc $rc"; fi
+
+# deadline_refuses: after 2026-11-23 23:59 PT, no request and exit 3
+d="$tmp/dl"; CLIPGEN_NOW=2026-11-24T08:00:00Z prun "$d" a1; rc=$?
+if [ $rc -eq 3 ] && grep -q "2026-11-23 23:59 PT" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok deadline_refuses; else bad deadline_refuses "rc $rc"; fi
+
+# deadline_guard_per_request: the clock passes the cutoff after the first request
+d="$tmp/dlr"; mkdir -p "$d"; echo 2026-11-23T20:00:00Z > "$d/now"
+CLIPGEN_NOW_FILE="$d/now" FAKE_ADVANCE=2026-11-24T09:00:00Z prun "$d" a1 a2; rc=$?
+if [ $rc -eq 3 ] && [ "$(calls "$d")" = "1" ]; then ok deadline_guard_per_request; else bad deadline_guard_per_request "rc $rc, calls $(calls "$d")"; fi
+
+# deadline_override: --i-know-its-billed sends it anyway
+d="$tmp/dlo"; CLIPGEN_NOW=2026-11-24T08:00:00Z prun "$d" --i-know-its-billed a1; rc=$?
+if [ $rc -eq 0 ] && [ "$(calls "$d")" = "1" ]; then ok deadline_override; else bad deadline_override "rc $rc"; fi
 
 exit $fail
