@@ -1,0 +1,17 @@
+// Text assistants eval (P48). Like tools/harness, it runs on web/'s dependencies so there is
+// ONE Firebase SDK copy: the npm scripts in web/package.json link tools/texteval/node_modules
+// to web/node_modules (gitignored) before starting Vite or Vitest.
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+
+const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
+
+export default defineConfig({
+  root: fileURLToPath(new URL(".", import.meta.url)),
+  server: { port: 5181, strictPort: true, fs: { allow: [repoRoot] } },
+  resolve: { dedupe: ["firebase", "@firebase/app", "@firebase/ai"] },
+  // VITE_APPCHECK_DEBUG_TOKEN comes from web/.env.local or web/.env.quota.local (gitignored), or
+  // from the directory named by TEXTEVAL_ENV_DIR / HARNESS_ENV_DIR (the main checkout's web/ in a worktree).
+  envDir: process.env.TEXTEVAL_ENV_DIR || process.env.HARNESS_ENV_DIR || fileURLToPath(new URL("../../web", import.meta.url)),
+  test: { include: ["src/**/*.test.ts"], environment: "node" },
+});
