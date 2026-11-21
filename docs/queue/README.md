@@ -98,6 +98,7 @@ short label for grouping.
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
 | P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | todo |  |  | D |
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
+| P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | todo | P45 | tools/clipgen, tools/harness/src, tools/harness/clips | D |
 | P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | todo |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | todo |  | web/src/triggers | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | todo |  | web/src/inference/text, tools/texteval | D |
