@@ -54,6 +54,25 @@ function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?:
 beforeEach(() => vi.clearAllMocks());
 
 describe("HouseholdScreen", () => {
+  it("shows roles as Primary and Backup", () => {
+    setup();
+    expect(screen.getByText("Primary", { selector: ".pill" })).toBeTruthy();
+    expect(screen.getByText("Backup", { selector: ".pill" })).toBeTruthy();
+  });
+
+  it("groups members, backup contacts and escalation in sections", () => {
+    setup();
+    for (const name of ["Members", "Backup contacts", "Escalation"]) {
+      expect(screen.getByRole("heading", { level: 2, name })).toBeTruthy();
+    }
+  });
+
+  it("a secondary sees only the Members section", () => {
+    setup({ uid: "s", role: "secondary" });
+    expect(screen.getByRole("heading", { level: 2, name: "Members" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 2, name: "Escalation" })).toBeNull();
+  });
+
   it("owner can remove and promote others, not themself", async () => {
     const d = setup();
     expect(screen.getByText("Unnamed member")).toBeTruthy();
