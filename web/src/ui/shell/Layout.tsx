@@ -6,6 +6,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { retryHousehold, useHousehold, type HouseholdState } from "../../household/useHousehold";
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 import { Mark } from "./Mark";
+import { useHubTheme } from "./useHubTheme";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
@@ -14,6 +15,7 @@ function householdText(h: HouseholdState): string {
 }
 
 export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => Promise<unknown> }) {
+  useHubTheme();
   const { user } = useAuth();
   const household = useHousehold(user);
   const [signOutFailed, setSignOutFailed] = useState(false);
@@ -29,8 +31,11 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
 
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="header">
-        <Link to="/" className="brand">
+        <Link to="/" className="brand" translate="no">
           <Mark />
           Hearthguard
         </Link>
@@ -56,7 +61,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
           Couldn't sign out. Check your connection and try again.
         </p>
       )}
-      <main className="container">
+      <main id="main" className="container">
         <Outlet />
       </main>
     </>

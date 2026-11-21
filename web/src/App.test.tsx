@@ -60,6 +60,14 @@ describe("routing", () => {
     expect(screen.getByRole("button", { name: "Continue as guest" })).toBeInTheDocument();
   });
 
+  it("the header offers a skip link to the main content and keeps the brand untranslated", () => {
+    render(tree("/", { user: user(), loading: false }));
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    expect(skip).toHaveAttribute("href", "#main");
+    expect(document.getElementById("main")?.tagName).toBe("MAIN");
+    expect(screen.getByRole("link", { name: "Hearthguard" })).toHaveAttribute("translate", "no");
+  });
+
   it("waits for auth before redirecting, then keeps the deep link", () => {
     const { rerender } = render(tree("/node", { user: null, loading: true }));
     expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();

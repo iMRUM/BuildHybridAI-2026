@@ -33,5 +33,19 @@
   {"name": "dark: ok on bg", "fg": "#4ade80", "bg": "#1b1510", "min": 4.5},
   {"name": "dark: warn on bg", "fg": "#fbbf24", "bg": "#1b1510", "min": 4.5},
   {"name": "dark: error on bg", "fg": "#f87171", "bg": "#1b1510", "min": 4.5},
-  {"name": "light: favicon mark-mono on white tab strip (UI)", "fg": "#a85b0c", "bg": "#ffffff", "min": 3}
+  {"name": "light: favicon mark-mono on white tab strip (UI)", "fg": "#a85b0c", "bg": "#ffffff", "min": 3},
+  {"name": "P40 light: fg on warn-bg (banner)", "fg": "#2a1f16", "bg": "#f6e2c2", "min": 4.5},
+  {"name": "P40 light: warn on warn-bg (banner border, UI)", "fg": "#9a4a07", "bg": "#f6e2c2", "min": 3},
+  {"name": "P40 light: fg on error-bg (banner)", "fg": "#2a1f16", "bg": "#f8dcd4", "min": 4.5},
+  {"name": "P40 light: crit-text on error-bg (error banner text)", "fg": "#a52a17", "bg": "#f8dcd4", "min": 4.5},
+  {"name": "P40 light: fg on info-bg (banner)", "fg": "#2a1f16", "bg": "#efe2cb", "min": 4.5},
+  {"name": "P40 light: accent-line focus ring on card (UI)", "fg": "#a85b0c", "bg": "#fffaf0", "min": 3},
+  {"name": "P40 dark: fg on warn-bg (banner)", "fg": "#f3e7d3", "bg": "#33270f", "min": 4.5},
+  {"name": "P40 dark: warn on warn-bg (banner border, UI)", "fg": "#fbbf24", "bg": "#33270f", "min": 3},
+  {"name": "P40 dark: fg on error-bg (banner)", "fg": "#f3e7d3", "bg": "#3a1a14", "min": 4.5},
+  {"name": "P40 dark: crit-text on error-bg (error banner text)", "fg": "#ff8a6b", "bg": "#3a1a14", "min": 4.5},
+  {"name": "P40 dark: fg on info-bg (banner)", "fg": "#f3e7d3", "bg": "#2f251c", "min": 4.5},
+  {"name": "P40 dark: crit-text on bg (critical text on page)", "fg": "#ff8a6b", "bg": "#1b1510", "min": 4.5},
+  {"name": "P40 light: crit-text on bg (critical text on page)", "fg": "#a52a17", "bg": "#f6ecd9", "min": 4.5},
+  {"name": "P40 light: crit-fg on crit (danger solid button)", "fg": "#fff6ee", "bg": "#b8321f", "min": 4.5}
 ]

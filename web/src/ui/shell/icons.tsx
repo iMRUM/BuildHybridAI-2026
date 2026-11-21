@@ -29,9 +29,8 @@ export const MicIcon = (p: SVGProps<SVGSVGElement>) => (
 
 export const HubIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
-    <rect x="3" y="4" width="18" height="12" rx="2" />
-    <path d="M1.5 19.5h21" />
-    <path d="M12 7.5c1.6 1.4 2 2.6 1.4 3.8-.4.8-1.4 1.2-2.2.8-.9-.4-1.1-1.4-.6-2.3" />
+    <rect x="4" y="5" width="16" height="11" rx="1.5" />
+    <path d="M2 19h20" />
   </svg>
 );
 

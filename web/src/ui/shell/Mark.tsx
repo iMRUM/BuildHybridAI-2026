@@ -1,15 +1,17 @@
-// The Hearthguard mark (P15): a shield holding a small flame, drawn for this project.
-export function Mark({ className }: { className?: string }) {
+// The Hearthguard mark (P39/P40, docs/design/mark.svg): a hanging lantern with a flame, "a light kept on".
+// Drawn for this project. Lantern in --accent-line, flame in --flame, so it reads in both themes.
+export function Mark({ className, size }: { className?: string; size?: number }) {
   return (
-    <svg className={className} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <svg className={className} viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" focusable="false">
+      <g stroke="var(--accent-line)" strokeWidth="2.4" strokeLinecap="round" fill="none">
+        <path d="M12.6 8.2a3.4 3.4 0 0 1 6.8 0" strokeWidth="2.2" />
+        <rect x="8.5" y="11" width="15" height="15.5" rx="4.5" />
+        <path d="M10.5 28.6h11" />
+      </g>
+      <path d="M11 8.5h10l1.6 2.5H9.4Z" fill="var(--accent-line)" />
       <path
-        d="M16 2.5 4.5 7v8.2c0 7 4.8 12.4 11.5 14.3 6.7-1.9 11.5-7.3 11.5-14.3V7L16 2.5Z"
-        fill="var(--accent)"
-      />
-      <path
-        d="M16 9.5c2.9 2.6 4.6 5 4.6 7.6a4.6 4.6 0 0 1-9.2 0c0-1.6.7-3 1.8-4.2.2 1.3.9 2.2 1.8 2.6-.3-2.2.1-4.1 1-6Z"
-        fill="var(--accent-fg)"
-        opacity="0.95"
+        d="M16 13.8c2.3 2 3.4 3.7 3.4 5.6a3.4 3.4 0 0 1-6.8 0c0-1.2.5-2.3 1.3-3.1.2.9.7 1.5 1.3 1.8-.2-1.6.1-3 .8-4.3Z"
+        fill="var(--flame)"
       />
     </svg>
   );
