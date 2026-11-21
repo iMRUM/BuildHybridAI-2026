@@ -23,7 +23,8 @@ export function log(m: string) {
   console.info(`[voiceeval] ${m}`);
 }
 
-const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
+// Ordinary (cached) App Check tokens: the app's limited-use tokens hit the token exchange's rate limit (429) in a burst.
+const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: false });
 
 let spent = 0;
 let stopFlag = false;

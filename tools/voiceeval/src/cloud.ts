@@ -47,7 +47,7 @@ export async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> 
       return await fn();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (i >= tries - 1 || !/429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded/i.test(msg)) throw e;
+      if (i >= tries - 1 || !/429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|AppCheck: Fetch/i.test(msg)) throw e;
       await new Promise((r) => setTimeout(r, 2000 * 2 ** i));
     }
   }
