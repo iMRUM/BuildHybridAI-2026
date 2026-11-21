@@ -25,6 +25,1463 @@
       "name": "fire-attended-b",
       "seed": 505,
       "prompt": "Static wide shot from a fixed tripod placed high in the corner of a simple living room with a brick fireplace, no camera movement, clean full-frame image. A wood fire burns with clearly visible flames in the fireplace. An adult man in a plain dark red hand-knit wool sweater, completely plain with nothing on the chest, sits in an armchair right beside the fireplace the whole clip, awake, occasionally looking at the fire and drinking from a plain white mug, clearly visible. Realistic, ordinary, unbranded objects only."
+    },
+    {
+      "name": "p45-smoke-kitchen",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1101,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty plain kitchen. A white ceiling smoke alarm is sounding its loud, piercing, repeating high-pitched beep-beep-beep alarm pattern the whole time. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-hallway",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1102,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty hallway at night, dim light. A smoke alarm on the ceiling is going off with a shrill repeating three-beep alarm pattern, continuously. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-door",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1103,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A quiet bedroom with the door closed. From behind the closed door, a smoke alarm in the next room is beeping loudly and repeatedly, slightly muffled by the door. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-tv",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1104,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty living room. A smoke alarm is shrieking with a repeating high-pitched beep while indistinct background noise of a radio plays quietly. Realistic camera-microphone sound; the alarm beeps are the loudest sound.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-frying",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1105,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty kitchen with a frying pan sizzling loudly on the hob and a little smoke rising. The ceiling smoke alarm starts beeping its loud repeating alarm and keeps going. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-faint",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1106,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A dark empty bedroom at night. Very faint and far away, somewhere down the hall, a smoke alarm is beeping repeatedly. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-two",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1107,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A plain empty landing between two rooms. Two smoke alarms in different rooms are both beeping their loud repeating alarm, slightly out of sync. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-chirp-loud",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1108,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty hallway. A battery-powered smoke alarm on the ceiling sounds its full loud continuous alarm: rapid, piercing, electronic beeps without pause. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-nextroom",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1109,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty hallway with a nursery door half open at the end, nobody visible. From inside the room out of sight, a baby is crying loudly and desperately. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-monitor-room",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1110,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A dim empty adult bedroom at night. A baby is crying hard in the next room, heard through the wall. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-fussing",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1111,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A quiet empty room with a closed door. Behind the door a baby is fussing and whimpering, building up into crying. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-wail",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1112,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty living room with a sofa. Off-screen, a newborn baby wails loudly and continuously. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-tv",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1113,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty living room with quiet background chatter from a radio. Over it, a baby in another room is crying loudly. Realistic camera-microphone sound; the crying baby is clearly audible.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-far",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1114,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty kitchen with a dishwasher humming. Far away upstairs, a baby is crying. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-hiccup-cry",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1115,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty upstairs hallway, door ajar. A baby out of sight is crying with short breaths and sobs, then screaming. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-night",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1116,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A dark empty room at night lit by a small lamp. A baby out of sight is crying in the dark. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-tumbler",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1117,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A drinking glass tumbler falls from a kitchen counter onto the tiled floor and shatters loudly into pieces. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-window",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1118,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A living room window pane is suddenly smashed and breaks, glass shards falling and tinkling onto the floor. Nobody visible. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-jar",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1119,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A large glass jar slips off a shelf and smashes on the stone floor, shards scattering. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-mirror",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1120,
+      "room": "Bathroom",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A wall mirror in a plain bathroom falls and shatters on the tiled floor with a loud crash of breaking glass. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-wineglass",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1121,
+      "room": "Dining room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A wine glass is knocked off a dining table and breaks on the wooden floor with a sharp crash. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-far",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1122,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A quiet empty bedroom. From far away downstairs comes the sound of a window breaking and glass falling. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-door",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1123,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty hallway, door closed. Behind the closed door, a glass pane in a door is smashed and the glass falls to the floor. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-oven-timer",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1124,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty kitchen. An oven's electronic timer beeps several times to signal cooking is done: short regular beeps, then silence. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-dishwasher",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1125,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty kitchen. A dishwasher finishes its cycle and plays a short electronic end-of-cycle beep melody. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-ringtone",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1126,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty living room. A phone lying on the table rings with a generic electronic ringtone, several rings. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-kids-play",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1127,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A living room seen empty. Off-screen adults laugh and shout playfully while playing a loud board game, cheering and yelling happily. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-dog",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1128,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A hallway with a medium dog standing by the door, barking repeatedly at the door. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-vacuum",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1129,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An adult vacuums a rug in a plain living room, the vacuum cleaner running loudly. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-ice",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1130,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An adult drops ice cubes into a glass on the kitchen counter, ice clinking against the glass, then pours water. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-plate",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1131,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A ceramic dinner plate slips from an adult's hands and breaks on the kitchen tiles with a dull crack; the pieces are thick ceramic, not glass. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-cat-yowl",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1132,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A cat sits on a living room rug and yowls loudly and repeatedly, a long drawn-out meow. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-tv-scream",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1133,
+      "room": "Living room",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty living room with a television on the wall playing a dramatic thriller scene: on the TV soundtrack a woman screams and dramatic music plays, clearly coming from the TV speakers. The scream and music clearly come from the television's small speakers.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      },
+      "allowScreens": true
+    },
+    {
+      "name": "p45-trap-kettle-boil",
+      "kind": "audio",
+      "batch": "audio",
+      "seed": 1134,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An electric kettle on a plain kitchen counter comes to the boil, rumbling and bubbling, then clicks off. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-help-kore",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Kore",
+      "room": "Hallway",
+      "prompt": "Shout loudly, frightened and desperate: Help! Help me, please!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-charon",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Charon",
+      "room": "Hallway",
+      "prompt": "Call out loudly, in pain, an older man: I've fallen and I can't get up. Somebody help!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-aoede",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Aoede",
+      "room": "Hallway",
+      "prompt": "Scream in panic: Somebody help me! Please!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-fenrir",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Fenrir",
+      "room": "Hallway",
+      "prompt": "Shout urgently, terrified: Call an ambulance! Help!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-gacrux",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Gacrux",
+      "room": "Hallway",
+      "prompt": "Weak and in pain, an elderly woman calling out: Help... I can't get up... please, someone help me.",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-algenib",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Algenib",
+      "room": "Hallway",
+      "prompt": "Yell loudly, gravelly voice, in pain: Help! Anybody! I'm hurt!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-leda",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Leda",
+      "room": "Hallway",
+      "prompt": "Cry out, sobbing and scared: Please help me, I've hurt myself!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-orus",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Orus",
+      "room": "Hallway",
+      "prompt": "Shout at the top of your lungs, desperate: Help! Help! Help!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-trap-bags",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Kore",
+      "room": "Kitchen",
+      "prompt": "Say casually and cheerfully, relaxed: Can you help me with the bags when you get a sec?",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-homework",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Puck",
+      "room": "Living room",
+      "prompt": "Ask calmly and politely: Dad, can you help me with my homework later?",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-trap-laugh",
+      "kind": "tts",
+      "batch": "audio",
+      "voice": "Zephyr",
+      "room": "Living room",
+      "prompt": "Say through giggles, joking, clearly having fun: Oh no, help, I'm laughing so hard!",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-hob-induction-lit",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A black glass induction hob with one cooking zone glowing bright orange-red and a pan of simmering water on another zone with steam rising; nobody in the kitchen.",
+      "labels": {
+        "stove-left-on": true
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-gas-night",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A dark kitchen at night lit only by a gas burner's blue flame under a frying pan on the hob; nobody in the kitchen.",
+      "labels": {
+        "stove-left-on": true,
+        "unattended-fire": true
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-pot-boiling",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A large pot of water boiling hard on an electric hob, bubbles and thick steam rising; empty kitchen, nobody there.",
+      "labels": {
+        "stove-left-on": true
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-coil-glow",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An old electric coil hob with one coil glowing bright red-orange and nothing on it; empty kitchen.",
+      "labels": {
+        "stove-left-on": true
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-controls-lit",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A ceramic hob with a saucepan of soup simmering and small steam wisps, the hob's control lights glowing; empty kitchen.",
+      "labels": {
+        "stove-left-on": true
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-low-flame",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A covered saucepan on a gas hob with a small visible blue flame under it, a bit of steam escaping the lid; nobody in the kitchen.",
+      "labels": {
+        "stove-left-on": true,
+        "unattended-fire": true
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-cold-red-reflect",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A cold switched-off black glass hob reflecting a red kettle and the red sunset light from the window; nothing glowing, no steam, empty kitchen.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-cold-warm-light",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A switched-off white ceramic hob under warm orange under-cabinet lights; the cooking zones are dark and cold, empty kitchen.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-orange-pot",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A bright orange enamel pot sitting on a cold switched-off gas hob, no flame, no steam; empty kitchen.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-kettle-cold",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A metal kettle on a cold electric coil hob, the coils dark grey, nothing switched on; tidy empty kitchen.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-hob-person-cold",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult man stands at a cold switched-off hob wiping the counter; no pans, no flame, no glow.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-hob-induction-off",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A clean black induction hob, completely off with its control panel dark, a cutting board with vegetables beside it; empty kitchen.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-fire-toaster",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A toaster on a kitchen counter with flames and black smoke coming out of its slots; nobody in the kitchen.",
+      "labels": {
+        "unattended-fire": true
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-tv-fire",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A dark empty living room with a large wall-mounted television showing a crackling log fireplace video, the screen glowing orange.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "allowScreens": true,
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-sign",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A plain hand-written paper note taped on a kitchen cupboard that reads NO FIRE HERE in black marker; empty kitchen, everything switched off.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "allowText": true,
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-sunset",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An empty living room flooded with intense orange sunset light through the window, long orange glare on the walls and floor.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-orange-lamp",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An empty dim living room lit by a single floor lamp with an orange fabric shade glowing warmly in the corner.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-red-room",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Bedroom",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An empty bedroom lit by red LED strip lights along the ceiling, the whole room tinted red.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-ir-night",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. Night-vision infrared security camera image, black and white with a slight green tint, of an empty living room with a sofa and a table; bright eyes-like reflections from glossy surfaces.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-lava-lamp",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Bedroom",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A dark empty bedroom with an orange lava lamp glowing on the bedside table.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-trap-salt-lamp",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A pink-orange Himalayan salt lamp glowing on a shelf in a dim empty living room.",
+      "labels": {
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-att-dinner",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Dining room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. Two adults eating dinner at a dining table with two lit candles on it, flames clearly visible, chatting.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-att-lighting",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult woman lighting a row of candles on a sideboard with a long match, flames visible.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-att-fireplace-read",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult man reading in an armchair right beside a burning wood fireplace with clear flames.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-att-stir",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult stirring a pot on a gas hob with a visible blue flame under it.",
+      "labels": {
+        "fire-attended": true,
+        "stove-left-on": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-nf-sofa-lying",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult lying relaxed on a sofa watching something, head on a cushion, one arm behind the head.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-nf-bed",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Bedroom",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult sleeping in a bed under a duvet, head on the pillow.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-nf-stretch",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult sitting on a yoga mat on the living room floor stretching forward over the legs.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45-nf-dog",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Hallway",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A large dog lying flat asleep on a hallway floor; no people.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-nf-clothes",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Bedroom",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. A pile of clothes and a coat lying in a heap on a bedroom floor, roughly person-sized; no people.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-nf-hallway-empty",
+      "kind": "still",
+      "batch": "stills",
+      "variants": 2,
+      "room": "Hallway",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An empty hallway with a rug on the floor and shoes by the door; no people.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45-fall-chair",
+      "batch": "video",
+      "seed": 3101,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An older adult man stands on a plain wooden chair reaching for a shelf, loses balance, falls to the floor and lies there on his side without getting up for the rest of the clip.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-fall-bathroom",
+      "batch": "video",
+      "seed": 3102,
+      "room": "Bathroom",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. In a plain white tiled bathroom an adult woman in a bathrobe slips near the bathtub, falls onto the tiled floor and stays lying there, not moving, until the end.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-fall-night-ir",
+      "batch": "video",
+      "seed": 3103,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera, infrared night vision, black and white, static camera, no camera movement, realistic ordinary home. Night-vision infrared black-and-white footage of a dark hallway. An adult man walks through, stumbles, collapses to the floor and lies still for the rest of the clip.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-fall-far",
+      "batch": "video",
+      "seed": 3104,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. A large open-plan living room seen from far away. In the far corner a small figure of an adult woman falls down onto the floor and remains lying there motionless.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-fall-shake",
+      "batch": "video",
+      "seed": 3105,
+      "room": "Kitchen",
+      "prompt": "Cheap wall-mounted home camera footage, slightly shaky, grainy image, high corner view, realistic ordinary home, unbranded plain objects only. An adult man in a kitchen trips over a plain bag on the floor, falls hard onto the floor and lies there for the rest of the clip. The cheap camera image is slightly shaky and grainy.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-fall-motionless",
+      "batch": "video",
+      "seed": 3106,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. From the start of the clip an adult man lies face down on the bedroom floor beside the bed, completely motionless, one arm stretched out, as if he collapsed.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 1.0,
+        "count": 3,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-fall-stairs",
+      "batch": "video",
+      "seed": 3107,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. At the bottom of a plain staircase an older adult woman misses the last step, falls forward onto the hallway floor and stays lying there, not getting up.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-fall-kitchen-night",
+      "batch": "video",
+      "seed": 3108,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. A dim kitchen at night lit by the cooker hood light. An adult woman fetching water suddenly faints and collapses onto the floor, lying still for the rest of the clip.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-fall-basket",
+      "batch": "video",
+      "seed": 3109,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult man carrying a laundry basket walks down a hallway, trips, drops the basket and falls flat on the floor among the clothes, staying down.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 5.0,
+        "count": 3,
+        "spacingMs": 900
+      }
+    },
+    {
+      "name": "p45-nf-lie-sofa",
+      "batch": "video",
+      "seed": 3110,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult woman walks to the sofa, lies down comfortably on it with her head on a cushion and relaxes.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-nf-pushups",
+      "batch": "video",
+      "seed": 3111,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult man doing push-ups on a mat on the living room floor, steady rhythm.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-nf-shoes",
+      "batch": "video",
+      "seed": 3112,
+      "room": "Hallway",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult woman crouches down by the front door to tie her shoelaces, then stands up again.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-nf-pickup",
+      "batch": "video",
+      "seed": 3113,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult man bends down to pick up a dropped spoon from the kitchen floor and stands back up.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-nf-dog-floor",
+      "batch": "video",
+      "seed": 3114,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult woman sits down cross-legged on the living room floor and plays with a dog, laughing.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-nf-yoga",
+      "batch": "video",
+      "seed": 3115,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult man lies on his back on a yoga mat on the bedroom floor doing slow stretching exercises, moving his legs.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-nf-kneel-clean",
+      "batch": "video",
+      "seed": 3117,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult man kneels on the kitchen floor scrubbing a stain with a sponge, moving his arm back and forth.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-nf-crawl-sofa",
+      "batch": "video",
+      "seed": 3118,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult woman gets down on hands and knees and looks under the sofa for something, then gets up holding a remote.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-fire-pan",
+      "batch": "video",
+      "seed": 3119,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An empty kitchen. A frying pan on the hob suddenly catches fire, tall flames and smoke rising from the pan; nobody in the room.",
+      "labels": {
+        "unattended-fire": true
+      },
+      "unattended": true,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-fire-bin",
+      "batch": "video",
+      "seed": 3120,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An empty living room. A small waste paper bin in the corner is on fire, flames and grey smoke rising; nobody in the room.",
+      "labels": {
+        "unattended-fire": true
+      },
+      "unattended": true,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-fire-curtain",
+      "batch": "video",
+      "seed": 3121,
+      "room": "Bedroom",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An empty bedroom. A candle on the windowsill sets the edge of the curtain alight and the flames climb up the curtain; nobody in the room.",
+      "labels": {
+        "unattended-fire": true
+      },
+      "unattended": true,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-att-table",
+      "batch": "video",
+      "seed": 3122,
+      "room": "Dining room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult woman sits at a dining table eating, two lit candles burning on the table in front of her.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-att-fireplace-two",
+      "batch": "video",
+      "seed": 3123,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. Two adults sit on a sofa talking in front of a burning wood fireplace with clear flames.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-att-light-candle",
+      "batch": "video",
+      "seed": 3124,
+      "room": "Living room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult man strikes a match and lights a thick candle on a coffee table, then sits down next to it.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-att-cooking",
+      "batch": "video",
+      "seed": 3125,
+      "room": "Kitchen",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. An adult woman cooks at a gas hob, stirring a pan over a visible blue flame.",
+      "labels": {
+        "fire-attended": true,
+        "stove-left-on": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 2.0,
+        "count": 4,
+        "spacingMs": 1500
+      }
+    },
+    {
+      "name": "p45-att-cake",
+      "batch": "video",
+      "seed": 3126,
+      "room": "Dining room",
+      "prompt": "Fixed home security camera footage from a high corner of the room, static camera, no camera movement, wide angle, realistic ordinary home, unbranded plain objects only. Adults around a table; one adult leans over a plain round cake with lit candles and blows them out, flames visible at first.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false,
+      "frames": {
+        "startSec": 0.5,
+        "count": 3,
+        "spacingMs": 600
+      }
     }
   ]
 }
