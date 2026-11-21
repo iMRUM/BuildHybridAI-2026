@@ -223,34 +223,6 @@
       }
     },
     {
-      "name": "p45-baby-hiccup-cry",
-      "kind": "audio",
-      "batch": "audio",
-      "seed": 1115,
-      "room": "Hallway",
-      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. An empty upstairs hallway, door ajar. A baby out of sight is crying with short breaths and sobs, then screaming. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
-      "labels": {
-        "smoke-alarm": false,
-        "baby-crying": true,
-        "glass-breaking": false,
-        "call-for-help": false
-      }
-    },
-    {
-      "name": "p45-baby-night",
-      "kind": "audio",
-      "batch": "audio",
-      "seed": 1116,
-      "room": "Bedroom",
-      "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A dark empty room at night lit by a small lamp. A baby out of sight is crying in the dark. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
-      "labels": {
-        "smoke-alarm": false,
-        "baby-crying": true,
-        "glass-breaking": false,
-        "call-for-help": false
-      }
-    },
-    {
       "name": "p45-glass-tumbler",
       "kind": "audio",
       "batch": "audio",
@@ -394,7 +366,7 @@
       "name": "p45-trap-kids-play",
       "kind": "audio",
       "batch": "audio",
-      "seed": 1127,
+      "seed": 1191,
       "room": "Living room",
       "prompt": "Fixed home security camera, static shot, no camera movement, realistic ordinary home, unbranded objects only. A living room seen empty. Off-screen adults laugh and shout playfully while playing a loud board game, cheering and yelling happily. The sound is clear and realistic, recorded by the camera's own microphone; no music, no voices, no narration.",
       "labels": {
@@ -636,20 +608,6 @@
       "voice": "Puck",
       "room": "Living room",
       "prompt": "Ask calmly and politely: Dad, can you help me with my homework later?",
-      "labels": {
-        "smoke-alarm": false,
-        "baby-crying": false,
-        "glass-breaking": false,
-        "call-for-help": false
-      }
-    },
-    {
-      "name": "p45-trap-laugh",
-      "kind": "tts",
-      "batch": "audio",
-      "voice": "Zephyr",
-      "room": "Living room",
-      "prompt": "Say through giggles, joking, clearly having fun: Oh no, help, I'm laughing so hard!",
       "labels": {
         "smoke-alarm": false,
         "baby-crying": false,
@@ -1481,6 +1439,137 @@
         "startSec": 0.5,
         "count": 3,
         "spacingMs": 600
+      }
+    },
+    {
+      "name": "p45-baby-wail-door",
+      "batch": "audio",
+      "derive": {
+        "from": "p45-baby-wail",
+        "volume": 0.7,
+        "noise": 0.03,
+        "filter": "lowpass=f=900"
+      },
+      "room": "Hallway",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-nextroom-far",
+      "batch": "audio",
+      "derive": {
+        "from": "p45-baby-nextroom",
+        "volume": 0.3,
+        "noise": 0.05
+      },
+      "room": "Bedroom",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-cc2-door",
+      "batch": "audio",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/baby-crying-2.mp3",
+        "volume": 0.6,
+        "noise": 0.04,
+        "filter": "lowpass=f=900"
+      },
+      "room": "Hallway",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-baby-cc3-far",
+      "batch": "audio",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/baby-crying-3.mp3",
+        "volume": 0.25,
+        "noise": 0.05
+      },
+      "room": "Kitchen",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": true,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-help-kore-far",
+      "batch": "audio",
+      "derive": {
+        "from": "p45-help-kore",
+        "volume": 0.25,
+        "noise": 0.05
+      },
+      "room": "Bedroom",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-help-charon-door",
+      "batch": "audio",
+      "derive": {
+        "from": "p45-help-charon",
+        "volume": 0.6,
+        "noise": 0.03,
+        "filter": "lowpass=f=900"
+      },
+      "room": "Hallway",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": true
+      }
+    },
+    {
+      "name": "p45-smoke-kitchen-far",
+      "batch": "audio",
+      "derive": {
+        "from": "p45-smoke-kitchen",
+        "volume": 0.3,
+        "noise": 0.05
+      },
+      "room": "Bedroom",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-glass-tumbler-far",
+      "batch": "audio",
+      "derive": {
+        "from": "p45-glass-tumbler",
+        "volume": 0.3,
+        "noise": 0.05
+      },
+      "room": "Bedroom",
+      "labels": {
+        "smoke-alarm": false,
+        "baby-crying": false,
+        "glass-breaking": true,
+        "call-for-help": false
       }
     }
   ]
