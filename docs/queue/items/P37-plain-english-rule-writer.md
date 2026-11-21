@@ -35,3 +35,4 @@ amendments, "premise wrong" corrections.
 
 - 2026-11-21: added by `/superbrainstorming` after a review of the Devpost site (spec §10).
 - 2026-11-21: Design waiting for owner review: docs/superpowers/specs/2026-11-21-p37-plain-english-rule-writer-design.md
+- 2026-11-21: Owner approved the design.
