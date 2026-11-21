@@ -15,6 +15,7 @@ import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { nodeMediaConstraints } from "../../sources/webrtc/media";
 import { clearPairing, loadPairing, parsePairing, savePairing, type Pairing } from "../../sources/webrtc/pairing";
 import { useWakeLock } from "./useWakeLock";
+import { NodeEmptyArt } from "./NodeEmptyArt";
 import "./node.css";
 
 type SourceInfo = { name: string; room: string };
@@ -40,7 +41,7 @@ const defaultReadSource: ReadSource = async (p) => {
 const STATUS: Record<NodeState, string> = {
   idle: "",
   connecting: "Connecting…",
-  live: "Live",
+  live: "Watching",
   reconnecting: "Reconnecting…",
   "cant-connect": "Can't reach the hub",
   "hub-not-answering": "Hub not answering",
@@ -87,6 +88,9 @@ export function NodeScreen({ deps }: { deps?: Deps } = {}) {
     return (
       <div className="node">
         <h1>Camera node</h1>
+        <div className="node-art">
+          <NodeEmptyArt />
+        </div>
         <Empty
           title="Scan the QR code on the hub"
           hint="On the laptop hub, choose + Add, then Phone camera. Scan the code with this phone's camera to turn it into a camera for your home."
@@ -234,8 +238,10 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
 
   return (
     <div className="node">
-      <h1>Camera node</h1>
-      <p className="node-where">{info.name} · {info.room}</p>
+      <div className="node-head">
+        <h1>{info.room || info.name}</h1>
+        {info.room && <p className="muted">{info.name}</p>}
+      </div>
       <fieldset className="segmented" disabled={running}>
         <legend className="sr-only">Camera</legend>
         <label><input type="radio" name="camera" checked={camera === "rear"} onChange={() => setCamera("rear")} /> Rear</label>
@@ -243,24 +249,31 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
       </fieldset>
       {running ? (
         <>
-          <video ref={video} autoPlay muted playsInline />
+          <div className={`node-preview${st.state === "live" ? " awake" : ""}`}>
+            <video ref={video} autoPlay muted playsInline />
+          </div>
           <p className="node-status" role="status">
-            <span className={`pill node-${st.state}`}>{STATUS[st.state]}</span>
+            <span className={`pill node-${st.state}`}>
+              {st.state === "live" && <span className="node-dot" aria-hidden="true" />}
+              {STATUS[st.state]}
+            </span>
           </p>
           {st.state === "cant-connect" && <p className="small">{CANT_CONNECT_HINT}</p>}
-          <p className="small">
-            {wake.state === "on"
-              ? "Screen stays on"
-              : wake.state === "unsupported" || wake.state === "denied"
-                ? "Screen may turn off: keep this page open"
-                : "Keeping screen on…"}
-          </p>
-          {ago != null && <p className="small">Last ping {ago} s ago</p>}
-          {played && (
-            <p className="small">
-              Played {played.sound} · {new Date(played.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-            </p>
-          )}
+          <ul className="node-meta">
+            <li>
+              {wake.state === "on"
+                ? "Screen stays on"
+                : wake.state === "unsupported" || wake.state === "denied"
+                  ? "Screen may turn off: keep this page open"
+                  : "Keeping screen on…"}
+            </li>
+            {ago != null && <li className="tabular">Last ping {ago} s ago</li>}
+            {played && (
+              <li>
+                Played {played.sound} · {new Date(played.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </li>
+            )}
+          </ul>
           <button type="button" className="block" onClick={() => void session.stop()}>Stop</button>
         </>
       ) : (

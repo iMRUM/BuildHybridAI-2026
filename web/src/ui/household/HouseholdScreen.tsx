@@ -36,6 +36,7 @@ export type HouseholdDeps = {
   now?: () => number;
 };
 
+const ROLE_TEXT = { primary: "Primary", secondary: "Backup" } as const;
 const MIN_SEC = 15;
 const MAX_SEC = 600;
 
@@ -176,110 +177,120 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
     <section className="household">
       <h1>Household</h1>
       {error && <ErrorState message={error} />}
-      <ul className="members">
-        {memberIds.map((id) => {
-          const role = household.members[id];
-          return (
-            <li key={id}>
-              <span>{nameOf(id)}</span> <span className="muted">{role}</span>
-              {isOwner && id !== uid && (
-                <>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      run(
-                        () => (deps.setMemberRole ?? setMemberRole)(household.id, id, role === "primary" ? "secondary" : "primary"),
-                        retryHousehold,
-                      )
-                    }
-                  >
-                    {role === "primary" ? "Make secondary" : "Make primary"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => run(() => (deps.removeMember ?? removeMember)(household.id, id), retryHousehold)}
-                  >
-                    Remove
-                  </button>
-                </>
-              )}
-              {!isOwner && id === uid && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    run(() => (deps.removeMember ?? removeMember)(household.id, uid), () => {
-                      retryHousehold();
-                      navigate("/");
-                    })
-                  }
-                >
-                  Leave household
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {isPrimary && (
-        <>
-          <button type="button" disabled={busy} onClick={onInvite}>
-            Invite a backup contact
-          </button>
-          {link && (
-            <div className="invite">
-              <p className="invite-link">{link.url}</p>
-              <button type="button" onClick={onCopy}>
-                {copied ? "Copied" : "Copy"}
-              </button>
-              {link.qr && <img src={link.qr} alt="Invite QR code" width={200} height={200} />}
-            </div>
-          )}
-          {openInvites.length === 0 && <p className="muted">No open invites.</p>}
-          {openInvites.length > 0 && (
-            <ul className="invites">
-              {openInvites.map((i) => {
-                const hours = Math.max(1, Math.ceil((i.expiresAt!.toMillis() - now()) / 3_600_000));
-                return (
-                  <li key={i.id}>
-                    <span>{`Expires in ${hours} h`}</span>
+      <section className="panel" aria-labelledby="hh-members">
+        <h2 id="hh-members">Members</h2>
+        <ul className="members">
+          {memberIds.map((id) => {
+            const role = household.members[id];
+            return (
+              <li key={id}>
+                <span className="member-name">{nameOf(id)}</span> <span className="pill">{ROLE_TEXT[role]}</span>
+                {isOwner && id !== uid && (
+                  <>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() =>
                         run(
-                          () => (deps.revokeInvite ?? revokeInvite)(household.id, i.id),
-                          // A revoked invite's link and QR no longer work: take them off the screen.
-                          () => setLink((l) => (l?.inviteId === i.id ? null : l)),
+                          () => (deps.setMemberRole ?? setMemberRole)(household.id, id, role === "primary" ? "secondary" : "primary"),
+                          retryHousehold,
                         )
                       }
                     >
-                      Revoke
+                      {role === "primary" ? "Make secondary" : "Make primary"}
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <label>
-            Escalate after (seconds)
-            <input
-              type="number"
-              min={MIN_SEC}
-              max={MAX_SEC}
-              value={delay ?? String(household.settings.escalateAfterSec)}
-              onChange={(e) => setDelay(e.target.value)}
-              onBlur={onDelayBlur}
-            />
-          </label>
-          {delayError && (
-            <p role="alert" className="field-error">
-              Enter 15 to 600 seconds.
-            </p>
-          )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => run(() => (deps.removeMember ?? removeMember)(household.id, id), retryHousehold)}
+                    >
+                      Remove
+                    </button>
+                  </>
+                )}
+                {!isOwner && id === uid && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      run(() => (deps.removeMember ?? removeMember)(household.id, uid), () => {
+                        retryHousehold();
+                        navigate("/");
+                      })
+                    }
+                  >
+                    Leave household
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {isPrimary && (
+        <>
+          <section className="panel" aria-labelledby="hh-backup">
+            <h2 id="hh-backup">Backup contacts</h2>
+            <p className="muted">A backup contact gets a critical alert if nobody here answers it in time.</p>
+            <button type="button" disabled={busy} onClick={onInvite}>
+              Invite a backup contact
+            </button>
+            {link && (
+              <div className="invite">
+                <p className="invite-link">{link.url}</p>
+                <button type="button" onClick={onCopy}>
+                  {copied ? "Copied" : "Copy"}
+                </button>
+                {link.qr && <img src={link.qr} alt="Invite QR code" width={200} height={200} />}
+              </div>
+            )}
+            {openInvites.length === 0 && <p className="muted">No open invites.</p>}
+            {openInvites.length > 0 && (
+              <ul className="invites">
+                {openInvites.map((i) => {
+                  const hours = Math.max(1, Math.ceil((i.expiresAt!.toMillis() - now()) / 3_600_000));
+                  return (
+                    <li key={i.id}>
+                      <span>{`Expires in ${hours} h`}</span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          run(
+                            () => (deps.revokeInvite ?? revokeInvite)(household.id, i.id),
+                            // A revoked invite's link and QR no longer work: take them off the screen.
+                            () => setLink((l) => (l?.inviteId === i.id ? null : l)),
+                          )
+                        }
+                      >
+                        Revoke
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          <section className="panel" aria-labelledby="hh-escalation">
+            <h2 id="hh-escalation">Escalation</h2>
+            <label>
+              Escalate after (seconds)
+              <input
+                type="number"
+                min={MIN_SEC}
+                max={MAX_SEC}
+                value={delay ?? String(household.settings.escalateAfterSec)}
+                onChange={(e) => setDelay(e.target.value)}
+                onBlur={onDelayBlur}
+              />
+            </label>
+            {delayError && (
+              <p role="alert" className="field-error">
+                Enter 15 to 600 seconds.
+              </p>
+            )}
+          </section>
         </>
       )}
     </section>

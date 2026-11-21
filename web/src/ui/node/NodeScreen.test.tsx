@@ -72,9 +72,33 @@ describe("NodeScreen", () => {
     expect(screen.getByText(/On the laptop hub, choose \+ Add, then Phone camera/)).toBeInTheDocument();
   });
 
+  it("unpaired shows the drawn art", () => {
+    const { container } = setup("/node", { session: () => fakeSession().session, readSource: source });
+    expect(container.querySelector(".node-art svg")).not.toBeNull();
+  });
+
+  it("heads the screen with the room name and the camera under it", async () => {
+    setup("/node?hid=h1&source=s1", { session: () => fakeSession().session, readSource: source });
+    expect(await screen.findByRole("heading", { level: 1, name: "Kitchen" })).toBeInTheDocument();
+    expect(screen.getByText("Kitchen cam")).toBeInTheDocument();
+  });
+
+  it("only the live preview breathes", async () => {
+    const f = fakeSession();
+    const { container } = setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
+    await screen.findByRole("heading", { name: "Kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await screen.findByText("Connecting…");
+    expect(container.querySelector(".node-preview")).not.toHaveClass("awake");
+    act(() => f.emit("live"));
+    expect(container.querySelector(".node-preview")).toHaveClass("awake");
+    act(() => f.emit("reconnecting"));
+    expect(container.querySelector(".node-preview")).not.toHaveClass("awake");
+  });
+
   it("saves pairing params from the URL", async () => {
     setup("/node?hid=h1&source=s1", { session: () => fakeSession().session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     expect(loadPairing()).toEqual({ hid: "h1", sourceId: "s1" });
   });
 
@@ -82,7 +106,7 @@ describe("NodeScreen", () => {
     savePairing({ hid: "h2", sourceId: "s2" });
     const readSource = vi.fn(source);
     setup("/node", { session: () => fakeSession().session, readSource });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     expect(readSource).toHaveBeenCalledWith({ hid: "h2", sourceId: "s2" });
   });
 
@@ -105,13 +129,13 @@ describe("NodeScreen", () => {
     setup("/node?hid=h1&source=s1", { session: () => fakeSession().session, readSource });
     expect(await screen.findByText("Couldn't load this camera: offline")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
   });
 
   it("starts the rear camera by default and the front when chosen", async () => {
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(f.s.start).toHaveBeenCalledWith("rear"));
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
@@ -124,12 +148,11 @@ describe("NodeScreen", () => {
   it("shows status, wake lock and last ping while running", async () => {
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await screen.findByText("Connecting…");
     act(() => f.emit("live"));
-    expect(screen.getByText("Live")).toBeInTheDocument();
-    expect(screen.getByText("Live")).toHaveClass("pill", "node-live");
+    expect(screen.getByText("Watching")).toHaveClass("pill", "node-live");
     expect(screen.getByText(/Screen may turn off/)).toBeInTheDocument(); // jsdom has no wakeLock
     act(() => f.ping(Date.now()));
     expect(screen.getByText(/Last ping \d+ s ago/)).toBeInTheDocument();
@@ -142,7 +165,7 @@ describe("NodeScreen", () => {
   it("explains when it can't reach the hub, and keeps Stop", async () => {
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await screen.findByText("Connecting…");
     act(() => f.emit("cant-connect"));
@@ -160,7 +183,7 @@ describe("NodeScreen", () => {
   it("says another phone took over and allows starting again", async () => {
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await screen.findByText("Connecting…");
     act(() => f.emit("taken-over"));
@@ -171,7 +194,7 @@ describe("NodeScreen", () => {
   it("shows an error and allows starting again", async () => {
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await screen.findByText("Connecting…");
     act(() => f.emit("error", "Permission denied"));
@@ -187,7 +210,7 @@ describe("NodeScreen", () => {
       return new Promise<MediaStream>((_, rej) => (reject = rej));
     });
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
     await act(async () => reject(new Error("start superseded")));
@@ -199,7 +222,7 @@ describe("NodeScreen", () => {
     const f = fakeSession();
     Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: () => new Promise(() => {}) } });
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await screen.findByText("Keeping screen on…");
     expect(screen.queryByText(/Screen may turn off/)).toBeNull();
@@ -210,7 +233,7 @@ describe("NodeScreen", () => {
     savePairing({ hid: "old", sourceId: "old" });
     const readSource = vi.fn(source);
     setup("/node?hid=h1&source=s1", { session: () => fakeSession().session, readSource });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     expect(readSource).toHaveBeenCalledWith({ hid: "h1", sourceId: "s1" });
     expect(loadPairing()).toEqual({ hid: "h1", sourceId: "s1" });
   });
@@ -229,7 +252,7 @@ describe("NodeScreen", () => {
   it("follows the session's stream in the self-preview", async () => {
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await screen.findByText("Connecting…");
     const video = document.querySelector("video") as HTMLVideoElement;
@@ -244,7 +267,7 @@ describe("NodeScreen", () => {
   it("stops the session on unmount", async () => {
     const f = fakeSession();
     const { unmount } = setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     unmount();
     expect(f.s.stop).toHaveBeenCalled();
   });
@@ -263,7 +286,7 @@ describe("NodeScreen sounds", () => {
       readSource: source,
       player,
     });
-    await screen.findByText("Kitchen cam · Kitchen");
+    await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     expect(player.unlock).toHaveBeenCalledTimes(1);
     await screen.findByText("Connecting…");

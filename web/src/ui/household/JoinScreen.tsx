@@ -11,6 +11,7 @@ import {
 } from "../../household/members";
 import { retryHousehold } from "../../household/useHousehold";
 import { Loading } from "../shell/states";
+import { Mark } from "../shell/Mark";
 import "./household.css";
 
 export type JoinDeps = {
@@ -90,9 +91,10 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
       }
     };
     return (
-      <section className="join">
+      <section className="join panel">
+        <Mark size={40} />
         <p>Sign in with Google to accept</p>
-        <button type="button" className="button" disabled={signingIn} onClick={onSignIn}>
+        <button type="button" className="primary" disabled={signingIn} onClick={onSignIn}>
           Sign in
         </button>
         {signInError && <p role="alert" className="banner error">{signInError}</p>}
@@ -127,7 +129,8 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
 
   if (view.kind === "error") {
     return (
-      <section className="join">
+      <section className="join panel">
+        <Mark size={40} />
         <p role="alert" className="banner error">{MEMBER_ERROR_TEXT[view.code]}</p>
         {view.code === "in-another-household" && <Link to="/household">Go to your household</Link>}
         {view.retryPreview && (
@@ -143,11 +146,13 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   }
 
   return (
-    <section className="join">
-      <p>{`Join ${view.ownerName}'s household as a backup contact? You'll get an alert if nobody responds to a critical alarm.`}</p>
+    <section className="join panel">
+      <Mark size={40} />
+      <h1>{`Join ${view.ownerName}'s household?`}</h1>
+      <p>As a backup contact, you'll get an alert if nobody responds to a critical alarm.</p>
       {acceptError && <p role="alert" className="banner error">{MEMBER_ERROR_TEXT[acceptError]}</p>}
       <div className="join-buttons">
-        <button type="button" disabled={busy} onClick={onAccept}>
+        <button type="button" className="primary" disabled={busy} onClick={onAccept}>
           Accept
         </button>
         <button type="button" disabled={busy} onClick={() => navigate("/")}>

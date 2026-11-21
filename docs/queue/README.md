@@ -98,6 +98,7 @@ short label for grouping.
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
 | P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | todo |  |  | D |
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
+| P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | todo | P45 | tools/clipgen, tools/harness/src, tools/harness/clips | D |
 | P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | todo |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | todo |  | web/src/triggers | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | todo |  | web/src/inference/text, tools/texteval | D |
@@ -110,8 +111,9 @@ short label for grouping.
 | P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | done | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
 | P39 | [Design direction and UI skills](items/P39-design-direction-and-ui-skills.md) | done |  | .claude/skills, docs/design | D |
 | P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | done | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
-| P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | todo | P40 | web/src/ui/hub | D |
-| P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | todo | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
+| P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | done | P40 | web/src/ui/hub | D |
+| P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
+| P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | todo |  | functions/, web/src/ui/alerts, hosted:firebase | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |

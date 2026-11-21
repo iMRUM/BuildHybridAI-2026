@@ -56,8 +56,9 @@ describe("JoinScreen", () => {
 
   it("offers an open invite", async () => {
     setup();
-    expect(await screen.findByText("Join Ada's household as a backup contact? You'll get an alert if nobody responds to a critical alarm.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Join Ada's household?" })).toBeTruthy();
+    expect(screen.getByText("As a backup contact, you'll get an alert if nobody responds to a critical alarm.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Accept" }).className).toContain("primary");
     expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
   });
 
@@ -106,7 +107,7 @@ describe("JoinScreen", () => {
     const { navigate } = setup({ accept });
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     expect((await screen.findByRole("alert")).textContent).toBe(MEMBER_ERROR_TEXT.offline);
-    expect(screen.getByText(/Join Ada's household/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Join Ada's household?" })).toBeTruthy();
     const again = screen.getByRole("button", { name: "Accept" }) as HTMLButtonElement;
     expect(again.disabled).toBe(false);
     fireEvent.click(again);

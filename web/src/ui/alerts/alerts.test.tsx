@@ -7,6 +7,7 @@ import type { PushSupport } from "../../alerts/push";
 import { AuthProvider } from "../../auth/AuthProvider";
 import type { EventDoc } from "../../rules/model";
 import { cv, dv, event } from "../hub/fixtures.test-util";
+import { event as baseEvent } from "../hub/fixtures.test-util";
 import { AlertDetail } from "./AlertDetail";
 import { AlertsScreen, type AlertsDeps } from "./AlertsScreen";
 
@@ -168,8 +169,9 @@ describe("feed", () => {
     expect(links[0].textContent).toContain("Smoke near the stove");
     expect(screen.getByText("False alarm")).toBeTruthy();
     expect(links[2].className).toContain("muted");
-    // Fixed row structure: severity and time on top, then title, text, then the badges.
-    expect(links[0].querySelector(".alert-row-head .alert-time")).toBeTruthy();
+    // Fixed row structure: title and room, text, a meta line with the time, then the badges.
+    expect(links[0].querySelector(".alert-row-title")?.textContent).toBe("Newest");
+    expect(links[0].querySelector(".alert-meta")?.textContent).toMatch(/ · /);
     expect(links[1].querySelector(".alert-row-tags")?.textContent).toContain("False alarm");
     expect(links[0].className).not.toContain("muted");
   });
@@ -197,10 +199,29 @@ describe("feed", () => {
   });
 
   it("marks where each alert was decided", async () => {
-    feed([event({ id: "a", cloud: null }), event({ id: "b", cloud: { match: true, confidence: 0.9, note: "", latencyMs: 1 } })]);
+    feed([event({ id: "a", cloud: null }), event({ id: "b", cloud: cv(true) }), event({ id: "c", device: null, cloud: cv(true) })]);
     const links = await screen.findAllByRole("link");
-    expect(links[0].textContent).toContain("on-device");
-    expect(links[1].textContent).toContain("cloud-confirmed");
+    expect(links[0].querySelector(".badge-device")?.textContent).toBe("On the laptop");
+    expect(links[1].querySelector(".badge-cloud")?.textContent).toBe("Cloud confirmed");
+    expect(links[2].querySelector(".badge-cloud")?.textContent).toBe("Heard in the cloud");
+  });
+
+  it("unanswered critical rows are open, answered ones quiet", async () => {
+    feed([
+      event({ id: "a" }),
+      event({ id: "b", ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }),
+      event({ id: "c", severity: "warning" }),
+    ]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].className).toContain("open");
+    expect(links[1].className).not.toContain("open");
+    expect(links[2].className).not.toContain("open");
+  });
+
+  it("has no uppercase severity label", async () => {
+    feed([event({ id: "a" })]);
+    await screen.findAllByRole("link");
+    expect(screen.queryByText("critical")).toBeNull();
   });
 
   it("shows a dismissible banner for a foreground push", async () => {
@@ -251,8 +272,25 @@ describe("detail", () => {
     const h1 = await screen.findByRole("heading", { level: 1 });
     const head = h1.closest(".alert-head");
     expect(head?.className).toContain("sev-critical");
-    expect(head?.textContent).toMatch(/critical/i);
-    expect(head?.textContent).toContain("Kitchen");
+    expect(head?.textContent).toContain("Critical alert");
+    expect(head?.textContent).toContain("Kitchen · ");
+  });
+
+  it("critical detail shows the red block with room, clock time, title and text", async () => {
+    detail("/alerts/u1/e1", event({ severity: "critical" }));
+    const head = (await screen.findByRole("heading", { level: 1, name: "Unattended fire" })).closest(".alert-head");
+    const time = new Date(1_000_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    expect(head?.querySelector(".alert-meta")?.textContent).toBe(`Kitchen · ${time}`);
+    expect(head?.textContent).toContain("Smoke near the stove");
+    expect(screen.queryByText(/^critical$/i)).toBeNull();
+  });
+
+  it("a warning has no red block and no Critical alert label", async () => {
+    detail("/alerts/u1/e1", event({ severity: "warning" }));
+    const head = (await screen.findByRole("heading", { level: 1 })).closest(".alert-head");
+    expect(head?.className).toContain("sev-warning");
+    expect(screen.queryByText("Critical alert")).toBeNull();
+    expect(document.querySelector(".escalation")).toBeNull();
   });
 
   it("acks Seen it once", async () => {
@@ -410,6 +448,120 @@ describe("detail", () => {
     a.unmount();
     detail("/alerts/u1/e1", null);
     expect(await screen.findByText("This alert no longer exists.")).toBeTruthy();
+  });
+});
+
+describe("escalation countdown", () => {
+  const event = (p: Partial<EventDoc> = {}) => baseEvent({ actions: [{ type: "escalate" }], ...p });
+  const household = (myRole: "primary" | "secondary" = "primary") => ({
+    members: { u1: "primary" as const, u2: "secondary" as const },
+    settings: { unattendedWindowSec: 120, escalateAfterSec: 60 },
+    myRole,
+  });
+  const profiles = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+    cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }]);
+    return () => {};
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("counts down to the backup contact, once a second", () => {
+    vi.useFakeTimers();
+    let t = NOW;
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: household(),
+      watchProfiles: profiles,
+      now: () => t,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe("If nobody answers, Dana gets this alert in 0:42.");
+    t += 1000;
+    act(() => vi.advanceTimersByTime(1000));
+    expect(document.querySelector(".escalation")?.textContent).toContain("0:41");
+  });
+
+  it("the ticking countdown is not a live region (screen readers would read it every second)", () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: household(),
+      watchProfiles: profiles,
+    });
+    const box = document.querySelector(".escalation")!;
+    expect(box.getAttribute("role")).toBeNull();
+    expect(box.getAttribute("aria-live")).toBeNull();
+    expect(box.closest("[aria-live],[role=status]")).toBeNull();
+  });
+
+  it("no countdown on a critical alert without an escalate action", () => {
+    detail("/alerts/u1/e1", event({ actions: [] }), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")).toBeNull();
+  });
+
+  it("a backup contact is told the alert comes to them", () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: { ...household("secondary"), members: { o: "primary", u1: "secondary" } },
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe("If nobody answers, this comes to you in 0:42.");
+  });
+
+  it("hides the countdown once acked", () => {
+    const { push } = detail("/alerts/u1/e1", event(), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")).not.toBeNull();
+    push(event({ ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }));
+    expect(document.querySelector(".escalation")).toBeNull();
+    expect(screen.getByText(/Marked Seen/)).toBeTruthy();
+  });
+
+  it("says sent after escalation", () => {
+    const at = 1_000_000 + 61_000;
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(at) }), { household: household(), watchProfiles: profiles });
+    const time = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    expect(document.querySelector(".escalation")?.textContent).toBe(`Sent to Dana at ${time}.`);
+  });
+
+  it("tells a backup contact it came to them", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000) }), {
+      household: household("secondary"),
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe("Nobody answered in time, so this came to you.");
+  });
+
+  it("with no backup contact, offers a primary the household link", () => {
+    detail("/alerts/u1/e1", event());
+    expect(document.querySelector(".escalation")?.textContent).toBe("No backup contact yet. Add one");
+    expect(screen.getByRole("link", { name: "Add one" }).getAttribute("href")).toBe("/household");
+  });
+
+  it("guest: no profile subscription", () => {
+    const spy = vi.fn(profiles);
+    render(
+      <AuthProvider value={{ user: { uid: "u1", isAnonymous: true } as User, loading: false }}>
+        <MemoryRouter initialEntries={["/alerts/u1/e1"]}>
+          <Routes>
+            <Route
+              path="/alerts/:hid/:eventId"
+              element={
+                <AlertDetail
+                  deps={{
+                    hid: "u1",
+                    household: household(),
+                    watchProfiles: spy as never,
+                    watchEvent: ((_d: unknown, _h: string, _i: string, cb: (e: EventDoc | null) => void) => {
+                      cb(event());
+                      return () => {};
+                    }) as never,
+                    ack: vi.fn(async () => {}),
+                    loadSnapshot: async () => ({ kind: "expired" as const }),
+                    now: clock,
+                  }}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    expect(spy).not.toHaveBeenCalled();
+    expect(document.querySelector(".escalation")?.textContent).toContain("No backup contact yet.");
   });
 });
 

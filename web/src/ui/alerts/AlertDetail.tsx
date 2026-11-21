@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sharedPlayer } from "../../actions/player";
 import { sharedSpeech } from "../../voice";
 import { Link, useParams } from "react-router";
@@ -7,7 +7,11 @@ import { loadSnapshot as loadSnapshotFn, snapshotPlaceholder, type SnapshotState
 import { useAuth } from "../../auth/AuthProvider";
 import { db, storage } from "../../firebase/app";
 import { ackEvent, type watchEvent as watchEventFn } from "../../rules/eventsRepo";
-import type { AckKind, EventDoc } from "../../rules/model";
+import { DEFAULT_SETTINGS, type AckKind, type EventDoc } from "../../rules/model";
+import type { Household } from "../../household/household";
+import { watchProfiles as watchProfilesFn, type ProfileDoc } from "../../household/members";
+import { Countdown } from "./Countdown";
+import { clockTime } from "./escalation";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import { HouseholdError } from "../../household/HouseholdError";
 import { useHousehold } from "../../household/useHousehold";
@@ -26,7 +30,13 @@ export type DetailDeps = {
   now?: () => number;
   /** Says the alert text on this device (P35). Default: shared player + speech cache. */
   speak?: (text: string) => Promise<void>;
+  /** Used with `hid`; otherwise it comes from useHousehold. Default: no members, default settings. */
+  household?: DetailHousehold;
+  watchProfiles?: typeof watchProfilesFn;
 };
+
+type DetailHousehold = Pick<Household, "members" | "settings" | "myRole">;
+const NO_HOUSEHOLD: DetailHousehold = { members: {}, settings: DEFAULT_SETTINGS, myRole: "primary" };
 
 async function speakHere(text: string): Promise<void> {
   const player = sharedPlayer();
@@ -40,23 +50,36 @@ const ackLabel = { seen: "Seen", false_alarm: "False alarm" } as const;
 
 /** Opened by the push notification: /alerts/<hid>/<eventId>. */
 export function AlertDetail({ deps = {} }: { deps?: DetailDeps }) {
-  if (deps.hid !== undefined) return <DetailBody myHid={deps.hid} deps={deps} />;
+  if (deps.hid !== undefined) return <DetailBody myHid={deps.hid} household={deps.household ?? NO_HOUSEHOLD} deps={deps} />;
   return <WithHousehold deps={deps} />;
 }
 
 function WithHousehold({ deps }: { deps: DetailDeps }) {
   const { user } = useAuth();
   const household = useHousehold(user);
-  if (household.status === "ready") return <DetailBody myHid={household.household.id} deps={deps} />;
+  if (household.status === "ready") return <DetailBody myHid={household.household.id} household={household.household} deps={deps} />;
   return (
     <div className="alert-detail">
-      <Link to="/alerts">All alerts</Link>
+      <Link to="/alerts" className="back-link">All alerts</Link>
       {household.status === "error" ? <HouseholdError state={household} /> : <Loading label="Loading household…" />}
     </div>
   );
 }
 
-function DetailBody({ myHid, deps }: { myHid: string; deps: DetailDeps }) {
+/** Display names of the household's secondary members; none for guests (the rules refuse them). */
+function useBackupNames(hid: string, household: DetailHousehold, anonymous: boolean, viewer: string, watch: typeof watchProfilesFn): string[] {
+  const backups = Object.keys(household.members).filter((id) => household.members[id] === "secondary" && id !== viewer);
+  const key = backups.join(",");
+  const [profiles, setProfiles] = useState<ProfileDoc[]>([]);
+  useEffect(() => {
+    if (!hid || anonymous || !key) return;
+    return watch(db, hid, setProfiles, () => setProfiles([]));
+  }, [hid, anonymous, key, watch]);
+  if (anonymous) return [];
+  return backups.map((id) => profiles.find((p) => p.uid === id)?.displayName ?? "");
+}
+
+function DetailBody({ myHid, household, deps }: { myHid: string; household: DetailHousehold; deps: DetailDeps }) {
   const { hid = "", eventId = "" } = useParams();
   const { user } = useAuth();
   const uid = user?.uid;
@@ -67,17 +90,20 @@ function DetailBody({ myHid, deps }: { myHid: string; deps: DetailDeps }) {
   const ack = deps.ack ?? ((h: string, id: string, kind: AckKind) => ackEvent(db, h, id, uid ?? "", kind));
   const load = deps.loadSnapshot ?? ((p: string) => loadSnapshotFn(storage, p));
   const loadClip = deps.loadClip ?? ((p: string) => loadClipFn(storage, p));
+  const anonymous = !user || !!user.isAnonymous;
+  const names = useBackupNames(mine ? hid : "", household, anonymous, uid ?? "", deps.watchProfiles ?? watchProfilesFn);
+  const countdown = (ev: EventDoc) => <Countdown event={ev} household={household} names={names} clock={deps.now} />;
 
   let body;
   if (!mine) body = <ErrorState message="This alert belongs to another household." />;
   else if (state.status === "loading") body = <Loading label="Loading alert…" />;
   else if (state.status === "missing") body = <Empty title="This alert no longer exists." />;
   else if (state.status === "error") body = <ErrorState message={`Couldn't load this alert: ${state.message}`} />;
-  else body = <Body event={state.event} now={now} ack={ack} load={load} loadClip={loadClip} hid={hid} speak={deps.speak ?? speakHere} />;
+  else body = <Body event={state.event} now={now} ack={ack} load={load} loadClip={loadClip} hid={hid} speak={deps.speak ?? speakHere} countdown={countdown} />;
 
   return (
     <div className="alert-detail">
-      <Link to="/alerts">All alerts</Link>
+      <Link to="/alerts" className="back-link">All alerts</Link>
       {body}
     </div>
   );
@@ -100,6 +126,7 @@ type BodyProps = {
   loadClip: NonNullable<DetailDeps["loadClip"]>;
   hid: string;
   speak: NonNullable<DetailDeps["speak"]>;
+  countdown: (ev: EventDoc) => ReactNode;
 };
 
 function ReadAloud({ text, speak }: { text: string; speak: BodyProps["speak"] }) {
@@ -114,7 +141,7 @@ function ReadAloud({ text, speak }: { text: string; speak: BodyProps["speak"] })
   };
   return (
     <p className="read-aloud">
-      <button type="button" className="compact" onClick={go} disabled={speaking}>
+      <button type="button" className="block" onClick={go} disabled={speaking}>
         {speaking ? "Speaking…" : "Read aloud"}
       </button>
       {err && <span className="error"> Couldn't read it aloud: {err}</span>}
@@ -122,7 +149,8 @@ function ReadAloud({ text, speak }: { text: string; speak: BodyProps["speak"] })
   );
 }
 
-function Body({ event: ev, now, ack, load, loadClip, hid, speak }: BodyProps) {
+
+function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: BodyProps) {
   const snap: SnapshotState = useStoredMedia(ev.snapshotPath, load, { kind: snapshotPlaceholder(ev, now) });
   const clip: ClipState = useStoredMedia(ev.clipPath, loadClip, { kind: clipPlaceholder(ev, now) });
   const [error, setError] = useState<string | null>(null);
@@ -138,15 +166,13 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak }: BodyProps) {
   return (
     <>
       <header className={`alert-head sev-${ev.severity}`}>
-        <span className="alert-sev">{ev.severity}</span>
-        <h1>{ev.ruleName}</h1>
-        <p>
-          {ev.room} <span className="muted">· {ev.createdAt ? ago(ev.createdAt.toMillis(), now) : "just now"}</span>
+        {ev.severity === "critical" && <span className="sr-only">Critical alert</span>}
+        <p className="alert-meta">
+          {ev.room} · {ev.createdAt ? clockTime(ev.createdAt.toMillis()) : "just now"}
         </p>
+        <h1>{ev.ruleName}</h1>
+        {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
       </header>
-      {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
-      {ev.alertText && <ReadAloud text={ev.alertText} speak={speak} />}
-      <p className="muted verdicts">{verdictLine(ev)}</p>
       <div className="snapshot">
         {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} />}
         {snap.kind === "uploading" && <p className="muted">Snapshot uploading…</p>}
@@ -172,8 +198,10 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak }: BodyProps) {
           {clip.kind === "error" && <p className="error">Couldn't load the clip: {clip.message}</p>}
         </div>
       )}
+      <p className="muted verdicts">{verdictLine(ev)}</p>
+      {countdown(ev)}
       {ev.ack ? (
-        <p>
+        <p className="acked">
           Marked {ackLabel[ev.ack.kind]} {ago(ev.ack.at ? ev.ack.at.toMillis() : now, now)}
         </p>
       ) : (
@@ -183,6 +211,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak }: BodyProps) {
         </div>
       )}
       {error && <p className="error">Couldn't save: {error}</p>}
+      {ev.alertText && <ReadAloud text={ev.alertText} speak={speak} />}
     </>
   );
 }

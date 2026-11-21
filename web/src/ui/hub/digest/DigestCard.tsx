@@ -61,7 +61,7 @@ function Answer({ run, retry }: { run: Run; retry: () => void }) {
   return (
     <div className="digest-answer">
       <p>{answer.text}</p>
-      <span className={`pill digest-source digest-source-${answer.source}`}>{LABEL[answer.source]}</span>{" "}
+      <span className={`badge where-badge where-${answer.source} digest-source`}>{LABEL[answer.source]}</span>{" "}
       <span className="muted">{ms(answer.latencyMs)}</span>
     </div>
   );
@@ -144,9 +144,9 @@ export function DigestCard({
   const canAsk = events.status === "ready" && question.trim() !== "" && ask.state.status !== "busy";
 
   return (
-    <section className="digest" aria-label="While you were away">
+    <section className="digest" aria-label="While you were out">
       <div className="hub-section-head">
-        <h2>While you were away</h2>
+        <h2>While you were out</h2>
         <span className="muted">{`Since ${sinceText(since, now())}${count !== undefined ? ` · ${count} event${count === 1 ? "" : "s"}` : ""}`}</span>
         <span className="spacer" />
         <button onClick={refresh}>Refresh</button>
