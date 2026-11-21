@@ -88,12 +88,27 @@ want demo/fire-unattended.mp4 && {
 }
 
 # --- Owner-filmed (put originals in assets/.cache/owner/) --------------------
-declare -A OWNER_START=() OWNER_DUR=([fall]=8 [fire-attended]=8)   # per-clip trim, seconds
+declare -A OWNER_START=() OWNER_DUR=([fall]=12 [fire-attended]=15)   # per-clip trim, seconds
 # fall and fire-attended are synthetic 8 s Veo clips from P33 (tools/clipgen), not filmed.
+# check.sh wants 10-20.5 s, so lengthen() pads them first: the fall holds its last frame
+# (the person lying still) for 4 s; the fireplace plays twice with a 1 s crossfade.
+lengthen() { # lengthen <name> <src>: echoes a lengthened copy in the cache, or <src> unchanged
+  local out="$CACHE/long-$1.mp4"
+  case "$1" in
+    fall) "${FF[@]}" -i "$2" -an -vf "tpad=stop_mode=clone:stop_duration=4" -c:v libx264 -crf 18 "$out" ;;
+    fire-attended) "${FF[@]}" -i "$2" -i "$2" -an -filter_complex "[0:v][1:v]xfade=transition=fade:duration=1:offset=7" \
+        -c:v libx264 -crf 18 "$out" ;;
+    *) echo "$2"; return ;;
+  esac
+  echo "$out"
+}
 # Trim points are set when the footage arrives; until then these print "waiting for owner".
 for name in cat-counter fall fire-attended; do
   want "demo/$name.mp4" || continue
-  if src=$(owner "$name"); then video "$src" "demo/$name.mp4" "${OWNER_START[$name]:-0}" "${OWNER_DUR[$name]:-18}"; fi
+  if src=$(owner "$name"); then
+    src=$(lengthen "$name" "$src")
+    video "$src" "demo/$name.mp4" "${OWNER_START[$name]:-0}" "${OWNER_DUR[$name]:-18}"
+  fi
 done
 
 echo "done"
