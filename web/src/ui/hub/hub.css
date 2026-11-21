@@ -90,27 +90,48 @@
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-content: start; }
 .tiles[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-/* Tile */
-.tile { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); overflow: hidden; display: flex; flex-direction: column; }
+/* Tile: a window into a room. Red only for an alarm (a ring, never a fill, on the hub). */
+.tile {
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
+  overflow: hidden; display: flex; flex-direction: column; min-width: 0;
+}
 .tile.alert-warning { border: 2px solid var(--warn); }
-.tile.alert-critical { border: 2px solid var(--crit-line); box-shadow: 0 0 0 3px color-mix(in srgb, var(--crit-line) 25%, transparent); }
-.tile-media { aspect-ratio: 16 / 9; background: var(--tile-bg); color: #eee; display: flex; align-items: center; justify-content: center; }
+.tile.alert-critical { border: 2px solid var(--crit-line); }
+.tile-media { aspect-ratio: 16 / 9; background: var(--tile-bg); color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .tile-video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tile-state { flex-direction: column; gap: 0.5rem; padding: 1rem; text-align: center; }
+.tile-state { flex-direction: column; gap: var(--s2); padding: var(--s4); text-align: center; }
 .tile-state p { margin: 0; }
-.tile-state .muted { color: #aaa; }
-.tile-state button, .tile-state .button { color: var(--fg); }
-.tile-audio { gap: 0.75rem; font-size: 2rem; }
-.tile-audio meter { width: 60%; }
-.tile-info { padding: 0.5rem 0.75rem 0.6rem; display: flex; flex-direction: column; gap: 0.2rem; }
-.tile-title { display: flex; align-items: baseline; gap: 0.4rem; }
-.tile-title .muted { font-size: 0.85rem; }
-.tile-verdict { font-size: 0.95rem; }
-.tone-ok > span:first-child { color: var(--ok); }
-.tone-warning > span:first-child { color: var(--warn); font-weight: 600; }
+.tile-state .muted { color: var(--muted); }
+.tile-state .error { color: var(--crit-text); }
+.tile-audio { gap: var(--s4); color: var(--cloud); }
+.tile-audio-icon { width: 2.5rem; height: 2.5rem; }
+.tile-audio meter { width: 60%; accent-color: var(--cloud); }
+.tile-info { padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.tile-title { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.tile-kind { width: 1.15rem; height: 1.15rem; flex: none; color: var(--accent-line); }
+.tile-room {
+  font-family: var(--font-serif); font-weight: 500; font-size: 1.125rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0;
+}
+.tile-name { font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1000 auto; min-width: 0; }
+.tile-title .spacer { flex: 1 0 var(--s2); }
+.tile-verdict { font-size: var(--t-md); }
+.tile-verdict .muted { font-size: var(--t-sm); }
+.tone-ok > span:first-child { color: var(--fg); }
+.tone-warning > span:first-child { color: var(--warn); font-weight: 700; }
 .tone-critical > span:first-child { color: var(--crit-text); font-weight: 700; }
 .tone-muted > span:first-child { color: var(--muted); }
-.tile-actions { display: flex; gap: 0.5rem; align-items: center; justify-content: flex-end; font-size: 0.85rem; }
+.tile-checks-stopped .error { color: var(--crit-text); }
+.tile-actions { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: center; justify-content: flex-end; font-size: var(--t-sm); }
+.tile-actions button.link { min-height: 36px; }
+
+/* Where a verdict was decided (brief §6): teal on this laptop, blue in the cloud. Filled pills. */
+.where-badge {
+  flex: none; font-size: 0.8rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: var(--r-pill);
+  border: 0; white-space: nowrap;
+}
+.where-badge.where-device { color: var(--device); background: var(--device-bg); }
+.where-badge.where-cloud { color: var(--cloud); background: var(--cloud-bg); border-style: none; }
 
 /* Add source */
 .add-source { margin-bottom: 0.75rem; min-height: 0; gap: 0.6rem; }

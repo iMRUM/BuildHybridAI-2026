@@ -176,7 +176,26 @@ describe("SourceTile", () => {
     expect(screen.getByText("Kitchen cam")).toBeInTheDocument();
     expect(screen.getByText("Kitchen")).toBeInTheDocument();
     expect(screen.getByText("✓ Nothing to report")).toBeInTheDocument();
-    expect(screen.getByText("on-device")).toBeInTheDocument();
+    expect(screen.getByText("On this laptop")).toHaveClass("where-device");
+  });
+  it("cloud badge reads 'Cloud confirmed' in cloud colours", () => {
+    tile(view("live"), { verdict: { ...verdict, badge: "cloud ✓" } });
+    expect(screen.getByText("Cloud confirmed")).toHaveClass("where-cloud");
+  });
+  it("awake adds .awake", () => {
+    tile(view("live"), { awake: true });
+    expect(screen.getByRole("article")).toHaveClass("awake");
+  });
+  it("a critical alert rings and pulses, and is never awake", () => {
+    tile(view("live"), { awake: true, alert: "critical" });
+    const a = screen.getByRole("article");
+    expect(a).toHaveClass("alert-critical", "alarm-pulse");
+    expect(a).not.toHaveClass("awake");
+  });
+  it("kind icon is drawn SVG, not emoji", () => {
+    tile(view("live"));
+    expect(screen.getByRole("article").querySelector(".tile-title svg[aria-hidden='true']")).not.toBeNull();
+    expect(screen.queryByText("📷")).toBeNull();
   });
   it("starting", () => {
     tile(view("starting"));
