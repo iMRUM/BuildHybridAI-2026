@@ -583,3 +583,16 @@ Dated entries, newest last. Grep, do not read whole.
   - The brainstorm companion serves `/files/<name>` from its content folder only (basename, no subfolders); fonts and images must sit at the top level.
   - Worktree-isolated sessions refuse shell commands containing "git" in URLs (githubusercontent) or compound pipelines; put such commands in a scratchpad script.
 - **Owner owes:** nothing for P39.
+
+## 2026-11-21: P40 visual system v2 and first screen done
+
+- **What changed:** the Lamplight system is live in `web/src/styles.css` and the shell. That covers the brief §2 palette in both themes, Literata + Atkinson Next self-hosted (`web/public/fonts`, `scripts/subset-fonts.py`), the lantern mark, favicon and app icons (`scripts/make-icons.py`), motion primitives (`.awake`, `.glow-static`, `.alarm-pulse`, a reduced-motion block), and a restyled header, sign-in and mode picker. The hub is always dark through `useHubTheme` (`data-theme="dark"` on `<html>` while on `/hub`). Screenshots: `docs/design/p40/`.
+- **For P41/P42:** put `.awake` on the one live tile and `.alarm-pulse` on a new alarm tile. Both draw inside the host, so `overflow: hidden` is fine. Use `--crit-text` for critical text and `--crit-line` for rings; `--crit` is a fill only (`tokens.test.ts` fails otherwise). New tokens: `--soft`, `--accent-line`, `--flame`, `--device-bg`, `--cloud-bg`, `--crit-*`, `--glow`, `--glow-line`, `--t-2xl`, `--r-lg`, `--dur-fast`, `--dur`, `--ease-out`, `--font-serif`, `--font-sans`; use `.tabular` for numbers that change. `h1`/`h2` are now Literata 600 everywhere, hub `h2`s included.
+- **For P14:** pass `demo={{ label: "Try the demo", onClick, busy }}` to `SignIn` (the no-login path) or `ModePicker`. `FirstScreenFooter` renders nothing without it.
+- **Blockers:** none.
+- **Next:** P41 and P42 (now unblocked). P43 should pick up P40's deferred minors (listed in the item Log).
+- **Lessons:**
+  - `docs/design/mark.svg` had `--` inside an XML comment, which is invalid XML, and strict parsers (cairosvg) reject it. Keep CSS custom-property names out of SVG comments.
+  - Worktree-isolated sessions refuse compound shell commands that touch git or files through a computed `cd`. Run `git -C <worktree>` commands one at a time, and use Edit for multi-line file changes.
+  - Playwright screenshots: install `playwright@1.57.0` in the scratchpad and point `executablePath` at `~/.cache/ms-playwright/chromium-1255`. Guest sign-in works against the emulators once `web/.env.local` is symlinked from the main checkout.
+- **Owner owes:** nothing for P40.
