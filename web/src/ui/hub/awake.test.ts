@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awakeSourceId } from "./awake";
+import { awakeSourceId, holdAwake } from "./awake";
 import type { HubDecision } from "./routerPort";
 
 const now = 1_000_000;
@@ -44,5 +44,27 @@ describe("awakeSourceId", () => {
   });
   it("null for null recent", () => {
     expect(awakeSourceId(null, sources, none, now)).toBeNull();
+  });
+});
+
+describe("holdAwake", () => {
+  const live = new Set(["s1", "s2"]);
+  const calm = new Set<string>();
+  it("starts holding the first candidate", () => {
+    expect(holdAwake(null, "s1", live, calm, now)).toEqual({ id: "s1", since: now });
+  });
+  it("keeps the current tile for one full 6 s breath even when another tile checks", () => {
+    expect(holdAwake({ id: "s1", since: now - 3000 }, "s2", live, calm, now)).toEqual({ id: "s1", since: now - 3000 });
+  });
+  it("moves on after 6 s", () => {
+    expect(holdAwake({ id: "s1", since: now - 6000 }, "s2", live, calm, now)).toEqual({ id: "s2", since: now });
+  });
+  it("lets go at once when the held tile starts alarming or stops being live", () => {
+    expect(holdAwake({ id: "s1", since: now - 1000 }, "s2", live, new Set(["s1"]), now)).toEqual({ id: "s2", since: now });
+    expect(holdAwake({ id: "s1", since: now - 1000 }, null, new Set(["s2"]), calm, now)).toBeNull();
+  });
+  it("holds through a quiet moment, then goes dark when nothing is checking", () => {
+    expect(holdAwake({ id: "s1", since: now - 2000 }, null, live, calm, now)).toEqual({ id: "s1", since: now - 2000 });
+    expect(holdAwake({ id: "s1", since: now - 7000 }, null, live, calm, now)).toBeNull();
   });
 });

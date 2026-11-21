@@ -398,7 +398,7 @@ describe("HubScreen (P41 night watch)", () => {
 
   it("hub bar holds model status and actions", async () => {
     render(<HubScreen deps={deps(scriptedRouter(running(0)))} />);
-    const bar = await screen.findByRole("toolbar", { name: "Hub" });
+    const bar = await screen.findByRole("group", { name: "Hub" });
     expect(within(bar).getByText("Gemini Nano ready")).toBeInTheDocument();
     for (const name of ["Rules", "Sounds", "+ Add a camera"]) expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
   });

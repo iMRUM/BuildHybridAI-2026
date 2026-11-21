@@ -21,3 +21,23 @@ export function awakeSourceId(
   }
   return null;
 }
+
+export type AwakeHold = { id: string; since: number };
+
+/**
+ * Keeps the breathing tile for at least one full breath (`holdMs`, the 6 s `breathe` cycle) so the
+ * glow doesn't hop between tiles every check (brief §5: only awake things move, slowly). The held
+ * tile is let go at once if it starts alarming or stops being live.
+ */
+export function holdAwake(
+  prev: AwakeHold | null,
+  candidate: string | null,
+  live: ReadonlySet<string>,
+  alarming: ReadonlySet<string>,
+  now: number,
+  holdMs = 6_000,
+): AwakeHold | null {
+  const valid = prev !== null && live.has(prev.id) && !alarming.has(prev.id);
+  if (valid && (now - prev.since < holdMs || candidate === prev.id)) return prev;
+  return candidate === null ? null : { id: candidate, since: now };
+}

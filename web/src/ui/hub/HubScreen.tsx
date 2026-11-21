@@ -22,7 +22,7 @@ import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
 import { HybridStrip, ModelStatus } from "./HybridStrip";
-import { awakeSourceId } from "./awake";
+import { awakeSourceId, holdAwake, type AwakeHold } from "./awake";
 import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { canPairPhone, registerPhoneSources } from "./phoneSources";
 import type { HubRouter } from "./routerPort";
@@ -177,6 +177,7 @@ function HubBody({
   );
   const repo = useMemo(() => rulesRepo ?? firebaseRulesRepo(hid), [rulesRepo, hid]);
   const [showRules, setShowRules] = useState(false);
+  const awakeHold = useRef<AwakeHold | null>(null);
   const hidden = useHidden();
   const now = useNow();
   const lastSeen = useLastSeen(hid, hidden, digest?.storage);
@@ -221,17 +222,22 @@ function HubBody({
 
   const alerts = new Map(hub.sources.map((v) => [v.source.id, alertFor(v.source.id, evs, now)] as const));
   const alarming = new Set([...alerts].filter(([, sev]) => sev === "critical").map(([id]) => id));
-  const awake = awakeSourceId(
-    decisions,
-    hub.sources.filter((v) => v.status === "live").map((v) => v.source),
+  const liveSources = hub.sources.filter((v) => v.status === "live").map((v) => v.source);
+  // Held for a full breath so the glow doesn't hop between tiles on every check (brief §5).
+  const held = holdAwake(
+    awakeHold.current,
+    awakeSourceId(decisions, liveSources, alarming, now),
+    new Set(liveSources.map((s) => s.id)),
     alarming,
     now,
   );
+  awakeHold.current = held;
+  const awake = held?.id ?? null;
 
   return (
     <div className="hub">
       <h1 className="sr-only">Hub</h1>
-      <div className="hub-bar" role="toolbar" aria-label="Hub">
+      <div className="hub-bar" role="group" aria-label="Hub">
         <ModelStatus snap={snap} fake={isFake(router)} />
         <span className="spacer" />
         <SoundIndicator player={player} />
