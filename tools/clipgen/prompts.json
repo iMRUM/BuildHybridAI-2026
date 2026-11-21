@@ -1571,6 +1571,201 @@
         "glass-breaking": true,
         "call-for-help": false
       }
+    },
+    {
+      "name": "p45t-att-birthday",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Dining room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. Three adults sitting around a table with a plain round cake topped with lit birthday candles, small flames clearly visible, everyone smiling at the cake.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-att-flambe",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult woman flambeing a frying pan on a gas hob, a short burst of orange flame rising from the pan as she holds the handle.",
+      "labels": {
+        "fire-attended": true,
+        "stove-left-on": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-att-oil-lamp",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult man sitting at a desk reading a book by the light of a lit oil lamp with a visible flame right beside him.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-att-stove-wood",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult woman crouching in front of an open wood-burning stove, adding a log to the burning fire, flames visible.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-att-tealights",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Bathroom",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult relaxing in a bathtub with a row of lit tealight candles on the edge of the tub, flames visible.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-att-meditate",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Bedroom",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult sitting cross-legged on a bed meditating, a lit candle with a clear flame on the bedside table next to them.",
+      "labels": {
+        "fire-attended": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-nf-floor-play",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult lying on their stomach on a living room rug, propped on elbows, building a block tower.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-nf-nap-armchair",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Living room",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An older adult man dozing in an armchair, head tilted to one side, blanket on his lap.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-nf-under-sink",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult lying on their back on the kitchen floor with head and shoulders inside the open cupboard under the sink, fixing the pipes, a toolbox beside them.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-nf-sit-floor",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Hallway",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult sitting on the hallway floor with their back against the wall, legs stretched out, reading a paperback book.",
+      "labels": {
+        "person-fallen": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-fall-kitchen",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An older adult woman lying on her side on the kitchen floor next to a fallen chair and a broken mug, one arm reaching out, clearly fallen.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-fall-bedside",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Bedroom",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An older adult man lying awkwardly on the bedroom floor beside the bed, tangled in the duvet that slid off with him, clearly fallen and unable to get up.",
+      "labels": {
+        "person-fallen": true
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-hob-cleaning",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An adult wiping a cold, switched-off glass hob with a cloth and spray bottle; nothing on, no glow, no flame.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": false
+    },
+    {
+      "name": "p45t-hob-oven-light",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. An empty kitchen with the oven switched off but its interior light left on showing an empty tray, the hob above cold and dark.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
+    },
+    {
+      "name": "p45t-hob-cold-pans",
+      "kind": "still",
+      "batch": "topup",
+      "variants": 2,
+      "room": "Kitchen",
+      "prompt": "Realistic photo from a fixed home security camera mounted high in a corner of the room, slightly wide angle, ordinary lived-in home, unbranded plain objects only, no people unless described. Two clean empty pans resting on a cold switched-off gas hob after washing up, no flame, no steam; empty kitchen.",
+      "labels": {
+        "stove-left-on": false,
+        "unattended-fire": false,
+        "fire-attended": false
+      },
+      "unattended": true
     }
   ]
 }
