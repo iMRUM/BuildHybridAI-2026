@@ -455,6 +455,76 @@ describe("speech (P35)", () => {
     expect(speech.get).toHaveBeenCalledWith("Unattended fire in the Den.");
   });
 
+  it("an ack during the read-aloud means no siren", async () => {
+    const r = make({ speech: speechOk(), readCriticalAloud: () => true });
+    const p = r.handle(critical([{ type: "siren" }], "Smoke"));
+    await vi.advanceTimersByTimeAsync(0);
+    r.ack("e1");
+    await vi.advanceTimersByTimeAsync(1000);
+    await p;
+    expect(fp.play).not.toHaveBeenCalled();
+    expect(r.siren()).toBeNull();
+  });
+
+  it("dispose during the read-aloud means no siren", async () => {
+    const r = make({ speech: speechOk(), readCriticalAloud: () => true });
+    const p = r.handle(critical([{ type: "siren" }], "Smoke"));
+    await vi.advanceTimersByTimeAsync(0);
+    r.dispose();
+    await vi.advanceTimersByTimeAsync(1000);
+    await p;
+    expect(fp.play).not.toHaveBeenCalled();
+  });
+
+  it("two critical events with the same text speak once, and both sirens wait for it", async () => {
+    const speech = speechOk();
+    const order: string[] = [];
+    fp.playBytes.mockImplementation(async (id: string) => (order.push(id), { result: "played", durationMs: 2000 }));
+    fp.play.mockImplementation(async (s: SoundRef) => (order.push(s.id), { result: "played", durationMs: 1000 }));
+    const r = make({ speech, readCriticalAloud: () => true });
+    const a = r.handle(critical([{ type: "siren" }], "Smoke"));
+    const b = r.handle({ ...critical([{ type: "siren" }], "Smoke"), eventId: "e2" });
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(order).toEqual(["speak:k-Smoke"]);
+    await vi.advanceTimersByTimeAsync(1);
+    await Promise.all([a, b]);
+    expect(order).toEqual(["speak:k-Smoke", "siren"]);
+  });
+
+  it("two critical events with different texts are read one after the other", async () => {
+    const order: string[] = [];
+    fp.playBytes.mockImplementation(async (id: string) => (order.push(`${id}@${Date.now()}`), { result: "played", durationMs: 2000 }));
+    const r = make({ speech: speechOk(), readCriticalAloud: () => true });
+    void r.handle(critical([], "Smoke in the Kitchen"));
+    void r.handle({ ...critical([], "Smoke in the Hall"), eventId: "e2" });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(order).toEqual(["speak:k-Smoke in the Kitchen@100000", "speak:k-Smoke in the Hall@102000"]);
+  });
+
+  it("does not read aloud while the siren is already sounding", async () => {
+    const speech = speechOk();
+    const r = make({ speech, readCriticalAloud: () => true });
+    const p = r.handle(critical([{ type: "siren" }], "One"));
+    await vi.advanceTimersByTimeAsync(1000);
+    await p;
+    expect(r.siren()).not.toBeNull();
+    speech.get.mockClear();
+    await r.handle({ ...critical([{ type: "siren" }], "Two"), eventId: "e2" });
+    expect(speech.get).not.toHaveBeenCalled();
+  });
+
+  it("a read-aloud that times out is logged and never plays late", async () => {
+    let release!: (c: { key: string; bytes: Uint8Array }) => void;
+    const speech = { get: vi.fn(() => new Promise<{ key: string; bytes: Uint8Array }>((r) => (release = r))) };
+    const r = make({ speech, readCriticalAloud: () => true });
+    void r.handle(critical([{ type: "siren" }], "Smoke"));
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(r.log().find((l) => l.sound === "“Smoke”")).toMatchObject({ result: "error", reason: "timed out" });
+    release({ key: "k", bytes: new Uint8Array([1]) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fp.playBytes).not.toHaveBeenCalled();
+  });
+
   describe("on phones", () => {
     const BYTES = 16384 * 2 + 10; // three chunks
     const bigSpeech = () => ({ get: vi.fn(async (text: string) => ({ key: `k-${text}`, bytes: new Uint8Array(BYTES) })) });

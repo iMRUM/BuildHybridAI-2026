@@ -63,6 +63,25 @@ describe("speech cache", () => {
     expect(await cache.keyOf("a")).not.toBe(await cache.keyOf("b"));
   });
 
+  it("failed syntheses do not use up the daily cap", async () => {
+    const { cache } = setup(async () => {
+      throw new Error("403");
+    });
+    for (let i = 0; i < SPEECH_DAILY_CAP + 5; i++) await expect(cache.get(`p${i}`)).rejects.toThrow("403");
+    const ok = setup();
+    await expect(ok.cache.get("fine")).resolves.toBeTruthy();
+  });
+
+  it("a hung synthesis times out and is not remembered", async () => {
+    // Real timers: WebCrypto's digest completes outside fake time.
+    let n = 0;
+    const synth = vi.fn((t: string) => (n++ === 0 ? new Promise<Uint8Array>(() => {}) : Promise.resolve(bytesFor(t))));
+    const cache = createSpeechCache({ synth, store: memoryStore(), log: () => {}, synthTimeoutMs: 50 });
+    await expect(cache.get("Hi")).rejects.toThrow("speech timed out");
+    await expect(cache.get("Hi")).resolves.toBeTruthy();
+    expect(synth).toHaveBeenCalledTimes(2);
+  });
+
   it("caps new phrases per day; cache hits still work; resets next day", async () => {
     const { cache, advanceDays } = setup();
     for (let i = 0; i < SPEECH_DAILY_CAP; i++) await cache.get(`p${i}`);

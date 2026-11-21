@@ -14,6 +14,7 @@ export type SpeechCache = {
 };
 
 export const SPEECH_DAILY_CAP = 100;
+export const SYNTH_TIMEOUT_MS = 15_000;
 const CAP_KEY = "hg.ttsCount";
 
 export function memoryStore(): ClipStore {
@@ -32,7 +33,10 @@ export function createSpeechCache(deps: {
   kv?: KV;
   now?: () => number;
   log?: (m: string) => void;
+  /** A synthesis that takes longer is abandoned, so a hung call can't block its phrase forever. */
+  synthTimeoutMs?: number;
 }): SpeechCache {
+  const synthTimeoutMs = deps.synthTimeoutMs ?? SYNTH_TIMEOUT_MS;
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((m: string) => console.info(m));
   const memo = new Map<string, Promise<SpeechClip>>();
@@ -41,29 +45,40 @@ export function createSpeechCache(deps: {
   const keyOf = async (text: string) =>
     hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${TTS_MODEL}|${TTS_VOICE}|${TTS_STYLE}|${text}`)));
 
-  /** Takes one unit of today's budget, or throws "speech limit". */
-  const spend = () => {
-    if (!deps.kv) return;
+  /** Today's count of successful syntheses (UTC day). */
+  const used = (): { day: string; n: number } => {
     const day = new Date(now()).toISOString().slice(0, 10);
-    let n = 0;
     try {
-      const c = JSON.parse(deps.kv.get(CAP_KEY) ?? "null") as { day?: string; n?: number } | null;
-      if (c?.day === day && typeof c.n === "number") n = c.n;
+      const c = JSON.parse(deps.kv?.get(CAP_KEY) ?? "null") as { day?: string; n?: number } | null;
+      if (c?.day === day && typeof c.n === "number") return { day, n: c.n };
     } catch {
       // corrupt counter: start over
     }
-    if (n >= SPEECH_DAILY_CAP) throw new Error("speech limit");
-    deps.kv.set(CAP_KEY, JSON.stringify({ day, n: n + 1 }));
+    return { day, n: 0 };
   };
+
+  const withTimeout = (p: Promise<Uint8Array>) =>
+    new Promise<Uint8Array>((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("speech timed out")), synthTimeoutMs);
+      p.then(
+        (v) => (clearTimeout(t), resolve(v)),
+        (e) => (clearTimeout(t), reject(e)),
+      );
+    });
 
   const load = async (text: string): Promise<SpeechClip> => {
     const key = await keyOf(text);
     const stored = await deps.store.get(key).catch(() => null);
     if (stored) return { key, bytes: stored };
-    spend();
+    // Only successes count, so a broken setup doesn't use up the day's budget.
+    if (deps.kv && used().n >= SPEECH_DAILY_CAP) throw new Error("speech limit");
     synthCalls++;
     log(`[tts] synth ${key}`);
-    const bytes = await deps.synth(text);
+    const bytes = await withTimeout(deps.synth(text));
+    if (deps.kv) {
+      const u = used();
+      deps.kv.set(CAP_KEY, JSON.stringify({ day: u.day, n: u.n + 1 }));
+    }
     await deps.store.put(key, bytes).catch(() => {});
     return { key, bytes };
   };

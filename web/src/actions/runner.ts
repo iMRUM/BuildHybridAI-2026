@@ -102,6 +102,10 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
   /** Same, per phone: the router overwrites mutes, so every phone mute is floored by this. */
   const phonePlayedUntil = new Map<string, number>();
   let disposed = false;
+  /** Events acknowledged so far: a siren waiting on a read-aloud must not start for them. */
+  const acked = new Set<string>();
+  /** The read-aloud queue: its last entry and the sentence it says. */
+  let speech: { tail: Promise<void>; text: string | null } = { tail: Promise.resolve(), text: null };
   const listeners = new Set<() => void>();
 
   const notify = () => {
@@ -163,10 +167,12 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
   }
 
   /** Like playOnHub, for a spoken phrase. `durationMs` is set when it played. */
-  async function speakOnHub(text: string): Promise<Outcome & { durationMs?: number }> {
+  async function speakOnHub(text: string, stale: () => boolean = () => false): Promise<Outcome & { durationMs?: number }> {
     if (!deps.speech) return { result: "error", reason: "speech unavailable" };
     try {
       const { key, bytes } = await deps.speech.get(text);
+      // Too late (timed out, acknowledged, or the hub closed): never speak after the moment passed.
+      if (stale()) return { result: "skipped", reason: "too late" };
       muteHub(now() + PENDING_MUTE_MS);
       const r = await deps.player.playBytes(`speak:${key}`, bytes);
       if (r.result === "played") {
@@ -189,13 +195,40 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
   function readAloud(e: ConfirmedEvent): Promise<void> {
     const ctx = { eventId: e.eventId, ruleName: e.rule.name };
     const text = e.alertText || `${e.rule.name} in the ${e.source.room}.`;
-    const start = now();
-    const spoken = speakOnHub(text).then(async (o) => {
-      const { durationMs, ...outcome } = o;
-      record(ctx, quoted(text), HUB, outcome);
-      if (durationMs) await delay(Math.min(durationMs, speakTimeoutMs - (now() - start)));
+    // Reading under a siren is unintelligible; the siren already says "come now".
+    if (siren) {
+      record(ctx, quoted(text), HUB, { result: "skipped", reason: "siren sounding" });
+      return Promise.resolve();
+    }
+    // The same sentence already queued or playing (two cameras, one fire): wait for it, don't repeat it.
+    if (speech.text === text) return Promise.race([speech.tail, delay(speakTimeoutMs)]);
+    let late = false;
+    let logged = false;
+    const stale = () => late || disposed || acked.has(e.eventId);
+    // One read-aloud at a time: a second alert waits for the first to finish instead of talking over it.
+    const mine: Promise<void> = speech.tail.then(async () => {
+      if (stale()) return;
+      const { durationMs, ...outcome } = await speakOnHub(text, stale);
+      if (!logged) {
+        logged = true;
+        record(ctx, quoted(text), HUB, outcome);
+      }
+      if (durationMs) await delay(durationMs);
     });
-    return Promise.race([spoken, delay(speakTimeoutMs)]);
+    speech = { tail: mine, text };
+    void mine.finally(() => {
+      if (speech.tail === mine) speech = { tail: Promise.resolve(), text: null };
+    });
+    return Promise.race([
+      mine,
+      delay(speakTimeoutMs).then(() => {
+        late = true;
+        if (!logged) {
+          logged = true;
+          record(ctx, quoted(text), HUB, { result: "error", reason: "timed out" });
+        }
+      }),
+    ]);
   }
 
   function sendWithTimeout(p: PhoneTarget, cmd: { type: string; [k: string]: unknown }): Promise<Reply> {
@@ -344,6 +377,7 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
   }
 
   async function startSiren(e: ConfirmedEvent): Promise<void> {
+    if (disposed) return;
     const ctx = { eventId: e.eventId, ruleName: e.rule.name };
     if (siren) {
       if (!siren.eventIds.includes(e.eventId)) siren.eventIds.push(e.eventId);
@@ -378,7 +412,13 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
 
   function runAction(e: ConfirmedEvent, a: Action, sirenWait: Promise<void>): Promise<void>[] {
     const ctx = { eventId: e.eventId, ruleName: e.rule.name };
-    if (a.type === "siren") return [sirenWait.then(() => startSiren(e))];
+    if (a.type === "siren")
+      return [
+        sirenWait.then(() => {
+          // Acknowledged or closed while the alert was being read: no siren.
+          if (!disposed && !acked.has(e.eventId)) return startSiren(e);
+        }),
+      ];
     if (a.type === "speak") return runSpeak(e, a);
     if (a.type !== "sound") return [];
     const hub = async () => record(ctx, a.sound, HUB, await playOnHub(a.sound));
@@ -448,6 +488,7 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
     },
     stopSiren: endSiren,
     ack(eventId) {
+      acked.add(eventId);
       // The siren keeps sounding while any event it covers is still unacknowledged.
       if (!siren?.eventIds.includes(eventId)) return;
       siren.eventIds = siren.eventIds.filter((id) => id !== eventId);
