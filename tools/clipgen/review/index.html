@@ -37,6 +37,7 @@
   <div class="bar">
     <label>Batch <select id="batch"><option value="">all</option></select></label>
     <label><input type="checkbox" id="todo" checked> unreviewed only</label>
+    <label><input type="checkbox" id="p53"> P53: sample and flagged only</label>
     <strong id="count"></strong>
     <button id="reload" type="button">Reload</button>
   </div>
@@ -46,7 +47,11 @@
 <script>
 const NAMES = {"smoke-alarm": "smoke alarm", "baby-crying": "baby crying", "glass-breaking": "glass breaking",
   "call-for-help": "call for help", "unattended-fire": "fire, nobody there", "fire-attended": "fire, someone there",
-  "person-fallen": "person fallen", "stove-left-on": "stove on"};
+  "person-fallen": "person fallen", "stove-left-on": "stove on", "turtle-hatched": "turtle hatchlings out",
+  "dangerous-waves": "dangerous waves", "wildfire-smoke": "wildfire smoke", "animal-in-field": "animal in the field",
+  "flooding": "flooding", "plants-wilting": "plants wilting", "chainsaw-forest": "chainsaw", "frogs-calling": "frogs calling"};
+// P53: the label-check sample, plus clips the cloud run disagreed with.
+const inScope = (c, b) => (!b || c.batch === b) && (!$("#p53").checked || c.sampled || c.flag);
 let clips = [];
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -69,13 +74,13 @@ function media(c) {
 
 function render() {
   const b = $("#batch").value, todo = $("#todo").checked;
-  const inBatch = clips.filter((c) => !b || c.batch === b);
+  const inBatch = clips.filter((c) => inScope(c, b));
   const done = inBatch.filter((c) => c.verdict).length;
   $("#count").textContent = `reviewed ${done} / ${inBatch.length}`;
   const shown = inBatch.filter((c) => !todo || !c.verdict);
   $("#list").innerHTML = shown.length ? shown.map((c) => `
     <section class="card ${c.verdict ? "done" : ""}" data-id="${esc(c.id)}">
-      <h2>${esc(c.id)} <small>(${esc(c.room || "")}${c.unattended === true ? ", nobody in the room" : c.unattended === false ? ", someone in the room" : ""})</small></h2>
+      <h2>${esc(c.id)}${c.flag ? ` <span class="chip no">${esc(c.flag)}</span>` : ""} <small>(${esc(c.room || "")}${c.unattended === true ? ", nobody in the room" : c.unattended === false ? ", someone in the room" : ""})</small></h2>
       ${media(c)}
       <div class="chips">${Object.entries(c.labels).map(([k, v]) => `<span class="chip ${v ? "yes" : "no"}">${v ? "✓" : "✗"} ${esc(NAMES[k] || k)}</span>`).join("")}</div>
       <div class="prompt">${esc(c.prompt)}</div>
@@ -103,12 +108,13 @@ $("#list").addEventListener("click", async (e) => {
   c.verdict = await r.json();
   status.textContent = "Saved: " + c.verdict.verdict;
   card.classList.add("done");
-  const b = $("#batch").value, inBatch = clips.filter((x) => !b || x.batch === b);
+  const b = $("#batch").value, inBatch = clips.filter((x) => inScope(x, b));
   $("#count").textContent = `reviewed ${inBatch.filter((x) => x.verdict).length} / ${inBatch.length}`;
   if ($("#todo").checked) setTimeout(() => { card.remove(); }, 400);
 });
 $("#batch").addEventListener("change", render);
 $("#todo").addEventListener("change", render);
+$("#p53").addEventListener("change", render);
 $("#reload").addEventListener("click", load);
 load();
 </script>

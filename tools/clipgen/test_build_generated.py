@@ -108,6 +108,54 @@ class BuildGenerated(unittest.TestCase):
         self.assertEqual(q[2]["kind"], "video")
         self.assertEqual(q[0]["source"], "hob")
 
+    # --- P53: a stable 25% sample per rule, plus disagreement flags
+    @staticmethod
+    def p53(n_pos: int, n_neg: int, batch: str = "p53-still", start: int = 0) -> list:
+        return [{"name": f"p53-r-{'p' if pos else 'n'}{i}-0", "kind": "still", "batch": batch, "prompt": "x",
+                 "labels": {"r": pos}} for pos, n in ((True, n_pos), (False, n_neg)) for i in range(start, start + n)]
+
+    def test_sample_is_deterministic(self):
+        clips = self.p53(14, 20)
+        self.assertEqual(self.bg.sample_ids(clips), self.bg.sample_ids(clips))
+
+    def test_sample_has_two_per_class(self):
+        s = self.bg.sample_ids(self.p53(14, 20))
+        self.assertGreaterEqual(sum(1 for i in s if "-p" in i), 2)
+        self.assertGreaterEqual(sum(1 for i in s if "-n" in i), 2)
+
+    def test_sample_never_shrinks_as_round2_lands(self):
+        r1 = self.p53(14, 20)
+        before = self.bg.sample_ids(r1)
+        after = self.bg.sample_ids(r1 + self.p53(30, 40, batch="p53r2-still", start=100))
+        self.assertLessEqual(before, after)
+
+    def test_sample_ids_are_harness_ids(self):
+        s = self.bg.sample_ids(self.p53(14, 20))
+        self.assertTrue(all(i.startswith("gen-p53-r-") and i.endswith("-1") for i in s))
+
+    def test_queue_marks_p53_sample_and_flags(self):
+        (self.tmp / "clips" / "visual").mkdir()
+        clips = self.p53(14, 20) + [{"name": "hob", "kind": "still", "batch": "stills", "prompt": "x",
+                                     "labels": {"stove-left-on": True}}]
+        for c in clips:
+            (self.tmp / "clips" / "visual" / f"gen-{c['name']}-1.jpg").write_bytes(b"x")
+        (self.tmp / "review").mkdir()
+        (self.tmp / "review" / "flags.json").write_text(json.dumps({"gen-p53-r-n3-0-1": "disagreement"}))
+        q = {e["id"]: e for e in self.bg.queue_entries(clips)}
+        sampled = self.bg.sample_ids(clips)
+        self.assertTrue(all(q[i]["sampled"] for i in sampled))
+        self.assertTrue(all(e["p53"] for i, e in q.items() if i.startswith("gen-p53")))
+        self.assertNotIn("sampled", q["gen-hob-1"])
+        self.assertNotIn("p53", q["gen-hob-1"])
+        self.assertEqual(q["gen-p53-r-n3-0-1"]["flag"], "disagreement")
+        self.assertNotIn("flag", q["gen-p53-r-n4-0-1"])
+
+    def test_build_skips_up_to_date_copies(self):
+        tone(self.tmp / "out" / "a.mp3")
+        clips = [{"name": "a", "kind": "audio", "batch": "p53-audio", "prompt": "x", "labels": AUD}]
+        self.assertEqual(len(self.bg.build(clips, None)), 1)
+        self.assertEqual(self.bg.build(clips, None), [])
+
 
 if __name__ == "__main__":
     unittest.main()

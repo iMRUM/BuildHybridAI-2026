@@ -9,7 +9,7 @@ video -> clips/visual/gen-<name>.mp4 (≤640 px, 15 fps, no audio); still -> cli
 clips/audio/gen-<name>.mp3 from another entry's output ("from") or a file ("fromFile"): volume, pink noise
 under it, and an optional extra filter, as build.sh's `noisy` does. Licences: tools/harness/clips/LICENSES.md.
 """
-import argparse, json, os, shutil, subprocess, sys
+import argparse, hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -72,6 +72,9 @@ def build(clips: list, only) -> list:
                     continue
                 MISSING.append(f"{c['name']}: missing {src}")
                 continue
+            # P53: the Pi loop rebuilds each batch every pass; skip copies newer than their source.
+            if kind(c) != "derived" and dest.exists() and dest.stat().st_mtime >= src.stat().st_mtime:
+                continue
             dest.parent.mkdir(parents=True, exist_ok=True)
             r = subprocess.run(build_args(c, src, dest), capture_output=True, text=True)
             if r.returncode != 0:
@@ -82,8 +85,35 @@ def build(clips: list, only) -> list:
     return built
 
 
+def _hash(s: str) -> int:
+    return int(hashlib.sha256(s.encode()).hexdigest(), 16)
+
+
+def sample_ids(clips: list) -> set:
+    """P53's label-check sample (harness ids): every P53 file whose hash is 0 mod 4 (about 25%), plus, for each
+    (rule, label) class, the two lowest-hash files among the round-1 entries. Both parts depend only on fixed
+    inputs, so the sample never shrinks as round-2 clips are added."""
+    ids, classes = set(), {}
+    for c in clips:
+        if not c.get("batch", "").startswith("p53") or not c.get("labels"):
+            continue
+        for _, dest in harness_files(c):
+            if _hash(dest.stem) % 4 == 0:
+                ids.add(dest.stem)
+            if c["batch"].startswith("p53-"):
+                for cls in c["labels"].items():
+                    classes.setdefault(cls, []).append(dest.stem)
+    for members in classes.values():
+        ids.update(sorted(members, key=_hash)[:2])
+    return ids
+
+
 def queue_entries(clips: list) -> list:
-    """One review entry per built harness file of each labelled entry."""
+    """One review entry per built harness file of each labelled entry. P53 entries carry `p53`, `sampled`, and
+    a `flag` from review/flags.json (disagreements after the cloud run)."""
+    fp = REVIEW / "flags.json"
+    flags = json.loads(fp.read_text()) if fp.exists() else {}
+    sample = sample_ids(clips)
     q = []
     for c in clips:
         if not c.get("labels"):
@@ -100,6 +130,11 @@ def queue_entries(clips: list) -> list:
             for f in ("unattended", "frames"):
                 if f in c:
                     e[f] = c[f]
+            if c.get("batch", "").startswith("p53"):
+                e["p53"] = True
+                e["sampled"] = dest.stem in sample
+            if dest.stem in flags:
+                e["flag"] = flags[dest.stem]
             q.append(e)
     return q
 
