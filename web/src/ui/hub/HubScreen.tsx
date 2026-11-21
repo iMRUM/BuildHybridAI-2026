@@ -14,7 +14,7 @@ import { sharedPlayer, type SoundPlayer, type SoundRef } from "../../actions/pla
 import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
-import { SoundBanners, SoundIndicator } from "./SoundBanners";
+import { ReadAloudToggle, SoundBanners, SoundIndicator } from "./SoundBanners";
 import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
@@ -208,6 +208,11 @@ function HubBody({
           uploads={uploads}
           nano={snap.model}
           onPreview={(sound) => void resolve(sound).then((ref) => player.play(ref)).catch((e: unknown) => setError(String(e)))}
+          onPreviewSpeak={(text) =>
+            void runner?.speakNow(text).then((r) => {
+              if (r === "error") setError("Couldn't speak that phrase; see the action log (?debug=actions).");
+            })
+          }
           onClose={() => setShowRules(false)}
         />
       )}
@@ -234,6 +239,7 @@ function HubBody({
             <h2>Cameras &amp; mics</h2>
             <span className="spacer" />
             <SoundIndicator player={player} />
+            <ReadAloudToggle />
             <button onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
               Rules
             </button>

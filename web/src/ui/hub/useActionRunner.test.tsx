@@ -8,7 +8,7 @@ import { rule } from "./fixtures.test-util";
 import { SoundBanners } from "./SoundBanners";
 import { SoundsPanel } from "./SoundsPanel";
 import { fakePlayer, fakeSoundsRepo, resolveBuiltin } from "./soundFakes.test-util";
-import { TEST_RULE_NAME, TestActionsPanel } from "./TestActionsPanel";
+import { CRITICAL_TEST, SPEAK_TEST, TEST_RULE_NAME, TestActionsPanel } from "./TestActionsPanel";
 import { useActionRunner } from "./useActionRunner";
 
 const hubCam = { id: "cam", name: "Laptop cam", room: "Kitchen", kind: "local", modalities: ["video", "audio"] } as unknown as LiveSource;
@@ -140,6 +140,38 @@ describe("TestActionsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fire test action" }));
     expect(handle).toHaveBeenCalledWith(
       expect.objectContaining({ eventId: "test-42", source: expect.objectContaining({ id: "cam" }) }),
+    );
+  });
+
+  it("creates and fires the spoken phrase test", async () => {
+    const createRule = vi.fn(async () => "r9");
+    const handle = vi.fn(async () => {});
+    const runner = { handle, log: () => [], subscribe: () => () => {} } as unknown as ActionRunner;
+    render(<TestActionsPanel hid="h" runner={runner} sources={[hubCam]} uploads={[]} createRule={createRule} now={() => 42} />);
+    fireEvent.change(screen.getByLabelText("Sound"), { target: { value: SPEAK_TEST } });
+    fireEvent.click(screen.getByRole("button", { name: "Create test rule" }));
+    await waitFor(() =>
+      expect(createRule).toHaveBeenCalledWith(
+        expect.objectContaining({ actions: [{ type: "speak", text: "Off the counter!", on: "detecting" }] }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Fire test action" }));
+    expect(handle).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rule: expect.objectContaining({ actions: [{ type: "speak", text: "Off the counter!", on: "detecting" }] }) }),
+    );
+  });
+
+  it("fires a critical test event with alert text and a siren", () => {
+    const handle = vi.fn(async () => {});
+    const runner = { handle, log: () => [], subscribe: () => () => {} } as unknown as ActionRunner;
+    render(<TestActionsPanel hid="h" runner={runner} sources={[hubCam]} uploads={[]} now={() => 42} />);
+    fireEvent.change(screen.getByLabelText("Sound"), { target: { value: CRITICAL_TEST } });
+    fireEvent.click(screen.getByRole("button", { name: "Fire test action" }));
+    expect(handle).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        alertText: expect.stringContaining("Smoke"),
+        rule: expect.objectContaining({ severity: "critical", actions: [{ type: "siren" }] }),
+      }),
     );
   });
 });

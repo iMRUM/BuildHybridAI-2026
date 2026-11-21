@@ -219,6 +219,32 @@ describe("feed", () => {
   });
 });
 
+describe("read aloud (P35)", () => {
+  it("read aloud speaks the alert text and shows progress", async () => {
+    let done!: () => void;
+    const speak = vi.fn(() => new Promise<void>((r) => (done = r)));
+    detail("/alerts/u1/e1", event({ alertText: "Smoke near the stove" }), { speak });
+    fireEvent.click(await screen.findByRole("button", { name: "Read aloud" }));
+    expect(speak).toHaveBeenCalledWith("Smoke near the stove");
+    expect(screen.getByRole("button", { name: "Speaking…" })).toBeDisabled();
+    done();
+    expect(await screen.findByRole("button", { name: "Read aloud" })).toBeEnabled();
+  });
+
+  it("shows an error when speaking fails", async () => {
+    const speak = vi.fn(async () => Promise.reject(new Error("speech limit")));
+    detail("/alerts/u1/e1", event({ alertText: "Smoke" }), { speak });
+    fireEvent.click(await screen.findByRole("button", { name: "Read aloud" }));
+    expect(await screen.findByText(/Couldn't read it aloud: speech limit/)).toBeTruthy();
+  });
+
+  it("has no Read aloud button without alert text", async () => {
+    detail("/alerts/u1/e1", event({ alertText: null }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: "Read aloud" })).toBeNull();
+  });
+});
+
 describe("detail", () => {
   it("leads with a severity header holding the rule name, room and time", async () => {
     detail("/alerts/u1/e1", event({ severity: "critical" }));

@@ -33,6 +33,7 @@ export function CustomEditor({
   uploads,
   testSlot,
   onPreview,
+  onPreviewSpeak,
   onDone,
 }: {
   rule: CustomRule | null;
@@ -41,6 +42,7 @@ export function CustomEditor({
   uploads: SoundDoc[];
   testSlot?: (draft: CustomRuleInput) => ReactNode;
   onPreview?: (sound: string) => void;
+  onPreviewSpeak?: (text: string) => void;
   onDone: () => void;
 }) {
   const initial = rule ? toInput(rule) : newDraft();
@@ -139,7 +141,7 @@ export function CustomEditor({
 
       <fieldset className="field">
         <legend>Then</legend>
-        <ActionsPicker value={d.actions} onChange={(actions) => set({ actions })} uploads={uploads} onPreview={onPreview} />
+        <ActionsPicker value={d.actions} onChange={(actions) => set({ actions })} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} />
         {errs.actions && <p className="field-error">{errs.actions}</p>}
       </fieldset>
 
