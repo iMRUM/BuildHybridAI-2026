@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateAll, validateLogCase, validateRuleCase, type Home } from "./cases";
+import { logEvents, NOW_MS, validateAll, validateLogCase, validateRuleCase, type Home, type LogCase } from "./cases";
 
 const home: Home = {
   id: "default",
@@ -43,6 +43,18 @@ describe("validateLogCase", () => {
   it("ask needs a question", () => expect(validateLogCase(log({ question: undefined })).join(" ")).toMatch(/question/));
   it("digest needs windowHours", () => expect(validateLogCase(log({ kind: "digest", question: undefined })).join(" ")).toMatch(/windowHours/));
   it("an event needs a room and agoMin", () => expect(validateLogCase(log({ events: [{ id: "e" }] })).join(" ")).toMatch(/room|agoMin/));
+});
+
+describe("logEvents", () => {
+  it("fills defaults and places events agoMin before NOW_MS", () => {
+    const c = log({ events: [{ room: "Kitchen", agoMin: 90, ruleName: "Cat on counter", severity: "warning", modality: "visual", status: "confirmed", ack: "seen" }] });
+    const [e] = logEvents(c as LogCase, NOW_MS);
+    expect(e.createdAt?.toMillis()).toBe(NOW_MS - 90 * 60_000);
+    expect(e.ruleId).toBe("cat-on-counter");
+    expect(e.ack?.kind).toBe("seen");
+    expect(e.escalatedAt).toBeNull();
+    expect(e.id).toBe("d1-0");
+  });
 });
 
 describe("validateAll", () => {

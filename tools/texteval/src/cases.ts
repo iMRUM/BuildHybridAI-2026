@@ -1,6 +1,7 @@
 // Case types and load-time validation for the text eval (P48). Pure; no Firebase calls.
 import { BUILTIN_SOUNDS, roomKey, SEVERITIES, type Severity, type Source } from "../../../web/src/rules/model";
-import type { EventSpec } from "../../../web/src/inference/text/fixtures";
+import { eventFromSpec, type EventSpec } from "../../../web/src/inference/text/fixtures";
+import type { EventDoc } from "../../../web/src/rules/model";
 
 export type Home = { id: string; sources: Source[] };
 export type ActionKey = "push" | "siren" | "escalate" | `sound:${string}`;
@@ -21,15 +22,46 @@ export type RuleCase = {
   };
 };
 
-export type LogEvent = Omit<EventSpec, "ago"> & { agoMin: number };
+/** A short event spec: these fields are required, the rest of EventSpec has defaults. */
+export type LogEvent = Pick<EventSpec, "room" | "ruleName" | "severity" | "modality" | "status"> &
+  Partial<Omit<EventSpec, "ago" | "id" | "room" | "ruleName" | "severity" | "modality" | "status">> & { agoMin: number };
 export type LogCase = {
   id: string;
   kind: "digest" | "ask";
   events: LogEvent[];
   windowHours?: number;
   question?: string;
+  /** compactLog token budget for this case (exercises trimming without hundreds of events). */
+  budget?: number;
   expect: { mention: string[][]; notMention: string[]; dontKnow: boolean; facts: string };
 };
+
+/** Every run's "now" (Sat 2026-11-21 18:00 UTC), so prompts and grades are repeatable. */
+export const NOW_MS = Date.UTC(2026, 10, 21, 18, 0);
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export function logEvents(c: LogCase, now: number): EventDoc[] {
+  return c.events.map((ev, i) =>
+    eventFromSpec(now, {
+      id: `${c.id}-${i}`,
+      ago: ev.agoMin * 60_000,
+      ruleId: ev.ruleId ?? slug(ev.ruleName),
+      ruleName: ev.ruleName,
+      ruleKind: ev.ruleKind ?? "builtin",
+      severity: ev.severity,
+      modality: ev.modality,
+      room: ev.room,
+      sourceName: ev.sourceName ?? `${ev.room} ${ev.modality === "audio" ? "mic" : "cam"}`,
+      status: ev.status,
+      cloud: ev.cloud ?? null,
+      alertText: ev.alertText ?? null,
+      ack: ev.ack ?? null,
+      escalated: ev.escalated ?? false,
+      unattended: ev.unattended ?? null,
+    }),
+  );
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
