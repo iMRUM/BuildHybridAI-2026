@@ -13,5 +13,5 @@ export default defineConfig({
   // VITE_APPCHECK_DEBUG_TOKEN comes from web/.env.local or web/.env.quota.local (gitignored), or
   // from the directory named by TEXTEVAL_ENV_DIR / HARNESS_ENV_DIR (the main checkout's web/ in a worktree).
   envDir: process.env.TEXTEVAL_ENV_DIR || process.env.HARNESS_ENV_DIR || fileURLToPath(new URL("../../web", import.meta.url)),
-  test: { include: ["src/**/*.test.ts"], environment: "node" },
+  test: { include: ["src/**/*.test.ts"], environment: "jsdom" },
 });
