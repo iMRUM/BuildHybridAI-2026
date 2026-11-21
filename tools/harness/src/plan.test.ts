@@ -26,6 +26,15 @@ describe("planJobs", () => {
     ]);
   });
 
+  it("numbers repeats and caps frames at the config's count (P46)", () => {
+    const jobs = planJobs([fireClip], all, 2, 2);
+    expect(jobs.map((j) => [j.repeat, j.frames])).toEqual([
+      [0, 2],
+      [1, 2],
+    ]);
+    expect(planJobs([fireClip], all, 1)[0].frames).toBe(4);
+  });
+
   it("adds a separate fall call when the clip is labelled for it", () => {
     const jobs = planJobs([kneel], all, 1);
     expect(jobs.map((j) => j.callRuleIds[0])).toEqual(["unattended-fire", "person-fallen"]);

@@ -175,8 +175,6 @@ export function compareMarkdown(records: SweepRecord[], thresholdFor: (id: strin
   ];
   const base = records[0];
   const baseVerdicts = base ? clipVerdicts(base.rows, "app", thresholdFor) : null;
-  const baseCalls = base ? callCounts(base.rows) : null;
-  const perCallUsd = (c: ReturnType<typeof callCounts>) => (c.visual + c.audio ? (c.visualUsd + c.audioUsd) / (c.visual + c.audio) : 0);
   for (const [i, r] of records.entries()) {
     const stats = scoreRun(r.rows, thresholdFor, "app");
     const precisions = stats.map((s) => s.precision).filter((v): v is number => v !== null);
@@ -185,9 +183,20 @@ export function compareMarkdown(records: SweepRecord[], thresholdFor: (id: strin
     const lat = r.rows.filter((o) => o.result.ok).map((o) => o.result.latencyMs).sort((a, b) => a - b);
     const calls = callCounts(r.rows);
     let vs = "base";
-    if (i > 0 && baseVerdicts && baseCalls) {
-      const b = perCallUsd(baseCalls);
-      vs = keepDecision(baseVerdicts, clipVerdicts(r.rows, "app", thresholdFor), b ? perCallUsd(calls) / b : 1);
+    if (i > 0 && baseVerdicts && base) {
+      // Judge only on what both configs scored: cost per scored row on the shared (rule, clip) pairs.
+      const key = (o: Outcome) => `${o.ruleId}|${o.clipId}`;
+      const baseKeys = new Set(base.rows.map(key));
+      const shared = new Set(r.rows.map(key).filter((k) => baseKeys.has(k)));
+      if (shared.size === 0) vs = "n/a";
+      else {
+        const avg = (rows: Outcome[]) => {
+          const s = rows.filter((o) => shared.has(key(o)));
+          return s.reduce((a, o) => a + (o.costUsd ?? 0), 0) / s.length;
+        };
+        const b = avg(base.rows);
+        vs = keepDecision(baseVerdicts, clipVerdicts(r.rows, "app", thresholdFor), b ? avg(r.rows) / b : 1);
+      }
     }
     const label = `${r.config.label}${r.complete ? "" : " (partial)"}${r.error ? ` (error: ${r.error})` : ""}`;
     lines.push(

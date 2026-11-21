@@ -109,4 +109,23 @@ describe("compareMarkdown", () => {
     expect(table[2]).toContain("base");
     expect(table[3]).toContain("drop");
   });
+
+  it("says n/a when a config shares no clip with the base (seen in the live smoke run)", () => {
+    const visualOnly: SweepRecord = { ...rec("v", true), rows: [row("v", "unattended-fire", true, true, 0, 0.005)] };
+    const audioOnly: SweepRecord = { ...rec("a", true), rows: [row("a", "baby-crying", true, true, 0, 0.0001)] };
+    const table = compareMarkdown([audioOnly, visualOnly], t)
+      .split("\n")
+      .filter((l) => l.startsWith("|"));
+    expect(table[3]).toContain("n/a");
+  });
+
+  it("compares cost on the clips both configs scored, not on everything each ran", () => {
+    // The candidate only re-runs the visual clip, at the base's visual price: same verdicts, same cost → keep.
+    const base: SweepRecord = { ...rec("base", true), rows: [row("a", "baby-crying", true, true, 0, 0.0001), row("v", "unattended-fire", true, true, 0, 0.005)] };
+    const cand: SweepRecord = { ...rec("cand", true), rows: [row("v", "unattended-fire", true, true, 0, 0.005)] };
+    const table = compareMarkdown([base, cand], t)
+      .split("\n")
+      .filter((l) => l.startsWith("|"));
+    expect(table[3]).toContain("keep");
+  });
 });
