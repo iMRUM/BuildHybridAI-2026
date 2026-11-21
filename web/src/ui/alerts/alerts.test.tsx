@@ -476,6 +476,17 @@ describe("escalation countdown", () => {
     expect(document.querySelector(".escalation")?.textContent).toContain("0:41");
   });
 
+  it("the ticking countdown is not a live region (screen readers would read it every second)", () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: household(),
+      watchProfiles: profiles,
+    });
+    const box = document.querySelector(".escalation")!;
+    expect(box.getAttribute("role")).toBeNull();
+    expect(box.getAttribute("aria-live")).toBeNull();
+    expect(box.closest("[aria-live],[role=status]")).toBeNull();
+  });
+
   it("hides the countdown once acked", () => {
     const { push } = detail("/alerts/u1/e1", event(), { household: household(), watchProfiles: profiles });
     expect(document.querySelector(".escalation")).not.toBeNull();

@@ -67,9 +67,6 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
         </>
       );
   }
-  return (
-    <p className="escalation" role="status">
-      {body}
-    </p>
-  );
+  // Not a live region: it ticks every second, and a screen reader would read every tick.
+  return <p className="escalation">{body}</p>;
 }
