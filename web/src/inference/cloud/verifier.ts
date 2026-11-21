@@ -30,6 +30,17 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
 export const MAX_FRAMES = 5;
 
 /**
+ * Frames a cloud visual check sends (P46 sweep, 2026-11-21, owner's choice): the fire question
+ * and stove-left-on scored 100/100 on the newest frame alone, at half the price and ~0.7 s
+ * faster. Falls are judged on a sequence and had only 3 test clips, and custom rules were never
+ * measured, so they keep MAX_FRAMES.
+ */
+const ONE_FRAME_RULES = new Set(["unattended-fire", "fire-attended", "stove-left-on"]);
+export function cloudFramesFor(ruleId: string): number {
+  return ONE_FRAME_RULES.has(ruleId) ? 1 : MAX_FRAMES;
+}
+
+/**
  * Lowest thinking level a model accepts. gemini-3.8-flash rejects MINIMAL with HTTP 400
  * (harness, 2026-11-18); flash-lite accepts it.
  */
@@ -149,7 +160,7 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
 
     async verifyVisual(input: VisualInput): Promise<CloudResult> {
       if (input.frames.length === 0) throw new RangeError("verifyVisual needs at least one frame");
-      const frames = [...input.frames].sort((a, b) => a.atMs - b.atMs).slice(-MAX_FRAMES);
+      const frames = [...input.frames].sort((a, b) => a.atMs - b.atMs).slice(-cloudFramesFor(input.rule.id));
       const r = await run(
         prompt.visual({ ...input, frames }),
         frames.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })),

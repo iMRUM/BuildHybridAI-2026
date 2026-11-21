@@ -3,6 +3,7 @@ export { CLOUD_THRESHOLDS, DEFAULT_THRESHOLD, decide, thresholdFor, toCloudVerdi
 export { CLOUD_PROMPTS, LATEST_PROMPT_VERSION, MAX_ALERT_CHARS, type CloudPrompt } from "./prompts";
 export {
   classifyError,
+  cloudFramesFor,
   createCloudVerifier,
   DEFAULT_TIMEOUT_MS,
   firebaseModelCall,

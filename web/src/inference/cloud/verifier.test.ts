@@ -4,7 +4,7 @@ import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import type { CloudConfig } from "./config";
 import type { Frame, VisualInput } from "./types";
-import { classifyError, createCloudVerifier, thinkingLevelFor, withThinkingFallback, type ModelCall } from "./verifier";
+import { classifyError, cloudFramesFor, createCloudVerifier, thinkingLevelFor, withThinkingFallback, type ModelCall } from "./verifier";
 
 const rule = (id: string): Rule => BUILTINS.find((b) => b.id === id)!;
 const config: CloudConfig = { modelName: "test-model", promptVersion: 1, source: "default" };
@@ -29,13 +29,13 @@ describe("verifyVisual", () => {
     const call = fake(async () => ({ text: reply(), usage }));
     const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0), frame(500), frame(1000), frame(1500)]));
     expect(r).toMatchObject({ ok: true, ruleId: "unattended-fire", match: true, model: "test-model", promptVersion: 1, usage });
-    expect(call.mock.calls[0][0].parts).toHaveLength(4);
+    expect(call.mock.calls[0][0].parts).toHaveLength(1); // P46: fire sends the newest frame only
     expect(call.mock.calls[0][0].model).toBe("test-model");
   });
 
-  it("keeps the 5 most recent frames in time order", async () => {
+  it("keeps the 5 most recent frames in time order for a fall", async () => {
     const call = fake(async () => ({ text: reply(), usage: null }));
-    await createCloudVerifier({ call, config }).verifyVisual(visual([700, 100, 600, 200, 500, 300, 400].map(frame)));
+    await createCloudVerifier({ call, config }).verifyVisual({ ...visual([700, 100, 600, 200, 500, 300, 400].map(frame)), rule: rule("person-fallen") });
     expect(call.mock.calls[0][0].parts.map((p) => p.inlineData.data)).toEqual(["F300", "F400", "F500", "F600", "F700"]);
   });
 
@@ -188,5 +188,21 @@ describe("thinking override (P46)", () => {
     });
     const schema = JSON.parse(JSON.stringify(call.mock.calls[0][0].schema));
     expect(schema.properties.source).toBeDefined();
+  });
+});
+
+describe("cloudFramesFor (P46)", () => {
+  it("sends one frame for fire and stove, five for falls and custom rules", () => {
+    expect(cloudFramesFor("unattended-fire")).toBe(1);
+    expect(cloudFramesFor("fire-attended")).toBe(1);
+    expect(cloudFramesFor("stove-left-on")).toBe(1);
+    expect(cloudFramesFor("person-fallen")).toBe(5);
+    expect(cloudFramesFor("custom-cat-counter")).toBe(5);
+  });
+
+  it("verifyVisual sends only the newest frame for fire", async () => {
+    const call = fake(async () => ({ text: reply(), usage: null }));
+    await createCloudVerifier({ call, config }).verifyVisual(visual([300, 100, 200].map(frame)));
+    expect(call.mock.calls[0][0].parts.map((p) => p.inlineData.data)).toEqual(["F300"]);
   });
 });

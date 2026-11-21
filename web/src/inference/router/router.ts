@@ -20,7 +20,7 @@ import { PresenceTracker } from "../../rules/presence";
 import { StillnessTracker } from "../../rules/stillness";
 import type { LiveSource } from "../../sources/types";
 import type { FrameCandidate, Pipeline } from "../../triggers";
-import { decide, toCloudVerdict, type CloudVerifier } from "../cloud";
+import { cloudFramesFor, decide, toCloudVerdict, type CloudVerifier } from "../cloud";
 import { AudioCoordinator } from "./audio";
 import { blobToBase64 as defaultBlobToBase64, framesFromBlobs } from "./blob";
 import { CloudCaps, VisionConsent, type Consent, type KV } from "./cap";
@@ -459,7 +459,8 @@ export function createRouter(deps: RouterDeps): Router {
       emitConfirmed(id, rule, source, localText);
       return;
     }
-    const frames = await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at);
+    // Send (and count as leaving the home) only the frames the cloud check uses.
+    const frames = (await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at)).slice(-cloudFramesFor(rule.id));
     const r = await verifier.verifyVisual({ rule, frames, device, room: source.room, sourceName: source.name, unattended });
     if (r.usage) stats.addTokens(r.usage.inputTokens + r.usage.outputTokens);
     const outcome = decide(r);
