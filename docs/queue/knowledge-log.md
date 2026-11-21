@@ -546,3 +546,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Lesson: "security camera footage" in a Veo prompt adds a camcorder HUD with text; say "static wide shot from a fixed tripod".
 - **Next:** the owner films `cat-counter`, then `/pick P04` closes P04 and unblocks P14. Veo clips are 8 s; P04 lengthens them.
 - **Owner owes:** run nothing on the quota after Mon 2026-11-23 midnight PT (billed). The `hearthguard-quota` gcloud configuration holds the lab account's login; delete it after the sprint (`gcloud config configurations delete hearthguard-quota`, `gcloud auth revoke <lab account>`).
+
+## 2026-11-21: P36 away digest and Ask-your-home done (PREFER_ON_DEVICE)
+
+- **What changed:** the hub has a "While you were away" card (since the hub was last seen, at most 24 h) and an Ask box. Both read event text only through `PREFER_ON_DEVICE` and show "On-device · Gemini Nano" or "Cloud · Gemini" from the SDK's `inferenceSource`; `?nano=off` forces the cloud. Answers are counted in the hybrid strip. Code does all counting and names false alarms apart from real events; the log is trimmed to about 6k tokens. Verified live on Nano and in the cloud: digest and four questions correct. 1061 tests pass.
+- **Reusable for P14 / P37:** `web/src/inference/text/fixtures.ts` `demoEvents(now)` is a demo-shaped event log P14 can seed; `createTextAssistant` is the `PREFER_ON_DEVICE` text runner P37's rule writer can use. Emulator seed: `node --experimental-strip-types web/scripts/seed-digest.mts --hid <uid>`.
+- **Blockers:** none. Lesson: a worktree's dev server needs `web/.env.local` (gitignored App Check debug token) copied from the main checkout, or every cloud AI call fails App Check with 403.
+- **Next:** P37 (plain-English rule writer) is unblocked.
+- **Owner owes:** nothing. Deferred minors from the final review are in P36's Log if a polish pass is wanted.
