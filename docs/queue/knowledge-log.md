@@ -539,3 +539,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** P04 footage would let person-fallen and fire-attended be scored. If the smoke false alarms matter for the demo, try a structured "sound source" field in the audio schema, not more wording.
 - **Owner owes:** nothing for P32.
 - **Verified live (2026-11-21):** hosting deployed to `hearthguard-2026` (bundle `index-BM5UMRT9.js` contains the v5 help guidance). Remote Config deployed: `cloud_prompt_version` 5, `cloud_model_name` unchanged. The harness against the main project reads "Remote Config: model gemini-3.5-flash-lite, prompt v5 (source: remote)".
+
+## 2026-11-21: P33 synthetic fall and attended-fire clips generated (Veo, quota)
+
+- **What changed:** `tools/clipgen/generate.py` generates clips with Vertex AI Veo (`veo-3.1-fast-generate-001`) on the quota project through a separate gcloud configuration `hearthguard-quota`. Three falls and two attended fires (fireplace primary, candle variant) are in P04's `assets/.cache/owner/`, and P04's branch now builds and licenses `demo/fall.mp4` and `demo/fire-attended.mp4` as synthetic. Harness copies `gen-*` are in `tools/harness/clips/visual/`. Scores: person-fallen 3/3 in the cloud and on Nano; attended fire 2/2 cloud, 1/2 Nano (candle flame missed), person present in every attended frame.
+- **Blockers:** none. Lesson: "security camera footage" in a Veo prompt adds a camcorder HUD with text; say "static wide shot from a fixed tripod".
+- **Next:** the owner films `cat-counter`, then `/pick P04` closes P04 and unblocks P14. Veo clips are 8 s; P04 lengthens them.
+- **Owner owes:** run nothing on the quota after Mon 2026-11-23 midnight PT (billed). The `hearthguard-quota` gcloud configuration holds the lab account's login; delete it after the sprint (`gcloud config configurations delete hearthguard-quota`, `gcloud auth revoke <lab account>`).
