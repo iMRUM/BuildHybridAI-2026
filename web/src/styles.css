@@ -1,56 +1,76 @@
-/* Hearthguard visual system (P15). One set of tokens and shared components for every mode. */
+/* Hearthguard visual system: Lamplight, "Reading lamp" (P40; brief: docs/design/brief.md).
+   One set of tokens and shared components for every mode. Light ("daytime") on :root; dark under the
+   system dark scheme and on <html data-theme="dark"> (the hub is always dark). */
 :root {
   /* Surfaces and text */
-  --bg: #fbfaf8;
-  --fg: #1d1b19;
-  --muted: #6b6560;
-  --line: #e3ded8;
-  --card: #ffffff;
-  /* Brand: the hearth */
-  --accent: #c2410c;
-  --accent-fg: #ffffff;
-  /* Meaning */
+  --bg: #f6ecd9;
+  --card: #fffaf0;
+  --soft: #efe2cb;
+  --line: #e0cfb3;
+  --fg: #2a1f16;
+  --muted: #6b5845;
+  /* Brand: lamplight */
+  --accent: #eb9a3c;
+  --accent-fg: #2a1f16;
+  --accent-line: #a85b0c;
+  --flame: #a85b0c;
+  /* Meaning: teal = on this laptop, blue = cloud, red = danger only */
+  --device: #0b6e62;
+  --device-bg: #d5eee8;
+  --cloud: #2450b0;
+  --cloud-bg: #dde6fb;
+  --crit: #b8321f;
+  --crit-fg: #fff6ee;
+  --crit-line: #b8321f;
+  --crit-text: #a52a17;
   --error: #b91c1c;
-  --ok: #15803d;
-  --warn: #b45309;
-  --crit: #b91c1c;
-  --cloud: #1d4ed8;
-  --device: #0f766e;
-  --tile-bg: #1d1b19;
-  --warn-bg: #fef3e2;
-  --error-bg: #fdecec;
-  --info-bg: #f3efe9;
-  --shadow-panel: -12px 0 32px rgba(29, 27, 25, 0.16);
+  --warn: #9a4a07;
+  --ok: #11703a;
+  --warn-bg: #f6e2c2;
+  --error-bg: #f8dcd4;
+  --info-bg: #efe2cb;
+  --tile-bg: #2a2019;
+  --glow: rgba(235, 154, 60, 0.25);
+  --glow-line: rgba(168, 91, 12, 0.4);
+  --shadow-panel: -12px 0 32px rgba(42, 31, 22, 0.16);
+  /* Type */
+  --font-serif: "Literata", Georgia, "Times New Roman", serif;
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Scales */
   --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem;
-  --r-sm: 0.5rem; --r-md: 0.75rem; --r-pill: 999px;
-  --t-sm: 0.85rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.6rem;
+  --r-sm: 0.5rem; --r-md: 0.75rem; --r-lg: 1rem; --r-pill: 999px;
+  --t-sm: 0.875rem; --t-md: 1rem; --t-lg: 1.375rem; --t-xl: 2rem; --t-2xl: 2.75rem;
+  /* Motion: responses are quick and quiet; only awake things move on their own */
+  --dur-fast: 150ms; --dur: 200ms; --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
 
-  color-scheme: light dark;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+  font-family: var(--font-sans);
   line-height: 1.5;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161412;
-    --fg: #f2eee9;
-    --muted: #a39b93;
-    --line: #34302c;
-    --card: #1f1c19;
-    --accent: #fb923c;
-    --accent-fg: #1d1b19;
-    --error: #f87171;
-    --ok: #4ade80;
-    --warn: #fbbf24;
-    --crit: #f87171;
-    --cloud: #93c5fd;
-    --device: #5eead4;
-    --tile-bg: #0c0b0a;
-    --warn-bg: #2b2112;
-    --error-bg: #2d1615;
-    --info-bg: #24201c;
-    --shadow-panel: -12px 0 32px rgba(0, 0, 0, 0.5);
+  :root:not([data-theme="light"]) {
+    --bg: #1b1510; --card: #241c15; --soft: #2f251c; --line: #3a2e24; --fg: #f3e7d3; --muted: #b8a690;
+    --accent: #f2a54a; --accent-fg: #1b1510; --accent-line: #f2a54a; --flame: #ffd27a;
+    --device: #5fd4c0; --device-bg: #12332e; --cloud: #93b8ff; --cloud-bg: #1b2944;
+    --crit: #b8321f; --crit-fg: #fff6ee; --crit-line: #e0533a; --crit-text: #ff8a6b;
+    --error: #f87171; --warn: #fbbf24; --ok: #4ade80;
+    --warn-bg: #33270f; --error-bg: #3a1a14; --info-bg: #2f251c;
+    --tile-bg: #120d0a; --glow: rgba(242, 165, 74, 0.2); --glow-line: rgba(242, 165, 74, 0.45);
+    --shadow-panel: -12px 0 32px rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
   }
+}
+/* Same values as the block above: the hub sets this on <html> whatever the system scheme. */
+:root[data-theme="dark"] {
+  --bg: #1b1510; --card: #241c15; --soft: #2f251c; --line: #3a2e24; --fg: #f3e7d3; --muted: #b8a690;
+  --accent: #f2a54a; --accent-fg: #1b1510; --accent-line: #f2a54a; --flame: #ffd27a;
+  --device: #5fd4c0; --device-bg: #12332e; --cloud: #93b8ff; --cloud-bg: #1b2944;
+  --crit: #b8321f; --crit-fg: #fff6ee; --crit-line: #e0533a; --crit-text: #ff8a6b;
+  --error: #f87171; --warn: #fbbf24; --ok: #4ade80;
+  --warn-bg: #33270f; --error-bg: #3a1a14; --info-bg: #2f251c;
+  --tile-bg: #120d0a; --glow: rgba(242, 165, 74, 0.2); --glow-line: rgba(242, 165, 74, 0.45);
+  --shadow-panel: -12px 0 32px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -68,7 +88,7 @@ h3 { font-size: var(--t-md); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .spacer { flex: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 
 /* Buttons */
 button, .button {
@@ -79,8 +99,8 @@ button, .button {
 button:hover:not(:disabled), .button:hover { border-color: var(--accent); }
 button:disabled { opacity: 0.55; cursor: default; }
 button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
-button.danger { color: var(--crit); border-color: var(--crit); }
-button.danger.solid { background: var(--crit); color: #fff; }
+button.danger { color: var(--crit-text); border-color: var(--crit-line); }
+button.danger.solid { background: var(--crit); border-color: var(--crit); color: var(--crit-fg); }
 button.link, .link {
   border: none; background: none; padding: var(--s1); min-height: 0; color: var(--muted); text-decoration: underline;
 }
@@ -94,9 +114,9 @@ input, select, textarea {
   border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0.45rem 0.6rem;
 }
 /* Text-like controls show focus by their border; checkboxes, radios and switches keep an outline. */
-input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus { border-color: var(--accent-line); outline: none; }
 input.switch:focus-visible, .chip:has(input:focus-visible), .action-flag input:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 2px;
+  outline: 2px solid var(--accent-line); outline-offset: 2px;
 }
 .chip input:focus-visible { outline: none; }
 textarea { resize: vertical; min-height: 4.5rem; width: 100%; }
@@ -136,7 +156,7 @@ input.switch:disabled { opacity: 0.55; cursor: default; }
 .segmented label + label { border-left: 1px solid var(--line); }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
 .segmented label:has(input:checked) { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
-.segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.segmented label:has(input:focus-visible) { outline: 2px solid var(--accent-line); outline-offset: -2px; }
 
 /* Surfaces */
 .card {
@@ -157,7 +177,7 @@ a.card:hover { border-color: var(--accent); }
 }
 .banner.info { border-color: var(--line); background: var(--info-bg); }
 .banner.warn { border-color: var(--warn); background: var(--warn-bg); }
-.banner.error { border-color: var(--crit); background: var(--error-bg); color: var(--crit); }
+.banner.error { border-color: var(--crit-line); background: var(--error-bg); color: var(--crit-text); }
 .banner button { color: var(--fg); }
 .pill {
   display: inline-flex; gap: 0.35rem; align-items: center; padding: 0.2rem 0.6rem; border-radius: var(--r-pill);
@@ -169,7 +189,7 @@ a.card:hover { border-color: var(--accent); }
 .sev { text-transform: uppercase; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); }
 .sev-info .sev, .sev.sev-info { color: var(--muted); }
 .sev-warning .sev, .sev.sev-warning { color: var(--warn); }
-.sev-critical .sev, .sev.sev-critical { color: var(--crit); }
+.sev-critical .sev, .sev.sev-critical { color: var(--crit-text); }
 
 /* States */
 .state-loading { display: flex; align-items: center; gap: var(--s2); margin: 0; }
