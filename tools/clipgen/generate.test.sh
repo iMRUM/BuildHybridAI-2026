@@ -216,4 +216,12 @@ chmod +x "$tmp/tokcmd"
 TOKDIR="$d" CLIPGEN_TOKEN_CMD="$tmp/tokcmd" prun "$d" a1 a2; rc=$?
 if [ $rc -eq 0 ] && [ "$(cat "$d/n")" -ge 2 ]; then ok token_refreshed_per_clip; else bad token_refreshed_per_clip "rc $rc, token runs $(cat "$d/n")"; fi
 
+# --- P53: stop time and disk floor (the autonomous Pi loop). No request and a distinct exit code.
+d="$tmp/stop"; CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00 CLIPGEN_NOW=2026-11-23T18:00:00Z prun "$d" --i-know-its-billed a1; rc=$?
+if [ $rc -eq 3 ] && grep -q "stop time reached" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok stop_at_refuses; else bad stop_at_refuses "rc $rc"; fi
+d="$tmp/stopok"; CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00 CLIPGEN_NOW=2026-11-23T16:00:00Z prun "$d" a1; rc=$?
+if [ $rc -eq 0 ] && [ "$(calls "$d")" = "1" ]; then ok stop_at_before_sends; else bad stop_at_before_sends "rc $rc"; fi
+d="$tmp/disk"; CLIPGEN_MIN_FREE_GB=1000000 prun "$d" a1; rc=$?
+if [ $rc -eq 4 ] && grep -q "disk floor reached" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok disk_floor_refuses; else bad disk_floor_refuses "rc $rc"; fi
+
 exit $fail

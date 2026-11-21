@@ -60,6 +60,32 @@ def check_deadline(t: datetime) -> None:
         raise SystemExit(3)
 
 
+def check_stop(t: datetime) -> None:
+    """CLIPGEN_STOP_AT (ISO 8601): the autonomous Pi loop's own cutoff (P53). --i-know-its-billed does not bypass it."""
+    raw = os.environ.get("CLIPGEN_STOP_AT")
+    if raw and t >= datetime.fromisoformat(raw.replace("Z", "+00:00")):
+        err(f"refusing: stop time reached ({raw})")
+        raise SystemExit(3)
+
+
+def check_disk(path: Path) -> None:
+    """CLIPGEN_MIN_FREE_GB: refuse before a request when the output disk is this close to full (P53)."""
+    raw = os.environ.get("CLIPGEN_MIN_FREE_GB")
+    if not raw:
+        return
+    path.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(path).free / 1e9
+    if free < float(raw):
+        err(f"refusing: disk floor reached ({free:.1f} GB free, floor {raw} GB)")
+        raise SystemExit(4)
+
+
+def check_all(t: datetime) -> None:
+    check_deadline(t)
+    check_stop(t)
+    check_disk(OUT)
+
+
 def negative_prompt(spec: dict, clip: dict) -> str:
     drop = (SCREEN_TERMS if clip.get("allowScreens") else ()) + (TEXT_TERMS if clip.get("allowText") else ())
     terms = [t.strip() for t in spec["negativePrompt"].split(",")]
@@ -116,7 +142,7 @@ class Vertex:
 
     def call(self, endpoint: str, body: dict, model: str = MODEL) -> dict:
         if endpoint != "fetchPredictOperation":
-            check_deadline(now())
+            check_all(now())
         req = self.work / "req.json"
         req.write_text(json.dumps(body))
         r = subprocess.run([CURL, "-sS", "-X", "POST", "-H", f"Authorization: Bearer {self.token}",
@@ -263,7 +289,7 @@ def main() -> int:
 
     ok = True
     if need:
-        check_deadline(now())
+        check_all(now())
         token = access_token()
         if not token:
             err(SETUP_HINT)
