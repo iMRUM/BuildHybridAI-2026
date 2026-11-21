@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Hearthguard">
   <!-- Hearthguard mark (P39, "Reading lamp"): a hanging lantern with a flame, drawn for this project.
        Two-colour, for dark backgrounds: amber lantern, pale flame. On light backgrounds use
-       mark-mono.svg in --accent-line. -->
+       mark-mono.svg in the accent-line colour. -->
   <path d="M12.6 8.2a3.4 3.4 0 0 1 6.8 0" stroke="#f2a54a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
   <path d="M11 8.5h10l1.6 2.5H9.4Z" fill="#f2a54a"/>
   <rect x="8.5" y="11" width="15" height="15.5" rx="4.5" fill="none" stroke="#f2a54a" stroke-width="2.4"/>
