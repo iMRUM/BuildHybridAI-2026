@@ -1,0 +1,30 @@
+{
+  "negativePrompt": "text, captions, subtitles, logos, brand names, watermark, signage, labels, screens, television, phone, children, blood, injury, gore",
+  "clips": [
+    {
+      "name": "fall",
+      "seed": 101,
+      "prompt": "Fixed home security camera footage from a high corner of a plain hallway, wide angle, static camera, no camera movement, soft daylight, beige walls, wooden floor, no decorations. An adult man in a grey sweater and dark trousers walks into frame, trips on the edge of a plain rug, falls forward onto the floor and lies still on his side for the rest of the clip, clearly visible on the floor in the middle of the frame. Realistic, ordinary, unbranded objects only."
+    },
+    {
+      "name": "fall-b",
+      "seed": 202,
+      "prompt": "Fixed home security camera footage from a high corner of a simple living room, static camera, no camera movement, evening lamp light, plain sofa and a low wooden table, bare walls. An older adult woman in a blue cardigan walks across the room, loses her balance, falls to the floor beside the table and stays lying on the floor without getting up until the end of the clip, fully visible. Realistic, ordinary, unbranded objects only."
+    },
+    {
+      "name": "fall-c",
+      "seed": 303,
+      "prompt": "Fixed home security camera footage from a high corner of a plain kitchen, static camera, no camera movement, bright overhead light, white cabinets with no labels, tiled floor. An adult man in a green t-shirt walks toward the counter, slips, falls down onto the tiled floor and lies there motionless on his back for the rest of the clip, clearly visible in the centre of the frame. Realistic, ordinary, unbranded objects only."
+    },
+    {
+      "name": "fire-attended",
+      "seed": 404,
+      "prompt": "Fixed home security camera footage from a high corner of a cosy plain living room in the evening, static camera, no camera movement. A large lit pillar candle with a clearly visible flame stands on a wooden coffee table in the centre of the frame. An adult woman in a cream sweater sits calmly on the sofa right next to the candle the whole time, reading a plain book with a blank cover, clearly visible and awake. Realistic, ordinary, unbranded objects only."
+    },
+    {
+      "name": "fire-attended-b",
+      "seed": 505,
+      "prompt": "Fixed home security camera footage from a high corner of a simple living room with a brick fireplace, static camera, no camera movement. A wood fire burns with clearly visible flames in the fireplace. An adult man in a dark red flannel shirt sits in an armchair right beside the fireplace the whole clip, awake, occasionally looking at the fire and drinking from a plain white mug, clearly visible. Realistic, ordinary, unbranded objects only."
+    }
+  ]
+}
