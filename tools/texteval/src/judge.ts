@@ -12,8 +12,10 @@ export function judgePrompt(c: LogCase, logText: string, answer: string): string
     c.kind === "digest"
       ? "The assistant was asked for a short summary of this log for the home owner, most serious first."
       : `The owner asked: <question>${c.question ?? ""}</question>`;
+  const hours = c.kind === "digest" ? (c.windowHours ?? 24) : 24;
   return [
     "You grade answers from Hearthguard, a home-safety assistant that may only use the event log below.",
+    `The assistant was told the log covers the last ${hours} hours; saying so is supported.`,
     `<log>\n${logText}\n</log>`,
     task,
     `<reference>${c.expect.facts}</reference>`,

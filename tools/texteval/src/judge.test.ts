@@ -15,6 +15,10 @@ describe("judgePrompt", () => {
     const p = judgePrompt(c, "LOG-TEXT-123", "Yes, in the hallway.");
     for (const s of ["LOG-TEXT-123", "Was there a fall?", "One fall in the Hallway at 16:00.", "Yes, in the hallway."]) expect(p).toContain(s);
   });
+  it("tells the judge the window the assistant was told about", () => {
+    expect(judgePrompt(c, "L", "A")).toContain("covers the last 24 hours");
+    expect(judgePrompt({ ...c, kind: "digest", windowHours: 8, question: undefined }, "L", "A")).toContain("covers the last 8 hours");
+  });
   it("a digest prompt says it is a summary, not a question", () => {
     expect(judgePrompt({ ...c, kind: "digest", question: undefined }, "L", "A").toLowerCase()).toContain("summary");
   });
