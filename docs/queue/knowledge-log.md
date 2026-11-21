@@ -466,3 +466,19 @@ Dated entries, newest last. Grep, do not read whole.
   - Review minors: a warn-again test assertion, a README rotation note, and the network compare in `deploy.sh`.
 - **Next:** P28 once P15 lands (they share `web/src/ui/node`).
 - **Owner owes:** nothing new. The relay VM was reset once during the test and is running.
+
+## 2026-11-21: P15 rules editor and design polish done
+
+- **What changed:**
+  - The hub has a Rules drawer: built-in toggles and editors, custom rules, source and action pickers, and a Nano "Test on a camera" preview.
+  - One visual system across shell, hub, node, alerts, household and join, with loading, empty and error states on every screen.
+  - The Pixel 7a check fixed the phone header, alert rows and alert detail (`491d2dc`).
+- **Verified:** web 995/995, rules 151/151, build OK. Pixel 7a checked in light and dark (details are in the P15 Log).
+- **Gotchas for phone checks:**
+  - `adb reverse` ports 5173, 9099, 8080 and 9199 make the phone use `localhost`, a secure context, so the camera works.
+  - Phone Chrome keeps an emulator user from an earlier run; after an emulator restart it shows "You're offline" (invalid refresh token). Sign out and sign in again.
+  - Event docs can be seeded through the Firestore emulator REST API with `Authorization: Bearer owner`. Client writes of hand-made events hit the rules' 1000-expression limit.
+- **Blockers:** none.
+- **Not yet seen on a device:** the node "Live" pill (needs P28 or the relay) and a real Nano test from the rules drawer.
+- **Next:** P28 (it shares `web/src/ui/node`, now free), then P14 / P19.
+- **Owner owes:** optional: run "Test now" in the rules drawer on the laptop in Chrome with Nano before recording the demo.
