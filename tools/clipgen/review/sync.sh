@@ -44,7 +44,7 @@ case "${1:-}" in
     files=$(python3 -c 'import json,sys; print("\n".join(sorted({c["derive"]["fromFile"] for c in json.load(open(sys.argv[1]))["clips"] if "fromFile" in c.get("derive", {})})))' "$repo/tools/clipgen/prompts.json")
     [ -n "$files" ] && (cd "$repo" && echo "$files" | rsync -a -e "${SSH[*]}" --files-from=- . "$dest:$G/")
     push_token
-    "${SSH[@]}" "$dest" "cd $G && export CLIPGEN_TOKEN_CMD=\"cat \$HOME/$G/.token\" BUILD_CLIPS=\$HOME/$R/clips REVIEW_DIR=\$HOME/$R && nohup bash tools/clipgen/genbatch.sh $batch $n > gen-$batch.log 2>&1 < /dev/null & echo started $batch on the Pi"
+    "${SSH[@]}" "$dest" "cd $G && export CLIPGEN_TOKEN_CMD=\"cat \$HOME/$G/.token\" BUILD_CLIPS=\$HOME/$R/clips REVIEW_DIR=\$HOME/$R && { setsid nohup bash tools/clipgen/genbatch.sh $batch $n > gen-$batch.log 2>&1 < /dev/null & } ; echo started $batch on the Pi"
     ;;
   token) push_token; echo "token refreshed" ;;
   outbox)

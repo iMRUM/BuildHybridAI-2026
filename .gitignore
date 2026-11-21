@@ -21,3 +21,4 @@ tools/go2rtc/go2rtc.local.yaml
 .claude/skills/*
 !.claude/skills/README.md
 .genlog/
+__pycache__/
