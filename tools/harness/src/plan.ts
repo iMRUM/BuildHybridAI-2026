@@ -1,5 +1,6 @@
 // Which cloud calls a harness run makes, and which labels each call is scored against.
 import type { CloudResult } from "../../../web/src/inference/cloud/types";
+import type { CustomRule } from "../../../web/src/rules/model";
 import type { ClipEntry } from "./manifest";
 import { costUsd, estimateCall } from "./pricing";
 
@@ -24,7 +25,13 @@ export type Job = {
 const pick = (labels: Record<string, boolean>, ids: string[]) =>
   Object.fromEntries(Object.entries(labels).filter(([k]) => ids.includes(k)));
 
-export function planJobs(clips: ClipEntry[], selected: string[], repeats: number): Job[] {
+/**
+ * Custom rules (P53): each custom visual rule is its own question; custom audio rules are asked together in a
+ * call of their own, apart from the built-in audio call, so built-in prompts and scores stay as they are.
+ */
+export function planJobs(clips: ClipEntry[], selected: string[], repeats: number, custom: CustomRule[] = []): Job[] {
+  const customVisual = custom.filter((r) => r.modality === "visual" && selected.includes(r.id)).map((r) => r.id);
+  const customAudio = custom.filter((r) => r.modality === "audio" && selected.includes(r.id)).map((r) => r.id);
   const once: Job[] = [];
   for (const c of clips) {
     if (c.modality === "visual") {
@@ -33,13 +40,14 @@ export function planJobs(clips: ClipEntry[], selected: string[], repeats: number
       const fire = pick(c.labels, FIRE_RULES.filter((r) => selected.includes(r)));
       const fireRule = Object.keys(fire)[0];
       if (fireRule) once.push({ clipId: c.id, kind: "visual", callRuleIds: [fireRule], score: fire, frames });
-      for (const id of OTHER_VISUAL_RULES)
+      for (const id of [...OTHER_VISUAL_RULES, ...customVisual])
         if (id in c.labels && selected.includes(id))
           once.push({ clipId: c.id, kind: "visual", callRuleIds: [id], score: pick(c.labels, [id]), frames });
     } else {
-      const callRuleIds = AUDIO_RULES.filter((r) => selected.includes(r));
-      const score = pick(c.labels, callRuleIds);
-      if (callRuleIds.length && Object.keys(score).length) once.push({ clipId: c.id, kind: "audio", callRuleIds, score, frames: 0 });
+      for (const callRuleIds of [AUDIO_RULES.filter((r) => selected.includes(r)), customAudio]) {
+        const score = pick(c.labels, callRuleIds);
+        if (callRuleIds.length && Object.keys(score).length) once.push({ clipId: c.id, kind: "audio", callRuleIds, score, frames: 0 });
+      }
     }
   }
   return Array.from({ length: Math.max(1, repeats) }, () => once).flat();

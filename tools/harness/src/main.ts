@@ -16,7 +16,9 @@ import {
 } from "../../../web/src/inference/cloud";
 import { buildDevicePrompt, buildQuestions, DEVICE_PROMPT_VERSION, DEVICE_THRESHOLD, parseDeviceReply } from "../../../web/src/inference/router/devicePrompt";
 import { DEVICE_TIMEOUT_MS, nanoAvailability, onDeviceRunner } from "../../../web/src/inference/router/deviceModel";
-import { BUILTINS } from "../../../web/src/rules/builtins";
+import { BUILTIN_IDS, BUILTINS } from "../../../web/src/rules/builtins";
+import type { CustomRule, Rule } from "../../../web/src/rules/model";
+import { parseCustomRules } from "./customRules";
 import { emptyFramePersonRate, deviceStats, deviceThresholds, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
 import { createBudget, QUOTA_KEY } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
@@ -27,8 +29,10 @@ import { PRICES } from "./pricing";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-const ruleById = new Map(BUILTINS.map((r) => [r.id, r]));
+const ruleById = new Map<string, Rule>(BUILTINS.map((r) => [r.id, r]));
 const HARNESS_RULES = [...VISUAL_RULES, ...AUDIO_RULES];
+let customRules: CustomRule[] = [];
+let customErrors: string[] = [];
 const DEFAULT_ON = new Set(["unattended-fire", "fire-attended", "person-fallen", "stove-left-on", "smoke-alarm", "baby-crying"]);
 
 let storage: Storage | null = null;
@@ -97,11 +101,24 @@ async function init() {
   $("prompt").innerHTML = Object.keys(CLOUD_PROMPTS)
     .map((v) => `<option value="${v}" ${Number(v) === LATEST_PROMPT_VERSION ? "selected" : ""}>v${v}</option>`)
     .join("");
+  // Custom rules (P53): tools/harness/clips/custom-rules.json. Listed after the built-ins, unchecked.
+  const cr = await fetch(repoUrl("tools/harness/clips/custom-rules.json"));
+  const parsed = cr.ok ? parseCustomRules(await cr.json(), BUILTIN_IDS) : { rules: [], errors: [] };
+  customRules = parsed.rules;
+  customErrors = parsed.errors;
+  for (const r of customRules) ruleById.set(r.id, r);
+  HARNESS_RULES.push(...customRules.map((r) => r.id));
   $("rules").innerHTML =
     "Rules: " +
     HARNESS_RULES.map(
       (id) => `<label><input type="checkbox" id="rule-${id}" ${DEFAULT_ON.has(id) ? "checked" : ""}/> ${id}</label>`,
-    ).join("");
+    ).join("") +
+    (customRules.length ? ' <button type="button" id="only-custom">Custom rules only</button>' : "");
+  $("only-custom")?.addEventListener("click", () => {
+    const custom = new Set(customRules.map((r) => r.id));
+    for (const id of HARNESS_RULES) $<HTMLInputElement>(`rule-${id}`).checked = custom.has(id);
+    $<HTMLInputElement>(`rule-${HARNESS_RULES[0]}`).dispatchEvent(new Event("change"));
+  });
   $("thresholds").innerHTML =
     "Thresholds: " +
     HARNESS_RULES.map(
@@ -109,8 +126,9 @@ async function init() {
     ).join("");
 
   const res = await fetch(repoUrl("tools/harness/clips/manifest.json"));
-  const { clips: valid, errors } = validateManifest(await res.json(), BUILTINS.map((b) => b.id));
-  clips = valid;
+  const checked = validateManifest(await res.json(), [...BUILTIN_IDS, ...customRules.map((r) => r.id)]);
+  const errors = [...customErrors, ...checked.errors];
+  clips = checked.clips;
   window.__harness.clips = clips;
   window.__harness.errors = errors;
   $("manifest").innerHTML = errors.length
@@ -133,7 +151,7 @@ async function init() {
 function dryRun() {
   if (onDevice()) return status("On-device mode has no dry run: press Run.");
   const s = settings();
-  const jobs = planJobs(clips, s.selected, s.repeats);
+  const jobs = planJobs(clips, s.selected, s.repeats, customRules);
   let est: number;
   try {
     est = estimateRunUsd(jobs, s.model);
@@ -255,8 +273,9 @@ async function runDevice() {
   const availability = await nanoAvailability();
   if (availability !== "available") return status(`<span class="bad">Nano unavailable (${availability}).</span>`);
   const s = settings();
-  const wanted = s.selected.filter((id) => VISUAL_RULES.includes(id));
-  const questions = buildQuestions(BUILTINS.filter((r) => wanted.includes(r.id)));
+  const visual = [...BUILTINS, ...customRules].filter((r) => r.modality === "visual");
+  const wanted = s.selected.filter((id) => visual.some((r) => r.id === id));
+  const questions = buildQuestions(visual.filter((r) => wanted.includes(r.id)));
   const prompt = buildDevicePrompt(questions);
   const runner = onDeviceRunner(ai);
   const rows: DeviceClipRow[] = [];
@@ -315,7 +334,7 @@ async function run() {
   if (onDevice()) return runDevice();
   const s = settings();
   if (keyOf(s) !== dryKey) return status("Dry run first.");
-  const jobs = planJobs(clips, s.selected, s.repeats);
+  const jobs = planJobs(clips, s.selected, s.repeats, customRules);
   const config: CloudConfig = { modelName: s.model, promptVersion: s.promptVersion, source: remoteConfig.source };
   const verifier = createCloudVerifier({ call: firebaseModelCall(ai), config });
   const rows: RunRow[] = [];

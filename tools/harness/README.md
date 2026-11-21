@@ -38,3 +38,10 @@ The owner capped all of P06's live calls at **$1.50** (2026-11-18). The running 
 - Every file must be listed in `clips/LICENSES.md`. Only CC0, public-domain or generated media are allowed.
 - To add or rebuild the extras, edit `clips/build.sh`, then run `bash tools/harness/clips/build.sh`.
 - A rule with fewer than 3 positives or 3 negatives is shown as "n too small". Person-fallen and fire-attended need the owner's P04 footage.
+
+## Custom rules (P53)
+
+- `clips/custom-rules.json` lists custom rules the harness scores: `{"rules": [{id, name, modality, detect}]}`, the same shape as a user's custom rule. Ids must not clash with built-ins; errors show with the manifest errors.
+- Clips label them by id like any rule. A custom visual rule is asked as its own question (cloud), and joins the on-device questions in on-device mode. Custom audio rules are asked together in one call of their own, apart from the built-in audio call, so built-in prompts and scores do not change.
+- Custom rules are listed after the built-ins, unchecked; "Custom rules only" selects just them. They use the default threshold.
+- P53's generated beyond-the-home set (beach, field, forest, greenhouse) uses them; see `tools/clipgen/README.md` "Autonomous Pi run (P53)".
