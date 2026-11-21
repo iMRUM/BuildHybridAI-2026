@@ -53,4 +53,15 @@ Each entry in `prompts.json` has a `kind` (default `video`). P45 added the other
 
 ## Review on the Pi (P45)
 
-Every generated clip is checked by a person before it enters `tools/harness/clips/manifest.json`. See `tools/clipgen/review/` (the README section there) for the LAN review page and `sync.sh push|pull`.
+Every generated clip is checked by a person before it enters `tools/harness/clips/manifest.json`. The review page (`review/server.py` + `review/index.html`, Python stdlib) runs as a systemd user service on the owner's always-on LAN Pi, port 8790. It is LAN only with no login, and holds only synthetic clips and labels.
+
+```bash
+bash tools/harness/clips/build-generated.sh --only audio      # harness copies + review/queue.json
+export REVIEW_HOST=<pi address> REVIEW_USER=<pi user> REVIEW_KEY=~/.ssh/<key>   # never committed
+bash tools/clipgen/review/sync.sh push      # page, queue and gen-* clips to the Pi; (re)starts the service
+bash tools/clipgen/review/sync.sh pull      # verdicts back into review/review.json (committed)
+bash tools/clipgen/review/sync.sh status
+python3 -m unittest tools/clipgen/review/test_server.py
+```
+
+The page shows each clip with its proposed labels and three buttons: **Keep**, **Wrong** and **Unusable**, plus a note. After a relabel, the clip shows as unreviewed again.
