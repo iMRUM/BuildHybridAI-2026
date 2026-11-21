@@ -1,0 +1,35 @@
+# P32 — Cloud tuning on the quota project
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+The Sprint 2 quota project `fbailogic26vrt-3058` gives free, uncapped Gemini calls until about 2026-11-24. That removes the P06 $1.50 cap, so this item can run the harness at full size (every rule, 3 repeats) and compare models and prompt versions. More accurate cloud verdicts mean fewer false alarms in the demo and the video.
+
+## Sources
+
+- `docs/firebase.md` "Quota project"
+- `tools/harness/README.md`
+- `web/src/inference/cloud/prompts.ts` (prompt versions and their history)
+- `docs/queue/knowledge-log.md`, entry 2026-11-21 "Sprint 2 quota project"
+
+## Decided
+
+- Owner, 2026-11-21: run the big harness comparison on the quota project ("go ahead").
+- The live Remote Config on `hearthguard-2026` (`cloud_model_name`, `cloud_prompt_version`) changes only with the owner's OK.
+- Shared things this item holds while it runs: the harness on `localhost:5180`, and the Chrome window showing it in the owner's profile. Chrome stalls video decoding when that window is hidden, so other sessions must not close, minimize or cover it.
+
+## Open question
+
+Which model and prompt version give the best audio results (smoke-alarm false alarms on microwave beeps and a kettle whistle; low call-for-help and glass-breaking recall)? Is a new prompt version worth writing?
+
+## Done when
+
+- Runs compared, all 8 rules × 3 repeats: flash-lite with v2, v3 and v4; gemini-3.8-flash with v2, v3 and v4. Results are in this Log and the knowledge log.
+- A recommendation goes to the owner. If they accept, Remote Config and `LATEST_PROMPT_VERSION` are updated and checked on the hosted app.
+
+## Log
+
+Append-only, newest last.
+
+- 2026-11-21: created during the run, so parallel `/pick` sessions see the claim. Harness fixes made on the way: `73dbf1a` (video seek timeout; a media error no longer ends a run), `c92f88f` (audio duration without a media element; video players released). Run 1, flash-lite v2 (production): fire and stove 100/100; smoke-alarm P67/R100 (microwave-beeps and kettle-whistle match on every repeat); baby-crying P100/R83; glass-breaking P92/R80; call-for-help P88/R58.
