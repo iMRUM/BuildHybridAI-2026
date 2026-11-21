@@ -34,3 +34,23 @@ bash tools/clipgen/generate.test.sh                   # offline tests (fake curl
 - Prompts, seeds and the negative prompt are in `prompts.json`. Keep them free of brands, text and real people.
 - Review each clip before use: make a contact sheet (`ffmpeg -i .out/<n>.mp4 -vf "fps=1,scale=320:-2,tile=4x2" -frames:v 1 sheet.jpg`) and check it for logos, readable text and recognisable faces.
 - Outputs in `.out/` are gitignored. Harness copies are built by `tools/harness/clips/build.sh`, and the demo copies by P04's `assets/build.sh`.
+
+## Kinds (P45)
+
+Each entry in `prompts.json` has a `kind` (default `video`). P45 added the other three to grow the harness eval set with labelled hard cases (design `docs/superpowers/specs/2026-11-21-p45-grow-the-eval-set-design.md`).
+
+| kind | model (env override) | output in `.out/` | extra fields |
+|---|---|---|---|
+| `video` | `veo-3.1-fast-generate-001` (`CLIPGEN_MODEL`) | `<name>.mp4`, no audio | `seed` |
+| `audio` | the same Veo model with `generateAudio` | `<name>.mp3`, the soundtrack only (6 s mono) | `seed`, `audioStartSec` (default 1) |
+| `still` | `gemini-2.5-flash-image` (`CLIPGEN_STILL_MODEL`) | `<name>-<i>.jpg`, long side ≤ 1024 | `variants` (default 1) |
+| `tts` | `gemini-3.1-flash-tts-preview` (`CLIPGEN_TTS_MODEL`) | `<name>.mp3` (mono) | `voice` (a prebuilt voice, e.g. `Kore`, `Charon`) |
+
+- `allowScreens: true` drops "screens, television, phone" from the negative prompt for that entry, and `allowText: true` drops the text terms. Use them only for the TV and sign traps.
+- `labels`, `room`, `unattended`, `batch` and `frames` are not sent to a model: the harness build and the review page read them.
+- **Deadline guard:** every quota request is refused after 2026-11-23 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
+- `CLIPGEN_PROMPTS` points at another prompts file (tests, smoke runs).
+
+## Review on the Pi (P45)
+
+Every generated clip is checked by a person before it enters `tools/harness/clips/manifest.json`. See `tools/clipgen/review/` (the README section there) for the LAN review page and `sync.sh push|pull`.

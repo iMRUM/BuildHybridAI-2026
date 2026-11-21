@@ -21,6 +21,9 @@ TOKEN_CMD = os.environ.get("CLIPGEN_TOKEN_CMD", "gcloud auth print-access-token 
 POLL_S = float(os.environ.get("CLIPGEN_POLL_S", "10"))
 MAX_POLLS = int(os.environ.get("CLIPGEN_MAX_POLLS", "90"))
 MODEL = os.environ.get("CLIPGEN_MODEL", "veo-3.1-fast-generate-001")
+# Checked on the quota project 2026-11-21 (P45): the Gemini 3 image previews are not served there.
+STILL_MODEL = os.environ.get("CLIPGEN_STILL_MODEL", "gemini-2.5-flash-image")
+TTS_MODEL = os.environ.get("CLIPGEN_TTS_MODEL", "gemini-3.1-flash-tts-preview")
 PROJECT = os.environ.get("CLIPGEN_PROJECT", "fbailogic26vrt-3058")
 REGION = "us-central1"
 # The Sprint 2 quota is free only until this moment; later calls are billed (P45).
@@ -80,20 +83,40 @@ def request_body(spec: dict, clip: dict) -> dict:
     }
 
 
+def still_body(spec: dict, clip: dict, i: int = 1) -> dict:
+    text = f"{clip['prompt']} Avoid: {negative_prompt(spec, clip)}."
+    return {"contents": [{"role": "user", "parts": [{"text": text}]}],
+            "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": "16:9"}}}
+
+
+def tts_body(clip: dict) -> dict:
+    return {"contents": [{"role": "user", "parts": [{"text": clip["prompt"]}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": clip["voice"]}}}}}
+
+
+def body_for(spec: dict, clip: dict) -> dict:
+    k = kind(clip)
+    return still_body(spec, clip) if k == "still" else tts_body(clip) if k == "tts" else request_body(spec, clip)
+
+
 class Vertex:
     def __init__(self, token: str, work: Path):
         self.token, self.work = token, work
-        self.base = (f"https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT}"
-                     f"/locations/{REGION}/publishers/google/models/{MODEL}")
 
-    def call(self, endpoint: str, body: dict) -> dict:
+    @staticmethod
+    def base_for(model: str) -> str:
+        return (f"https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT}"
+                f"/locations/{REGION}/publishers/google/models/{model}")
+
+    def call(self, endpoint: str, body: dict, model: str = MODEL) -> dict:
         if endpoint != "fetchPredictOperation":
             check_deadline(now())
         req = self.work / "req.json"
         req.write_text(json.dumps(body))
         r = subprocess.run([CURL, "-sS", "-X", "POST", "-H", f"Authorization: Bearer {self.token}",
                             "-H", "Content-Type: application/json", "--data-binary", f"@{req}",
-                            f"{self.base}:{endpoint}"], capture_output=True, text=True)
+                            f"{self.base_for(model)}:{endpoint}"], capture_output=True, text=True)
         if r.returncode != 0:
             return {"error": {"message": f"curl failed: {r.stderr.strip()[:300]}"}}
         try:
@@ -145,6 +168,61 @@ def generate(vx: Vertex, spec: dict, clip: dict, dest: Path) -> bool:
     return True
 
 
+def inline_data(name: str, resp: dict):
+    """The first inlineData part of a generateContent answer, or None after reporting why not."""
+    if "error" in resp:
+        err(f"{name}: {resp['error'].get('message', resp['error'])}")
+        return None
+    cands = resp.get("candidates") or []
+    for part in (cands[0].get("content", {}).get("parts", []) if cands else []):
+        if "inlineData" in part:
+            return part["inlineData"]
+    why = resp.get("promptFeedback", {}).get("blockReason") or (cands[0].get("finishReason") if cands else None)
+    err(f"{name}: nothing returned (blocked: {why or 'no reason given'})")
+    return None
+
+
+def ffmpeg(name: str, args: list, dest: Path) -> bool:
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args, str(dest)],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        dest.unlink(missing_ok=True)
+        err(f"{name}: ffmpeg failed: {r.stderr.strip()[:300]}")
+        return False
+    print(f"wrote {dest} ({dest.stat().st_size / 1e3:.0f} kB)")
+    return True
+
+
+def generate_still(vx: Vertex, spec: dict, clip: dict, force: bool) -> bool:
+    ok = True
+    for i, dest in enumerate(out_paths(clip), 1):
+        if not force and dest.exists() and dest.stat().st_size > 0:
+            continue
+        print(f"generating {clip['name']} #{i} with {STILL_MODEL} ...", flush=True)
+        data = inline_data(clip["name"], vx.call("generateContent", still_body(spec, clip, i), STILL_MODEL))
+        if not data:
+            ok = False
+            continue
+        raw = vx.work / "raw.img"
+        raw.write_bytes(base64.b64decode(data["data"]))
+        ok = ffmpeg(clip["name"], ["-i", str(raw), "-vf", "scale='min(1024,iw)':-2", "-q:v", "3"], dest) and ok
+    return ok
+
+
+def generate_tts(vx: Vertex, clip: dict, dest: Path) -> bool:
+    print(f"generating {clip['name']} with {TTS_MODEL} ({clip['voice']}) ...", flush=True)
+    data = inline_data(clip["name"], vx.call("generateContent", tts_body(clip), TTS_MODEL))
+    if not data:
+        return False
+    rate = "24000"
+    for bit in data.get("mimeType", "").replace(";", " ").split():
+        if bit.startswith("rate="):
+            rate = bit[5:]
+    raw = vx.work / "raw.pcm"
+    raw.write_bytes(base64.b64decode(data["data"]))
+    return ffmpeg(clip["name"], ["-f", "s16le", "-ar", rate, "-ac", "1", "-i", str(raw), "-ac", "1", "-b:a", "96k"], dest)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="print the request bodies; send nothing")
@@ -166,7 +244,7 @@ def main() -> int:
 
     if a.dry_run:
         for n in names:
-            print(json.dumps(request_body(spec, clips[n]), indent=2))
+            print(json.dumps(body_for(spec, clips[n]), indent=2))
         return 0
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -189,7 +267,13 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as work:
             vx = Vertex(token, Path(work))
             for n in need:
-                ok = generate(vx, spec, clips[n], out_paths(clips[n])[0]) and ok
+                c, k = clips[n], kind(clips[n])
+                if k == "still":
+                    ok = generate_still(vx, spec, c, a.force) and ok
+                elif k == "tts":
+                    ok = generate_tts(vx, c, out_paths(c)[0]) and ok
+                else:
+                    ok = generate(vx, spec, c, out_paths(c)[0]) and ok
 
     if a.deliver:
         dest = Path(a.deliver) / "assets" / ".cache" / "owner"
