@@ -1,26 +1,31 @@
 /* Alerts on the caregiver's phone (P10; P15 polish). Tokens and shared components in styles.css. */
 .alerts, .alert-detail { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s3); }
 .alerts h1, .alert-detail h1 { margin: 0; }
-.push-card { padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); }
 .push-card p { margin: 0 0 var(--s2); }
 .push-card p:last-child { margin-bottom: 0; }
+.push-card button { min-height: 48px; }
+/* Feed (P42): calm cards; only a critical alert nobody has answered carries red. */
 .alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .alert-row {
   display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) var(--s4); min-height: 44px;
-  border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: var(--r-md);
+  border: 1px solid var(--line); border-radius: var(--r-md);
   background: var(--card); color: var(--fg); text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-.alert-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
-.alert-row-title strong { font-size: var(--t-lg); }
-.alert-row-tags { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.alert-row.sev-critical { border-left-color: var(--crit-line); }
-.alert-row.sev-warning { border-left-color: var(--warn); }
-.alert-row:hover { border-color: var(--accent); }
+.alert-row-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+.alert-row-title { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
+.alert-row .alert-text { line-height: 1.5; }
+.alert-row .alert-meta { font-weight: 400; }
+.alert-row-tags { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
+.alert-row.open { border-left: 4px solid var(--crit-line); }
+.alert-row.open .alert-row-title { color: var(--crit-text); }
+.alert-row.sev-warning { border-left: 4px solid var(--warn); }
+.alert-row:hover, .alert-row:focus-visible { border-color: var(--accent-line); }
+.alert-row.open:hover, .alert-row.open:focus-visible { border-left-color: var(--crit-line); }
 .alert-row.muted { opacity: 0.6; }
-.alert-time { font-size: var(--t-sm); white-space: nowrap; }
-.alert-sev { text-transform: uppercase; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); }
-.sev-critical .alert-sev, .alert-sev.sev-critical { color: var(--crit-text); }
-.sev-warning .alert-sev, .alert-sev.sev-warning { color: var(--warn); }
+.alerts .badge { font-size: var(--t-sm); padding: 0.15rem 0.55rem; }
+.alerts .badge-device { background: var(--device-bg); border-style: solid; }
+.alerts .badge-cloud { background: var(--cloud-bg); border-style: solid; }
 /* Detail (P42, brief §7): a critical alert breaks the calm with one solid red block; the rest stays quiet. */
 .alert-detail p { margin: 0; }
 .back-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }

@@ -168,8 +168,9 @@ describe("feed", () => {
     expect(links[0].textContent).toContain("Smoke near the stove");
     expect(screen.getByText("False alarm")).toBeTruthy();
     expect(links[2].className).toContain("muted");
-    // Fixed row structure: severity and time on top, then title, text, then the badges.
-    expect(links[0].querySelector(".alert-row-head .alert-time")).toBeTruthy();
+    // Fixed row structure: title and room, text, a meta line with the time, then the badges.
+    expect(links[0].querySelector(".alert-row-title")?.textContent).toBe("Newest");
+    expect(links[0].querySelector(".alert-meta")?.textContent).toMatch(/ · /);
     expect(links[1].querySelector(".alert-row-tags")?.textContent).toContain("False alarm");
     expect(links[0].className).not.toContain("muted");
   });
@@ -197,10 +198,29 @@ describe("feed", () => {
   });
 
   it("marks where each alert was decided", async () => {
-    feed([event({ id: "a", cloud: null }), event({ id: "b", cloud: { match: true, confidence: 0.9, note: "", latencyMs: 1 } })]);
+    feed([event({ id: "a", cloud: null }), event({ id: "b", cloud: cv(true) }), event({ id: "c", device: null, cloud: cv(true) })]);
     const links = await screen.findAllByRole("link");
-    expect(links[0].textContent).toContain("on-device");
-    expect(links[1].textContent).toContain("cloud-confirmed");
+    expect(links[0].querySelector(".badge-device")?.textContent).toBe("On the laptop");
+    expect(links[1].querySelector(".badge-cloud")?.textContent).toBe("Cloud confirmed");
+    expect(links[2].querySelector(".badge-cloud")?.textContent).toBe("Heard in the cloud");
+  });
+
+  it("unanswered critical rows are open, answered ones quiet", async () => {
+    feed([
+      event({ id: "a" }),
+      event({ id: "b", ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }),
+      event({ id: "c", severity: "warning" }),
+    ]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].className).toContain("open");
+    expect(links[1].className).not.toContain("open");
+    expect(links[2].className).not.toContain("open");
+  });
+
+  it("has no uppercase severity label", async () => {
+    feed([event({ id: "a" })]);
+    await screen.findAllByRole("link");
+    expect(screen.queryByText("critical")).toBeNull();
   });
 
   it("shows a dismissible banner for a foreground push", async () => {
