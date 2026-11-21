@@ -40,10 +40,31 @@ export type RunnerDeps = {
   setTimer?: (fn: () => void, ms: number) => Timer;
   clearTimer?: (t: Timer) => void;
   sendTimeoutMs?: number;
+  /** Phrase → WAV bytes (P35). Absent: `speak` actions log "speech unavailable". */
+  speech?: { get(text: string): Promise<{ key: string; bytes: Uint8Array }> };
+  /** Read critical alerts aloud on the hub before the siren (P35). */
+  readCriticalAloud?: () => boolean;
+  /** Longest the siren waits for the read-aloud, from the event. */
+  speakTimeoutMs?: number;
 };
+
+export const SPEAK_TIMEOUT_MS = 8_000;
+export const READ_ALOUD_KEY = "hg.readCriticalAloud";
+
+/** The hub's "Read critical alerts aloud" switch: on unless turned off. */
+export function readAloudSetting(kv: { get(k: string): string | null; set(k: string, v: string): void }) {
+  return {
+    get: () => kv.get(READ_ALOUD_KEY) !== "off",
+    set: (on: boolean) => kv.set(READ_ALOUD_KEY, on ? "on" : "off"),
+  };
+}
+
+const quoted = (text: string) => `“${text}”`;
 
 export type ActionRunner = {
   handle(e: ConfirmedEvent): Promise<void>;
+  /** Says a phrase on the hub now (rule preview, Read aloud). */
+  speakNow(text: string): Promise<ActionResult>;
   stopSiren(): void;
   ack(eventId: string): void;
   siren(): { eventIds: string[]; until: number } | null;
@@ -70,6 +91,8 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
   const setTimer = deps.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
   const clearTimer = deps.clearTimer ?? ((t: Timer) => clearTimeout(t as ReturnType<typeof setTimeout>));
   const sendTimeoutMs = deps.sendTimeoutMs ?? 5_000;
+  const speakTimeoutMs = deps.speakTimeoutMs ?? SPEAK_TIMEOUT_MS;
+  const delay = (ms: number) => new Promise<void>((r) => setTimer(r, Math.max(0, ms)));
 
   let entries: ActionLogEntry[] = [];
   let siren: SirenState | null = null;
@@ -136,6 +159,42 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
       muteHub(now());
       return { result: "error", reason: errMsg(e) };
     }
+  }
+
+  /** Like playOnHub, for a spoken phrase. `durationMs` is set when it played. */
+  async function speakOnHub(text: string): Promise<Outcome & { durationMs?: number }> {
+    if (!deps.speech) return { result: "error", reason: "speech unavailable" };
+    try {
+      const { key, bytes } = await deps.speech.get(text);
+      muteHub(now() + PENDING_MUTE_MS);
+      const r = await deps.player.playBytes(`speak:${key}`, bytes);
+      if (r.result === "played") {
+        hubPlayedUntil = Math.max(hubPlayedUntil, now() + r.durationMs + MUTE_TAIL_MS);
+        muteHub(now() + r.durationMs + MUTE_TAIL_MS);
+        return { result: "played", durationMs: r.durationMs };
+      }
+      muteHub(now());
+      return { result: r.result };
+    } catch (e) {
+      muteHub(now());
+      return { result: "error", reason: errMsg(e) };
+    }
+  }
+
+  /**
+   * Reads a critical event aloud on the hub. Resolves when the siren may start: after the speech
+   * ends, at once on failure, and never later than `speakTimeoutMs` after the event.
+   */
+  function readAloud(e: ConfirmedEvent): Promise<void> {
+    const ctx = { eventId: e.eventId, ruleName: e.rule.name };
+    const text = e.alertText || `${e.rule.name} in the ${e.source.room}.`;
+    const start = now();
+    const spoken = speakOnHub(text).then(async (o) => {
+      const { durationMs, ...outcome } = o;
+      record(ctx, quoted(text), HUB, outcome);
+      if (durationMs) await delay(Math.min(durationMs, speakTimeoutMs - (now() - start)));
+    });
+    return Promise.race([spoken, delay(speakTimeoutMs)]);
   }
 
   function sendWithTimeout(p: PhoneTarget, cmd: { type: string; [k: string]: unknown }): Promise<Reply> {
@@ -271,9 +330,10 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
 
   // ---- actions ----
 
-  function runAction(e: ConfirmedEvent, a: Action): Promise<void>[] {
+  function runAction(e: ConfirmedEvent, a: Action, sirenWait: Promise<void>): Promise<void>[] {
     const ctx = { eventId: e.eventId, ruleName: e.rule.name };
-    if (a.type === "siren") return [startSiren(e)];
+    if (a.type === "siren") return [sirenWait.then(() => startSiren(e))];
+    if (a.type === "speak") return runSpeak(e, a);
     if (a.type !== "sound") return [];
     const hub = async () => record(ctx, a.sound, HUB, await playOnHub(a.sound));
     const toPhone = async (p: PhoneTarget) => record(ctx, a.sound, p.name, await playOnPhone(p, a.sound));
@@ -296,11 +356,34 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
     return [toPhone(p)];
   }
 
+  function runSpeak(e: ConfirmedEvent, a: Extract<Action, { type: "speak" }>): Promise<void>[] {
+    const ctx = { eventId: e.eventId, ruleName: e.rule.name };
+    const label = quoted(a.text);
+    const hub = async () => {
+      const { durationMs: _d, ...o } = await speakOnHub(a.text);
+      record(ctx, label, HUB, o);
+    };
+    if (a.on === "hub" || (a.on === "detecting" && e.source.kind !== "webrtc")) return [hub()];
+    // Phone delivery arrives with the data-channel protocol.
+    if (a.on === "all") return [hub()];
+    record(ctx, label, e.source.name, { result: "error", reason: "not yet" });
+    return [];
+  }
+
   return {
+    async speakNow(text) {
+      if (disposed) return "skipped";
+      const { durationMs: _d, ...o } = await speakOnHub(text);
+      record({ eventId: "manual", ruleName: "Read aloud" }, quoted(text), HUB, o);
+      return o.result;
+    },
     async handle(e) {
       if (disposed) return;
       try {
-        const tasks = (e.rule.actions ?? []).flatMap((a) => runAction(e, a));
+        const sirenWait =
+          e.rule.severity === "critical" && (deps.readCriticalAloud?.() ?? false) ? readAloud(e) : Promise.resolve();
+        const tasks = (e.rule.actions ?? []).flatMap((a) => runAction(e, a, sirenWait));
+        tasks.push(sirenWait);
         await Promise.allSettled(tasks);
       } catch {
         // nothing in handle may throw

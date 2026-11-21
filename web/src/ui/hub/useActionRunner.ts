@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { usingEmulators } from "../../firebase/app";
 import { toPhoneUrl } from "../../actions/phoneUrl";
 import { sharedPlayer, type SoundPlayer, type SoundRef } from "../../actions/player";
-import { createActionRunner, type ActionRunner, type PhoneTarget } from "../../actions/runner";
+import { createActionRunner, readAloudSetting, type ActionRunner, type PhoneTarget, type RunnerDeps } from "../../actions/runner";
+import { browserKV } from "../../inference/router/cap";
+import { sharedSpeech } from "../../voice";
 import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import { joinOrigin } from "../../sources/webrtc/pairing";
 import type { LiveSource } from "../../sources/types";
@@ -19,10 +21,11 @@ export type UseActionRunnerOpts = {
   hid: string;
   player?: SoundPlayer;
   resolve?: (id: string) => Promise<SoundRef>;
+  speech?: RunnerDeps["speech"];
 };
 
 /** One runner per router: subscribes to confirmed events and disposes on unmount or router change. */
-export function useActionRunner({ router, manager, hid, player: injectedPlayer, resolve: injectedResolve }: UseActionRunnerOpts): ActionRunner | null {
+export function useActionRunner({ router, manager, hid, player: injectedPlayer, resolve: injectedResolve, speech: injectedSpeech }: UseActionRunnerOpts): ActionRunner | null {
   const player = injectedPlayer ?? sharedPlayer();
   const resolve = useMemo(() => injectedResolve ?? firebaseSoundResolver(hid), [injectedResolve, hid]);
   const [runner, setRunner] = useState<ActionRunner | null>(null);
@@ -46,6 +49,9 @@ export function useActionRunner({ router, manager, hid, player: injectedPlayer, 
           .filter((s) => s.kind === "local" || s.kind === "file")
           .map((s) => s.id),
       mute: (ids, until) => router.muteAudio?.(ids, until),
+      // Lazy: the TTS model is created on the first phrase, not when the hub opens.
+      speech: { get: (text) => (injectedSpeech ?? sharedSpeech()).get(text) },
+      readCriticalAloud: () => readAloudSetting(browserKV()).get(),
       toPhoneUrl: (url) => toPhoneUrl(url, { emulator: usingEmulators, joinOrigin: joinOrigin() }),
     });
     const off = router.onConfirmed((e) => void r.handle(e));
@@ -55,7 +61,7 @@ export function useActionRunner({ router, manager, hid, player: injectedPlayer, 
       r.dispose();
       setRunner((cur) => (cur === r ? null : cur));
     };
-  }, [router, player, resolve]);
+  }, [router, player, resolve, injectedSpeech]);
 
   return runner;
 }
