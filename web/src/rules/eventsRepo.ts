@@ -11,7 +11,7 @@ import {
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
-import type { AckKind, CloudVerdict, DeviceVerdict, EventDoc, EventInput } from "./model";
+import { MAX_CHECKIN_TRANSCRIPT, type AckKind, type CheckinResult, type CloudVerdict, type DeviceVerdict, type EventDoc, type EventInput } from "./model";
 
 const eventsCol = (db: Firestore, hid: string) => collection(db, `households/${hid}/events`);
 const eventRef = (db: Firestore, hid: string, id: string) => doc(db, `households/${hid}/events/${id}`);
@@ -80,6 +80,19 @@ export async function recordCloudVerdict(
  */
 export async function failOpenEvent(db: Firestore, hid: string, eventId: string, alertText: string): Promise<void> {
   await updateDoc(eventRef(db, hid, eventId), { status: "confirmed", alertText: boundText(alertText, MAX_TEXT) });
+}
+
+/** The event update for a finished check-in: one line, at most 200 chars, stamped by the server. */
+export function checkinPatch(r: CheckinResult) {
+  const line = r.transcript.replace(/\s+/g, " ").trim();
+  return {
+    checkin: { outcome: r.outcome, transcript: boundText(line, MAX_CHECKIN_TRANSCRIPT), at: serverTimestamp() },
+  };
+}
+
+/** Once per event (the rules refuse a second): the hub records the voice check-in (P34). */
+export async function recordCheckin(db: Firestore, hid: string, eventId: string, r: CheckinResult): Promise<void> {
+  await updateDoc(eventRef(db, hid, eventId), checkinPatch(r));
 }
 
 /** "Seen it" / "False alarm". Once per event; `uid` must be the signed-in user. */
