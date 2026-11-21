@@ -475,6 +475,41 @@ describe("events", () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertFails(deleteDoc(ref()));
   });
+
+  describe("voice check-in (P34)", () => {
+    const checkin = (extra: Record<string, unknown> = {}) => ({
+      checkin: { outcome: "ok", transcript: "I'm fine", at: serverTimestamp(), ...extra },
+    });
+
+    it("lets a primary record the check-in once", async () => {
+      await assertSucceeds(setDoc(ref(), event({ status: "confirmed" })));
+      await assertSucceeds(updateDoc(ref(), checkin()));
+      await assertFails(updateDoc(ref(), checkin({ outcome: "needs-help" })));
+    });
+
+    it("denies a secondary recording the check-in", async () => {
+      await assertSucceeds(setDoc(ref(), event({ status: "confirmed" })));
+      await assertFails(updateDoc(ref(sam()), checkin()));
+    });
+
+    it("rejects bad check-in shapes", async () => {
+      await assertSucceeds(setDoc(ref(), event({ status: "confirmed" })));
+      await assertFails(updateDoc(ref(), checkin({ outcome: "maybe" })));
+      await assertFails(updateDoc(ref(), checkin({ transcript: "x".repeat(201) })));
+      await assertFails(updateDoc(ref(), checkin({ at: Timestamp.fromMillis(0) })));
+      await assertFails(updateDoc(ref(), checkin({ extra: 1 })));
+      await assertSucceeds(updateDoc(ref(), checkin({ outcome: "no-answer", transcript: "" })));
+    });
+
+    it("rejects a check-in set at create", async () => {
+      await assertFails(setDoc(ref(), event({ status: "confirmed", ...checkin() })));
+    });
+
+    it("keeps events without a check-in updatable as before", async () => {
+      await assertSucceeds(setDoc(ref(), event({ status: "confirmed" })));
+      await assertSucceeds(updateDoc(ref(sam()), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }));
+    });
+  });
 });
 
 describe("presence", () => {

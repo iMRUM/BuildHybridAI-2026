@@ -618,3 +618,18 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** P42 (phone screens), then P43. New follow-up: alarm tile can say "Nothing to report" while its alert is open (tileVerdict ordering), worth an item before the video.
 - **Lessons:** a `<video>` with `height: 100%` inside an `aspect-ratio` box takes its own size; put it `position: absolute; inset: 0`. Shared `.badge` from styles.css beats same-specificity hub rules; use `.badge.where-badge`.
 - **Owner owes:** nothing for P41.
+
+## 2026-11-21: P34 fall voice check-in done
+
+- **What changed:** after a confirmed fall, the device whose camera saw it (the hub, or a phone node via a `check-in` command) speaks "Are you OK?", records 10 s, and has cloud Gemini (Firebase AI Logic `generateContent`, with App Check) classify the reply as `ok` / `needs-help` / `no-answer`. The event gets `checkin`, set once by a primary; `onEventWritten` escalates at once on `needs-help` or `no-answer`, and `ok` stops escalation. Verified live on the hub camera and a Galaxy A7 node: escalation lands 0.0 to 0.1 s after the check-in write, about 17 s after the fall.
+- **Live API dropped:** `@firebase/ai` 3.1.0 sends no App Check token on the Live WebSocket (firebase-js-sdk #10018), so the submission must not claim the Live API.
+- **Old phones as nodes:** a second mic capture can be silent while the camera stream holds the mic (Galaxy A7, Chrome 101), so the check-in also records a clone of the live mic track. `web/src/polyfills.ts` adds `AbortSignal.any` for Chrome < 116 (Firebase AI Logic needs it).
+- **For P19 (video):** `?debug=actions` on the hub has "Simulate a fall" per source; the alert view shows the check-in line.
+- **For P49 (voice eval):** the classifier treats unclear audio as `needs-help`: a noisy room gave "shiamo te" → `needs-help`. Worth cases for far, quiet and non-English replies.
+- **New work:** Google sign-in fails on phones whose Chrome is signed in to another account: Chrome turns the OAuth popup into its own account settings (`accounts.google.com` answers 204, the request is aborted). A phone node can't join then. Options: `signInWithRedirect` on mobile, or a "Use an incognito tab" hint after the popup fails.
+- **Blockers:** none.
+- **Next:** P43 (audit), P49 (voice eval) is unblocked.
+- **Lessons:**
+  - Testing a check-in, the phone's own speaker can't answer it on the live-track path: echo cancellation removes its own output. Use a person or a second device.
+  - With the emulators, sign a page in without the popup: `GoogleAuthProvider.credential(JSON.stringify({sub, email}))` + `signInWithCredential`, importing the app's `auth` from `/src/firebase/app.ts` and `firebase/auth` from the Vite deps URL the page already loaded (same module instance). Works on a phone over Chrome DevTools (`adb forward tcp:9333 localabstract:chrome_devtools_remote`).
+- **Owner owes:** OK to redeploy hosting with the two Galaxy fixes (the live site has the merged branch without them).

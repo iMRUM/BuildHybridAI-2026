@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { playSoundHandler, speakHandler } from "../../actions/nodeHandlers";
+import { checkinHandler } from "../../checkin/nodeHandler";
+import { firebaseCheckinIO } from "../../checkin/cloudCheckin";
+import { runCheckin } from "../../checkin/session";
+import type { CheckinResult } from "../../rules/model";
 import { sharedPlayer, type SoundPlayer } from "../../actions/player";
 import { firebaseConfig } from "../../firebase/config";
 import { db, storageEmulatorOrigin } from "../../firebase/app";
@@ -24,6 +28,8 @@ type Deps = {
   session?: (p: Pairing, handlers: Record<string, Handler>) => NodeSession;
   readSource?: ReadSource;
   player?: SoundPlayer;
+  /** The voice check-in this phone runs when the hub asks (P34). */
+  checkin?: () => Promise<CheckinResult>;
 };
 
 const defaultReadSource: ReadSource = async (p) => {
@@ -163,16 +169,19 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
         <ErrorState message={`Couldn't load this camera: ${loaded.message}`} onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
-  return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} player={deps?.player} />;
+  return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} player={deps?.player} checkin={deps?.checkin} />;
 }
 
 type Played = { sound: string; at: number };
 
-function Running({ pairing, uid, info, makeSession, player: injected }: { pairing: Pairing; uid?: string; info: SourceInfo; makeSession?: Deps["session"]; player?: SoundPlayer }) {
+function Running({ pairing, uid, info, makeSession, player: injected, checkin }: { pairing: Pairing; uid?: string; info: SourceInfo; makeSession?: Deps["session"]; player?: SoundPlayer; checkin?: Deps["checkin"] }) {
   const player = useMemo(() => injected ?? sharedPlayer(), [injected]);
   const [played, setPlayed] = useState<Played | null>(null);
   const session = useMemo(() => {
     const onPlayed = (sound: string, at: number) => setPlayed({ sound, at });
+    // The mic this phone already streams to the hub: the check-in's fallback where a second capture is silent.
+    let created: { stream(): MediaStream | null } | null = null;
+    const liveAudio = () => created?.stream()?.getAudioTracks().find((t) => t.readyState === "live") ?? null;
     const handlers = {
       ...playSoundHandler(
         player,
@@ -180,8 +189,9 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
         onPlayed,
       ),
       ...speakHandler(player, onPlayed),
+      ...checkinHandler(checkin ?? (() => runCheckin(firebaseCheckinIO({ liveAudio })))),
     };
-    return makeSession
+    const made = makeSession
       ? makeSession(pairing, handlers)
       : new NodeSession({
             handlers,
@@ -193,6 +203,8 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
             iceServers: cloudIceServers,
             newId: randomId,
           });
+    created = made;
+    return made;
     // One session per pairing; deps are fixed for the life of the screen.
   }, [pairing.hid, pairing.sourceId, uid]);
 

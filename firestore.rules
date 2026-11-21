@@ -81,6 +81,8 @@ rules_version = '2';
 //   - alertText: string <= 500 | null; snapshotPath, clipPath: "households/{hid}/..." | null
 //   - ack: null at create; set once, by the caller, at request.time
 //   - notifiedAt, escalatedAt: null at create; Cloud Functions only (Admin SDK)
+//   - checkin (P34): absent at create; then set once by a primary:
+//     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
 //   Primaries create and update; secondaries may only set ack. Never deleted.
 //
 // households/{hid}/presence/{roomKey}
@@ -317,7 +319,7 @@ service cloud.firestore {
                     "sourceName", "room", "device", "cloud", "status", "alertText", "actions",
                     "unattended", "snapshotPath", "clipPath", "createdAt", "ack",
                     "notifiedAt", "escalatedAt"];
-      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin"]))
         && isText(d.ruleId, 1, 128)
         && isLabel(d.ruleName, 60)
         && d.ruleKind in ["builtin", "custom"]
@@ -337,14 +339,24 @@ service cloud.firestore {
         && d.createdAt is timestamp
         && isValidAck(d.ack)
         && isOptTimestamp(d.notifiedAt)
-        && isOptTimestamp(d.escalatedAt);
+        && isOptTimestamp(d.escalatedAt)
+        && (!("checkin" in d) || d.checkin == null || isValidCheckin(d.checkin));
+    }
+
+    function isValidCheckin(c) {
+      return c is map && c.keys().hasAll(["outcome", "transcript", "at"])
+        && c.keys().hasOnly(["outcome", "transcript", "at"])
+        && c.outcome in ["ok", "no-answer", "needs-help"]
+        && isText(c.transcript, 0, 200)
+        && c.at is timestamp;
     }
 
     function isValidNewEvent(hid, d) {
       return isValidEvent(hid, d)
         && d.createdAt == request.time
         && d.status in ["pending", "confirmed"]
-        && d.ack == null && d.notifiedAt == null && d.escalatedAt == null;
+        && d.ack == null && d.notifiedAt == null && d.escalatedAt == null
+        && !("checkin" in d);
     }
 
     // The caller's own acknowledgement, only while none exists.
@@ -357,7 +369,11 @@ service cloud.firestore {
 
     function isPrimaryEventUpdate() {
       let keys = changed();
-      return keys.hasOnly(["cloud", "status", "alertText", "snapshotPath", "clipPath", "ack"])
+      return keys.hasOnly(["cloud", "status", "alertText", "snapshotPath", "clipPath", "ack", "checkin"])
+        && (!keys.hasAny(["checkin"])
+            || (resource.data.get("checkin", null) == null
+                && request.resource.data.checkin != null
+                && request.resource.data.checkin.at == request.time))
         && (!keys.hasAny(["cloud"]) || resource.data.cloud == null)
         && (!keys.hasAny(["status"])
             || (resource.data.status == "pending"
