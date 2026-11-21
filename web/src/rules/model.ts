@@ -49,7 +49,7 @@ export type BuiltinRule = RuleBase & {
   condition?: "unattended" | "attended";
   /** Presence window for `condition: "unattended"`. Absent: the household `unattendedWindowSec`. */
   unattendedForSec?: number;
-  /** Skip this rule when the named group matched recently on the same source (Task 2). */
+  /** Skip this rule while a fire question matched on the same source within the last 60 s, so a burning pan raises fire, not "stove left on". */
   yieldsTo?: "fire";
   /** person-fallen: matches must run unbroken this long before an event. */
   stillForSec?: number;

@@ -466,3 +466,23 @@ Dated entries, newest last. Grep, do not read whole.
   - Review minors: a warn-again test assertion, a README rotation note, and the network compare in `deploy.sh`.
 - **Next:** P28 once P15 lands (they share `web/src/ui/node`).
 - **Owner owes:** nothing new. The relay VM was reset once during the test and is running.
+
+## 2026-11-21: P31 stove-left-on built-in done (ships disabled)
+
+- **What changed:**
+  - New visual built-in `stove-left-on`: per-rule presence window (600 s), `attended` and `yielded` outcomes, and a 60 s per-camera yield to fire.
+  - `presenceNeeded` now covers any enabled unattended-condition rule.
+  - Harness on-device scoring mode; CC0/PD stove clips.
+  - `firestore.rules` accepts a `stove-left-on` override.
+- **Verified:**
+  - Harness: device precision 56% / recall 100% after two wording rounds (bar 0.8); cloud 100/100 ($0.0248).
+  - Live hub: the stove fired after 10 min unattended, and the cloud confirmed it. A person in the room gives `attended`.
+  - Tests: 943 web, 43 harness, 150 rules.
+- **Ships `enabled: false`:** Nano calls cold stoves "on". Every device match is cloud-confirmed, so enabling it costs cloud calls on cold stoves, not false alerts.
+- **Blockers:** none.
+- **New work (not queued):**
+  - Throttle `attended`/`yielded` log records to state changes.
+  - Nano says "fire" on steaming pans. The cloud dismisses it, but an `unattended-fire` event is still written as a false-alarm-avoided entry.
+- **Owner owes:**
+  - Whether to enable `stove-left-on` (a one-line flip, or a per-household override).
+  - Induction-hob footage, if wanted, for a rescore.
