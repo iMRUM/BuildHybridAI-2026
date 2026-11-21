@@ -33,3 +33,4 @@ What are the script, the shot list, and the recording plan (screen capture plus 
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 - 2026-11-21 amendment (spec §10.1): now depends on P34. The video must also show the fall voice check-in ("Are you OK?" with no answer, then escalation). Show P35-P37 features briefly if they have landed.
+- 2026-11-21: amended by `/superbrainstorming`: added dep P43 (design audit and polish pass) so the video is filmed on the final redesigned UI (P39-P43).
