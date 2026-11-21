@@ -12,7 +12,8 @@ MIN_GB="${AUTOGEN_MIN_FREE_GB:-5}"
 GCLOUD="${AUTOGEN_GCLOUD:-gcloud}"
 GENBATCH="${AUTOGEN_GENBATCH:-bash tools/clipgen/genbatch.sh}"
 SYSTEMCTL="${AUTOGEN_SYSTEMCTL:-systemctl}"
-BATCHES="${AUTOGEN_BATCHES:-p53-still p53-audio p53-video p53r2-still p53r2-audio p53r2-video}"
+STILL_BATCHES="${AUTOGEN_STILL_BATCHES:-p53-still p53r2-still}"
+VEO_BATCHES="${AUTOGEN_VEO_BATCHES:-p53-audio p53-video p53r2-audio p53r2-video}"
 WORKERS="${AUTOGEN_WORKERS:-3}"
 SLEEP="${AUTOGEN_SLEEP:-600}"
 MAX_PASSES="${AUTOGEN_MAX_PASSES:-1000}"
@@ -38,14 +39,22 @@ check() {
   if disk_low; then log "disk floor reached (< $MIN_GB GB free): stopping without revoking"; exit 0; fi
 }
 
-pass=0
-while [ "$pass" -lt "$MAX_PASSES" ]; do
-  pass=$((pass + 1))
-  for b in $BATCHES; do
-    check
+# Stills (Gemini image) and Veo (audio + video) have separate rate limits, so they run as two parallel lanes.
+lane() { # lane <batch>...: runs them in order, stopping early at the stop time or the disk floor
+  for b in "$@"; do
+    { past_stop || disk_low; } && return 0
     log "pass $pass: batch $b"
     $GENBATCH "$b" "$WORKERS"
   done
+}
+
+pass=0
+while [ "$pass" -lt "$MAX_PASSES" ]; do
+  pass=$((pass + 1))
+  check
+  lane $STILL_BATCHES &
+  lane $VEO_BATCHES &
+  wait
   check
   [ "$pass" -lt "$MAX_PASSES" ] && sleep "$SLEEP"
 done

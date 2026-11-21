@@ -20,6 +20,8 @@ CURL = os.environ.get("CLIPGEN_CURL", "curl")
 TOKEN_CMD = os.environ.get("CLIPGEN_TOKEN_CMD", "gcloud auth print-access-token --configuration hearthguard-quota")
 POLL_S = float(os.environ.get("CLIPGEN_POLL_S", "10"))
 MAX_POLLS = int(os.environ.get("CLIPGEN_MAX_POLLS", "90"))
+RETRIES = int(os.environ.get("CLIPGEN_RETRIES", "4"))  # after a 429
+BACKOFF_S = float(os.environ.get("CLIPGEN_BACKOFF_S", "30"))
 MODEL = os.environ.get("CLIPGEN_MODEL", "veo-3.1-fast-generate-001")
 # Checked on the quota project 2026-11-21 (P45): the Gemini 3 image previews are not served there.
 STILL_MODEL = os.environ.get("CLIPGEN_STILL_MODEL", "gemini-2.5-flash-image")
@@ -141,6 +143,16 @@ class Vertex:
                 f"/locations/{REGION}/publishers/google/models/{model}")
 
     def call(self, endpoint: str, body: dict, model: str = MODEL) -> dict:
+        """One request; a 429 (rate limit) is retried RETRIES times after BACKOFF_S, 2*BACKOFF_S, ... (P53)."""
+        for attempt in range(RETRIES + 1):
+            resp = self.send(endpoint, body, model)
+            e = resp.get("error") or {}
+            if not (e.get("code") == 429 or e.get("status") == "RESOURCE_EXHAUSTED") or attempt == RETRIES:
+                return resp
+            time.sleep(BACKOFF_S * (attempt + 1))
+        return resp
+
+    def send(self, endpoint: str, body: dict, model: str) -> dict:
         if endpoint != "fetchPredictOperation":
             check_all(now())
         req = self.work / "req.json"

@@ -29,6 +29,7 @@ python3 tools/clipgen/generate.py --deliver .worktrees/P04   # copy into P04's a
 bash tools/clipgen/generate.test.sh                   # offline tests (fake curl)
 ```
 
+- A 429 (rate limit) is retried 4 times with a growing pause (`CLIPGEN_RETRIES`, `CLIPGEN_BACKOFF_S`, default 30 s).
 - Clips are 8 s, 16:9, 720p, with no audio (the audio track is also stripped), and `personGeneration: allow_adult`.
 - The default model is `veo-3.1-fast-generate-001`. Override it with `CLIPGEN_MODEL=veo-3.1-generate-001`.
 - Prompts, seeds and the negative prompt are in `prompts.json`. Keep them free of brands, text and real people.
@@ -85,6 +86,6 @@ bash tools/clipgen/review/sync.sh auto          # code + prompts + loop to the P
 bash tools/clipgen/review/sync.sh auto-status   # unit state, free disk, last log lines
 ```
 
-- `pi/autogen.sh` runs the six batches in order and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
+- `pi/autogen.sh` runs two lanes in parallel (stills; Veo audio then video), round 1 before round 2 in each, and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
 - At the stop time the loop runs `gcloud auth revoke` for the lab account on the Pi and disables its unit. At the disk floor it only stops. Afterwards, remove the Pi's access in the lab account's Google security settings as a backstop.
 - `bash tools/clipgen/pi/test_autogen.sh` tests the loop offline.

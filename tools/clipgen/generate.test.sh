@@ -37,6 +37,10 @@ case "$url" in
   *:generateContent)
     echo "$body" >> "$FAKE_DIR/bodies"
     if [ "$FAKE_MODE" = filtered ]; then echo '{"promptFeedback":{"blockReason":"SAFETY"}}'; exit 0; fi
+    if [ -n "${FAKE_BUSY:-}" ]; then  # the first FAKE_BUSY requests get a 429
+      b=$(cat "$FAKE_DIR/busy" 2>/dev/null || echo 0); echo $((b+1)) > "$FAKE_DIR/busy"
+      if [ "$b" -lt "$FAKE_BUSY" ]; then echo '{"error":{"code":429,"message":"Resource exhausted. Please try again later.","status":"RESOURCE_EXHAUSTED"}}'; exit 0; fi
+    fi
     case "$body" in
       *'"IMAGE"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/png.b64")" ;;
       *'"AUDIO"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/l16; rate=24000; channels=1","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/pcm.b64")" ;;
@@ -221,6 +225,10 @@ d="$tmp/stop"; CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00 CLIPGEN_NOW=2026-11-23T
 if [ $rc -eq 3 ] && grep -q "stop time reached" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok stop_at_refuses; else bad stop_at_refuses "rc $rc"; fi
 d="$tmp/stopok"; CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00 CLIPGEN_NOW=2026-11-23T16:00:00Z prun "$d" a1; rc=$?
 if [ $rc -eq 0 ] && [ "$(calls "$d")" = "1" ]; then ok stop_at_before_sends; else bad stop_at_before_sends "rc $rc"; fi
+d="$tmp/busy"; FAKE_BUSY=2 CLIPGEN_BACKOFF_S=0 prun "$d" t1; rc=$?
+if [ $rc -eq 0 ] && [ -s "$d/out/t1.mp3" ] && [ "$(calls "$d" :generateContent)" = "3" ]; then ok retries_after_429; else bad retries_after_429 "rc $rc, calls $(calls "$d" :generateContent)"; fi
+d="$tmp/busy9"; FAKE_BUSY=99 CLIPGEN_BACKOFF_S=0 CLIPGEN_RETRIES=3 prun "$d" t1; rc=$?
+if [ $rc -ne 0 ] && [ "$(calls "$d" :generateContent)" = "4" ]; then ok gives_up_after_retries; else bad gives_up_after_retries "rc $rc, calls $(calls "$d" :generateContent)"; fi
 d="$tmp/disk"; CLIPGEN_MIN_FREE_GB=1000000 prun "$d" a1; rc=$?
 if [ $rc -eq 4 ] && grep -q "disk floor reached" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok disk_floor_refuses; else bad disk_floor_refuses "rc $rc"; fi
 
