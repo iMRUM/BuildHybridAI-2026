@@ -48,6 +48,16 @@ describe("Lamplight tokens", () => {
     expect(css).toMatch(/\.awake::after\s*\{[^}]*animation:\s*breathe 6s ease-in-out infinite/);
   });
 
+  it("glow and alarm pulse draw inside their host, so tiles with overflow: hidden still show them", () => {
+    const rule = (sel: string) => css.match(new RegExp(`${sel.replace(/[.:]/g, "\\$&")}[^{]*\\{([^}]*)\\}`))?.[1] ?? "";
+    const glow = rule(".awake::after, .glow-static::after");
+    expect(glow).toMatch(/inset:\s*0/);
+    expect(glow).toMatch(/box-shadow:\s*inset[^,;]*,\s*inset/);
+    const pulse = rule(".alarm-pulse::after");
+    expect(pulse).toMatch(/inset:\s*0/);
+    expect(pulse).toMatch(/box-shadow:\s*inset/);
+  });
+
   it("reduced motion keeps the glow, static at full, and stops the alarm pulse", () => {
     const reduced = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
     expect(reduced).toMatch(/\.awake::after[^{]*\{[^}]*animation:\s*none[^}]*opacity:\s*1/);

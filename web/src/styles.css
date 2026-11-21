@@ -117,11 +117,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-line); 
 /* Motion (brief §5): only awake things move, slowly; everything a person does gets a quick, quiet answer.
    .awake: the one live thing on screen breathes (opacity of a ::after glow, compositor-only, cheap while
    the hub runs inference). At most one per screen. .glow-static: the same glow, still.
-   .alarm-pulse: a new alarm's ring pulses twice, then stays solid. Give the host a border-radius. */
+   .alarm-pulse: a new alarm's ring pulses twice, then stays solid. Give the host a border-radius.
+   All three draw inside the host (inset shadows), so hosts with overflow: hidden, like camera tiles, show them. */
 .awake, .glow-static, .alarm-pulse { position: relative; }
 .awake::after, .glow-static::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: 0 0 0 1px var(--glow-line), 0 0 24px 4px var(--glow);
+  box-shadow: inset 0 0 0 1px var(--glow-line), inset 0 0 24px 6px var(--glow);
 }
 .awake::after { opacity: 0.6; animation: breathe 6s ease-in-out infinite; }
 @keyframes breathe {
@@ -129,8 +130,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-line); 
   50% { opacity: 1; }
 }
 .alarm-pulse::after {
-  content: ""; position: absolute; inset: -4px; border-radius: inherit; pointer-events: none;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--crit-line) 45%, transparent);
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--crit-line) 45%, transparent);
   opacity: 0; animation: alarm-pulse 600ms ease-out 2;
 }
 @keyframes alarm-pulse {
