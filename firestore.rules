@@ -59,7 +59,7 @@ rules_version = '2';
 //   Never updated.
 //
 // households/{hid}/rules/{ruleId}
-//   Built-in override (ruleId is one of the 7 built-in ids), partial:
+//   Built-in override (ruleId is one of the 8 built-in ids), partial:
 //   - kind: "builtin", updatedAt, and optionally enabled: bool,
 //     sources: "all" | list<string 1..128> (<= 12), actions: list<Action> (<= 6),
 //     cooldownSec: int 0..86400. Never deleted.
@@ -167,8 +167,8 @@ service cloud.firestore {
     }
 
     function builtinIds() {
-      return ["unattended-fire", "fire-attended", "person-fallen", "smoke-alarm",
-              "baby-crying", "glass-breaking", "call-for-help"];
+      return ["unattended-fire", "fire-attended", "person-fallen", "stove-left-on",
+              "smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"];
     }
 
     // ---------- Domain validators ----------

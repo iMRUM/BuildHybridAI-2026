@@ -413,13 +413,26 @@ describe("createRouter: on-device path", () => {
     expect(t.router.lastFrame("cam1")).toMatchObject({ personPresent: true });
   });
 
-  it("a camera in a room with only the stove rule enabled still gets a frame check (presence needed)", async () => {
-    const t = setup({ rules: BUILTINS.map((b) => ({ ...b, enabled: b.id === "stove-left-on" })) });
+  it("a camera with no questions of its own still asks presence when an enabled unattended rule covers its room (stove on cam1 only, frame on cam2)", async () => {
+    const t = setup({ rules: BUILTINS.map((b) => ({ ...b, enabled: b.id === "stove-left-on", ...(b.id === "stove-left-on" ? { sources: ["cam1"] } : {}) })) });
     await t.router.start();
-    t.attach();
-    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    t.attach(); // cam1, Kitchen
+    const pipe2 = fakePipeline();
+    t.router.attach({ source: fakeSource("cam2", "Kitchen"), pipeline: pipe2.p });
+    pipe2.emit("frame-candidate", candidate("cam2", t.getNow()));
     await t.flush();
     expect(t.device).toHaveBeenCalledTimes(1);
+  });
+
+  it("with the stove disabled and no other visual rule, a cam2 frame makes no device call", async () => {
+    const t = setup({ rules: BUILTINS.map((b) => ({ ...b, enabled: b.modality === "audio" })) });
+    await t.router.start();
+    t.attach();
+    const pipe2 = fakePipeline();
+    t.router.attach({ source: fakeSource("cam2", "Kitchen"), pipeline: pipe2.p });
+    pipe2.emit("frame-candidate", candidate("cam2", t.getNow()));
+    await t.flush();
+    expect(t.device).not.toHaveBeenCalled();
   });
 
   it("does nothing with frames when no visual rule is active", async () => {

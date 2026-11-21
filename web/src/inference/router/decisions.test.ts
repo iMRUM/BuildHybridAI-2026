@@ -267,6 +267,14 @@ describe("presence-gated built-ins (P31)", () => {
       expect(out.skipped).toEqual(stoveSkip);
     });
 
+    it("fire matched at t, stove alone at exactly t+60 s → still yielded", () => {
+      const { run } = setup([...STOVE_ON, cat]);
+      run(600_000, false, ["unattended-fire"]);
+      const out = run(660_000, false, ["stove-left-on"]);
+      expect(out.candidates).toEqual([]);
+      expect(out.skipped).toEqual(stoveSkip);
+    });
+
     it("fire matched at t, stove alone at t+61 s → stove candidate", () => {
       const { run } = setup([...STOVE_ON, cat]);
       run(600_000, false, ["unattended-fire"]);

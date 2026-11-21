@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../../web/src/rules/builtins";
 import { buildQuestions, type DeviceAnswer } from "../../../web/src/inference/router/devicePrompt";
 import type { ClipEntry } from "./manifest";
-import { clipVerdict, deviceStats, emptyFramePersonRate, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
+import { toMarkdown } from "./metrics";
+import { DEVICE_THRESHOLD } from "../../../web/src/inference/router/devicePrompt";
+import { clipVerdict, deviceStats, deviceThresholds, emptyFramePersonRate, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
 
 const rules = BUILTINS.filter((r) => ["unattended-fire", "fire-attended", "stove-left-on"].includes(r.id));
 const questions = buildQuestions(rules); // 1 = fire group, 2 = stove
@@ -64,6 +66,28 @@ describe("device scoring", () => {
     expect([s.tp, s.fn, s.recall]).toEqual([1, 1, 0.5]);
     const noFire = { ...a, questions: [questions[1]] };
     expect(deviceStats([noFire]).find((x) => x.ruleId === "fire-on-stove+")).toBeUndefined();
+  });
+});
+
+describe("fire-on-stove+ sample size and device markdown", () => {
+  const pos = (id: string) => row(id, { "stove-left-on": true }, true, [frame(false, ans(1, true), ans(2, true))]);
+
+  it("fire-on-stove+ is 'enough' from positives alone (3 positives, no negatives)", () => {
+    expect(stat([pos("a"), pos("b"), pos("c")], "fire-on-stove+").enough).toBe(true);
+    expect(stat([pos("a"), pos("b")], "fire-on-stove+").enough).toBe(false);
+  });
+
+  it("other rows still need 3 positives and 3 negatives", () => {
+    expect(stat([pos("a"), pos("b"), pos("c")], "stove-left-on").enough).toBe(false);
+  });
+
+  it("markdown threshold column shows the device threshold for every row", () => {
+    const stats = deviceStats([pos("a"), pos("b"), pos("c")]);
+    const th = deviceThresholds(stats);
+    expect(Object.keys(th).sort()).toEqual(stats.map((s) => s.ruleId).sort());
+    expect(Object.values(th).every((v) => v === DEVICE_THRESHOLD)).toBe(true);
+    const md = toMarkdown(stats, { model: "m", promptVersion: 1, date: "d", costUsd: 0, thresholds: th, where: "on-device" });
+    expect(md).toContain(`| ${DEVICE_THRESHOLD} |`);
   });
 });
 

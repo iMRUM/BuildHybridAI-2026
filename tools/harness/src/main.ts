@@ -16,7 +16,7 @@ import {
 import { buildDevicePrompt, buildQuestions, DEVICE_PROMPT_VERSION, DEVICE_THRESHOLD, parseDeviceReply } from "../../../web/src/inference/router/devicePrompt";
 import { DEVICE_TIMEOUT_MS, nanoAvailability, onDeviceRunner } from "../../../web/src/inference/router/deviceModel";
 import { BUILTINS } from "../../../web/src/rules/builtins";
-import { emptyFramePersonRate, deviceStats, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
+import { emptyFramePersonRate, deviceStats, deviceThresholds, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
 import { createBudget } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAudio, repoUrl } from "./media";
@@ -213,7 +213,7 @@ const DEVICE_META = (date: string) => ({
 
 function renderDevice(rows: DeviceClipRow[], date: string) {
   const stats = deviceStats(rows);
-  const markdown = toMarkdown(stats, DEVICE_META(date));
+  const markdown = toMarkdown(stats, { ...DEVICE_META(date), thresholds: deviceThresholds(stats) });
   const n = (v: number | null) => (v === null ? "–" : (v * 100).toFixed(0) + "%");
   $("stats").innerHTML =
     "<table><tr><th>rule</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>precision</th><th>recall</th><th>p50 ms</th><th>p95 ms</th><th>errors</th></tr>" +

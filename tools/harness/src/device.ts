@@ -1,5 +1,5 @@
 // Pure scoring for the harness's on-device (Nano) mode. No Firebase imports.
-import { isDeviceMatch, type DeviceAnswer, type Question } from "../../../web/src/inference/router/devicePrompt";
+import { DEVICE_THRESHOLD, isDeviceMatch, type DeviceAnswer, type Question } from "../../../web/src/inference/router/devicePrompt";
 import type { ClipEntry } from "./manifest";
 import type { RuleStats } from "./metrics";
 import { FIRE_RULES } from "./plan";
@@ -53,7 +53,7 @@ function percentile(sorted: number[], p: number): number | null {
 type Counts = { tp: number; fp: number; fn: number; tn: number; errors: number; pos: number; neg: number; lat: number[] };
 const blank = (): Counts => ({ tp: 0, fp: 0, fn: 0, tn: 0, errors: 0, pos: 0, neg: 0, lat: [] });
 
-function finish(ruleId: string, c: Counts): RuleStats {
+function finish(ruleId: string, c: Counts, positivesOnly = false): RuleStats {
   const lat = [...c.lat].sort((a, b) => a - b);
   return {
     ruleId,
@@ -67,7 +67,7 @@ function finish(ruleId: string, c: Counts): RuleStats {
     recall: c.tp + c.fn === 0 ? null : c.tp / (c.tp + c.fn),
     p50Ms: percentile(lat, 0.5),
     p95Ms: percentile(lat, 0.95),
-    enough: c.pos >= 3 && c.neg >= 3,
+    enough: c.pos >= 3 && (positivesOnly || c.neg >= 3),
   };
 }
 
@@ -136,7 +136,7 @@ export function deviceStats(rows: DeviceClipRow[]): RuleStats[] {
     else fireOnStove.fn++;
     fireOnStove.lat.push(...okLatencies(row));
   }
-  if (fireAsked) out.push(finish("fire-on-stove+", fireOnStove));
+  if (fireAsked) out.push(finish("fire-on-stove+", fireOnStove, true));
   return out;
 }
 
@@ -177,4 +177,9 @@ export function emptyFramePersonRate(rows: DeviceClipRow[]): { frames: number; w
     }
   }
   return { frames, withPerson };
+}
+
+/** Per-rule threshold map for the markdown table: every on-device row uses the one device threshold. */
+export function deviceThresholds(stats: RuleStats[]): Record<string, number> {
+  return Object.fromEntries(stats.map((s) => [s.ruleId, DEVICE_THRESHOLD]));
 }
