@@ -60,7 +60,7 @@ function onlyHeld(d: HubDecision): boolean {
   return d.outcome === "match" && decided.length > 0 && decided.every((id) => held.has(id));
 }
 
-const PATH_BADGE: Record<PathKind, TileBadge> = {
+export const PATH_BADGE: Record<PathKind, TileBadge> = {
   device: "on-device",
   pending: "on-device",
   "fail-open": "cloud ?", // frames went to the cloud; no verdict came back

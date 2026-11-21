@@ -11,6 +11,7 @@ import { useHousehold } from "../../household/useHousehold";
 import { ago } from "../hub/format";
 import { useEvents } from "../hub/useEvents";
 import { PushCard } from "./PushCard";
+import { clockTime } from "./escalation";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import "./alerts.css";
 
@@ -153,27 +154,28 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
   );
 }
 
-/** Where the decision was made: on this home's hub, or confirmed / heard in the cloud. */
-function where(e: EventDoc): string {
-  if (e.cloud) return e.device ? "cloud-confirmed" : "cloud";
-  return "on-device";
+/** Where the decision was made: on the home's laptop hub, or confirmed / heard in the cloud. */
+export function whereLabel(e: EventDoc): { text: "On the laptop" | "Cloud confirmed" | "Heard in the cloud"; cls: "badge-device" | "badge-cloud" } {
+  if (e.cloud) return { text: e.device ? "Cloud confirmed" : "Heard in the cloud", cls: "badge-cloud" };
+  return { text: "On the laptop", cls: "badge-device" };
 }
+
 
 function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
   const muted = e.status === "pending" || e.status === "dismissed";
+  const open = e.severity === "critical" && !e.ack;
+  const where = whereLabel(e);
+  const at = e.createdAt ? e.createdAt.toMillis() : null;
   return (
     <li>
-      <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${muted ? " muted" : ""}`}>
+      <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${open ? " open" : ""}${muted ? " muted" : ""}`}>
         <span className="alert-row-head">
-          <span className="alert-sev">{e.severity}</span>
-          <span className="muted alert-time">{e.createdAt ? ago(e.createdAt.toMillis(), now) : "just now"}</span>
-        </span>
-        <span className="alert-row-title">
-          <strong>{e.ruleName}</strong> <span className="muted">{e.room}</span>
+          <strong className="alert-row-title">{e.ruleName}</strong> <span className="muted">{e.room}</span>
         </span>
         {e.alertText && <span className="alert-text">{e.alertText}</span>}
+        <span className="alert-meta tabular">{at === null ? "just now" : `${clockTime(at)} · ${ago(at, now)}`}</span>
         <span className="alert-row-tags">
-          <span className={`badge ${e.cloud ? "badge-cloud" : "badge-device"}`}>{where(e)}</span>
+          <span className={`badge ${where.cls}`}>{where.text}</span>
           {e.ack && <span className="badge">{ackLabel[e.ack.kind]}</span>}
         </span>
       </Link>

@@ -18,16 +18,16 @@ type LM = { availability(o?: unknown): Promise<string>; create(o?: unknown): Pro
 const lm = (g: object) => (g as { LanguageModel?: LM }).LanguageModel;
 
 /** `?nano=off` in the page URL forces "unavailable" (to test the pause and consent flow). */
-function forcedOff(): boolean {
+export function nanoForcedOff(search: string = globalThis.location?.search ?? ""): boolean {
   try {
-    return new URLSearchParams(globalThis.location?.search ?? "").get("nano") === "off";
+    return new URLSearchParams(search).get("nano") === "off";
   } catch {
     return false;
   }
 }
 
 export async function nanoAvailability(g: object = globalThis): Promise<NanoAvailability> {
-  if (forcedOff()) return "unavailable";
+  if (nanoForcedOff()) return "unavailable";
   const api = lm(g);
   if (!api) return "unavailable";
   try {

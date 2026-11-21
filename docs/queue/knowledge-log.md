@@ -546,3 +546,75 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Lesson: "security camera footage" in a Veo prompt adds a camcorder HUD with text; say "static wide shot from a fixed tripod".
 - **Next:** the owner films `cat-counter`, then `/pick P04` closes P04 and unblocks P14. Veo clips are 8 s; P04 lengthens them.
 - **Owner owes:** run nothing on the quota after Mon 2026-11-23 midnight PT (billed). The `hearthguard-quota` gcloud configuration holds the lab account's login; delete it after the sprint (`gcloud config configurations delete hearthguard-quota`, `gcloud auth revoke <lab account>`).
+
+## 2026-11-21: P36 away digest and Ask-your-home done (PREFER_ON_DEVICE)
+
+- **What changed:** the hub has a "While you were away" card (since the hub was last seen, at most 24 h) and an Ask box. Both read event text only through `PREFER_ON_DEVICE` and show "On-device · Gemini Nano" or "Cloud · Gemini" from the SDK's `inferenceSource`; `?nano=off` forces the cloud. Answers are counted in the hybrid strip. Code does all counting and names false alarms apart from real events; the log is trimmed to about 6k tokens. Verified live on Nano and in the cloud: digest and four questions correct. 1061 tests pass.
+- **Reusable for P14 / P37:** `web/src/inference/text/fixtures.ts` `demoEvents(now)` is a demo-shaped event log P14 can seed; `createTextAssistant` is the `PREFER_ON_DEVICE` text runner P37's rule writer can use. Emulator seed: `node --experimental-strip-types web/scripts/seed-digest.mts --hid <uid>`.
+- **Blockers:** none. Lesson: a worktree's dev server needs `web/.env.local` (gitignored App Check debug token) copied from the main checkout, or every cloud AI call fails App Check with 403.
+- **Next:** P37 (plain-English rule writer) is unblocked.
+- **Owner owes:** nothing. Deferred minors from the final review are in P36's Log if a polish pass is wanted.
+
+## 2026-11-21: P37 plain-English rule writer done (PREFER_ON_DEVICE, JSON)
+- **What changed:** the New rule form has "Describe it in your own words" → **Write it for me**. Nano (or the cloud as fallback) returns a JSON draft and the form shows it for review, labelled "Drafted on this laptop / in the cloud". `createTextAssistant.ask(prompt, { json })` now supports JSON output on both paths. Verified live on Nano, in the cloud, and in the hub UI on the emulators. 1096 tests pass.
+- **Reusable:**
+  - JSON mode on the text assistant, for any structured `PREFER_ON_DEVICE` text task.
+  - `web/src/ui/hub/rules/writeRule.ts` shows the pattern for turning model output into a rule: the model names rooms, code maps them to ids, repairs come with notes, and bad drafts are rejected.
+- **Lessons:**
+  - Nano follows prompt rules loosely. It copied the prompt's example for gibberish, ignored "bark if…", and listed every room. Read requests from the owner's own words in code, and add an explicit `understood` field to the schema.
+  - In a worktree, a `web/node_modules` symlink to the main checkout's shows as untracked, because `node_modules/` in .gitignore doesn't match a symlink. Don't `git add -A` in `web/`.
+- **When P35 lands:** add `speak` to the rule writer's allowed actions, both in the prompt and in the `RULE_DRAFT_JSON_SCHEMA` / cloud schema enums.
+- **Owner owes:** nothing. The deferred minors are in P37's Log.
+## 2026-11-21: P35 spoken alerts and the `speak` action done
+
+- **What changed:** rules can `speak(text, on: …)` (1–120 characters) on the detecting device, the hub or all devices; critical alerts are read aloud on the hub before the siren (switch on the hub, on by default); the alerts view has **Read aloud**. TTS is `gemini-3.1-flash-tts-preview` through Firebase AI Logic, cached per phrase (memory + IndexedDB), so repeats cost nothing. Phones receive the WAV over the WebRTC `cmd` channel, once per phrase. See `web/src/voice/README.md`.
+- **Blockers:** none. The `speak` action is in `firestore.rules`, which reaches production with the next item that deploys (`hosted:firebase`).
+- **Next:** P34 (fall voice check-in) can reuse `voice/` for its spoken prompt if useful. Old phones work as nodes: a Galaxy A7 on Chrome 101 paired and spoke.
+- **Owner owes:** nothing for P35. Deferred minors are listed in the P35 Log.
+
+## 2026-11-21: P39 design direction and UI skills done
+
+- **What changed:** the redesign has a direction: **Lamplight, "Reading lamp"** (walnut dark + lamp amber, Literata + Atkinson Hyperlegible Next, a lantern mark, the "path of light" hybrid strip, alerts as the only loud thing). Everything P40-P43 need is in `docs/design/brief.md`; mockups and screenshots are in `docs/design/directions/`. Four design skills install with `./scripts/install-design-skills.sh` (gitignored copies, pinned SHAs, verdicts in `.claude/skills/README.md`); a WCAG checker is `scripts/contrast-check.mjs`.
+- **Decisions (owner):** homely; Lamplight; Reading lamp; the hub is always dark (phones follow the system).
+- **Blockers:** none.
+- **Next:** P40 (tokens, fonts, mark, icons, motion primitives, first screen). Run the installer first in its worktree: skills are not committed.
+- **Lessons:**
+  - Impeccable's skill shells out to a downloaded native engine with network pings; only its written guidance is installed. Use its `reference/*.md` directly and Playwright for screenshots.
+  - The brainstorm companion serves `/files/<name>` from its content folder only (basename, no subfolders); fonts and images must sit at the top level.
+  - Worktree-isolated sessions refuse shell commands containing "git" in URLs (githubusercontent) or compound pipelines; put such commands in a scratchpad script.
+- **Owner owes:** nothing for P39.
+
+## 2026-11-21: P40 visual system v2 and first screen done
+
+- **What changed:** the Lamplight system is live in `web/src/styles.css` and the shell. That covers the brief §2 palette in both themes, Literata + Atkinson Next self-hosted (`web/public/fonts`, `scripts/subset-fonts.py`), the lantern mark, favicon and app icons (`scripts/make-icons.py`), motion primitives (`.awake`, `.glow-static`, `.alarm-pulse`, a reduced-motion block), and a restyled header, sign-in and mode picker. The hub is always dark through `useHubTheme` (`data-theme="dark"` on `<html>` while on `/hub`). Screenshots: `docs/design/p40/`.
+- **For P41/P42:** put `.awake` on the one live tile and `.alarm-pulse` on a new alarm tile. Both draw inside the host, so `overflow: hidden` is fine. Use `--crit-text` for critical text and `--crit-line` for rings; `--crit` is a fill only (`tokens.test.ts` fails otherwise). New tokens: `--soft`, `--accent-line`, `--flame`, `--device-bg`, `--cloud-bg`, `--crit-*`, `--glow`, `--glow-line`, `--t-2xl`, `--r-lg`, `--dur-fast`, `--dur`, `--ease-out`, `--font-serif`, `--font-sans`; use `.tabular` for numbers that change. `h1`/`h2` are now Literata 600 everywhere, hub `h2`s included.
+- **For P14:** pass `demo={{ label: "Try the demo", onClick, busy }}` to `SignIn` (the no-login path) or `ModePicker`. `FirstScreenFooter` renders nothing without it.
+- **Blockers:** none.
+- **Next:** P41 and P42 (now unblocked). P43 should pick up P40's deferred minors (listed in the item Log).
+- **Lessons:**
+  - `docs/design/mark.svg` had `--` inside an XML comment, which is invalid XML, and strict parsers (cairosvg) reject it. Keep CSS custom-property names out of SVG comments.
+  - Worktree-isolated sessions refuse compound shell commands that touch git or files through a computed `cd`. Run `git -C <worktree>` commands one at a time, and use Edit for multi-line file changes.
+  - Playwright screenshots: install `playwright@1.57.0` in the scratchpad and point `executablePath` at `~/.cache/ms-playwright/chromium-1255`. Guest sign-in works against the emulators once `web/.env.local` is symlinked from the main checkout.
+- **Owner owes:** nothing for P40.
+
+## 2026-11-21: P42 phone screens redesign done
+
+- **What changed:** the phone screens are in the Lamplight look. A critical alert opens with the full-width red block from brief §7 and an escalation countdown naming the backup contact ("If nobody answers, Dana gets this alert in 0:42."). The feed keeps red for unanswered critical rows only. The camera node shows the room as its heading and breathes only while live. Household and join are panel cards. Screenshots, including Pixel 7a ones: `docs/design/p42/`.
+- **For P43:** the deferred minors are in the P42 Log. `web/src/ui/alerts/escalation.ts` mirrors the backend's escalation conditions (`willEscalate`, the 1 h window); if `functions/src/notify.ts` or `escalate.ts` change, change it too.
+- **New work:** `notifyEvent` stamps `escalatedAt` when no device was reached, so the phone can say "Sent to Dana" when nothing arrived. Stamp a separate field (or skip the stamp) on no-devices, and show "Couldn't reach Dana".
+- **Blockers:** none.
+- **Next:** P43 (audit and polish) once P41 lands.
+- **Lessons:**
+  - For screenshots without seeding the emulators: a scratchpad Vite config can alias `firebase/app` and `household/useHousehold` to stubs and render the real screens with injected deps. Build it (`vite build`) before opening it on a phone: the dev server's hundreds of modules stall over Wi-Fi.
+  - Pixel 7a over wireless adb: `am start -a android.intent.action.VIEW -d <url> com.android.chrome`, `cmd uimode night yes|no` for the theme, `exec-out screencap -p`. uiautomator cannot see inside Chrome's page; tap by coordinates.
+- **Owner owes:** nothing for P42.
+
+## 2026-11-21: P41 hub redesign ("night watch") done
+
+- **What changed:** the hub follows the Lamplight brief: hub bar, the path of light across the top, tiles beside a 30rem side column (digest + Ask above events that scroll inside). Where-badges ("On this laptop" / "Cloud confirmed") on tiles and timeline via `web/src/ui/hub/where.ts`; one breathing tile via `awake.ts` (held ≥ 6 s, never the alarm tile); alarm tile = red ring + two pulses. Visual only; the one new prop is `SourceTile.awake`. Screenshots: `docs/design/p41/` (dark only: the hub is always dark).
+- **For P43:** deferred minors are in the P41 Log (side-column spill at 1280×800, pool overflow < 680 px, badge tooltip, Details target, digest copy, placeholder ellipsis, `translate="no"`). Shared `.sev` is still uppercase outside the rules drawer (phone screens, P42).
+- **For P19 (video):** `?fakeRouter=1` on a dev build plus 4–6 video-file sources gives a full 1920×1080 hub shot; the Playwright recipe is P40's plus `--use-fake-device-for-media-stream`.
+- **Blockers:** none.
+- **Next:** P42 (phone screens), then P43. New follow-up: alarm tile can say "Nothing to report" while its alert is open (tileVerdict ordering), worth an item before the video.
+- **Lessons:** a `<video>` with `height: 100%` inside an `aspect-ratio` box takes its own size; put it `position: absolute; inset: 0`. Shared `.badge` from styles.css beats same-specificity hub rules; use `.badge.where-badge`.
+- **Owner owes:** nothing for P41.

@@ -37,40 +37,93 @@ function counterText(checks: number, confirmations: number, frames: number, clip
 }
 
 const time = (at: number) => new Date(at).toLocaleTimeString();
+const big = (count: number) => count.toLocaleString("en-US");
 
-/** Always-visible one-line hybrid story: model status, counts, latencies; details on demand. */
-export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; fake?: boolean }) {
-  const [open, setOpen] = useState(false);
+/** Model status pill for the hub bar: "Gemini Nano ready" with a still teal glow, or why it isn't. */
+export function ModelStatus({ snap, fake = false }: { snap: HubRouterSnapshot; fake?: boolean }) {
   const model = modelText(snap);
+  return (
+    <>
+      <span className={`pill model-pill pill-${model.tone}`}>
+        <span className={`model-dot${model.tone === "ok" ? " glow-static" : ""}`} aria-hidden="true" />
+        {model.text}
+      </span>
+      {fake && <span className="pill pill-fake">Fake data</span>}
+    </>
+  );
+}
+
+function Pool({ id, count, label, warn = false }: { id: string; count: number | null; label: string; warn?: boolean }) {
+  return (
+    <div className={`pool pool-${id}`} data-testid={`pool-${id}`}>
+      <span className={`pool-count tabular${count === null ? " muted" : ""}`}>{count === null ? "–" : big(count)}</span>
+      <span className={`pool-label${warn ? " warn" : ""}`}>{label}</span>
+    </div>
+  );
+}
+
+const word = (count: number | null, one: string, many: string) => (count === 1 ? one : many);
+
+/**
+ * The path of light (brief §6): three pools (on-device checks, cloud confirmations, frames that left
+ * the home) joined by a line that thins as fewer checks leave the laptop. The pools are drawn for the
+ * eye; screen readers get the same counts as one sentence.
+ * `text`: P36 text-assistant answers (PREFER_ON_DEVICE) by where they ran.
+ */
+export function HybridStrip({ snap, text }: { snap: HubRouterSnapshot; fake?: boolean; text?: { device: number; cloud: number } }) {
+  const [open, setOpen] = useState(false);
   const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
+  const on = snap.connected;
+  const checks = on ? snap.device.checks : null;
+  const confirmations = on ? snap.cloud.confirmations : null;
+  const left = on ? frames : null;
+  const without = on ? snap.framesUploadedWithoutCause : 0;
+  const framesLabel =
+    without > 0
+      ? `${word(left, "frame left the home", "frames left the home")}, ${without} without a reason`
+      : on
+        ? word(left, "frame left the home, with a reason", "frames left the home, all with a reason")
+        : "frames left the home";
 
   return (
-    <section className="hub-strip" aria-label="Hybrid AI status">
-      <span className={`pill pill-${model.tone}`}>
-        <span aria-hidden="true">●</span> {model.text}
-      </span>
-      {fake && <span className="pill pill-fake">FAKE DATA</span>}
-      <div className="hub-strip-counts">
-        {snap.connected ? (
-          <>
-            <strong>
-              {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded, snap.framesUploadedWithoutCause, snap.videoClipsUploaded)}
-            </strong>
-            <span className="muted">{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
-          </>
-        ) : snap.state === "starting" ? (
-          <span className="muted">Starting the hybrid loop…</span>
-        ) : (
-          <span className="muted">Router not connected yet — counts appear when the hybrid loop is running.</span>
-        )}
+    <section className="hub-strip path" aria-label="Hybrid AI status">
+      <div className="path-row">
+        <div className="path-pools" aria-hidden="true">
+          <Pool id="device" count={checks} label={word(checks, "on-device check", "on-device checks")} />
+          <span className="path-line path-line-1" />
+          <Pool id="cloud" count={confirmations} label={word(confirmations, "cloud confirmation", "cloud confirmations")} />
+          <span className="path-line path-line-2" />
+          <Pool id="frames" count={left} label={framesLabel} warn={without > 0} />
+        </div>
+        <div className="path-meta">
+          {on ? (
+            <>
+              <p className="sr-only">
+                {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded, without, snap.videoClipsUploaded)}
+              </p>
+              <span aria-hidden="true">{n(snap.audioClipsUploaded, "sound clip checked in the cloud", "sound clips checked in the cloud")}</span>
+              {snap.videoClipsUploaded > 0 && (
+                <span aria-hidden="true">{n(snap.videoClipsUploaded, "video clip sent to a backup contact", "video clips sent to backup contacts")}</span>
+              )}
+              <span>{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
+            </>
+          ) : snap.state === "starting" ? (
+            <span>Starting the hybrid loop…</span>
+          ) : (
+            <span>Router not connected yet — counts appear when the hybrid loop is running.</span>
+          )}
+          {text && text.device + text.cloud > 0 && (
+            <span data-testid="text-tally">{`${n(text.device, "answer", "answers")} on-device · ${text.cloud} in cloud`}</span>
+          )}
+          {on && (
+            <button className="link hub-strip-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+              {open ? "Hide details" : "Details"}
+            </button>
+          )}
+        </div>
       </div>
-      {snap.connected && (
-        <button className="hub-strip-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? "Hide details ▴" : "Details ▾"}
-        </button>
-      )}
       {snap.state === "locked" && <p className="hub-notice">The hub is already running in another tab.</p>}
-      {open && snap.connected && (
+      {open && on && (
         <div className="hub-strip-details">
           <dl>
             <dt>Frames sent to confirm</dt>
@@ -99,12 +152,12 @@ export function HybridStrip({ snap, fake = false }: { snap: HubRouterSnapshot; f
             <tbody>
               {snap.recent.slice(0, 10).map((d, i) => (
                 <tr key={`${d.at}-${i}`} data-testid="decision-row">
-                  <td>{time(d.at)}</td>
-                  <td>{d.where === "device" ? "on-device" : "cloud"}</td>
+                  <td className="tabular">{time(d.at)}</td>
+                  <td className={`where-${d.where}`}>{d.where === "device" ? "on-device" : "cloud"}</td>
                   <td>{d.kind}</td>
                   <td>{`${d.room} · ${d.sourceName}`}</td>
                   <td>{d.outcome}</td>
-                  <td>{ms(d.latencyMs)}</td>
+                  <td className="tabular">{ms(d.latencyMs)}</td>
                 </tr>
               ))}
             </tbody>

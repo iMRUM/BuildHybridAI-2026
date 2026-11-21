@@ -119,17 +119,32 @@ export class SoundPlayer {
     }
   }
 
-  private load(ctx: AudioCtxLike, s: SoundRef): Promise<BufferLike> {
-    let p = this.buffers.get(s.id);
+  private load(id: string, bytes: () => Promise<ArrayBuffer>, ctx: AudioCtxLike): Promise<BufferLike> {
+    let p = this.buffers.get(id);
     if (!p) {
-      p = this.fetchBytes(s.url).then((b) => ctx.decodeAudioData(b));
-      p.catch(() => this.buffers.delete(s.id));
-      this.buffers.set(s.id, p);
+      p = bytes().then((b) => ctx.decodeAudioData(b));
+      p.catch(() => this.buffers.delete(id));
+      this.buffers.set(id, p);
     }
     return p;
   }
 
   async play(s: SoundRef, opts: { loop?: boolean; maxMs?: number } = {}): Promise<PlayResult> {
+    return this.start(s.id, () => this.fetchBytes(s.url), opts);
+  }
+
+  /** Plays audio bytes already in memory (spoken phrases). `id` must identify the content. */
+  async playBytes(id: string, bytes: Uint8Array): Promise<PlayResult> {
+    // decodeAudioData detaches its buffer, so hand it a copy.
+    return this.start(id, async () => bytes.slice().buffer as ArrayBuffer, {});
+  }
+
+  private async start(
+    id: string,
+    bytes: () => Promise<ArrayBuffer>,
+    opts: { loop?: boolean; maxMs?: number },
+  ): Promise<PlayResult> {
+    const s = { id };
     const ctx = this.getCtx();
     if (ctx.state !== "running") return { result: "blocked" };
     if (this.active.has(s.id)) return { result: "skipped" };
@@ -139,7 +154,7 @@ export class SoundPlayer {
     this.active.set(s.id, reservation);
     let buffer: BufferLike;
     try {
-      buffer = await this.load(ctx, s);
+      buffer = await this.load(s.id, bytes, ctx);
     } catch (e) {
       if (this.active.get(s.id) === reservation) this.active.delete(s.id);
       throw e;

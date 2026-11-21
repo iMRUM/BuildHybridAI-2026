@@ -14,17 +14,18 @@ import { sharedPlayer, type SoundPlayer, type SoundRef } from "../../actions/pla
 import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
-import { SoundBanners, SoundIndicator } from "./SoundBanners";
+import { ReadAloudToggle, SoundBanners, SoundIndicator } from "./SoundBanners";
 import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
-import { useActionRunner } from "./useActionRunner";
+import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
 import { useCheckin } from "./useCheckin";
 import { simulateFall } from "../../checkin/simulate";
 import { createEvent } from "../../rules/eventsRepo";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
-import { HybridStrip } from "./HybridStrip";
+import { HybridStrip, ModelStatus } from "./HybridStrip";
+import { awakeSourceId, holdAwake, type AwakeHold } from "./awake";
 import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { canPairPhone, registerPhoneSources } from "./phoneSources";
 import type { HubRouter } from "./routerPort";
@@ -36,6 +37,9 @@ import { useRules } from "./rules/useRules";
 import { useHubRouter, useOwnedRouter, pickRouter } from "./useHubRouter";
 import { useHubSources, type HubSourceManager } from "./useHubSources";
 import { tileVerdict } from "./verdict";
+import { defaultTextAssistant, useTextTally, type TextAssistant, type TextTally } from "../../inference/text";
+import { DigestCard } from "./digest/DigestCard";
+import { digestWindowStart, useLastSeen, type ListEvents } from "./digest/window";
 import "./hub.css";
 
 type Deps = {
@@ -54,12 +58,16 @@ type Deps = {
   /** P12 sound actions; default to the tab's shared player and Firebase. */
   player?: SoundPlayer;
   resolveSound?: (id: string) => Promise<SoundRef>;
+  /** Spoken phrases (P35). Default: the tab's Firebase AI Logic TTS cache. */
+  speech?: UseActionRunnerOpts["speech"];
   soundsRepo?: SoundsRepo;
   createRule?: (input: CustomRuleInput) => Promise<string>;
   /** P15 rules editor writes; defaults to Firebase for `hid`. */
   rulesRepo?: RulesRepo;
   /** Defaults to `location.search`; `?debug=actions` shows the Test actions panel. */
   search?: string;
+  /** P36 away digest and Ask box; absent: not shown (tests that don't exercise it). */
+  digest?: { assistant: TextAssistant; list?: ListEvents; tally?: TextTally; storage?: Storage };
 };
 
 const ALERT_WINDOW_MS = 10 * 60_000;
@@ -96,7 +104,17 @@ function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; setti
   }, [uid]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
   if (!router) return <Loading label="Starting the hub…" />;
-  return <HubBody manager={manager} router={router} hid={uid} settings={settings} canPairPhone={canPair} routerState={routerState} />;
+  return (
+    <HubBody
+      manager={manager}
+      router={router}
+      hid={uid}
+      settings={settings}
+      canPairPhone={canPair}
+      routerState={routerState}
+      digest={{ assistant: defaultTextAssistant() }}
+    />
+  );
 }
 
 function useHidden(): boolean {
@@ -139,10 +157,12 @@ function HubBody({
   routerState,
   player: injectedPlayer,
   resolveSound,
+  speech,
   soundsRepo = firebaseSoundsRepo,
   createRule,
   rulesRepo,
   search,
+  digest,
 }: Deps) {
   const snap = useHubRouter(router);
   useEffect(() => {
@@ -160,15 +180,20 @@ function HubBody({
   );
   const repo = useMemo(() => rulesRepo ?? firebaseRulesRepo(hid), [rulesRepo, hid]);
   const [showRules, setShowRules] = useState(false);
+  const awakeHold = useRef<AwakeHold | null>(null);
   const hidden = useHidden();
   const now = useNow();
+  const lastSeen = useLastSeen(hid, hidden, digest?.storage);
+  // Recomputed when the tab is shown again (useLastSeen then returns when it was hidden).
+  const digestSince = useMemo(() => digestWindowStart(lastSeen, Date.now()), [lastSeen]);
+  const textCounts = useTextTally(digest?.tally);
   const [adding, setAdding] = useState(false);
   const [showSounds, setShowSounds] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const player = injectedPlayer ?? sharedPlayer();
   const resolve = useMemo(() => resolveSound ?? firebaseSoundResolver(hid), [resolveSound, hid]);
-  const runner = useActionRunner({ router, manager, hid, player, resolve });
+  const runner = useActionRunner({ router, manager, hid, player, resolve, speech });
   const checkin = useCheckin({ router, manager, hid });
   const uploads = useSounds(hid, soundsRepo);
   const debugActions =
@@ -199,10 +224,41 @@ function HubBody({
   const insecure = typeof window !== "undefined" && window.isSecureContext === false;
   const paused = snap.model.state !== "available" && snap.state !== "cloud-vision";
 
+  const alerts = new Map(hub.sources.map((v) => [v.source.id, alertFor(v.source.id, evs, now)] as const));
+  const alarming = new Set([...alerts].filter(([, sev]) => sev === "critical").map(([id]) => id));
+  const liveSources = hub.sources.filter((v) => v.status === "live").map((v) => v.source);
+  // Held for a full breath so the glow doesn't hop between tiles on every check (brief §5).
+  const held = holdAwake(
+    awakeHold.current,
+    awakeSourceId(decisions, liveSources, alarming, now),
+    new Set(liveSources.map((s) => s.id)),
+    alarming,
+    now,
+  );
+  awakeHold.current = held;
+  const awake = held?.id ?? null;
+
   return (
     <div className="hub">
       <h1 className="sr-only">Hub</h1>
-      <HybridStrip snap={snap} fake={isFake(router)} />
+      <div className="hub-bar" role="group" aria-label="Hub">
+        <ModelStatus snap={snap} fake={isFake(router)} />
+        <span className="spacer" />
+        <SoundIndicator player={player} />
+        <ReadAloudToggle />
+        <button onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
+          Rules
+        </button>
+        <button onClick={() => setShowSounds((v) => !v)} aria-expanded={showSounds}>
+          Sounds
+        </button>
+        {!adding && (
+          <button className="primary" onClick={() => setAdding(true)}>
+            + Add a camera
+          </button>
+        )}
+      </div>
+      <HybridStrip snap={snap} text={textCounts} />
       {showRules && (
         <RulesDrawer
           state={rulesState}
@@ -212,6 +268,11 @@ function HubBody({
           uploads={uploads}
           nano={snap.model}
           onPreview={(sound) => void resolve(sound).then((ref) => player.play(ref)).catch((e: unknown) => setError(String(e)))}
+          onPreviewSpeak={(text) =>
+            void runner?.speakNow(text).then((r) => {
+              if (r === "error") setError("Couldn't speak that phrase; see the action log (?debug=actions).");
+            })
+          }
           onClose={() => setShowRules(false)}
         />
       )}
@@ -234,18 +295,7 @@ function HubBody({
       </div>
       <div className="hub-main">
         <section className="hub-sources" aria-label="Cameras and mics">
-          <div className="hub-section-head">
-            <h2>Cameras &amp; mics</h2>
-            <span className="spacer" />
-            <SoundIndicator player={player} />
-            <button onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
-              Rules
-            </button>
-            <button onClick={() => setShowSounds((v) => !v)} aria-expanded={showSounds}>
-              Sounds
-            </button>
-            {!adding && <button onClick={() => setAdding(true)}>+ Add</button>}
-          </div>
+          <h2 className="sr-only">Cameras &amp; mics</h2>
           {showSounds && (
             <SoundsPanel
               hid={hid}
@@ -287,16 +337,17 @@ function HubBody({
             <Empty
               title="No cameras or mics yet."
               hint="Add this laptop's camera, a phone, or a video file to start watching."
-              action={{ label: "+ Add a camera", onClick: () => setAdding(true) }}
+              action={{ label: "Add a camera", onClick: () => setAdding(true) }}
             />
           )}
-          <div className="tiles">
+          <div className="tiles" data-count={Math.min(hub.sources.length, 3)}>
             {hub.sources.map((v) => (
               <SourceTile
                 key={v.source.id}
                 view={v}
                 verdict={tileVerdict(v.source, decisions, evs, rules)}
-                alert={alertFor(v.source.id, evs, now)}
+                alert={alerts.get(v.source.id) ?? null}
+                awake={v.source.id === awake}
                 now={now}
                 hid={hid}
                 onRetry={() => hub.retry(v.source.id)}
@@ -306,7 +357,10 @@ function HubBody({
             ))}
           </div>
         </section>
-        <EventTimeline state={events} rules={rules} now={now} />
+        <div className="hub-side">
+          {digest && <DigestCard hid={hid} since={digestSince} assistant={digest.assistant} list={digest.list} />}
+          <EventTimeline state={events} rules={rules} now={now} />
+        </div>
       </div>
     </div>
   );

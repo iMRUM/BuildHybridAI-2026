@@ -65,7 +65,8 @@ export type RouterDeps = {
 };
 
 /** An event that ended `confirmed` (created so, cloud-confirmed, or failed open): the hub runs its actions. */
-export type ConfirmedEvent = { eventId: string; rule: Rule; source: Source; at: number };
+/** `alertText` is the sentence written on the event (P35 reads it aloud). */
+export type ConfirmedEvent = { eventId: string; rule: Rule; source: Source; at: number; alertText?: string };
 
 export type Attached = { source: LiveSource; pipeline: Pipeline };
 
@@ -144,10 +145,10 @@ export function createRouter(deps: RouterDeps): Router {
   const updateState = () => stats.setState(stopped ? "stopped" : !started ? "starting" : mode());
 
   /** Tell listeners an event is confirmed; once per event id, whichever path gets there first. */
-  function emitConfirmed(eventId: string, rule: Rule, source: Source): void {
+  function emitConfirmed(eventId: string, rule: Rule, source: Source, alertText?: string): void {
     if (fired.has(eventId)) return;
     fired.add(eventId);
-    const e: ConfirmedEvent = { eventId, rule, source, at: now() };
+    const e: ConfirmedEvent = { eventId, rule, source, at: now(), ...(alertText ? { alertText } : {}) };
     for (const cb of [...confirmedSubs]) {
       try {
         cb(e);
@@ -205,7 +206,7 @@ export function createRouter(deps: RouterDeps): Router {
       });
       snap(id, w.rule, source, w.frame);
       clip(id, w.rule, source, holdClip(w.rule, source));
-      emitConfirmed(id, w.rule, source);
+      emitConfirmed(id, w.rule, source, w.result.alertText || `${w.rule.name} in the ${source.room}.`);
     },
     log: record,
     addTokens: (n) => stats.addTokens(n),
@@ -421,14 +422,14 @@ export function createRouter(deps: RouterDeps): Router {
         const id = await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText });
         snap(id, rule, source, c.jpeg);
         clip(id, rule, source, held);
-        emitConfirmed(id, rule, source);
+        emitConfirmed(id, rule, source, localText);
         return;
       }
       if (!rule.confirmInCloud) {
         const id = await repos.createEvent({ ...ev, device, cloud: null, status: "confirmed", alertText: localText });
         snap(id, rule, source, c.jpeg);
         clip(id, rule, source, held);
-        emitConfirmed(id, rule, source);
+        emitConfirmed(id, rule, source, localText);
         return;
       }
       const id = await repos.createEvent({ ...ev, device, cloud: null, status: "pending", alertText: localText });
@@ -439,7 +440,7 @@ export function createRouter(deps: RouterDeps): Router {
           logErr(err);
           await repos.failOpenEvent(id, localText).then(() => {
             clip(id, rule, source, held);
-            emitConfirmed(id, rule, source);
+            emitConfirmed(id, rule, source, localText);
           }, logErr);
         }),
       );
@@ -455,7 +456,7 @@ export function createRouter(deps: RouterDeps): Router {
       record({ ...d, outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 });
       await repos.failOpenEvent(id, localText);
       clip(id, rule, source, held);
-      emitConfirmed(id, rule, source);
+      emitConfirmed(id, rule, source, localText);
       return;
     }
     const frames = await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at);
@@ -466,13 +467,13 @@ export function createRouter(deps: RouterDeps): Router {
     if (!r.ok || outcome === "undecided") {
       await repos.failOpenEvent(id, localText);
       clip(id, rule, source, held);
-      emitConfirmed(id, rule, source);
+      emitConfirmed(id, rule, source, localText);
       return;
     }
     if (outcome === "confirmed") {
       await repos.recordCloudVerdict(id, toCloudVerdict(r), "confirmed", r.alertText || localText);
       clip(id, rule, source, held);
-      emitConfirmed(id, rule, source);
+      emitConfirmed(id, rule, source, r.alertText || localText);
     } else await repos.recordCloudVerdict(id, toCloudVerdict(r), "dismissed");
   }
 

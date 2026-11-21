@@ -6,15 +6,19 @@ import { useAuth } from "./AuthProvider";
 import { describeSignInError, signInWithGoogle } from "./google";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
+import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
 
 type Props = {
   signInGoogle?: () => Promise<unknown>;
   signInGuest?: () => Promise<unknown>;
+  /** The "Try the demo" action (P14). Without it the footer stays empty. */
+  demo?: FirstScreenFooterAction;
 };
 
 export function SignIn({
   signInGoogle = signInWithGoogle,
   signInGuest = () => signInAnonymously(auth),
+  demo,
 }: Props) {
   const { user, loading } = useAuth();
   const [params] = useSearchParams();
@@ -36,27 +40,28 @@ export function SignIn({
   };
 
   return (
-    <main className="container">
-      <div className="card signin">
-        <h1 className="brand">
-          <Mark />
-          Hearthguard
-        </h1>
-        <p>A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.</p>
+    <main className="container signin">
+      <section className="first-screen">
+        <Mark size={64} className="first-mark" />
+        <h1 translate="no">Hearthguard</h1>
+        <p className="signin-pitch">
+          A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.
+        </p>
         <div className="stack">
-        <button className="primary" disabled={busy} onClick={() => run(signInGoogle)}>
-          Sign in with Google
-        </button>
-        <button disabled={busy} onClick={() => run(signInGuest)}>
-          Continue as guest
-        </button>
+          <button className="primary block" disabled={busy} onClick={() => run(signInGoogle)}>
+            Sign in with Google
+          </button>
+          <button className="block" disabled={busy} onClick={() => run(signInGuest)}>
+            Continue as guest
+          </button>
         </div>
         {error && (
           <p role="alert" className="banner error">
             {error}
           </p>
         )}
-      </div>
+        <FirstScreenFooter action={demo} />
+      </section>
     </main>
   );
 }

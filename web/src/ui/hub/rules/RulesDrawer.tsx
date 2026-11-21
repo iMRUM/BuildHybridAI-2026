@@ -10,6 +10,8 @@ import { RuleRow } from "./RuleRow";
 import { RuleTestPanel } from "./RuleTestPanel";
 import type { RulesRepo } from "./rulesRepoPort";
 import type { RulesState } from "./useRules";
+import { writeRule } from "./writeRule";
+import { defaultTextAssistant } from "../../../inference/text";
 import "./rules.css";
 
 type View = { view: "list" } | { view: "builtin"; id: string } | { view: "custom"; id: string | null };
@@ -23,6 +25,7 @@ export function RulesDrawer({
   uploads,
   nano,
   onPreview,
+  onPreviewSpeak,
   onClose,
 }: {
   state: RulesState;
@@ -32,6 +35,7 @@ export function RulesDrawer({
   uploads: SoundDoc[];
   nano: HubModelStatus;
   onPreview?: (sound: string) => void;
+  onPreviewSpeak?: (text: string) => void;
   onClose: () => void;
 }) {
   const [v, setV] = useState<View>({ view: "list" });
@@ -65,7 +69,7 @@ export function RulesDrawer({
   if (state.status === "loading") body = <Loading label="Loading rules…" />;
   else if (state.status === "error") body = <ErrorState message={`Couldn't load rules: ${state.message}`} onRetry={state.retry} />;
   else if (v.view === "builtin" && editing?.kind === "builtin")
-    body = <BuiltinEditor key={editing.id} rule={editing} repo={repo} sources={sources} uploads={uploads} onPreview={onPreview} onDone={toList} />;
+    body = <BuiltinEditor key={editing.id} rule={editing} repo={repo} sources={sources} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} onDone={toList} />;
   else if (v.view === "custom" && (v.id === null || editing?.kind === "custom"))
     body = (
       <CustomEditor
@@ -74,7 +78,8 @@ export function RulesDrawer({
         repo={repo}
         sources={sources}
         uploads={uploads}
-        onPreview={onPreview}
+        writer={(sentence) => writeRule(defaultTextAssistant(), sentence, sources)}
+        onPreview={onPreview} onPreviewSpeak={onPreviewSpeak}
         testSlot={(draft) => <RuleTestPanel draft={draft} liveSources={liveSources} nano={nano} />}
         onDone={toList}
       />

@@ -1,0 +1,34 @@
+# P44 — Request Sprint 3 quota
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+The Sprint 2 quota project ends Mon 2026-11-23 23:59 PT. A Sprint 3 quota keeps a free lab for tuning, rehearsals and the demo period. Without it, every heavy cloud run after Monday is billed to the owner.
+
+## Sources
+
+- `docs/firebase.md` "Quota project"
+- `docs/queue/knowledge-log.md`, entry 2026-11-21 "Sprint 2 quota project"
+
+## Decided
+
+- Quota project `fbailogic26vrt-3058` is free only until Mon 2026-11-23 23:59 PT; nothing may run on it after that (billed). The judged app stays on `hearthguard-2026`.
+- The owner sends the request (it goes from their Devpost account). The session that picks this item prepares what is needed, asks the owner to send it, then marks the item `waiting`.
+- The new account's address and password never go in the repo.
+
+## Open question
+
+Where and how is Sprint 3 requested, and what must the request contain?
+
+## Done when
+
+- The request has been sent before 2026-11-25 10:00 PT (confirmed by the owner), and the item is `waiting`.
+- When the account arrives: the `QUOTA` config in `docs/firebase.md` is updated to point at the new project, and a harness smoke run passes on it.
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.
+
+- 2026-11-21: added by `/superbrainstorming` (quota push: more eval cases, best results at the lowest price, before the quota ends Mon 2026-11-23 23:59 PT).

@@ -1,6 +1,6 @@
 # Hearthguard — Work Queue
 
-**Purpose.** Hearthguard is an entry for the #BuildHybridAI 2026 hackathon (Firebase AI Logic). It is a private home-safety monitor that turns a laptop and phones into cameras and microphones, detects unattended fire, falls, a crying baby, and user-defined events ("cat on the counter → bark"), and alerts or acts on them. It uses on-device Gemini Nano and escalates to cloud Gemini. As of 2026-11-17 only the approved project design exists. This queue takes it to a submitted, winning-quality entry by 2026-11-29: phase A foundations, B the hub sees, C the hub acts and alerts, D ready to win. On 2026-11-21 phase D gained P33-P38 from a Devpost site review (spec §10): voice check-in, spoken alerts, `PREFER_ON_DEVICE` text assistants, generated demo clips, an accuracy report and the judge path.
+**Purpose.** Hearthguard is an entry for the #BuildHybridAI 2026 hackathon (Firebase AI Logic). It is a private home-safety monitor that turns a laptop and phones into cameras and microphones, detects unattended fire, falls, a crying baby, and user-defined events ("cat on the counter → bark"), and alerts or acts on them. It uses on-device Gemini Nano and escalates to cloud Gemini. As of 2026-11-17 only the approved project design exists. This queue takes it to a submitted, winning-quality entry by 2026-11-29: phase A foundations, B the hub sees, C the hub acts and alerts, D ready to win. On 2026-11-21 phase D gained P33-P38 from a Devpost site review (spec §10): voice check-in, spoken alerts, `PREFER_ON_DEVICE` text assistants, generated demo clips, an accuracy report and the judge path. Also on 2026-11-21 it gained P39-P43, a UI/UX redesign driven by four design skills (frontend-design, ui-ux-pro-max, Vercel web-design-guidelines, Impeccable), which the demo video waits for. Still on 2026-11-21 it gained P44-P51, a quota push before Mon 2026-11-23 23:59 PT: a Sprint 3 request, a bigger generated eval set, a cost/quality sweep, a smoke-alarm beep filter, text and voice evals, a judge-session cost model and generated media.
 
 **How this is used.** Run `/pick` in as many terminals as you like, all opened in
 the project root. Each one recommends the next item, claims it, creates
@@ -96,16 +96,30 @@ short label for grouping.
 | P28 | [Recheck the phone's direct LAN path (Android local-network access)](items/P28-recheck-the-phone-s-direct-lan-path-andr.md) | done | P27 | web/src/ui/node, web/src/sources/webrtc | D |
 | P33 | [Generate missing demo clips on the quota](items/P33-generate-missing-demo-clips-on-the-quota.md) | done |  | tools/clipgen, assets/generated | D |
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
+| P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | todo |  |  | D |
+| P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
+| P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | todo |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
+| P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | todo |  | web/src/triggers | D |
+| P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | todo |  | web/src/inference/text, tools/texteval | D |
+| P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | todo | P34 | web/src/checkin, web/src/voice | D |
+| P50 | [Judge-session cost model and caps](items/P50-judge-session-cost-model-and-caps.md) | todo |  | docs/evidence, hosted:quota | D |
+| P51 | [Generated media for the video and UI](items/P51-generated-media-for-the-video-and-ui.md) | todo |  | tools/mediagen, assets/generated | D |
 | P34 | [Fall voice check-in (Live API)](items/P34-fall-voice-check-in-live-api.md) | todo |  | web/src/checkin, web/src/inference/router, functions/, hosted:firebase | D |
-| P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | todo |  | web/src/actions, web/src/voice | D |
-| P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | todo |  | web/src/ui/hub/digest, web/src/inference/text | D |
-| P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | todo | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
+| P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | done |  | web/src/actions, web/src/voice | D |
+| P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | done |  | web/src/ui/hub/digest, web/src/inference/text | D |
+| P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | done | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
+| P39 | [Design direction and UI skills](items/P39-design-direction-and-ui-skills.md) | done |  | .claude/skills, docs/design | D |
+| P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | done | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
+| P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | done | P40 | web/src/ui/hub | D |
+| P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
+| P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | todo |  | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
 | P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14, P32 | README.md, docs/architecture | D |
-| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34 | video/ | D |
+| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 
 ## Closing an item

@@ -1,29 +1,36 @@
-import type { EventDoc, Rule, Severity } from "../../rules/model";
-import { decisionPath } from "./decisionPath";
+import type { EventDoc, Rule } from "../../rules/model";
+import { decisionPath, type PathKind } from "./decisionPath";
+import { PATH_BADGE } from "./verdict";
+import { whereBadge } from "./where";
 import { eventTime } from "./format";
 import type { EventsState } from "./useEvents";
 import { Empty, ErrorState, Loading } from "../shell/states";
-
-const GLYPH: Record<Severity, string> = { critical: "▲", warning: "●", info: "·" };
 
 /** An event that still wants someone's attention. */
 export function isOpenAlert(e: EventDoc): boolean {
   return e.ack === null && e.status !== "dismissed" && (e.severity === "warning" || e.severity === "critical");
 }
 
+/** Kinds whose one-line path says more than the badge does. */
+const DETAILED: ReadonlySet<PathKind> = new Set<PathKind>(["pending", "dismissed", "fail-open"]);
+
 function Row({ e, rule, now, highlight }: { e: EventDoc; rule: Rule | undefined; now: number; highlight: boolean }) {
   const path = decisionPath(e, rule);
+  const where = whereBadge(PATH_BADGE[path.kind]);
   return (
     <li className={`event sev-${e.severity} path-${path.kind}${highlight ? " highlight" : ""}`} data-id={e.id}>
-      <div className="event-head">
-        <span className="event-time">{eventTime(e, now)}</span>
-        <span className="event-glyph" aria-label={e.severity}>
-          {GLYPH[e.severity]}
-        </span>
-        <strong>{e.ruleName}</strong>
+      <div className="event-meta">
+        <span className="event-time tabular">{eventTime(e, now)}</span>
+        <span>{`${e.room} · ${e.sourceName}`}</span>
       </div>
-      <div className="muted small">{`${e.room} · ${e.sourceName}`}</div>
-      <div className="event-path small">{path.text}</div>
+      <div className="event-head">
+        <span className="event-sev" role="img" aria-label={e.severity} />
+        <strong className="event-name">{e.ruleName}</strong>
+      </div>
+      <div className="event-where">
+        <span className={`badge where-badge where-${where.where}`}>{where.label}</span>
+        {DETAILED.has(path.kind) && <span className="event-path small">{path.text}</span>}
+      </div>
       {e.alertText && <div className="event-text">{e.alertText}</div>}
       {e.ack && <div className="muted small">{e.ack.kind === "seen" ? "Seen" : "Marked false alarm"}</div>}
     </li>

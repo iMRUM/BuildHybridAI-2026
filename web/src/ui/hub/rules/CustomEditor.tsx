@@ -14,6 +14,10 @@ import { ActionsPicker } from "./ActionsPicker";
 import { cooldownError, fieldErrors, nameFromDetect, newDraft } from "./draft";
 import type { RulesRepo } from "./rulesRepoPort";
 import { SourcesPicker } from "./SourcesPicker";
+import { failMessage, type WriteResult } from "./writeRule";
+import { MAX_SENTENCE_CHARS } from "../../../inference/text/rulePrompt";
+
+const DRAFTED = { device: "Drafted on this laptop.", cloud: "Drafted in the cloud.", unknown: "Drafted." } as const;
 
 const KEYS = ["name", "detect", "modality", "sources", "severity", "actions", "cooldownSec", "confirmInCloud", "enabled"] as const;
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -33,6 +37,8 @@ export function CustomEditor({
   uploads,
   testSlot,
   onPreview,
+  writer,
+  onPreviewSpeak,
   onDone,
 }: {
   rule: CustomRule | null;
@@ -41,6 +47,9 @@ export function CustomEditor({
   uploads: SoundDoc[];
   testSlot?: (draft: CustomRuleInput) => ReactNode;
   onPreview?: (sound: string) => void;
+  /** Plain-English rule writer (P37): turns a sentence into a draft. New rules only. */
+  writer?: (sentence: string) => Promise<WriteResult>;
+  onPreviewSpeak?: (text: string) => void;
   onDone: () => void;
 }) {
   const initial = rule ? toInput(rule) : newDraft();
@@ -51,6 +60,9 @@ export function CustomEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [describe, setDescribe] = useState("");
+  const [writing, setWriting] = useState(false);
+  const [written, setWritten] = useState<{ ok: true; text: string; notes: string[] } | { ok: false; text: string } | null>(null);
 
   const cdError = cooldownError(cooldown);
   const draft: CustomRuleInput = { ...d, cooldownSec: cdError ? d.cooldownSec : Number(cooldown) };
@@ -78,11 +90,60 @@ export function CustomEditor({
   };
   const save = () => run(() => (rule ? repo.updateCustomRule(rule.id, patch) : repo.createCustomRule(draft)), "save");
 
+  const write = async () => {
+    if (!writer || writing || !describe.trim()) return;
+    setWriting(true);
+    setWritten(null);
+    try {
+      const r = await writer(describe.trim());
+      if (r.ok) {
+        setD(r.draft);
+        setCooldown(String(r.draft.cooldownSec));
+        setNameTouched(false);
+        setWritten({ ok: true, text: `${DRAFTED[r.source]} Check it, then save.`, notes: r.notes });
+      } else setWritten({ ok: false, text: r.message });
+    } catch (e) {
+      setWritten({ ok: false, text: failMessage(msg(e)) });
+    } finally {
+      setWriting(false);
+    }
+  };
+
   // Errors only show once the user has typed something, so a blank new form isn't a wall of red.
   const show = (k: keyof typeof errs) => (d.detect !== "" || rule ? errs[k] : undefined);
 
   return (
     <div className="rule-form">
+      {rule === null && writer && (
+        <div className="field rule-describe">
+          <label htmlFor="rule-describe">Describe it in your own words</label>
+          <textarea
+            id="rule-describe"
+            maxLength={MAX_SENTENCE_CHARS}
+            placeholder="Tell me if the dog gets on the sofa"
+            value={describe}
+            onChange={(e) => setDescribe(e.target.value)}
+          />
+          <div className="rule-describe-row">
+            <button type="button" disabled={writing || !describe.trim()} onClick={() => void write()}>
+              {writing ? "Writing…" : "Write it for me"}
+            </button>
+          </div>
+          {written?.ok && (
+            <div role="status" className="field-hint">
+              <p>{written.text}</p>
+              {written.notes.map((n) => (
+                <p key={n}>{n}</p>
+              ))}
+            </div>
+          )}
+          {written && !written.ok && (
+            <p className="field-error" role="alert">
+              {written.text}
+            </p>
+          )}
+        </div>
+      )}
       <div className="field">
         <label htmlFor="rule-detect">What should Hearthguard watch for?</label>
         <textarea
@@ -139,7 +200,7 @@ export function CustomEditor({
 
       <fieldset className="field">
         <legend>Then</legend>
-        <ActionsPicker value={d.actions} onChange={(actions) => set({ actions })} uploads={uploads} onPreview={onPreview} />
+        <ActionsPicker value={d.actions} onChange={(actions) => set({ actions })} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} />
         {errs.actions && <p className="field-error">{errs.actions}</p>}
       </fieldset>
 

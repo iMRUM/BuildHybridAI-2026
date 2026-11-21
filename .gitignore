@@ -16,3 +16,7 @@ web/.cache/
 # go2rtc binary and real-camera config (P17)
 tools/go2rtc/bin/
 tools/go2rtc/go2rtc.local.yaml
+
+# design skills (P39): installed by scripts/install-design-skills.sh, not committed
+.claude/skills/*
+!.claude/skills/README.md

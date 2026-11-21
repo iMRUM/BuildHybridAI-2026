@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { SoundPlayer } from "../../actions/player";
-import type { ActionRunner } from "../../actions/runner";
+import { readAloudSetting, type ActionRunner } from "../../actions/runner";
+import { browserKV, type KV } from "../../inference/router/cap";
 import { usePlayerState, useRunnerTick } from "./useActionRunner";
 
 /** "Sound is off" (autoplay blocked) and "Siren sounding" banners for the hub. */
@@ -22,6 +24,25 @@ export function SoundBanners({ player, runner }: { player: SoundPlayer; runner: 
         </p>
       )}
     </>
+  );
+}
+
+/** The hub's "Read critical alerts aloud" switch (P35), kept per hub browser. */
+export function ReadAloudToggle({ kv }: { kv?: KV }) {
+  const [setting] = useState(() => readAloudSetting(kv ?? browserKV()));
+  const [on, setOn] = useState(() => setting.get());
+  return (
+    <label className="pill" title="Say critical alerts out loud on this hub before the siren.">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          setting.set(e.target.checked);
+          setOn(e.target.checked);
+        }}
+      />{" "}
+      Read critical alerts aloud
+    </label>
   );
 }
 

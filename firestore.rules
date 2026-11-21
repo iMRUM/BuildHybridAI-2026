@@ -69,7 +69,8 @@ rules_version = '2';
 //     actions, cooldownSec, confirmInCloud: bool, enabled: bool,
 //     createdAt (immutable), updatedAt
 //   Action: {type: "push" | "siren" | "escalate"} or
-//           {type: "sound", sound: string 1..200, on: "detecting" | "hub" | "all"}
+//           {type: "sound", sound: string 1..200, on: "detecting" | "hub" | "all"} or
+//           {type: "speak", text: string 1..120 (not blank), on: "detecting" | "hub" | "all"} (P35)
 //
 // households/{hid}/events/{eventId}
 //   - set at create, immutable: ruleId, ruleName, ruleKind, severity, modality,
@@ -199,6 +200,9 @@ service cloud.firestore {
           (a.keys().hasOnly(["type"]) && a.type in ["push", "siren", "escalate"])
           || (a.keys().hasAll(["type", "sound", "on"]) && a.keys().hasOnly(["type", "sound", "on"])
               && a.type == "sound" && isText(a.sound, 1, 200) && a.on in ["detecting", "hub", "all"])
+          || (a.keys().hasAll(["type", "text", "on"]) && a.keys().hasOnly(["type", "text", "on"])
+              && a.type == "speak" && isText(a.text, 1, 120) && a.text.trim().size() > 0
+              && a.on in ["detecting", "hub", "all"])
         );
     }
 
