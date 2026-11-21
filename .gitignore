@@ -20,3 +20,4 @@ tools/go2rtc/go2rtc.local.yaml
 # design skills (P39): installed by scripts/install-design-skills.sh, not committed
 .claude/skills/*
 !.claude/skills/README.md
+.genlog/

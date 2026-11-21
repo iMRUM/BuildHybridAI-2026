@@ -38,6 +38,11 @@ def err(msg: str) -> None:
     print(msg, file=sys.stderr)
 
 
+def access_token() -> str:
+    t = subprocess.run(shlex.split(TOKEN_CMD), capture_output=True, text=True)
+    return t.stdout.strip() if t.returncode == 0 else ""
+
+
 def now() -> datetime:
     """The clock, re-read before every request. CLIPGEN_NOW_FILE or CLIPGEN_NOW (ISO 8601) fake it in tests."""
     f = os.environ.get("CLIPGEN_NOW_FILE")
@@ -259,14 +264,15 @@ def main() -> int:
     ok = True
     if need:
         check_deadline(now())
-        t = subprocess.run(shlex.split(TOKEN_CMD), capture_output=True, text=True)
-        token = t.stdout.strip()
-        if t.returncode != 0 or not token:
+        token = access_token()
+        if not token:
             err(SETUP_HINT)
             return 1
         with tempfile.TemporaryDirectory() as work:
             vx = Vertex(token, Path(work))
             for n in need:
+                # Re-read before each clip: a long batch on the Pi gets fresh 1-hour tokens pushed to it.
+                vx.token = access_token() or vx.token
                 c, k = clips[n], kind(clips[n])
                 if k == "still":
                     ok = generate_still(vx, spec, c, a.force) and ok

@@ -206,4 +206,14 @@ if [ $rc -eq 0 ] && [ "$ch" = "1" ]; then ok tts_writes_mp3; else bad tts_writes
 d="$tmp/tf"; FAKE_MODE=filtered prun "$d" t1; rc=$?
 if [ $rc -ne 0 ] && grep -q "SAFETY" "$d/err" && [ ! -e "$d/out/t1.mp3" ]; then ok tts_filtered_reported; else bad tts_filtered_reported "rc $rc"; fi
 
+# token_refreshed_per_clip: a token refreshed mid-batch (pushed to the Pi) is used for the next clip
+d="$tmp/tok2"; mkdir -p "$d"; echo 0 > "$d/n"
+cat > "$tmp/tokcmd" <<'EOF'
+#!/usr/bin/env bash
+n=$(( $(cat "$TOKDIR/n") + 1 )); echo $n > "$TOKDIR/n"; echo "tok$n"
+EOF
+chmod +x "$tmp/tokcmd"
+TOKDIR="$d" CLIPGEN_TOKEN_CMD="$tmp/tokcmd" prun "$d" a1 a2; rc=$?
+if [ $rc -eq 0 ] && [ "$(cat "$d/n")" -ge 2 ]; then ok token_refreshed_per_clip; else bad token_refreshed_per_clip "rc $rc, token runs $(cat "$d/n")"; fi
+
 exit $fail
