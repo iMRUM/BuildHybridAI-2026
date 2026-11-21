@@ -80,6 +80,30 @@ function verdictLine(ev: EventDoc): string {
   return `On-device: ${d} · Cloud: ${c}`;
 }
 
+const CHECKIN_LABEL = {
+  ok: "Check-in: says they're OK",
+  "no-answer": "Check-in: no answer",
+  "needs-help": "Check-in: asked for help",
+} as const;
+const CHECKIN_PENDING_MS = 60_000;
+
+/** P34: the voice check-in after a fall: its outcome and what was said, or "checking in" while it runs. */
+function CheckinLine({ ev, now }: { ev: EventDoc; now: number }) {
+  if (ev.checkin) {
+    return (
+      <div className={`checkin checkin-${ev.checkin.outcome}`}>
+        <p className="checkin-outcome">{CHECKIN_LABEL[ev.checkin.outcome]}</p>
+        {ev.checkin.transcript && <p className="checkin-transcript">{`“${ev.checkin.transcript}”`}</p>}
+      </div>
+    );
+  }
+  const created = ev.createdAt?.toMillis() ?? now;
+  if (ev.ruleId === "person-fallen" && now - created < CHECKIN_PENDING_MS) {
+    return <p className="checkin muted">Checking in by voice…</p>;
+  }
+  return null;
+}
+
 type BodyProps = {
   event: EventDoc;
   now: number;
@@ -112,6 +136,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid }: BodyProps) {
         </p>
       </header>
       {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
+      <CheckinLine ev={ev} now={now} />
       <p className="muted verdicts">{verdictLine(ev)}</p>
       <div className="snapshot">
         {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} />}

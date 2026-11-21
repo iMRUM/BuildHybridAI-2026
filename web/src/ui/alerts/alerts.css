@@ -37,3 +37,9 @@
 @media (max-width: 480px) {
   .ack-buttons { flex-direction: column; }
 }
+/* P34 voice check-in */
+.checkin { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s2) var(--s3); border-left: 4px solid var(--muted); border-radius: var(--r-md); background: var(--card); }
+.checkin-outcome { font-weight: 600; }
+.checkin-ok { border-left-color: var(--ok); }
+.checkin-needs-help, .checkin-no-answer { border-left-color: var(--crit); }
+.checkin-transcript { font-style: italic; }

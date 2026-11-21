@@ -457,3 +457,38 @@ describe("joined household", () => {
     expect(await screen.findByText("This alert belongs to another household.")).toBeTruthy();
   });
 });
+
+describe("voice check-in on the alert (P34)", () => {
+  const fall = (extra: Partial<EventDoc> = {}) =>
+    event({ ruleId: "person-fallen", ruleName: "Person fallen", createdAt: Timestamp.fromMillis(NOW - 5_000), ...extra });
+  const at = Timestamp.fromMillis(NOW - 1_000);
+
+  it("shows each outcome with the transcript line", async () => {
+    const a = detail("/alerts/u1/e1", fall({ checkin: { outcome: "ok", transcript: "I'm fine, just slipped", at } }));
+    expect(await screen.findByText("Check-in: says they're OK")).toBeTruthy();
+    expect(screen.getByText("“I'm fine, just slipped”")).toBeTruthy();
+    a.unmount();
+    const b = detail("/alerts/u1/e1", fall({ checkin: { outcome: "needs-help", transcript: "help me", at } }));
+    expect(await screen.findByText("Check-in: asked for help")).toBeTruthy();
+    expect(screen.getByText("“help me”")).toBeTruthy();
+    b.unmount();
+    detail("/alerts/u1/e1", fall({ checkin: { outcome: "no-answer", transcript: "", at } }));
+    expect(await screen.findByText("Check-in: no answer")).toBeTruthy();
+    expect(screen.queryByText(/“/)).toBeNull();
+  });
+
+  it("says it is checking in on a fresh fall with no result yet, and nothing once it is old", async () => {
+    const a = detail("/alerts/u1/e1", fall());
+    expect(await screen.findByText("Checking in by voice…")).toBeTruthy();
+    a.unmount();
+    detail("/alerts/u1/e1", fall({ createdAt: Timestamp.fromMillis(NOW - 61_000) }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/Check-in|Checking in/)).toBeNull();
+  });
+
+  it("shows nothing about a check-in for other rules", async () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 5_000) }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/Check-in|Checking in/)).toBeNull();
+  });
+});
