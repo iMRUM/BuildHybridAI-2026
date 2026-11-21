@@ -93,6 +93,16 @@ describe("cloud prompts", () => {
     expect(CLOUD_PROMPTS[4].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
   });
 
+  it("v5 adds only the call-for-help guidance from v4, not the glass guidance", () => {
+    const base = { clip: { mimeType: "audio/webm", data: "AAAA", durationMs: 5000 }, room: "Hall", sourceName: "Mic" };
+    const all = { ...base, rules: [rule("smoke-alarm"), rule("baby-crying"), rule("glass-breaking"), rule("call-for-help")] };
+    const p = CLOUD_PROMPTS[5].audio(all);
+    expect(p).toMatch(/scream[^.]*without words[^.]*counts/i);
+    expect(p).not.toMatch(/heavy object hitting the floor/i);
+    expect(CLOUD_PROMPTS[5].audio({ ...base, rules: [rule("baby-crying")] })).toBe(CLOUD_PROMPTS[2].audio({ ...base, rules: [rule("baby-crying")] }));
+    expect(CLOUD_PROMPTS[5].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
+  });
+
   it("v2 keeps the v1 visual wording", () => {
     expect(CLOUD_PROMPTS[2].visual(visual())).toBe(CLOUD_PROMPTS[1].visual(visual()));
   });

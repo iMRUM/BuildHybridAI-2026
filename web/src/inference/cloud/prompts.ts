@@ -151,9 +151,18 @@ const v4: CloudPrompt = {
     ]),
 };
 
-export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4 };
+// v5 (2026-11-21 quota-project harness, P32): v4's help guidance took flash-lite call-for-help
+// to 100% precision (v2: 88%), but its glass guidance cut glass to P71/R67 (v2: P92/R80).
+// v5 is v2 plus the help guidance only.
+const v5: CloudPrompt = {
+  visual: v1.visual,
+  audio: (input) => lookalikeAudio(input, input.rules.some((r) => r.id === "call-for-help") ? HELP_COUNTS : []),
+};
+
+export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4, 5: v5 };
 /**
  * The version to use when Remote Config has none: the harness winner, not the newest.
  * 2026-11-18 (flash-lite): v2 scored best; v3 was no better on smoke alarms and worse on babies.
+ * 2026-11-21 (flash-lite, P32): v5 beats v2 (help P100/R75 vs P88/R58; glass P100/R73 vs P92/R80).
  */
-export const LATEST_PROMPT_VERSION = 2;
+export const LATEST_PROMPT_VERSION = 5;
