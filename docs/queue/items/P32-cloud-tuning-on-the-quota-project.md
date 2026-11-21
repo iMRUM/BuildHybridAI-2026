@@ -33,3 +33,14 @@ Which model and prompt version give the best audio results (smoke-alarm false al
 Append-only, newest last.
 
 - 2026-11-21: created during the run, so parallel `/pick` sessions see the claim. Harness fixes made on the way: `73dbf1a` (video seek timeout; a media error no longer ends a run), `c92f88f` (audio duration without a media element; video players released). Run 1, flash-lite v2 (production): fire and stove 100/100; smoke-alarm P67/R100 (microwave-beeps and kettle-whistle match on every repeat); baby-crying P100/R83; glass-breaking P92/R80; call-for-help P88/R58.
+- 2026-11-21: comparison on the quota project, all rules × 3 repeats (174 calls per run). Audio precision / recall:
+
+  | config | smoke-alarm | baby-crying | glass-breaking | call-for-help | audio p50 |
+  |---|---|---|---|---|---|
+  | flash-lite v2 (live) | 67 / 100 | 100 / 83 | 92 / 80 | 88 / 58 | 1.8 s |
+  | flash-lite v4 | 67 / 100 | 100 / 92 | 71 / 67 | 100 / 67 | 1.7 s |
+  | flash-lite v3 | 71 / 100 | 100 / 75 | 89 / 53 | 83 / 42 | 1.7 s |
+  | 3.8-flash v2 | 67 / 55 | 100 / 92 | 100 / 47 | 100 / 75 | 4.3 s |
+  | 3.8-flash v4 | 67 / 73 | 100 / 92 | 92 / 80 | 100 / 100 | 5.5 s |
+
+  Visual (unattended-fire, stove-left-on): 100 / 100 in every config. Many visual calls in later runs are errors ("video never loaded" while Chrome held the window in the background), so the visual model comparison is thin. person-fallen and fire-attended still need P04 footage. 3.8-flash v3 skipped: 3.8-flash misses real smoke alarms and is 3× slower, and v3 was worst on flash-lite. Persistent flash-lite errors: microwave-beeps and kettle-whistle → smoke-alarm (every repeat); help-shout-2, help-shout-far, distress-scream missed; glass-break-far missed.
