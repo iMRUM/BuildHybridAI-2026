@@ -1,5 +1,25 @@
-import { describe, expect, it } from "vitest";
-import { DAY_MS, digestWindowStart, lastSeenKey, readLastSeen, writeLastSeen } from "./window";
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { DAY_MS, digestWindowStart, lastSeenKey, readLastSeen, useLastSeen, writeLastSeen } from "./window";
+
+describe("useLastSeen", () => {
+  it("returns the time the tab was hidden when it is shown again", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(NOW - 5 * 3_600_000);
+      const s = fakeStorage({ [lastSeenKey("h1")]: String(NOW - 10 * 3_600_000) });
+      const { result, rerender } = renderHook(({ hidden }) => useLastSeen("h1", hidden, s), { initialProps: { hidden: false } });
+      expect(result.current).toBe(NOW - 10 * 3_600_000);
+      vi.setSystemTime(NOW - 4 * 3_600_000);
+      rerender({ hidden: true }); // hidden at T-4h
+      vi.setSystemTime(NOW);
+      act(() => rerender({ hidden: false }));
+      expect(result.current).toBe(NOW - 4 * 3_600_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 const NOW = 1_800_000_000_000;
 

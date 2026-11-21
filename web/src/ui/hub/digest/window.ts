@@ -36,11 +36,12 @@ export function writeLastSeen(hid: string, at: number, storage?: Storage): void 
 }
 
 /**
- * The last-seen time stored before this visit (the window start; it does not move while the
- * hub is open). While the tab is visible, "now" is written every 30 s, on hide and on pagehide.
+ * The last-seen time stored before this visit (the window start). It moves only when a hidden
+ * tab is shown again: then it is the time the tab was hidden. While the tab is visible, "now"
+ * is written every 30 s, on hide and on pagehide.
  */
 export function useLastSeen(hid: string, hidden: boolean, storage?: Storage): number | null {
-  const [initial] = useState(() => readLastSeen(hid, storage));
+  const [seen, setSeen] = useState(() => readLastSeen(hid, storage));
   const wasHidden = useRef(hidden);
   useEffect(() => {
     if (hidden) {
@@ -48,6 +49,7 @@ export function useLastSeen(hid: string, hidden: boolean, storage?: Storage): nu
       wasHidden.current = true;
       return;
     }
+    if (wasHidden.current) setSeen(readLastSeen(hid, storage));
     wasHidden.current = false;
     writeLastSeen(hid, Date.now(), storage);
     const t = setInterval(() => writeLastSeen(hid, Date.now(), storage), WRITE_EVERY_MS);
@@ -58,7 +60,7 @@ export function useLastSeen(hid: string, hidden: boolean, storage?: Storage): nu
       window.removeEventListener("pagehide", onHide);
     };
   }, [hid, hidden, storage]);
-  return initial;
+  return seen;
 }
 
 export type WindowEvents = { status: "loading" } | { status: "ready"; events: EventDoc[] } | { status: "error"; message: string };

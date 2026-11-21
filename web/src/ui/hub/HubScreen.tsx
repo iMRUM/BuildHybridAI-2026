@@ -176,7 +176,8 @@ function HubBody({
   const hidden = useHidden();
   const now = useNow();
   const lastSeen = useLastSeen(hid, hidden, digest?.storage);
-  const [digestSince] = useState(() => digestWindowStart(lastSeen, Date.now()));
+  // Recomputed when the tab is shown again (useLastSeen then returns when it was hidden).
+  const digestSince = useMemo(() => digestWindowStart(lastSeen, Date.now()), [lastSeen]);
   const textCounts = useTextTally(digest?.tally);
   const [adding, setAdding] = useState(false);
   const [showSounds, setShowSounds] = useState(false);

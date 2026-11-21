@@ -109,6 +109,28 @@ describe("DigestCard", () => {
     expect(a.ask).toHaveBeenCalledTimes(1);
   });
 
+  it("ask re-fetches events so it sees what happened after the card loaded", async () => {
+    const a = assistant(ok("digest"), ok("A fire."));
+    const l = vi.fn().mockResolvedValueOnce([demoEvents(NOW)[0]]).mockResolvedValue(demoEvents(NOW));
+    renderCard(a, l);
+    await screen.findByText("digest");
+    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your home" }), { target: { value: "Anything in the kitchen?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByText("A fire.")).toBeInTheDocument();
+    expect(l).toHaveBeenCalledTimes(2);
+    expect(a.ask.mock.calls[1][0]).toContain("Kitchen 4");
+  });
+
+  it("a new since (tab shown again) re-fetches and re-asks the digest", async () => {
+    const a = assistant(ok("first"), ok("second"));
+    const l = list();
+    const { rerender } = render(<DigestCard hid="h1" since={SINCE} assistant={a} list={l} now={() => NOW} />);
+    await screen.findByText("first");
+    rerender(<DigestCard hid="h1" since={NOW - 3_600_000} assistant={a} list={l} now={() => NOW} />);
+    expect(await screen.findByText("second")).toBeInTheDocument();
+    expect(l).toHaveBeenCalledTimes(2);
+  });
+
   it("privacy note", async () => {
     renderCard(assistant(ok("x")));
     expect(screen.getByText(PRIVACY_NOTE)).toBeInTheDocument();

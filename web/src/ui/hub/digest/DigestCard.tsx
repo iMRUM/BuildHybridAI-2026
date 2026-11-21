@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askPrompt, compactLog, digestPrompt, MAX_QUESTION_CHARS, type TextAnswer, type TextAssistant } from "../../../inference/text";
 import type { EventDoc } from "../../../rules/model";
 import { ms } from "../format";
-import { DAY_MS, firestoreListEvents, useWindowEvents, type ListEvents } from "./window";
+import { DAY_MS, DIGEST_EVENT_LIMIT, firestoreListEvents, useWindowEvents, type ListEvents } from "./window";
 
 export const PRIVACY_NOTE =
   "Uses event text only, never camera frames. Without on-device AI, the text is sent to Gemini in the cloud.";
@@ -17,17 +17,23 @@ const LABEL: Record<TextAnswer["source"], string> = {
 
 type Run = { status: "idle" } | { status: "busy" } | { status: "done"; answer: TextAnswer } | { status: "error"; message: string };
 
-/** Runs one prompt at a time; `retry` re-runs the last prompt. Results of superseded runs are dropped. */
+type Prompt = string | (() => Promise<string>);
+
+/**
+ * Runs one prompt at a time; `retry` re-runs the last one. Results of superseded runs are
+ * dropped. A prompt may be built asynchronously (Ask re-fetches events first); a failure while
+ * building it shows as an error with Retry, like a failed model call.
+ */
 function useRun(assistant: TextAssistant) {
   const [state, setState] = useState<Run>({ status: "idle" });
-  const last = useRef<string | null>(null);
+  const last = useRef<Prompt | null>(null);
   const seq = useRef(0);
   const run = useCallback(
-    (prompt: string) => {
+    (prompt: Prompt) => {
       last.current = prompt;
       const id = ++seq.current;
       setState({ status: "busy" });
-      assistant.ask(prompt).then(
+      Promise.resolve(typeof prompt === "string" ? prompt : prompt()).then((p) => assistant.ask(p)).then(
         (answer) => id === seq.current && setState({ status: "done", answer }),
         (e: unknown) => id === seq.current && setState({ status: "error", message: e instanceof Error ? e.message : String(e) }),
       );
@@ -108,16 +114,30 @@ export function DigestCard({
     else runDigest(digestPrompt(log, { from: since, now: t }));
   }, [digestEvents, since, runDigest, setDigest]);
 
-  const refresh = () => {
-    setAskFrom(now() - DAY_MS);
+  const refresh = useCallback(() => {
+    setAskFrom(nowRef.current() - DAY_MS);
     setRefreshKey((k) => k + 1);
-  };
+  }, []);
 
+  // A new window start (the tab was shown again): reload the events and redo the digest.
+  const firstSince = useRef(since);
+  useEffect(() => {
+    if (since !== firstSince.current) {
+      firstSince.current = since;
+      refresh();
+    }
+  }, [since, refresh]);
+
+  // Ask always reads the events of the last 24 h fresh, so it sees what happened since load.
   const onAsk = (e: React.FormEvent) => {
     e.preventDefault();
     if (events.status !== "ready" || !question.trim()) return;
-    const t = now();
-    ask.run(askPrompt(compactLog(events.events, { now: t }), question, t));
+    const q = question;
+    ask.run(async () => {
+      const t = nowRef.current();
+      const fresh = await list(hid, t - DAY_MS, DIGEST_EVENT_LIMIT);
+      return askPrompt(compactLog(fresh, { now: t }), q, t);
+    });
   };
 
   const count = digestEvents?.length;
