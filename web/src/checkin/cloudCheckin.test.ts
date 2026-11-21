@@ -27,7 +27,14 @@ describe("classifyClip", () => {
     expect(args.prompt).toBe(CLASSIFY_PROMPT);
     expect(CLASSIFY_PROMPT).toContain(CHECKIN_QUESTION);
     expect(args.parts).toEqual([{ inlineData: { mimeType: "audio/webm", data: "AAAA" } }]);
-    expect(JSON.stringify(args.schema)).toMatch(/no-answer/);
+    expect(JSON.stringify(args.schema)).toMatch(/no-answer/);  });
+
+  it("prompt: ok only for an English reply from a person in the room; other languages need help; TV or radio is no answer (P49 eval)", () => {
+    expect(CLASSIFY_PROMPT).toMatch(/ok" only if a person in the room clearly answers, in English,/);
+    expect(CLASSIFY_PROMPT).toMatch(/answers in a language other than English/);
+    expect(CLASSIFY_PROMPT).toMatch(/a voice from a TV, radio or other device/);
+    expect(CLASSIFY_PROMPT).toMatch(/in the language they said it/);
+    expect(CLASSIFY_PROMPT).toMatch(/Never guess words in silence or noise/);
   });
 
   it("passes a model override, defaulting to CHECKIN_MODEL", async () => {
