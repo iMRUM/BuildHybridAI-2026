@@ -34,3 +34,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-18: set to `waiting` (owner turnaround). 8 of 10 files are built on branch `P04-demo-footage-and-sounds-items-p04-demo-f` (worktree `.worktrees/P04` kept). Owner must film `cat-counter`, `fall` and `fire-attended` (shot list in the branch's Log entry). Resume with `/pick P04` once the footage is in `.worktrees/P04/assets/.cache/owner/`.
+- 2026-11-21 amendment: P33 generates the `fall` and `fire-attended` clips on the quota account (spec §10.4) and drops them in `.worktrees/P04/assets/.cache/owner/`. The owner now only has to film `cat-counter`. Generated clips are listed as synthetic in `assets/LICENSES.md`.

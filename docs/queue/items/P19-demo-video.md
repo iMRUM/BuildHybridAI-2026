@@ -26,8 +26,10 @@ What are the script, the shot list, and the recording plan (screen capture plus 
 - A public YouTube video, 3:00 or shorter, in English.
 - It shows the unattended-fire detection on-device and then in the cloud, the phone push, escalation to the second contact, the cat barked off the counter, and the on-device vs cloud counter.
 - No third-party logos or unlicensed media appear.
+- It shows the fall voice check-in: the spoken "Are you OK?", no answer, then escalation to the second contact.
 
 ## Log
 
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
+- 2026-11-21 amendment (spec §10.1): now depends on P34. The video must also show the fall voice check-in ("Are you OK?" with no answer, then escalation). Show P35-P37 features briefly if they have landed.

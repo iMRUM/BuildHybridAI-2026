@@ -1,6 +1,6 @@
 # Hearthguard — Work Queue
 
-**Purpose.** Hearthguard is an entry for the #BuildHybridAI 2026 hackathon (Firebase AI Logic). It is a private home-safety monitor that turns a laptop and phones into cameras and microphones, detects unattended fire, falls, a crying baby, and user-defined events ("cat on the counter → bark"), and alerts or acts on them. It uses on-device Gemini Nano and escalates to cloud Gemini. As of 2026-11-17 only the approved project design exists. This queue takes it to a submitted, winning-quality entry by 2026-11-29: phase A foundations, B the hub sees, C the hub acts and alerts, D ready to win.
+**Purpose.** Hearthguard is an entry for the #BuildHybridAI 2026 hackathon (Firebase AI Logic). It is a private home-safety monitor that turns a laptop and phones into cameras and microphones, detects unattended fire, falls, a crying baby, and user-defined events ("cat on the counter → bark"), and alerts or acts on them. It uses on-device Gemini Nano and escalates to cloud Gemini. As of 2026-11-17 only the approved project design exists. This queue takes it to a submitted, winning-quality entry by 2026-11-29: phase A foundations, B the hub sees, C the hub acts and alerts, D ready to win. On 2026-11-21 phase D gained P33-P38 from a Devpost site review (spec §10): voice check-in, spoken alerts, `PREFER_ON_DEVICE` text assistants, generated demo clips, an accuracy report and the judge path.
 
 **How this is used.** Run `/pick` in as many terminals as you like, all opened in
 the project root. Each one recommends the next item, claims it, creates
@@ -40,7 +40,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Platform: one TypeScript web app (Vite + React) for Chrome. No native apps.
 - No ML outside Firebase AI Logic. Triggers are plain signal processing.
 - On-device Nano accepts only single-turn text plus a JPEG/PNG image (about 9k tokens), with JSON output. Audio and multi-frame checks go to the cloud.
-- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until about 2026-11-24 (then deleted): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
+- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Mon 2026-11-23 midnight PT (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
 
@@ -94,12 +94,18 @@ short label for grouping.
 | P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | done | P09, P12 | web/src/ui | D |
 | P16 | [Extra built-in rules (stretch)](items/P16-extra-built-in-rules-stretch.md) | done | P06, P08 | web/src/rules/builtins, web/src/inference/cloud | D |
 | P28 | [Recheck the phone's direct LAN path (Android local-network access)](items/P28-recheck-the-phone-s-direct-lan-path-andr.md) | done | P27 | web/src/ui/node, web/src/sources/webrtc | D |
+| P33 | [Generate missing demo clips on the quota](items/P33-generate-missing-demo-clips-on-the-quota.md) | todo |  | tools/clipgen, assets/generated | D |
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | todo |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
+| P34 | [Fall voice check-in (Live API)](items/P34-fall-voice-check-in-live-api.md) | todo |  | web/src/checkin, web/src/inference/router, functions/, hosted:firebase | D |
+| P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | todo |  | web/src/actions, web/src/voice | D |
+| P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | todo |  | web/src/ui/hub/digest, web/src/inference/text | D |
+| P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | todo | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
+| P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
-| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14 | README.md, docs/architecture | D |
-| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15 | video/ | D |
+| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14, P32 | README.md, docs/architecture | D |
+| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 
 ## Closing an item

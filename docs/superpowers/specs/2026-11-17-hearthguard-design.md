@@ -291,3 +291,42 @@ Pairing: a node joins the signed-in household by scanning a QR code shown on the
 - The pairing method (QR preferred).
 - The Firestore data model details.
 - The project name.
+
+## §10 Winning push (amendment, 2026-11-21)
+
+Added after a review of the Devpost site (overview, resources, updates) on 2026-11-21. Everything above still stands; this adds features aimed at the judging criteria in §1.
+
+**What the site changed.**
+- The Sprint 2 quota account is active only until **Mon 2026-11-23 midnight PT** (Devpost update "Sprint 2 quota dates have changed"). Anything that needs it runs first.
+- The organizers' "free tier" project ideas use the Gemini Live API and `gemini-3.1-flash-tts-preview`. The Firebase AI Logic model list marks both "billing not required", so the judged app on `hearthguard-2026` can use them after the quota ends.
+- Firebase AI Logic does not support Veo. The Live API is cloud-only (not hybrid or on-device).
+
+### §10.1 Fall voice check-in (Gemini Live API)
+
+- When a `person-fallen` event is cloud-confirmed, the device whose camera saw it (phone node or hub) opens a Live API session. It asks aloud, "Are you OK? Say 'I'm fine' if you don't need help", and listens for about 15 s.
+- **Alerting is never slower than before (owner, 2026-11-21).** Primary contacts are pushed at once ("Fall in the Hallway, checking in…"). "I'm fine" marks the event resolved and cancels escalation. Silence, "help", or distress escalates to secondary contacts immediately, without waiting the 60 s.
+- The outcome (`ok | no-answer | needs-help`) and a one-line transcript go on the event, and the alert view shows them.
+- Privacy: this is check-in audio, and audio already goes to the cloud (§6). The session is opened only after a confirmed fall and is closed when the check-in ends.
+
+### §10.2 Spoken alerts (TTS)
+
+- A new action, `speak`, says a sentence on the detecting device, the hub, or all devices, using `gemini-3.1-flash-tts-preview`. A custom rule can speak a phrase ("Off the counter!") instead of a sound file.
+- Critical alerts can be read aloud on the hub and phone ("Smoke near the stove, nobody in the Kitchen").
+- Spoken audio is cached per phrase, so repeats cost nothing.
+
+### §10.3 Text assistants with `PREFER_ON_DEVICE`
+
+These are text-only, so they may use the SDK's automatic hybrid mode without breaking the frame-privacy rule (§5.3, which keeps frames off `PREFER_ON_DEVICE`):
+- **"While you were away" digest and Ask-your-home.** Nano summarises the event log and answers questions such as "Did anything happen in the kitchen today?". It falls back to the cloud when Nano is unavailable, and the dashboard labels where the answer came from.
+- **Plain-English rule writer.** The user types "tell me if the dog gets on the sofa". Nano returns a structured rule draft (detect text, sources, severity, actions) as JSON, which the user reviews in the rules editor before saving.
+- On-device requests stay under the on-device token limit. A long event log is trimmed or summarised in chunks.
+
+### §10.4 Demo footage generation (quota only)
+
+- Before the quota ends, generate the clips the owner has not filmed (staged fall, attended fire) with a video model on the quota account. This tooling is outside the app, so it is not app AI and does not touch the "no ML outside Firebase AI Logic" rule (§6), which covers the app's runtime.
+- Generated clips are listed in `assets/LICENSES.md` as synthetic test footage. The cat stays real footage.
+
+### §10.5 Evidence and the judge's path
+
+- **Accuracy report.** The P32 harness results (precision and recall per rule, on-device vs cloud, cloud calls avoided) go in the README and the Devpost text.
+- **Judge path.** The demo household opens with a short guided tour. Before submission, the hosted URL is checked on a fresh Chrome profile with Nano and without it.
