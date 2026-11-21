@@ -19,23 +19,48 @@ export type ModelCall = (args: {
   parts: { inlineData: { mimeType: string; data: string } }[];
   schema: ObjectSchema;
   timeoutMs: number;
+  /** P46: thinking override; undefined = "auto". */
+  thinking?: ThinkingMode;
 }) => Promise<{ text: string; usage: Usage | null }>;
+
+/** "auto" = the model's lowest accepted level (thinkingLevelFor); "off" sends no thinking config. */
+export type ThinkingMode = "auto" | "minimal" | "low" | "off";
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
 export const MAX_FRAMES = 5;
 
 /**
+ * Frames a cloud visual check sends (P46 sweep, 2026-11-21, owner's choice): the fire question
+ * and stove-left-on scored 100/100 on the newest frame alone, at half the price and ~0.7 s
+ * faster. Falls are judged on a sequence and had only 3 test clips, and custom rules were never
+ * measured, so they keep MAX_FRAMES.
+ */
+const ONE_FRAME_RULES = new Set(["unattended-fire", "fire-attended", "stove-left-on"]);
+export function cloudFramesFor(ruleId: string): number {
+  return ONE_FRAME_RULES.has(ruleId) ? 1 : MAX_FRAMES;
+}
+
+/**
  * Lowest thinking level a model accepts. gemini-3.8-flash rejects MINIMAL with HTTP 400
  * (harness, 2026-11-18); flash-lite accepts it.
  */
-export function thinkingLevelFor(model: string): string {
+export function thinkingLevelFor(model: string, mode: ThinkingMode = "auto"): string | undefined {
+  if (mode === "off") return undefined;
+  if (mode === "minimal") return ThinkingLevel.MINIMAL;
+  if (mode === "low") return ThinkingLevel.LOW;
   return /flash-lite/i.test(model) ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
 }
 
 /** Runs with the model's thinking level; if the model rejects the level, retries once without one. */
-export async function withThinkingFallback<T>(model: string, run: (level: string | undefined) => Promise<T>): Promise<T> {
+export async function withThinkingFallback<T>(
+  model: string,
+  run: (level: string | undefined) => Promise<T>,
+  mode: ThinkingMode = "auto",
+): Promise<T> {
+  const level = thinkingLevelFor(model, mode);
+  if (level === undefined) return run(undefined);
   try {
-    return await run(thinkingLevelFor(model));
+    return await run(level);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (!/thinking.?level/i.test(message)) throw err;
@@ -45,7 +70,7 @@ export async function withThinkingFallback<T>(model: string, run: (level: string
 
 /** The real call through Firebase AI Logic, cloud only. Built per call so the model can change. */
 export function firebaseModelCall(ai: AI): ModelCall {
-  return async ({ model, prompt, parts, schema, timeoutMs }) => {
+  return async ({ model, prompt, parts, schema, timeoutMs, thinking }) => {
     const content = [prompt, ...parts.map((p) => ({ type: "inlineData" as const, ...p }))];
     const res = await withThinkingFallback(model, (level) =>
       getGenerativeModel(
@@ -64,6 +89,7 @@ export function firebaseModelCall(ai: AI): ModelCall {
         },
         { timeout: timeoutMs },
       ).generateContent(content),
+      thinking,
     );
     const u = res.response.usageMetadata;
     return {
@@ -95,7 +121,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, t]).finally(() => clearTimeout(timer));
 }
 
-export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig; timeoutMs?: number }) {
+export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig; timeoutMs?: number; thinking?: ThinkingMode }) {
   const { call, config } = opts;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const prompt = CLOUD_PROMPTS[config.promptVersion];
@@ -105,7 +131,7 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
   async function run(promptText: string, parts: { inlineData: { mimeType: string; data: string } }[], schema: ObjectSchema) {
     const t0 = performance.now();
     try {
-      const out = await withTimeout(call({ model: config.modelName, prompt: promptText, parts, schema, timeoutMs }), timeoutMs);
+      const out = await withTimeout(call({ model: config.modelName, prompt: promptText, parts, schema, timeoutMs, thinking: opts.thinking }), timeoutMs);
       return { ok: true as const, ...out, latencyMs: Math.round(performance.now() - t0) };
     } catch (err) {
       return { ok: false as const, ...classifyError(err), latencyMs: Math.round(performance.now() - t0) };
@@ -134,7 +160,7 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
 
     async verifyVisual(input: VisualInput): Promise<CloudResult> {
       if (input.frames.length === 0) throw new RangeError("verifyVisual needs at least one frame");
-      const frames = [...input.frames].sort((a, b) => a.atMs - b.atMs).slice(-MAX_FRAMES);
+      const frames = [...input.frames].sort((a, b) => a.atMs - b.atMs).slice(-cloudFramesFor(input.rule.id));
       const r = await run(
         prompt.visual({ ...input, frames }),
         frames.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })),
@@ -153,7 +179,7 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
         prompt.audio(input),
         // MediaRecorder gives "audio/webm;codecs=opus"; the API's types have no parameters.
         [{ inlineData: { mimeType: input.clip.mimeType.split(";")[0].trim(), data: input.clip.data } }],
-        audioSchema(ids),
+        audioSchema(ids, { source: prompt.audioSource }),
       );
       // Usage rides on the first entry only, so totals are not double-counted.
       if (!r.ok) return ids.map((id) => failResult(id, r.reason, r.message, r.latencyMs, null));

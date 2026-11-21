@@ -13,6 +13,12 @@
  *   350 and 750 ms), smoke-alarm-real-2 T3, smoke-alarm-t3-noisy T3, kettle-whistle
  *   no pattern (never in-band as beeps), microwave-beeps no pattern (its beeps are
  *   below the alarm band).
+ * - P47 (2026-11-21, alarmStress.test.ts): distant variants of every real alarm (gain
+ *   0.25/0.1, pink noise, echo). beepBandRatio 0.6 → 0.5: at ~10 dB SNR the band share
+ *   of a beep window dips to 0.58 and split beep 1 of real-1. T3 beep length 750 → 1000 ms
+ *   (beeps.ts): noise narrows the gap to the echo tail, so beep 3 of real-1 ran to 950 ms.
+ *   Every negative clip and synthetic appliance beep still shows no pattern. Known limit:
+ *   real-1 with echo (see KNOWN_LIMITS), and a timer copying T3 exactly.
  */
 export const TRIGGER_DEFAULTS = {
   // video
@@ -40,7 +46,7 @@ export const TRIGGER_DEFAULTS = {
   floorDownTauSec: 2,
   floorUpTauSec: 30,
   warmupSec: 3,
-  beepBandRatio: 0.6,
+  beepBandRatio: 0.5,
   pcmRate: 16000,
   pcmRingSec: 12, // a 6 s-late alarm-pattern follow-up still finds [at − 4 s, at + 1 s]
   analysisWindowMs: 50,

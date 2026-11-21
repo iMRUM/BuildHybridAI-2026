@@ -223,7 +223,8 @@ describe("createRouter: on-device path", () => {
     expect(t.events[0].device).toMatchObject({ match: true, personPresent: false });
     expect(t.verifier.verifyVisual).toHaveBeenCalledTimes(1);
     const vin = t.verifier.verifyVisual.mock.calls[0][0] as VisualInput;
-    expect(vin.frames).toHaveLength(3);
+    // P46: the fire question is confirmed on the newest frame only (cloudFramesFor).
+    expect(vin.frames).toHaveLength(1);
     expect(vin.unattended).toBe(true);
     expect(t.verdicts).toEqual([
       expect.objectContaining({ id: "e1", status: "confirmed", alertText: expect.stringContaining("Kitchen") }),
@@ -231,7 +232,7 @@ describe("createRouter: on-device path", () => {
     const s = t.router.stats.snapshot();
     expect(s.device.checks).toBe(1);
     expect(s.cloud.confirmed).toBe(1);
-    expect(s.framesUploaded.confirm).toBe(3);
+    expect(s.framesUploaded.confirm).toBe(1); // counts what left the home, not the ring
     expect(s.cloud.tokens).toBe(1030);
     expect(s.log.every((d) => d.sourceId === "cam1")).toBe(true);
   });
@@ -251,7 +252,8 @@ describe("createRouter: on-device path", () => {
     t.pipe.emit("frame-candidate", c);
     await t.flush();
     const vin = t.verifier.verifyVisual.mock.calls[0][0] as VisualInput;
-    expect(vin.frames).toHaveLength(4);
+    expect(vin.frames).toHaveLength(1);
+    expect(vin.frames[0].data).toBe(btoa("r4")); // the newest frame of the ring as captured
   });
 
   it("person present in the frame → fire-attended event", async () => {

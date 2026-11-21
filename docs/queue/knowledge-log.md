@@ -634,6 +634,47 @@ Dated entries, newest last. Grep, do not read whole.
   - With the emulators, sign a page in without the popup: `GoogleAuthProvider.credential(JSON.stringify({sub, email}))` + `signInWithCredential`, importing the app's `auth` from `/src/firebase/app.ts` and `firebase/auth` from the Vite deps URL the page already loaded (same module instance). Works on a phone over Chrome DevTools (`adb forward tcp:9333 localabstract:chrome_devtools_remote`).
 - **Owner owes:** OK to redeploy hosting with the two Galaxy fixes (the live site has the merged branch without them).
 
+## 2026-11-21: P46 cost/quality sweep round 2 done
+
+- **What changed:**
+  - **Harness sweep mode** (`tools/harness`): runs a list of configs back to back and saves every record. It reports precision/recall per rule in two columns ("cloud alone" and "app"), real tokens, $ per call and $ per correct verdict. A keep / ask / drop verdict against a base config applies the owner's keep rule. The harness also does offline cheap-then-better handoff, per-rule report, and a dev-only `POST /save` to `docs/evidence/runs/`.
+  - **Harness audio now matches the app:** 16 kHz mono WAV, the app's `TriggerEngine` run over the clip, and the trigger window.
+  - **App:** the cloud visual check sends 1 frame for fire and stove and 5 for falls and custom rules (`cloudFramesFor`). The router counts only the frames sent.
+  - **Also added:** a `thinking` override for the verifier, and prompt v6 ("source" first). v6 is not the default.
+  - **Report:** `docs/evidence/accuracy.md`.
+- **Results** (flash-lite v5, app column, P/R; full tables in the P46 Log):
+
+  | | smoke | baby | glass | help | visual | $/call (visual · audio) |
+  |---|---|---|---|---|---|---|
+  | live (4 s + 1 s, 5 frames) | 100/75 | 100/63 | 50/60 | 79/63 | 100/100 | $0.0010 · $0.00081 |
+  | shipped now (1 frame fire/stove) | same | same | same | same | 100/100 | $0.00055 · $0.00081 |
+  | after follow-up (2 s + 3 s) | 100/97 | 100/94 | 95/45 | 81/66 | – | – · $0.00081 |
+
+- **Findings for other items:**
+  - **P32 overstated audio accuracy:** it sent whole clips, but the app's window held only ~1 s of the event.
+  - **The beep-pattern gate already removes every cloud smoke false alarm** (microwave, kettle, piano). P47's pre-filter is about recall and speed, not false alarms.
+  - **No price lever except frame count:** JPEG size, thinking level and audio length change nothing. On flash-lite, the prompt and the reply make up the price.
+  - **Tried and not worth it:** prompt v6, example sounds, `gemini-3.8-flash`, and cheap-then-better handoff. flash-lite's mistakes are confident, so a handoff is never triggered where it would help.
+  - **flash-lite is not repeatable at temperature 0:** with 4–5 positives per audio rule, compare only pooled repeats.
+- **Blockers:** none.
+- **New work:** move the audio clip window to 2 s before + 3 s after the trigger (`web/src/triggers/defaults.ts` `clipBeforeMs` 2000, `clipAfterMs` 3000), after P47 merges, and re-run the harness. Also add more glass and help positives: P45's generator.
+- **Gotchas:**
+  - Harness: keep the tab visible.
+  - While Nano runs, Chrome can fail to load some videos ("video never loaded"). Those clips are now errors instead of ending the run.
+  - Editing any harness or imported app file hot-reloads the page and kills a running sweep.
+  - The quota guard refuses calls after Mon 2026-11-23 23:59 PT.
+- **Next:** the audio-window follow-up (after P47); P18 and the Devpost text can quote `docs/evidence/accuracy.md`.
+- **Owner owes:** nothing for P46. The hosting deploy with the 1-frame change is approved and done at merge; see the check below.
+- **Verified live (2026-11-21):** P46 merged into master (`8451c1a`, web 1287 passed and harness 107 passed on the merged tree). Hosting only was deployed to `hearthguard-2026`. The live bundle `assets/index-CqAyquSo.js` is the same file as the merged build and contains `cloudFramesFor` (one frame for unattended-fire, fire-attended and stove-left-on, else 5). Remote Config was not touched (`gemini-3.5-flash-lite`, prompt v5).
+
+## 2026-11-21: P47 beep-pattern filter done
+
+- **What changed:** `detectAlarmPattern(pcm, rate)` in `web/src/triggers/beeps.ts`. Stress tests in `alarmStress.test.ts`: real alarms made distant (gain, pink noise, echo) keep T3; synthetic appliance beeps show no pattern. Tuning: `beepBandRatio` 0.6→0.5 and T3 beep length ≤1000 ms. The harness side (filtered "app" column) had already come with P46.
+- **Verified:** across the P46 sweep, every smoke-alarm positive carried T3 and no negative did. The filter loses no real alarm and removes every cloud smoke false alarm.
+- **Known limits (kept as tests):** a timer that copies T3 exactly passes. `smoke-alarm-real-1` with echo gives only one cycle in 6 s.
+- **Blockers:** none. **Next:** P55 (audio window 2 s + 3 s) is unblocked. When P45 merges, its new clips are picked up by `alarmStress.test.ts` automatically (it reads the manifest).
+- **Owner owes:** nothing.
+
 ## 2026-11-21: P49 voice eval (check-in classifier and TTS voice) done
 
 - **What changed:** `tools/voiceeval` page (quota only) with 50 generated, labelled check-in replies; the check-in prompt (`web/src/checkin/cloudCheckin.ts`) is now v2: ok only for an English reply from a person in the room, other languages are needs-help, TV/radio voices are no-answer, never guess words. Results in `tools/voiceeval/README.md` and `results/`.
