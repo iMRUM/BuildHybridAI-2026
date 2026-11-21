@@ -133,6 +133,19 @@ describe("TestActionsPanel", () => {
     );
   });
 
+  it("simulates a fall on the chosen source and reports the event (P34)", async () => {
+    const onSimulateFall = vi.fn(async () => "e9");
+    render(<TestActionsPanel hid="h" runner={null} sources={[hubCam]} uploads={[]} onSimulateFall={onSimulateFall} />);
+    fireEvent.click(screen.getByRole("button", { name: "Simulate a fall" }));
+    await waitFor(() => expect(onSimulateFall).toHaveBeenCalledWith(expect.objectContaining({ id: "cam" })));
+    expect(await screen.findByText(/Fall event e9 written; checking in on Laptop cam/)).toBeTruthy();
+  });
+
+  it("hides the fall button without a simulator", () => {
+    render(<TestActionsPanel hid="h" runner={null} sources={[hubCam]} uploads={[]} />);
+    expect(screen.queryByRole("button", { name: "Simulate a fall" })).toBeNull();
+  });
+
   it("fires a synthetic event at the runner", () => {
     const handle = vi.fn(async () => {});
     const runner = { handle, log: () => [], subscribe: () => () => {} } as unknown as ActionRunner;

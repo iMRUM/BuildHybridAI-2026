@@ -1,7 +1,7 @@
 // Wires the P34 voice check-in to the hub's router and sources, beside the action runner.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { db } from "../../firebase/app";
-import { createCheckinDispatcher } from "../../checkin/dispatch";
+import { createCheckinDispatcher, type CheckinDispatcher } from "../../checkin/dispatch";
 import { firebaseLivePort } from "../../checkin/liveCheckin";
 import { runCheckin } from "../../checkin/session";
 import type { PhoneTarget } from "../../actions/runner";
@@ -23,7 +23,8 @@ export type UseCheckinOpts = {
 };
 
 /** One dispatcher per router: a confirmed fall gets a voice check-in on the device that saw it. */
-export function useCheckin({ router, manager, hid, run, record }: UseCheckinOpts): void {
+export function useCheckin({ router, manager, hid, run, record }: UseCheckinOpts): CheckinDispatcher | null {
+  const [dispatcher, setDispatcher] = useState<CheckinDispatcher | null>(null);
   const managerRef = useRef(manager);
   managerRef.current = manager;
   const runRef = useRef(run);
@@ -48,6 +49,12 @@ export function useCheckin({ router, manager, hid, run, record }: UseCheckinOpts
       record: (eventId, r) => (recordRef.current ?? ((h, id, res) => recordCheckin(db, h, id, res)))(hid, eventId, r),
       mute: (ids, until) => router.muteAudio?.(ids, until),
     });
-    return router.onConfirmed((e) => void d.handle(e));
+    const off = router.onConfirmed((e) => void d.handle(e));
+    setDispatcher(d);
+    return () => {
+      off();
+      setDispatcher((cur) => (cur === d ? null : cur));
+    };
   }, [router, hid]);
+  return dispatcher;
 }

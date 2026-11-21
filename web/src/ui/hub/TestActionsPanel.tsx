@@ -33,6 +33,7 @@ export function TestActionsPanel({
   uploads,
   createRule = (input) => createCustomRule(db, hid, input),
   now = Date.now,
+  onSimulateFall,
 }: {
   hid: string;
   runner: ActionRunner | null;
@@ -40,6 +41,8 @@ export function TestActionsPanel({
   uploads: SoundDoc[];
   createRule?: (input: CustomRuleInput) => Promise<string>;
   now?: () => number;
+  /** P34: writes a confirmed fall event on the source and starts its voice check-in; resolves to the event id. */
+  onSimulateFall?: (source: LiveSource) => Promise<string>;
 }) {
   useRunnerTick(runner);
   const [sound, setSound] = useState<string>("bark");
@@ -68,6 +71,16 @@ export function TestActionsPanel({
       source: { id: source.id, name: source.name, room: source.room, kind: source.kind, modalities: source.modalities },
       at,
     });
+  };
+
+  const simulateFall = async () => {
+    if (!onSimulateFall || !source) return;
+    try {
+      const id = await onSimulateFall(source);
+      setNote(`Fall event ${id} written; checking in on ${source.name}.`);
+    } catch (e) {
+      setNote(`Couldn't simulate the fall: ${e instanceof Error ? e.message : String(e)}`);
+    }
   };
 
   const log: ActionLogEntry[] = runner?.log() ?? [];
@@ -114,6 +127,11 @@ export function TestActionsPanel({
         <button onClick={fire} disabled={!runner || !source}>
           Fire test action
         </button>
+        {onSimulateFall && (
+          <button onClick={() => void simulateFall()} disabled={!source}>
+            Simulate a fall
+          </button>
+        )}
       </div>
       {note && <p className="muted small">{note}</p>}
       <table className="hub-decisions">
