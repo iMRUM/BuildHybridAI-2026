@@ -22,8 +22,10 @@ import { createBudget, QUOTA_KEY } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAppAudio, repoUrl } from "./media";
 import { scoreRun, toMarkdown, type Outcome, type RuleStats } from "./metrics";
-import { compareMarkdown, parseSweep, PRESETS, QUOTA_ENDS_MS, quotaOpen, type RunConfig, type SweepRecord } from "./sweep";
+import { compareMarkdown, parseSweep, PRESETS, QUOTA_ENDS_MS, quotaOpen, reportMarkdown, type RunConfig, type SweepRecord } from "./sweep";
 import { createSweepStore } from "./sweepStore";
+import { BANDS, bandSweep, perRuleBest, simulateHandoff } from "./cascade";
+import { loadReferences, withReferences, type Reference } from "./references";
 import type { ThinkingMode } from "../../../web/src/inference/cloud/verifier";
 import { AUDIO_RULES, callCostUsd, estimateJobUsd, estimateRunUsd, planJobs, VISUAL_RULES, type Job } from "./plan";
 import { PRICES } from "./pricing";
@@ -46,8 +48,14 @@ const budget = onQuota ? createBudget(storage, Infinity, QUOTA_KEY) : createBudg
 const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
 
 type RunRow = Outcome & { costUsd: number };
-/** Harness-only example sounds (P46 Task 7). */
-const REFS_AVAILABLE = false;
+/** Harness-only example sounds (P46 Task 7): built once per page, on first use. */
+const REFS_AVAILABLE = true;
+let refsPromise: Promise<Reference[]> | null = null;
+const references = () =>
+  (refsPromise ??= loadReferences(ai).catch((err) => {
+    refsPromise = null;
+    throw err;
+  }));
 type RunRecord = { meta: Record<string, unknown>; rows: RunRow[]; markdown: string };
 declare global {
   interface Window {
@@ -354,7 +362,15 @@ async function runConfig(
   const record = (complete: boolean, error?: string) => ({ config: cfg, date, complete, rows, costUsd: cost, ...(error ? { error } : {}) });
   if (!(cfg.model in PRICES)) return record(false, `no price for ${cfg.model} in pricing.ts`);
   const config: CloudConfig = { modelName: cfg.model, promptVersion: cfg.promptVersion, source: remoteConfig.source };
-  const verifier = createCloudVerifier({ call: firebaseModelCall(ai), config, thinking: cfg.thinking });
+  let call = firebaseModelCall(ai);
+  if (cfg.references) {
+    try {
+      call = withReferences(call, await references());
+    } catch (err) {
+      return record(false, `references: ${String(err)}`);
+    }
+  }
+  const verifier = createCloudVerifier({ call, config, thinking: cfg.thinking });
   const byId = new Map(clips.map((c) => [c.id, c]));
   for (const [i, job] of jobs.entries()) {
     if (stopRequested) {
@@ -486,6 +502,32 @@ function showCompare() {
   window.__harness.sweep = { running: window.__harness.sweep?.running ?? false, records };
   const md = records.length ? compareMarkdown(records, thresholdFor) : "No saved sweep configs yet.";
   $<HTMLTextAreaElement>("compare").value = md;
+  const options = records.map((r, i) => `<option value="${i}">${esc(r.config.label)} (${esc(r.date.slice(5, 16))})</option>`).join("");
+  $("cheap").innerHTML = options;
+  $("better").innerHTML = options;
+}
+
+/** Offline: cheap model first, better model on doubt, per band; and the best record per rule. */
+function simulate() {
+  const records = sweepStore.list();
+  const cheap = records[Number($<HTMLSelectElement>("cheap").value)];
+  const better = records[Number($<HTMLSelectElement>("better").value)];
+  if (!cheap || !better || cheap === better) return ($<HTMLTextAreaElement>("cascade").value = "Pick two different saved records.");
+  const bands = bandSweep(cheap, better, thresholdFor);
+  const best = perRuleBest(records.filter((r) => r.complete), thresholdFor);
+  $<HTMLTextAreaElement>("cascade").value = [
+    `Handoff ${cheap.config.label} → ${better.config.label} (app column, all rows):`,
+    "",
+    "| doubt band | correct | $ total |",
+    "|---|---|---|",
+    ...bands.map((b) => `| ${b.band[0]}–${b.band[1]} | ${b.correct} | $${b.costUsd.toFixed(4)} |`),
+    "",
+    compareMarkdown([cheap, ...BANDS.map((band) => simulateHandoff(cheap, better, band)), better], thresholdFor),
+    "",
+    "Best complete record per rule (most app-correct clips, cheaper on a tie):",
+    "",
+    ...Object.entries(best).map(([rule, label]) => `- ${rule}: ${label}`),
+  ].join("\n");
 }
 
 function planSweep(): RunConfig[] | null {
@@ -534,6 +576,8 @@ for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[])
     planSweep();
   });
 $("planSweep").addEventListener("click", () => void planSweep());
+$("simulate").addEventListener("click", () => void simulate());
+$("report").addEventListener("click", () => ($<HTMLTextAreaElement>("reportOut").value = reportMarkdown(sweepStore.list(), thresholdFor)));
 $("runSweep").addEventListener("click", () => void runSweep());
 $("copyCompare").addEventListener("click", () => void navigator.clipboard?.writeText($<HTMLTextAreaElement>("compare").value).catch(() => {}));
 $("downloadSweep").addEventListener("click", () => {
@@ -541,6 +585,11 @@ $("downloadSweep").addEventListener("click", () => {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(sweepStore.list(), null, 1)], { type: "application/json" }));
   a.download = `sweep-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
   a.click();
+});
+$("saveSweep").addEventListener("click", async () => {
+  const name = `sweep-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+  const res = await fetch(`/save/${name}`, { method: "POST", body: JSON.stringify(sweepStore.list(), null, 1) });
+  $("sweepStatus").textContent = await res.text();
 });
 $("clearSweep").addEventListener("click", () => {
   if (!confirm("Delete every saved sweep config from this browser? Download them first if you need them.")) return;

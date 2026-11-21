@@ -164,6 +164,36 @@ function callCounts(rows: Outcome[]): { visual: number; audio: number; visualUsd
 }
 
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v * 100)}%`);
+
+/** Per record, per rule: label counts, cloud-alone and app precision/recall, $ per scored row, errors. */
+export function reportMarkdown(records: SweepRecord[], thresholdFor: (id: string) => number): string {
+  const out: string[] = [];
+  for (const r of records) {
+    const cloud = scoreRun(r.rows, thresholdFor, "cloud");
+    const app = new Map(scoreRun(r.rows, thresholdFor, "app").map((s) => [s.ruleId, s]));
+    const c = r.config;
+    out.push(
+      `### ${c.label}${r.complete ? "" : " (partial)"}`,
+      "",
+      `${c.model}, prompt v${c.promptVersion}, thinking ${c.thinking}, ${c.frames} frames, ${c.jpegMaxSide} px q${c.jpegQuality}, ` +
+        `audio ${(c.audioBeforeMs + 1000) / 1000} s${c.references ? ", example sounds" : ""}, ${c.repeats} repeats; total ${usd(r.costUsd)}`,
+      "",
+      "| rule | n+ | n− | cloud P | cloud R | app P | app R | $/row | errors |",
+      "|---|---|---|---|---|---|---|---|---|",
+    );
+    for (const s of cloud) {
+      const a = app.get(s.ruleId)!;
+      const rows = r.rows.filter((o) => o.ruleId === s.ruleId);
+      const pos = new Set(rows.filter((o) => o.label).map((o) => o.clipId)).size;
+      const neg = new Set(rows.filter((o) => !o.label).map((o) => o.clipId)).size;
+      out.push(
+        `| ${s.ruleId} | ${pos} | ${neg} | ${pct(s.precision)} | ${pct(s.recall)} | ${pct(a.precision)} | ${pct(a.recall)} | ${usd(s.costUsd / rows.length)} | ${s.errors + s.invalid} |`,
+      );
+    }
+    out.push("");
+  }
+  return out.join("\n");
+}
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const perCall = (usdTotal: number, n: number) => (n ? usd(usdTotal / n) : "–");
 

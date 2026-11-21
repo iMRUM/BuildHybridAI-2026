@@ -59,8 +59,12 @@
     <textarea id="sweep" spellcheck="false"></textarea>
     <p><button id="planSweep">Plan sweep</button><button id="runSweep">Run sweep</button></p>
     <p id="sweepStatus"></p>
-    <p><button id="copyCompare">Copy comparison</button><button id="downloadSweep">Download sweep JSON</button><button id="clearSweep">Clear saved</button></p>
+    <p><button id="copyCompare">Copy comparison</button><button id="downloadSweep">Download sweep JSON</button><button id="saveSweep">Save sweep to repo</button><button id="clearSweep">Clear saved</button></p>
     <textarea id="compare" readonly></textarea>
+    <p>Handoff (offline, no calls): cheap <select id="cheap"></select> better <select id="better"></select> <button id="simulate">Simulate handoff</button></p>
+    <textarea id="cascade" readonly></textarea>
+    <p><button id="report">Per-rule report (both columns)</button></p>
+    <textarea id="reportOut" readonly></textarea>
     <h2>Per clip</h2>
     <div id="clips"></div>
     <script type="module" src="./src/main.ts"></script>

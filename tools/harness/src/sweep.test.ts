@@ -10,6 +10,7 @@ import {
   parseSweep,
   PRESETS,
   quotaOpen,
+  reportMarkdown,
   type SweepRecord,
 } from "./sweep";
 
@@ -90,6 +91,18 @@ describe("keepDecision", () => {
   it("asks when a gain comes with a loss", () => expect(keepDecision(v(true, false), v(false, true), 1)).toBe("ask"));
   it("asks when a gain costs more than 2x", () => expect(keepDecision(v(true, false), v(true, true), 2.5)).toBe("ask"));
   it("drops a pricier change with no gain", () => expect(keepDecision(v(true, false), v(true, false), 1.2)).toBe("drop"));
+});
+
+describe("reportMarkdown", () => {
+  it("lists every rule of every record with cloud and app precision/recall and $ per call", () => {
+    const gated: Outcome = { ...row("m", "smoke-alarm", false, true), gate: { triggered: true, alarmPattern: null } };
+    const r: SweepRecord = { config: { ...LIVE_CONFIG, label: "live" }, date: "d", complete: true, costUsd: 0.002, rows: [gated, row("s", "smoke-alarm", true, true)] };
+    const md = reportMarkdown([r], t);
+    expect(md).toContain("### live");
+    expect(md).toContain("| rule | n+ | n− | cloud P | cloud R | app P | app R | $/row | errors |");
+    // Cloud: 1 TP + 1 FP → P 50%; app drops the microwave → P 100%.
+    expect(md).toContain("| smoke-alarm | 1 | 1 | 50% | 100% | 100% | 100% | $0.00100 | 0 |");
+  });
 });
 
 describe("compareMarkdown", () => {
