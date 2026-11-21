@@ -10,6 +10,8 @@ import { RuleRow } from "./RuleRow";
 import { RuleTestPanel } from "./RuleTestPanel";
 import type { RulesRepo } from "./rulesRepoPort";
 import type { RulesState } from "./useRules";
+import { writeRule } from "./writeRule";
+import { defaultTextAssistant } from "../../../inference/text";
 import "./rules.css";
 
 type View = { view: "list" } | { view: "builtin"; id: string } | { view: "custom"; id: string | null };
@@ -75,6 +77,7 @@ export function RulesDrawer({
         sources={sources}
         uploads={uploads}
         onPreview={onPreview}
+        writer={(sentence) => writeRule(defaultTextAssistant(), sentence, sources)}
         testSlot={(draft) => <RuleTestPanel draft={draft} liveSources={liveSources} nano={nano} />}
         onDone={toList}
       />

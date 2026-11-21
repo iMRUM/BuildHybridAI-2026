@@ -49,6 +49,8 @@ function parseActions(raw: unknown, notes: string[]): Action[] {
     } else dropped = true;
   }
   if (dropped) notes.push("Left out an action Hearthguard doesn't have.");
+  // Escalation without a first alert would page the backups for something nobody was told about.
+  if (out.some((x) => x.type === "escalate") && !out.some((x) => x.type === "push")) out.unshift({ type: "push" });
   return out.slice(0, MAX_ACTIONS);
 }
 

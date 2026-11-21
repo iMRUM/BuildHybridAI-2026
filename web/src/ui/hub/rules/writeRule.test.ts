@@ -90,6 +90,11 @@ describe("parseRuleDraft", () => {
     expect(r.ok && r.notes).toEqual(["Left out an action Hearthguard doesn't have."]);
   });
 
+  it("escalate without push gets a push first, like the picker", () => {
+    const r = parseRuleDraft(j({ ...sofa, actions: [{ type: "escalate" }] }), sources);
+    expect(r.ok && r.draft.actions).toEqual([{ type: "push" }, { type: "escalate" }]);
+  });
+
   it("clamps the cooldown and defaults an unknown severity, with notes", () => {
     const r = parseRuleDraft(j({ ...sofa, cooldownSec: 999999, severity: "urgent" }), sources);
     expect(r.ok && r.draft.cooldownSec).toBe(86400);
