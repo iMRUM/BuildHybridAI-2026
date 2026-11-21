@@ -99,7 +99,7 @@ short label for grouping.
 | P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | todo |  |  | D |
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
 | P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | todo |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
-| P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | todo |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
+| P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | todo |  | web/src/triggers | D |
 | P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | todo | P47 | web/src/triggers, web/src/inference/router | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | todo |  | web/src/inference/text, tools/texteval | D |

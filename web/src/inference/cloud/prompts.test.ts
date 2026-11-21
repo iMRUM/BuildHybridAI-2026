@@ -122,3 +122,22 @@ describe("cloud prompts", () => {
     expect(p).toContain("Nursery");
   });
 });
+
+describe("prompt v6 (P46)", () => {
+  const audio: AudioInput = {
+    rules: [rule("smoke-alarm"), rule("call-for-help")],
+    clip: { mimeType: "audio/wav", data: "A", durationMs: 5000 },
+    room: "Kitchen",
+    sourceName: "Mic",
+  };
+  it("asks for the source first and keeps v5's help guidance", () => {
+    const p = CLOUD_PROMPTS[6].audio(audio);
+    expect(p).toContain('First fill "source"');
+    expect(p).toContain("call-for-help also matches");
+    expect(CLOUD_PROMPTS[6].audioSource).toBe(true);
+  });
+  it("leaves v5 and the default alone", () => {
+    expect(CLOUD_PROMPTS[5].audio(audio)).not.toContain('First fill "source"');
+    expect(LATEST_PROMPT_VERSION).toBe(5);
+  });
+});
