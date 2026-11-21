@@ -42,7 +42,7 @@ body { display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; align-items: fl
 .tile .meta .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .tile .verdict { font-weight: 700; font-size: 17px; }
 .tile.awake { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--glow-line), 0 0 36px var(--glow); }
-.tile.alarm { border-color: var(--crit); box-shadow: 0 0 0 2px var(--crit); }
+.tile.alarm { border-color: var(--crit-line, var(--crit)); box-shadow: 0 0 0 2px var(--crit-line, var(--crit)); }
 .tile.alarm .verdict { color: var(--crit-text); }
 .side { display: flex; flex-direction: column; gap: 18px; }
 .panel { border-radius: var(--r-md); background: var(--card); border: 1px solid var(--line); padding: 18px 20px; }
