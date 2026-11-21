@@ -45,9 +45,10 @@ if [ "$rc" = 1 ] && grep -q 'auth revoke' "$l" && ! grep -q 'disable' "$l"; then
 rc=$(run go AUTOGEN_NOW=2026-11-22T00:00:00Z)
 l="$tmp/go/log"
 pos() { grep -n "^genbatch $1 3$" "$l" | head -1 | cut -d: -f1; }
-if [ "$rc" = 0 ] && [ "$(grep -c '^genbatch' "$l")" = 6 ] && ! grep -q revoke "$l" \
+if [ "$rc" = 0 ] && [ "$(grep -c '^genbatch' "$l")" = 9 ] && ! grep -q revoke "$l" \
    && [ "$(pos p53-still)" -lt "$(pos p53r2-still)" ] && [ "$(pos p53-audio)" -lt "$(pos p53-video)" ] \
-   && [ "$(pos p53-video)" -lt "$(pos p53r2-audio)" ] && [ "$(pos p53r2-audio)" -lt "$(pos p53r2-video)" ]; then
+   && [ "$(pos p53-video)" -lt "$(pos p53r2-audio)" ] && [ "$(pos p53r2-audio)" -lt "$(pos p53r2-video)" ] \
+   && [ "$(pos p53r2-still)" -lt "$(pos p53r3-still)" ] && [ "$(pos p53r2-video)" -lt "$(pos p53r3-audio)" ] && [ "$(pos p53r3-audio)" -lt "$(pos p53r3-video)" ]; then
   ok before_cutoff_runs_round1_first; else bad before_cutoff_runs_round1_first "rc $rc: $(tr '\n' ';' < "$l")"; fi
 
 # lanes_run_in_parallel: a slow still batch does not hold up the Veo lane

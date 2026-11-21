@@ -42,10 +42,18 @@ class P53Prompts(unittest.TestCase):
             mod = RULES[next(iter(x["labels"]))]["modality"]
             self.assertEqual(x["kind"] == "audio", mod == "audio", x["name"])
             self.assertIn(x["kind"], ("still", "video", "audio"))
-            self.assertIn(x["batch"], ("p53-still", "p53-video", "p53-audio", "p53r2-still", "p53r2-video", "p53r2-audio"))
+            self.assertIn(x["batch"], tuple(f"{r}-{k}" for r in ("p53", "p53r2", "p53r3") for k in ("still", "video", "audio")))
             self.assertTrue(x["batch"].endswith(x["kind"]), x["name"])
             if x["kind"] == "video":
                 self.assertEqual(x["frames"], {"startSec": 1, "count": 4, "spacingMs": 1500})
+
+    def test_round3_extends_every_rule(self):
+        per = defaultdict(lambda: defaultdict(set))
+        for x in self.e:
+            per[next(iter(x["labels"]))][x["batch"].split("-")[0]].add(x["prompt"])
+        for rid in RULES:
+            self.assertGreaterEqual(len(per[rid]["p53r3"]), 12 * 17, rid)
+            self.assertGreater(len(per[rid]["p53r3"]), len(per[rid]["p53"]) + len(per[rid]["p53r2"]), rid)
 
     def test_round1_video_budget(self):
         self.assertLessEqual(sum(1 for x in self.e if x["batch"] == "p53-video"), 110)

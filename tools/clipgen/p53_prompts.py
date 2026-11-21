@@ -252,8 +252,9 @@ def seed(name: str) -> int:
 
 def entry(rule: str, cfg: dict, positive: bool, i: int, kind: str, scene: str, m: int) -> dict:
     name = f"p53-{rule}-{'p' if positive else 'n'}{i}-{m}"
-    rnd = "p53" if m < ROUND1_MODS else "p53r2"
-    prompt = f"{CAM[kind]} {scene} {cfg['mods'][m]}" + (f" {AUDIO_TAIL}" if kind == "audio" else "")
+    mods = all_mods(cfg)
+    rnd = "p53" if m < ROUND1_MODS else "p53r2" if m < len(cfg["mods"]) else "p53r3"
+    prompt = f"{CAM[kind]} {scene} {mods[m]}" + (f" {AUDIO_TAIL}" if kind == "audio" else "")
     e = {"name": name, "kind": kind, "batch": f"{rnd}-{kind}", "seed": seed(name), "room": cfg["room"],
          "prompt": prompt, "labels": {rule: positive}}
     if kind == "video":
@@ -261,10 +262,26 @@ def entry(rule: str, cfg: dict, positive: bool, i: int, kind: str, scene: str, m
     return e
 
 
+# Round 3 (owner, 2026-11-21: keep the Pi generating until the cutoff): more variations of every scene, batches
+# p53r3-*. Visual: camera, distance, season, weather, light and image quality. Audio: distance and conditions.
+R3_VISUAL = ["Seen from slightly to the left.", "Seen from slightly to the right.", "Very wide view, the scene small in frame.",
+             "Closer view, the scene filling the frame.", "Spring, fresh green surroundings.", "Autumn colours.",
+             "Winter, cold pale light.", "Humid day with light haze.", "A few water droplets on the camera lens.",
+             "Slightly blurry, low-cost camera image.", "Harsh noon shadows.", "Blue hour just after sunset."]
+R3_AUDIO = ["Heard from far away, faint.", "Heard from very close, loud.", "Gusty wind now and then.", "Light drizzle in the background.",
+            "Early dawn.", "Late night.", "Cold still air.", "Hot afternoon.", "Low-quality microphone with slight hiss.",
+            "Leaves rustling nearby.", "Sound partly muffled by vegetation.", "Echo from nearby trees."]
+
+
+def all_mods(cfg: dict) -> list:
+    audio = all(k == "audio" for k, _ in cfg["pos"] + cfg["neg"])
+    return cfg["mods"] + (R3_AUDIO if audio else R3_VISUAL)
+
+
 def build_entries() -> list:
     out = []
     for rule, cfg in RULES.items():
-        for m in range(len(cfg["mods"])):
+        for m in range(len(all_mods(cfg))):
             for positive, scenes in ((True, cfg["pos"]), (False, cfg["neg"])):
                 for i, (kind, scene) in enumerate(scenes):
                     out.append(entry(rule, cfg, positive, i, kind, scene, m))

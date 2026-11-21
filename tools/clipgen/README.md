@@ -69,7 +69,7 @@ The page shows each clip with its proposed labels and three buttons: **Keep**, *
 
 ## Autonomous Pi run (P53)
 
-P53 (custom rules beyond the home, design `docs/superpowers/specs/2026-11-21-p53-custom-rule-eval-beyond-home-design.md`) generates on the Pi with the laptop off. Its prompts come from `p53_prompts.py` (`--write` rewrites every `p53-*` entry in `prompts.json`; round 1 batches `p53-still|video|audio`, round 2 `p53r2-*`). The rule ids and detect texts are in `tools/harness/clips/custom-rules.json`.
+P53 (custom rules beyond the home, design `docs/superpowers/specs/2026-11-21-p53-custom-rule-eval-beyond-home-design.md`) generates on the Pi with the laptop off. Its prompts come from `p53_prompts.py` (`--write` rewrites every `p53-*` entry in `prompts.json`; round 1 batches `p53-still|video|audio`, round 2 `p53r2-*`, round 3 `p53r3-*`: more variations of every scene so the Pi keeps generating until the cutoff). The rule ids and detect texts are in `tools/harness/clips/custom-rules.json`.
 
 The Pi has its own gcloud login of the **quota lab account only** (owner decision, 2026-11-21: an exception to the 1-hour-tokens-from-the-laptop rule). One-time setup, run by the owner on the Pi:
 
