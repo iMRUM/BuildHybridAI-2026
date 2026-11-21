@@ -1,0 +1,78 @@
+import { Timestamp } from "firebase/firestore";
+import { describe, expect, it } from "vitest";
+import type { EventDoc } from "../../rules/model";
+import { compactLog, estimateTokens, eventStatusWords } from "./compact";
+import { demoEvents } from "./fixtures";
+
+const NOW = Date.UTC(2026, 10, 21, 18, 0);
+const opts = { now: NOW, timeZone: "UTC" };
+
+describe("compactLog", () => {
+  it("tallies the demo log", () => {
+    const log = compactLog(demoEvents(NOW), opts);
+    expect(log.total).toBe(7);
+    expect(log.text).toContain("By room: Kitchen 5, Hallway 1, Nursery 1.");
+    expect(log.text).toContain("False alarms avoided (dismissed by cloud): 1.");
+    expect(log.text).toContain("Escalated: 1.");
+  });
+
+  it("merges repeats", () => {
+    const log = compactLog(demoEvents(NOW), opts);
+    expect(log.text).toContain("Cat on counter ×3 · Kitchen");
+    expect(log.shown).toBe(7);
+    expect(log.omitted).toBe(0);
+  });
+
+  it("puts newest lines first with 24 h times", () => {
+    const log = compactLog(demoEvents(NOW), opts);
+    const baby = log.text.indexOf("17:00 · Nursery · Baby crying");
+    const fall = log.text.indexOf("16:00 · Hallway · Person fallen");
+    expect(baby).toBeGreaterThan(-1);
+    expect(fall).toBeGreaterThan(baby);
+  });
+
+  it("empty", () => {
+    const log = compactLog([], opts);
+    expect(log.total).toBe(0);
+    expect(log.text).toContain("Window: 0 events.");
+  });
+
+  it("pending createdAt counts as now", () => {
+    const [e] = demoEvents(NOW);
+    const log = compactLog([{ ...e, createdAt: null }], opts);
+    expect(log.text).toContain("18:00 · Nursery · Baby crying");
+  });
+
+  it("trims oldest non-critical first", () => {
+    const events: EventDoc[] = Array.from({ length: 500 }, (_, i) => ({
+      ...demoEvents(NOW)[0],
+      id: `g${i}`,
+      room: `Room ${i}`,
+      severity: i === 499 ? ("critical" as const) : ("warning" as const),
+      createdAt: Timestamp.fromMillis(NOW - i * 60_000),
+    }));
+    const log = compactLog(events, { ...opts, budget: 600 });
+    expect(estimateTokens(log.text)).toBeLessThanOrEqual(600);
+    expect(log.total).toBe(500);
+    expect(log.omitted).toBeGreaterThan(0);
+    expect(log.text).toContain(`${log.omitted} earlier events not shown.`);
+    expect(log.text).toContain("Room 499 ·"); // the oldest event is critical and kept
+    expect(log.text).not.toContain("Room 498 ·");
+  });
+});
+
+describe("eventStatusWords", () => {
+  const [, fall, fire, dismissed] = demoEvents(NOW);
+  it("dismissed is a false alarm avoided", () => {
+    expect(eventStatusWords(dismissed)).toContain("false alarm avoided");
+  });
+  it("escalated, unacknowledged fire", () => {
+    const w = eventStatusWords(fire);
+    expect(w).toContain("escalated to backup contacts");
+    expect(w).toContain("not acknowledged");
+  });
+  it("acknowledged fall", () => {
+    expect(eventStatusWords(fall)).toContain("acknowledged");
+    expect(eventStatusWords(fall)).not.toContain("not acknowledged");
+  });
+});

@@ -1,0 +1,121 @@
+// Event log → short text for the on-device model (P36). Code does the counting, so the
+// model never has to: exact tallies cover the whole window, and the line list is trimmed
+// (oldest non-critical first) to stay under the on-device token budget.
+import type { EventDoc } from "../../rules/model";
+
+export const LOG_TOKEN_BUDGET = 6000;
+/** Tally lists (rooms, rules) longer than this end with "and N more". */
+export const MAX_TALLY_ITEMS = 12;
+const MAX_ALERT_CHARS = 120;
+
+export type CompactLog = { text: string; total: number; shown: number; omitted: number; tokens: number };
+
+export function estimateTokens(s: string): number {
+  return Math.ceil(s.length / 4);
+}
+
+const atOf = (e: EventDoc, now: number) => (e.createdAt ? e.createdAt.toMillis() : now);
+
+export function eventStatusWords(e: EventDoc): string {
+  if (e.status === "dismissed") return "dismissed by cloud check (false alarm avoided)";
+  const parts: string[] = [];
+  if (e.ack?.kind === "false_alarm") parts.push("marked false alarm");
+  else if (e.status === "pending") parts.push("pending");
+  else parts.push(e.cloud?.match ? "confirmed in cloud" : "confirmed on device");
+  if (e.escalatedAt) parts.push("escalated to backup contacts");
+  if (e.ack?.kind === "seen") parts.push("acknowledged");
+  else if (!e.ack) parts.push("not acknowledged");
+  return parts.join(", ");
+}
+
+function clockFormat(timeZone?: string) {
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone });
+  const ymd = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone });
+  return (at: number, now: number) => (ymd.format(at) === ymd.format(now) ? time.format(at) : `${day.format(at)} ${time.format(at)}`);
+}
+
+type Line = { text: string; count: number; critical: boolean; newest: number };
+
+function tally(label: string, counts: Map<string, number>, unit: string): string {
+  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const head = sorted.slice(0, MAX_TALLY_ITEMS).map(([k, n]) => `${k} ${n}`);
+  const rest = sorted.length - head.length;
+  return `${label}: ${head.join(", ")}${rest > 0 ? `, and ${rest} more ${unit}` : ""}.`;
+}
+
+function bump(m: Map<string, number>, k: string) {
+  m.set(k, (m.get(k) ?? 0) + 1);
+}
+
+export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: string; budget?: number }): CompactLog {
+  const { now } = opts;
+  const budget = opts.budget ?? LOG_TOKEN_BUDGET;
+  const clock = clockFormat(opts.timeZone);
+  const sorted = [...events].sort((a, b) => atOf(b, now) - atOf(a, now));
+
+  const rooms = new Map<string, number>();
+  const rules = new Map<string, number>();
+  let confirmed = 0;
+  let dismissed = 0;
+  let unacked = 0;
+  let escalated = 0;
+  for (const e of sorted) {
+    bump(rooms, e.room);
+    bump(rules, e.ruleName);
+    if (e.status === "confirmed") confirmed++;
+    if (e.status === "dismissed") dismissed++;
+    if (e.status !== "dismissed" && !e.ack) unacked++;
+    if (e.escalatedAt) escalated++;
+  }
+  const header = [`Window: ${sorted.length} events.`];
+  if (sorted.length > 0) {
+    header.push(
+      tally("By room", rooms, "rooms"),
+      tally("By rule", rules, "rules"),
+      `Confirmed: ${confirmed}. False alarms avoided (dismissed by cloud): ${dismissed}. Not acknowledged: ${unacked}. Escalated: ${escalated}.`,
+    );
+  }
+
+  // Group same rule + room + status; groups keep the position of their newest event.
+  const groups = new Map<string, EventDoc[]>();
+  for (const e of sorted) {
+    const key = `${e.ruleId}\u0000${e.room}\u0000${eventStatusWords(e)}`;
+    const g = groups.get(key);
+    if (g) g.push(e);
+    else groups.set(key, [e]);
+  }
+  const lines: Line[] = [...groups.values()].map((g) => {
+    const newest = g[0];
+    const sev = `${newest.ruleName}${newest.severity === "info" ? "" : ` (${newest.severity})`}`;
+    const status = eventStatusWords(newest);
+    let text: string;
+    if (g.length === 1) {
+      const alert = newest.alertText ? ` · "${newest.alertText.slice(0, MAX_ALERT_CHARS)}"` : "";
+      text = `${clock(atOf(newest, now), now)} · ${newest.room} · ${sev} · ${status}${alert}`;
+    } else {
+      const range = `${clock(atOf(g[g.length - 1], now), now)}–${clock(atOf(newest, now), now)}`;
+      text = `${newest.ruleName} ×${g.length} · ${newest.room} · ${range} · ${status}`;
+    }
+    return { text, count: g.length, critical: newest.severity === "critical", newest: atOf(newest, now) };
+  });
+
+  const render = (kept: Line[], omitted: number) =>
+    [...header, "", ...kept.map((l) => l.text), ...(omitted > 0 ? [`${omitted} earlier events not shown.`] : [])].join("\n");
+
+  // Drop oldest non-critical lines first, then oldest critical ones, until it fits.
+  const dropOrder = [...lines].sort((a, b) => Number(a.critical) - Number(b.critical) || a.newest - b.newest);
+  const dropped = new Set<Line>();
+  let omitted = 0;
+  let text = render(lines, 0);
+  for (const l of dropOrder) {
+    if (estimateTokens(text) <= budget) break;
+    dropped.add(l);
+    omitted += l.count;
+    text = render(
+      lines.filter((x) => !dropped.has(x)),
+      omitted,
+    );
+  }
+  return { text, total: sorted.length, shown: sorted.length - omitted, omitted, tokens: estimateTokens(text) };
+}
