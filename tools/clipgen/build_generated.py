@@ -76,13 +76,25 @@ def build(clips: list, only) -> list:
             if kind(c) != "derived" and dest.exists() and dest.stat().st_mtime >= src.stat().st_mtime:
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
-            r = subprocess.run(build_args(c, src, dest), capture_output=True, text=True)
+            # Build into a hidden temp file (same extension, so ffmpeg picks the format) and rename on success, so a
+            # failed or killed ffmpeg never leaves a partial copy that the mtime skip would keep (P53 review).
+            tmp = dest.with_name(f".tmp-{dest.name}")
+            r = subprocess.run(build_args(c, src, tmp), capture_output=True, text=True)
             if r.returncode != 0:
-                MISSING.append(f"{c['name']}: ffmpeg failed: {r.stderr.strip()[:200]}")
+                tmp.unlink(missing_ok=True)
+                MISSING.append(f"{c['name']}: ffmpeg failed: {(r.stderr or '').strip()[:200]}")
                 continue
+            os.replace(tmp, dest)
             built.append(dest)
             print(f"built {dest.relative_to(CLIPS)}")
     return built
+
+
+def write_atomic(path: Path, text: str) -> None:
+    """Two Pi lanes rebuild the queue concurrently: readers must never see a half-written file."""
+    tmp = path.with_name(f".tmp-{os.getpid()}-{path.name}")
+    tmp.write_text(text)
+    os.replace(tmp, path)
 
 
 def _hash(s: str) -> int:
@@ -147,7 +159,7 @@ def main() -> int:
     build(clips, a.only)
     REVIEW.mkdir(parents=True, exist_ok=True)
     q = queue_entries(clips)
-    (REVIEW / "queue.json").write_text(json.dumps({"clips": q}, indent=1) + "\n")
+    write_atomic(REVIEW / "queue.json", json.dumps({"clips": q}, indent=1) + "\n")
     print(f"queue: {len(q)} clips -> {REVIEW / 'queue.json'}")
     for m in MISSING:
         print(m, file=sys.stderr)

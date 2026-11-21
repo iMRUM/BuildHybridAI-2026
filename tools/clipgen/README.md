@@ -87,5 +87,5 @@ bash tools/clipgen/review/sync.sh auto-status   # unit state, free disk, last lo
 ```
 
 - `pi/autogen.sh` runs two lanes in parallel (stills; Veo audio then video), round 1 before round 2 in each, and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
-- At the stop time the loop runs `gcloud auth revoke` for the lab account on the Pi and disables its unit. At the disk floor it only stops. Afterwards, remove the Pi's access in the lab account's Google security settings as a backstop.
+- At the stop time the loop runs `gcloud auth revoke` for the lab account on the Pi and disables its unit; if the revoke fails it exits 1 and systemd retries. At the disk floor it stops generating but stays up until the stop time, so the revoke still happens. The unit needs systemd lingering on the Pi (`loginctl enable-linger`), which `sync.sh auto` checks. Afterwards, remove the Pi's access in the lab account's Google security settings as a backstop.
 - `bash tools/clipgen/pi/test_autogen.sh` tests the loop offline.

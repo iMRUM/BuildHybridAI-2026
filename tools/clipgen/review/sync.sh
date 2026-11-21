@@ -77,6 +77,9 @@ case "${1:-}" in
     rs "$repo/tools/clipgen/pi/hearthguard-autogen.service" "$dest:.config/systemd/user/"
     "${SSH[@]}" "$dest" 'PATH=$HOME/google-cloud-sdk/bin:$PATH gcloud auth print-access-token --configuration hearthguard-quota >/dev/null' \
       || { echo "the Pi has no working gcloud login for hearthguard-quota (README: Autonomous Pi run)" >&2; exit 1; }
+    # Without lingering, the user's systemd stops at logout and the loop never reaches its cutoff revoke.
+    "${SSH[@]}" "$dest" 'loginctl show-user "$USER" -p Linger | grep -q "=yes"' \
+      || { echo "lingering is off on the Pi: run 'sudo loginctl enable-linger \$USER' there first" >&2; exit 1; }
     "${SSH[@]}" "$dest" "systemctl --user daemon-reload && systemctl --user enable hearthguard-autogen >/dev/null 2>&1; systemctl --user restart hearthguard-autogen && systemctl --user is-active hearthguard-autogen"
     ;;
   auto-status)

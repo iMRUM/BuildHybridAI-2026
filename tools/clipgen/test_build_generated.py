@@ -150,6 +150,37 @@ class BuildGenerated(unittest.TestCase):
         self.assertEqual(q["gen-p53-r-n3-0-1"]["flag"], "disagreement")
         self.assertNotIn("flag", q["gen-p53-r-n4-0-1"])
 
+    def test_failed_ffmpeg_leaves_no_partial_copy(self):
+        tone(self.tmp / "out" / "a.mp3")
+        clips = [{"name": "a", "kind": "audio", "batch": "p53-audio", "prompt": "x", "labels": AUD}]
+        real = self.bg.subprocess.run
+
+        def half_write(args, **kw):  # ffmpeg writes part of its output, then dies
+            Path(args[-1]).write_bytes(b"partial")
+            return real(["false"], **kw)
+
+        self.bg.subprocess.run = half_write
+        try:
+            self.assertEqual(self.bg.build(clips, None), [])
+        finally:
+            self.bg.subprocess.run = real
+        self.assertEqual(list((self.tmp / "clips").rglob("*.mp3")), [])
+        self.assertEqual(len(self.bg.build(clips, None)), 1)  # and the next pass builds it
+
+    def test_queue_written_atomically(self):
+        target = self.tmp / "review" / "queue.json"
+        target.parent.mkdir()
+        replaced = []
+        real = self.bg.os.replace
+        self.bg.os.replace = lambda a, b: (replaced.append((Path(a).parent, Path(b))), real(a, b))
+        try:
+            self.bg.write_atomic(target, '{"clips": []}\n')
+        finally:
+            self.bg.os.replace = real
+        self.assertEqual(replaced, [(target.parent, target)])
+        self.assertEqual(json.loads(target.read_text()), {"clips": []})
+        self.assertEqual(sorted(p.name for p in target.parent.iterdir()), ["queue.json"])
+
     def test_build_skips_up_to_date_copies(self):
         tone(self.tmp / "out" / "a.mp3")
         clips = [{"name": "a", "kind": "audio", "batch": "p53-audio", "prompt": "x", "labels": AUD}]

@@ -26,10 +26,19 @@ l="$tmp/cut/log"
 if [ "$rc" = 0 ] && ! grep -q '^genbatch' "$l" && grep -q 'gcloud auth revoke lab@example.invalid' "$l" \
    && grep -q 'systemctl --user disable hearthguard-autogen' "$l"; then ok past_cutoff_revokes; else bad past_cutoff_revokes "rc $rc: $(tr '\n' ';' < "$l")"; fi
 
-# disk_floor_stops: no batch, no revoke
-rc=$(run disk AUTOGEN_NOW=2026-11-22T00:00:00Z AUTOGEN_MIN_FREE_GB=1000000)
+# disk_floor_waits_then_revokes: no batch at the disk floor, but the loop stays up and still revokes at the cutoff
+d="$tmp/disk"; mkdir -p "$d"; echo 2026-11-22T00:00:00Z > "$d/now"
+printf '#!/usr/bin/env bash\necho "sleep $*" >> "$FAKE_LOG"; echo 2026-11-23T18:00:00Z > "%s/now"\n' "$d" > "$tmp/advance"; chmod +x "$tmp/advance"
+rc=$(run disk AUTOGEN_NOW_FILE="$d/now" AUTOGEN_SLEEP_CMD="$tmp/advance" AUTOGEN_MIN_FREE_GB=1000000)
 l="$tmp/disk/log"
-if [ "$rc" = 0 ] && ! grep -q '^genbatch' "$l" && ! grep -q 'revoke' "$l" && grep -q 'disk floor' "$tmp/disk/out"; then ok disk_floor_stops; else bad disk_floor_stops "rc $rc"; fi
+if [ "$rc" = 0 ] && ! grep -q '^genbatch' "$l" && grep -q '^sleep' "$l" && grep -q 'gcloud auth revoke lab@example.invalid' "$l" \
+   && grep -q 'disk floor' "$tmp/disk/out"; then ok disk_floor_waits_then_revokes; else bad disk_floor_waits_then_revokes "rc $rc: $(tr '\n' ';' < "$l")"; fi
+
+# failed_revoke_exits_1: a failed revoke must not disable the unit, so systemd retries it
+printf '#!/usr/bin/env bash\necho "gcloud $*" >> "$FAKE_LOG"\n[ "$1 $2" = "config get-value" ] && { echo lab@example.invalid; exit 0; }\n[ "$1 $2" = "auth revoke" ] && exit 1\nexit 0\n' > "$tmp/gcloudfail"; chmod +x "$tmp/gcloudfail"
+rc=$(run rvf AUTOGEN_NOW=2026-11-23T18:00:00Z AUTOGEN_GCLOUD="$tmp/gcloudfail")
+l="$tmp/rvf/log"
+if [ "$rc" = 1 ] && grep -q 'auth revoke' "$l" && ! grep -q 'disable' "$l"; then ok failed_revoke_exits_1; else bad failed_revoke_exits_1 "rc $rc: $(tr '\n' ';' < "$l")"; fi
 
 # before_cutoff_runs_round1_first: two lanes (stills; Veo audio+video), round 1 before round 2 in each,
 # every batch once per pass, 3 workers, no revoke
