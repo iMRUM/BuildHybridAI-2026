@@ -1,0 +1,143 @@
+import { describe, expect, it, vi } from "vitest";
+import type { TextAssistant } from "../../../inference/text";
+import type { Source } from "../../../rules/model";
+import { failMessage, parseRuleDraft, writeRule } from "./writeRule";
+
+const living: Source = { id: "cam1", name: "Sofa cam", room: "Living room", kind: "local", modalities: ["video"] };
+const kitchenMic: Source = { id: "mic1", name: "Kitchen mic", room: "Kitchen", kind: "local", modalities: ["audio"] };
+const hall: Source = { id: "cam2", name: "Hall cam", room: "Hallway", kind: "webrtc", modalities: ["video"] };
+const sources = [living, kitchenMic, hall];
+
+const sofa = { detect: "A dog on the sofa", modality: "visual", rooms: ["living room"], severity: "info", actions: [{ type: "push" }], cooldownSec: 30 };
+const j = (o: object) => JSON.stringify(o);
+
+describe("parseRuleDraft", () => {
+  it("a visual draft maps the room to its camera", () => {
+    const r = parseRuleDraft(j(sofa), sources);
+    expect(r).toEqual({
+      ok: true,
+      notes: [],
+      draft: {
+        name: "A dog on the sofa",
+        detect: "A dog on the sofa",
+        modality: "visual",
+        sources: ["cam1"],
+        severity: "info",
+        actions: [{ type: "push" }],
+        cooldownSec: 30,
+        confirmInCloud: false,
+        enabled: true,
+      },
+    });
+  });
+
+  it("an audio draft maps the room to its mic", () => {
+    const r = parseRuleDraft(j({ ...sofa, detect: "A dog barking", modality: "audio", rooms: ["Kitchen"] }), sources);
+    expect(r.ok && r.draft.modality).toBe("audio");
+    expect(r.ok && r.draft.sources).toEqual(["mic1"]);
+  });
+
+  it("parses a reply wrapped in a ```json fence", () => {
+    const r = parseRuleDraft("```json\n" + j(sofa) + "\n```", sources);
+    expect(r.ok).toBe(true);
+  });
+
+  it("room names match regardless of case and spacing", () => {
+    const r = parseRuleDraft(j({ ...sofa, rooms: ["  LIVING   room "] }), sources);
+    expect(r.ok && r.draft.sources).toEqual(["cam1"]);
+  });
+
+  it("rejects a reply that isn't JSON", () => {
+    expect(parseRuleDraft("not json", sources)).toEqual({ ok: false, reason: "the reply wasn't valid JSON" });
+    expect(parseRuleDraft("[1]", sources)).toEqual({ ok: false, reason: "the reply wasn't a rule" });
+  });
+
+  it("rejects a draft without a sentence or with an unknown modality", () => {
+    expect(parseRuleDraft(j({ ...sofa, detect: "  " }), sources)).toEqual({ ok: false, reason: "it didn't say what to watch for" });
+    expect(parseRuleDraft(j({ ...sofa, modality: "smell" }), sources)).toEqual({
+      ok: false,
+      reason: "it didn't say whether to look or listen",
+    });
+  });
+
+  it("an unknown room falls back to all cameras with a note", () => {
+    const r = parseRuleDraft(j({ ...sofa, rooms: ["Garage"] }), sources);
+    expect(r.ok && r.draft.sources).toBe("all");
+    expect(r.ok && r.notes).toEqual(['No camera in "Garage", so it watches all cameras.']);
+    const a = parseRuleDraft(j({ ...sofa, modality: "audio", rooms: ["Garage"] }), sources);
+    expect(a.ok && a.notes).toEqual(['No mic in "Garage", so it listens to all mics.']);
+  });
+
+  it("no sources at all gives all, and no rooms gives all without a note", () => {
+    const r = parseRuleDraft(j(sofa), []);
+    expect(r.ok && r.draft.sources).toBe("all");
+    const n = parseRuleDraft(j({ ...sofa, rooms: [] }), sources);
+    expect(n.ok && n.draft.sources).toBe("all");
+    expect(n.ok && n.notes).toEqual([]);
+  });
+
+  it("a camera room is not used for a sound rule", () => {
+    const r = parseRuleDraft(j({ ...sofa, modality: "audio", rooms: ["Living room"] }), sources);
+    expect(r.ok && r.draft.sources).toBe("all");
+  });
+
+  it("drops made-up actions, dedupes, and fixes a bad sound target", () => {
+    const r = parseRuleDraft(
+      j({ ...sofa, actions: [{ type: "call" }, { type: "push" }, { type: "push" }, { type: "sound", sound: "bark", on: "moon" }, { type: "sound", sound: "moo" }] }),
+      sources,
+    );
+    expect(r.ok && r.draft.actions).toEqual([{ type: "push" }, { type: "sound", sound: "bark", on: "detecting" }]);
+    expect(r.ok && r.notes).toEqual(["Left out an action Hearthguard doesn't have."]);
+  });
+
+  it("clamps the cooldown and defaults an unknown severity, with notes", () => {
+    const r = parseRuleDraft(j({ ...sofa, cooldownSec: 999999, severity: "urgent" }), sources);
+    expect(r.ok && r.draft.cooldownSec).toBe(86400);
+    expect(r.ok && r.draft.severity).toBe("info");
+    expect(r.ok && r.notes).toEqual(expect.arrayContaining(["Cooldown adjusted to 86400 s.", "Severity set to Info."]));
+    const m = parseRuleDraft(j({ ...sofa, cooldownSec: "soon" }), sources);
+    expect(m.ok && m.draft.cooldownSec).toBe(30);
+  });
+
+  it("trims an over-long sentence to the rule limit", () => {
+    const r = parseRuleDraft(j({ ...sofa, detect: "x".repeat(400) }), sources);
+    expect(r.ok && r.draft.detect.length).toBe(300);
+  });
+});
+
+describe("failMessage", () => {
+  it("is the exact copy", () => {
+    expect(failMessage("the reply wasn't valid JSON")).toBe(
+      "Couldn't turn that into a rule: the reply wasn't valid JSON. Try rephrasing, or fill in the form yourself.",
+    );
+  });
+});
+
+describe("writeRule", () => {
+  it("asks in JSON mode with the household's rooms and returns the draft and source", async () => {
+    const ask = vi.fn(async () => ({ text: j(sofa), source: "device" as const, latencyMs: 5 }));
+    const r = await writeRule({ ask } as TextAssistant, "tell me if the dog gets on the sofa", sources);
+    expect(r.ok && r.source).toBe("device");
+    expect(r.ok && r.draft.sources).toEqual(["cam1"]);
+    const [prompt, opts] = ask.mock.calls[0] as unknown as [string, { json: { device: unknown; cloud: unknown } }];
+    expect(prompt).toContain("Living room");
+    expect(prompt).toContain("Hallway");
+    expect(opts.json.device).toBeTruthy();
+    expect(opts.json.cloud).toBeTruthy();
+  });
+
+  it("a failed call becomes the failure message", async () => {
+    const ask = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({ ok: false, message: failMessage("offline") });
+  });
+
+  it("a bad reply becomes the failure message", async () => {
+    const ask = vi.fn(async () => ({ text: "nope", source: "cloud" as const, latencyMs: 5 }));
+    await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
+      ok: false,
+      message: failMessage("the reply wasn't valid JSON"),
+    });
+  });
+});

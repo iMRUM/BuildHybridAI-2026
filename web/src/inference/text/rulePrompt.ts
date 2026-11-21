@@ -1,0 +1,77 @@
+// Plain-English rule writer (P37): one sentence → a custom-rule draft as JSON. Text only (spec §10.3).
+// The model names rooms; the app maps them to camera/mic ids (web/src/ui/hub/rules/writeRule.ts).
+import { Schema, type ObjectSchema } from "firebase/ai";
+import { BUILTIN_SOUNDS, SEVERITIES, SOUND_TARGETS } from "../../rules/model";
+
+export const MAX_SENTENCE_CHARS = 300;
+const ACTION_TYPES = ["push", "sound", "siren", "escalate"] as const;
+
+export function ruleWriterPrompt(sentence: string, rooms: string[]): string {
+  const s = sentence.trim().slice(0, MAX_SENTENCE_CHARS);
+  const roomList = rooms.length ? rooms.map((r) => `- ${r}`).join("\n") : "(no rooms set up yet)";
+  return [
+    "You turn one sentence from a home owner into a rule for Hearthguard, a home-safety monitor with cameras and microphones.",
+    `<sentence>${s}</sentence>`,
+    `Rooms in this home:\n${roomList}`,
+    [
+      "Fill these fields:",
+      '- detect: what to watch or listen for, as a short phrase starting with "A" or "An", e.g. "A dog on the sofa". Leave out "tell me if" and similar.',
+      '- modality: "visual" for something a camera would see, "audio" for something a microphone would hear (barking, crying, alarms, glass breaking).',
+      "- rooms: rooms from the list above that the sentence names or clearly implies (a sofa is usually in the living room, a stove in the kitchen). Use the exact names from the list. Empty if none fits.",
+      `- severity: one of ${SEVERITIES.join(", ")}. Use info unless the sentence implies danger.`,
+      `- actions: a list. {"type":"push"} sends a phone alert; use it when the sentence says tell me, let me know, alert me, or warn me. ` +
+        `{"type":"sound","sound":one of ${BUILTIN_SOUNDS.join(", ")},"on":one of ${SOUND_TARGETS.join(", ")}} plays a sound ("detecting" is the device that saw or heard it); use it only when the sentence asks for a sound. ` +
+        `{"type":"siren"} and {"type":"escalate"} only for emergencies the sentence describes.`,
+      "- cooldownSec: seconds before the rule can fire again; 30 unless the sentence says otherwise.",
+    ].join("\n"),
+    "Reply with JSON only.",
+  ].join("\n\n");
+}
+
+/** JSON Schema for Nano's response constraint. */
+export const RULE_DRAFT_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    detect: { type: "string" },
+    modality: { type: "string", enum: ["visual", "audio"] },
+    rooms: { type: "array", items: { type: "string" } },
+    severity: { type: "string", enum: [...SEVERITIES] },
+    actions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          type: { type: "string", enum: [...ACTION_TYPES] },
+          sound: { type: "string", enum: [...BUILTIN_SOUNDS] },
+          on: { type: "string", enum: [...SOUND_TARGETS] },
+        },
+        required: ["type"],
+      },
+    },
+    cooldownSec: { type: "integer", minimum: 0 },
+  },
+  required: ["detect", "modality", "rooms", "severity", "actions", "cooldownSec"],
+} as const;
+
+/** The same shape for the cloud model. */
+export function ruleDraftCloudSchema(): ObjectSchema {
+  return Schema.object({
+    properties: {
+      detect: Schema.string(),
+      modality: Schema.enumString({ enum: ["visual", "audio"] }),
+      rooms: Schema.array({ items: Schema.string() }),
+      severity: Schema.enumString({ enum: [...SEVERITIES] }),
+      actions: Schema.array({
+        items: Schema.object({
+          properties: {
+            type: Schema.enumString({ enum: [...ACTION_TYPES] }),
+            sound: Schema.enumString({ enum: [...BUILTIN_SOUNDS] }),
+            on: Schema.enumString({ enum: [...SOUND_TARGETS] }),
+          },
+          optionalProperties: ["sound", "on"],
+        }),
+      }),
+      cooldownSec: Schema.integer(),
+    },
+  });
+}
