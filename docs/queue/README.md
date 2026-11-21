@@ -100,7 +100,7 @@ short label for grouping.
 | P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | done |  | web/src/actions, web/src/voice | D |
 | P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | done |  | web/src/ui/hub/digest, web/src/inference/text | D |
 | P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | done | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
-| P39 | [Design direction and UI skills](items/P39-design-direction-and-ui-skills.md) | todo |  | .claude/skills, docs/design | D |
+| P39 | [Design direction and UI skills](items/P39-design-direction-and-ui-skills.md) | done |  | .claude/skills, docs/design | D |
 | P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | todo | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
 | P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | todo | P40 | web/src/ui/hub | D |
 | P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | todo | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |

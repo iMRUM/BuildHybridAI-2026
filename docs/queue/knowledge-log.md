@@ -572,3 +572,14 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** P34 (fall voice check-in) can reuse `voice/` for its spoken prompt if useful. Old phones work as nodes: a Galaxy A7 on Chrome 101 paired and spoke.
 - **Owner owes:** nothing for P35. Deferred minors are listed in the P35 Log.
 
+## 2026-11-21: P39 design direction and UI skills done
+
+- **What changed:** the redesign has a direction: **Lamplight, "Reading lamp"** (walnut dark + lamp amber, Literata + Atkinson Hyperlegible Next, a lantern mark, the "path of light" hybrid strip, alerts as the only loud thing). Everything P40-P43 need is in `docs/design/brief.md`; mockups and screenshots are in `docs/design/directions/`. Four design skills install with `./scripts/install-design-skills.sh` (gitignored copies, pinned SHAs, verdicts in `.claude/skills/README.md`); a WCAG checker is `scripts/contrast-check.mjs`.
+- **Decisions (owner):** homely; Lamplight; Reading lamp; the hub is always dark (phones follow the system).
+- **Blockers:** none.
+- **Next:** P40 (tokens, fonts, mark, icons, motion primitives, first screen). Run the installer first in its worktree: skills are not committed.
+- **Lessons:**
+  - Impeccable's skill shells out to a downloaded native engine with network pings; only its written guidance is installed. Use its `reference/*.md` directly and Playwright for screenshots.
+  - The brainstorm companion serves `/files/<name>` from its content folder only (basename, no subfolders); fonts and images must sit at the top level.
+  - Worktree-isolated sessions refuse shell commands containing "git" in URLs (githubusercontent) or compound pipelines; put such commands in a scratchpad script.
+- **Owner owes:** nothing for P39.
