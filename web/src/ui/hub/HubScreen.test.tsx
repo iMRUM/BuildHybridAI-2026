@@ -73,7 +73,7 @@ describe("HubScreen", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
     expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
-    expect(within(screen.getByRole("region", { name: "Events" })).getByText("on-device")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Events" })).getByText("On this laptop")).toBeInTheDocument();
     expect(container.querySelector('[aria-label="Kitchen cam, Kitchen"]')).toHaveClass("alert-critical");
     expect(container.querySelector('[aria-label="Garage cam, Kitchen"]')).not.toHaveClass("alert-critical");
 

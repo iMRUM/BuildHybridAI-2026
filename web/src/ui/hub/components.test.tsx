@@ -419,10 +419,25 @@ describe("EventTimeline", () => {
     );
     expect(screen.getAllByText("Unattended fire")).toHaveLength(2);
     expect(screen.getAllByText("Kitchen · Kitchen cam")).toHaveLength(2);
-    expect(screen.getByText("on-device → cloud confirmed")).toBeInTheDocument();
+    expect(screen.getByText("Cloud confirmed")).toHaveClass("where-badge", "where-cloud");
+    expect(screen.getByText("Cloud didn't answer")).toHaveClass("where-badge", "where-cloud");
+    expect(screen.queryByText("on-device → cloud confirmed")).toBeNull();
     expect(screen.getAllByText("Smoke near the stove")).toHaveLength(2);
     expect(screen.getByText("just now")).toBeInTheDocument();
     expect(screen.getByText("Marked false alarm")).toBeInTheDocument();
+  });
+  it("keeps the detailed path for pending, dismissed and fail-open, with an accessible severity marker", () => {
+    const { container } = render(
+      <EventTimeline
+        state={{ status: "ready", events: [event({ id: "p", status: "pending" }), event({ id: "d", status: "dismissed" }), event({ id: "f" })] }}
+        rules={rules}
+      />,
+    );
+    expect(screen.getByText("on-device → checking in the cloud…")).toBeInTheDocument();
+    expect(screen.getByText("on-device → cloud said no (false alarm avoided)")).toBeInTheDocument();
+    expect(screen.getByText("on-device → cloud didn't answer, alert sent anyway")).toBeInTheDocument();
+    expect(container.querySelectorAll('.event-sev[aria-label="critical"]')).toHaveLength(3);
+    expect(screen.queryByText("▲")).toBeNull();
   });
   it("highlights only the newest unacknowledged warning/critical event", () => {
     const { container } = render(
