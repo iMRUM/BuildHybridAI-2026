@@ -1,9 +1,21 @@
 // Loads harness clips in the browser: frames from video or image files, audio as base64.
 import type { AudioClip, Frame } from "../../../web/src/inference/cloud/types";
+import type { AlarmPattern } from "../../../web/src/triggers";
+import { appAudioWindow, windowToClip } from "./audioWindow";
 import type { FrameSpec } from "./manifest";
 
+/** Live capture defaults (web/src/triggers/defaults.ts jpegMaxSide, jpegQuality). */
 const LONG_SIDE = 640;
 const JPEG_QUALITY = 0.8;
+
+export type FrameOpts = { count?: number; maxSide?: number; quality?: number };
+
+/** Seek times (s) of the last `count` frames of the spec (count clamped to 1..spec.count). */
+export function framePlan(spec: FrameSpec, count: number = spec.count): number[] {
+  const n = Math.min(spec.count, Math.max(1, Math.round(count)));
+  const all = Array.from({ length: spec.count }, (_, i) => spec.startSec + (i * spec.spacingMs) / 1000);
+  return all.slice(spec.count - n);
+}
 
 /** Files are served by the dev server's /repo middleware (vite.config.ts). */
 export const repoUrl = (file: string) => `/repo/${file.split("/").map(encodeURIComponent).join("/")}`;
@@ -15,13 +27,13 @@ function base64(buf: ArrayBuffer): string {
   return btoa(s);
 }
 
-function toJpeg(src: CanvasImageSource, w: number, h: number): string {
-  const scale = Math.min(1, LONG_SIDE / Math.max(w, h));
+function toJpeg(src: CanvasImageSource, w: number, h: number, maxSide = LONG_SIDE, quality = JPEG_QUALITY): string {
+  const scale = Math.min(1, maxSide / Math.max(w, h));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   canvas.getContext("2d")!.drawImage(src, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", JPEG_QUALITY).split(",")[1];
+  return canvas.toDataURL("image/jpeg", quality).split(",")[1];
 }
 
 function once(el: HTMLMediaElement | HTMLImageElement, ok: string): Promise<void> {
@@ -50,7 +62,8 @@ async function blobUrl(url: string): Promise<string> {
   return URL.createObjectURL(await res.blob());
 }
 
-export async function extractFrames(file: string, spec: FrameSpec | undefined): Promise<Frame[]> {
+export async function extractFrames(file: string, spec: FrameSpec | undefined, opts: FrameOpts = {}): Promise<Frame[]> {
+  const { maxSide = LONG_SIDE, quality = JPEG_QUALITY } = opts;
   const src = await blobUrl(repoUrl(file));
   try {
     if (/\.(jpe?g|png)$/i.test(file)) {
@@ -58,7 +71,7 @@ export async function extractFrames(file: string, spec: FrameSpec | undefined): 
       const loaded = once(img, "load");
       img.src = src;
       await loaded;
-      return [{ mimeType: "image/jpeg", data: toJpeg(img, img.naturalWidth, img.naturalHeight), atMs: 0 }];
+      return [{ mimeType: "image/jpeg", data: toJpeg(img, img.naturalWidth, img.naturalHeight, maxSide, quality), atMs: 0 }];
     }
     if (!spec) throw new Error(`${file}: video needs a frames spec`);
     const video = document.createElement("video");
@@ -69,10 +82,13 @@ export async function extractFrames(file: string, spec: FrameSpec | undefined): 
     const loaded = await Promise.race([meta.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 3 * SEEK_TIMEOUT_MS))]);
     if (!loaded) throw new Error(`${file}: video never loaded`);
     const frames: Frame[] = [];
-    for (let i = 0; i < spec.count; i++) {
-      const at = spec.startSec + (i * spec.spacingMs) / 1000;
+    for (const at of framePlan(spec, opts.count ?? spec.count)) {
       await seekTo(video, Math.min(at, Math.max(0, video.duration - 0.05)), file);
-      frames.push({ mimeType: "image/jpeg", data: toJpeg(video, video.videoWidth, video.videoHeight), atMs: Math.round(at * 1000) });
+      frames.push({
+        mimeType: "image/jpeg",
+        data: toJpeg(video, video.videoWidth, video.videoHeight, maxSide, quality),
+        atMs: Math.round(at * 1000),
+      });
     }
     video.removeAttribute("src");
     video.load(); // release the media player; Chrome caps how many a page may hold
@@ -95,4 +111,34 @@ export async function loadAudio(file: string): Promise<AudioClip> {
   // a run (2026-11-21).
   const decoded = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf.slice(0));
   return { mimeType, data: base64(buf), durationMs: Math.round(decoded.duration * 1000) };
+}
+
+/** Decodes any audio file to 16 kHz mono (Chrome resamples to the context's rate). */
+export async function decode16k(file: string): Promise<Float32Array> {
+  const res = await fetch(repoUrl(file));
+  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+  const decoded = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await res.arrayBuffer());
+  if (decoded.numberOfChannels === 1) return decoded.getChannelData(0).slice();
+  const out = new Float32Array(decoded.length);
+  for (let c = 0; c < decoded.numberOfChannels; c++) {
+    const ch = decoded.getChannelData(c);
+    for (let i = 0; i < out.length; i++) out[i] += ch[i] / decoded.numberOfChannels;
+  }
+  return out;
+}
+
+const ROOM_TONE = "tools/harness/clips/audio/room-tone.mp3";
+let roomTone: Promise<Float32Array> | null = null;
+
+/** The audio the app would send for this clip (P46 §5.1), plus its trigger and beep pattern. */
+export async function loadAppAudio(
+  file: string,
+  beforeMs: number,
+): Promise<{ clip: AudioClip; triggered: boolean; alarmPattern: AlarmPattern }> {
+  roomTone ??= decode16k(ROOM_TONE).catch((err) => {
+    roomTone = null;
+    throw err;
+  });
+  const w = appAudioWindow(await decode16k(file), await roomTone, beforeMs);
+  return { clip: await windowToClip(w), triggered: w.triggered, alarmPattern: w.alarmPattern };
 }
