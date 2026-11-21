@@ -3,7 +3,7 @@ import { Empty, ErrorState, Loading } from "../shell/states";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
-import { playSoundHandler } from "../../actions/nodeHandlers";
+import { playSoundHandler, speakHandler } from "../../actions/nodeHandlers";
 import { sharedPlayer, type SoundPlayer } from "../../actions/player";
 import { firebaseConfig } from "../../firebase/config";
 import { db, storageEmulatorOrigin } from "../../firebase/app";
@@ -168,11 +168,15 @@ function Running({ pairing, uid, info, makeSession, player: injected }: { pairin
   const player = useMemo(() => injected ?? sharedPlayer(), [injected]);
   const [played, setPlayed] = useState<Played | null>(null);
   const session = useMemo(() => {
-    const handlers = playSoundHandler(
-      player,
-      { origin: location.origin, bucket: firebaseConfig.storageBucket, emulatorOrigin: storageEmulatorOrigin() },
-      (sound, at) => setPlayed({ sound, at }),
-    );
+    const onPlayed = (sound: string, at: number) => setPlayed({ sound, at });
+    const handlers = {
+      ...playSoundHandler(
+        player,
+        { origin: location.origin, bucket: firebaseConfig.storageBucket, emulatorOrigin: storageEmulatorOrigin() },
+        onPlayed,
+      ),
+      ...speakHandler(player, onPlayed),
+    };
     return makeSession
       ? makeSession(pairing, handlers)
       : new NodeSession({

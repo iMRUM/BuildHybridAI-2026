@@ -1019,6 +1019,7 @@ describe("createRouter: onConfirmed and muteAudio (P12)", () => {
     expect(e.rule.id).toBe(t.events[0]!.ruleId);
     expect(e.source.id).toBe("cam1");
     expect(e.at).toBe(t.getNow());
+    expect(e.alertText).toBe(t.events[0]!.alertText);
   });
 
   it("fires onConfirmed after recordCloudVerdict confirmed, not at pending create", async () => {
@@ -1036,6 +1037,7 @@ describe("createRouter: onConfirmed and muteAudio (P12)", () => {
     expect(t.verdicts[0]!.status).toBe("confirmed");
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb.mock.calls[0]![0].eventId).toBe("e1");
+    expect(cb.mock.calls[0]![0].alertText).toBe(t.verdicts[0]!.alertText);
   });
 
   it("fires onConfirmed after fail-open", async () => {
@@ -1046,6 +1048,7 @@ describe("createRouter: onConfirmed and muteAudio (P12)", () => {
     expect(t.failOpen).toHaveLength(1);
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb.mock.calls[0]![0].eventId).toBe("e1");
+    expect(cb.mock.calls[0]![0].alertText).toBe(t.failOpen[0]!.alertText);
   });
 
   it("never fires onConfirmed for dismissed", async () => {

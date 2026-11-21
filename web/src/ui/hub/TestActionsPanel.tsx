@@ -2,12 +2,21 @@ import { useState } from "react";
 import { db } from "../../firebase/app";
 import type { ActionLogEntry, ActionRunner } from "../../actions/runner";
 import type { SoundDoc } from "../../actions/soundsRepo";
-import { BUILTIN_SOUNDS, type CustomRule, type CustomRuleInput, type SoundTarget, SOUND_TARGETS } from "../../rules/model";
+import { BUILTIN_SOUNDS, type Action, type CustomRule, type CustomRuleInput, type SoundTarget, SOUND_TARGETS } from "../../rules/model";
 import { createCustomRule } from "../../rules/rulesRepo";
 import type { LiveSource } from "../../sources/types";
 import { useRunnerTick } from "./useActionRunner";
 
 export const TEST_RULE_NAME = "Cat on the kitchen counter";
+/** Picker values that are not sounds (P35): a spoken phrase, and a critical read-aloud + siren. */
+export const SPEAK_TEST = "__speak";
+export const CRITICAL_TEST = "__critical";
+const TEST_PHRASE = "Off the counter!";
+const CRITICAL_TEXT = "Smoke near the stove in the Kitchen and no one is in the room.";
+
+function testAction(sound: string, on: SoundTarget): Action {
+  return sound === SPEAK_TEST ? { type: "speak", text: TEST_PHRASE, on } : { type: "sound", sound, on };
+}
 
 export function testRuleInput(sound: string): CustomRuleInput {
   return {
@@ -16,7 +25,7 @@ export function testRuleInput(sound: string): CustomRuleInput {
     detect: "A cat is standing or sitting on the kitchen counter.",
     sources: "all",
     severity: "info",
-    actions: [{ type: "sound", sound, on: "detecting" }],
+    actions: [testAction(sound, "detecting")],
     cooldownSec: 30,
     confirmInCloud: false,
     enabled: true,
@@ -60,13 +69,16 @@ export function TestActionsPanel({
   const fire = () => {
     if (!runner || !source) return;
     const at = now();
-    const rule: CustomRule = { id: "test-rule", kind: "custom", ...testRuleInput(sound), name: "Test action" };
-    rule.actions = [{ type: "sound", sound, on }];
+    const critical = sound === CRITICAL_TEST;
+    const rule: CustomRule = { id: "test-rule", kind: "custom", ...testRuleInput(critical ? "bark" : sound), name: "Test action" };
+    rule.actions = critical ? [{ type: "siren" }] : [testAction(sound, on)];
+    if (critical) rule.severity = "critical";
     void runner.handle({
       eventId: `test-${at}`,
       rule,
       source: { id: source.id, name: source.name, room: source.room, kind: source.kind, modalities: source.modalities },
       at,
+      ...(critical ? { alertText: CRITICAL_TEXT } : {}),
     });
   };
 
@@ -83,6 +95,8 @@ export function TestActionsPanel({
                 {s}
               </option>
             ))}
+            <option value={SPEAK_TEST}>Spoken: “{TEST_PHRASE}”</option>
+            <option value={CRITICAL_TEST}>Critical alert (read aloud, then siren)</option>
             {uploads.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
@@ -90,7 +104,7 @@ export function TestActionsPanel({
             ))}
           </select>
         </label>
-        <button onClick={() => void create()}>Create test rule</button>
+        <button onClick={() => void create()} disabled={sound === CRITICAL_TEST}>Create test rule</button>
         <label>
           Source{" "}
           <select value={source?.id ?? ""} onChange={(e) => setSourceId(e.target.value)}>

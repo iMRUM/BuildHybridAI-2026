@@ -565,3 +565,10 @@ Dated entries, newest last. Grep, do not read whole.
   - In a worktree, a `web/node_modules` symlink to the main checkout's shows as untracked, because `node_modules/` in .gitignore doesn't match a symlink. Don't `git add -A` in `web/`.
 - **When P35 lands:** add `speak` to the rule writer's allowed actions, both in the prompt and in the `RULE_DRAFT_JSON_SCHEMA` / cloud schema enums.
 - **Owner owes:** nothing. The deferred minors are in P37's Log.
+## 2026-11-21: P35 spoken alerts and the `speak` action done
+
+- **What changed:** rules can `speak(text, on: …)` (1–120 characters) on the detecting device, the hub or all devices; critical alerts are read aloud on the hub before the siren (switch on the hub, on by default); the alerts view has **Read aloud**. TTS is `gemini-3.1-flash-tts-preview` through Firebase AI Logic, cached per phrase (memory + IndexedDB), so repeats cost nothing. Phones receive the WAV over the WebRTC `cmd` channel, once per phrase. See `web/src/voice/README.md`.
+- **Blockers:** none. The `speak` action is in `firestore.rules`, which reaches production with the next item that deploys (`hosted:firebase`).
+- **Next:** P34 (fall voice check-in) can reuse `voice/` for its spoken prompt if useful. Old phones work as nodes: a Galaxy A7 on Chrome 101 paired and spoke.
+- **Owner owes:** nothing for P35. Deferred minors are listed in the P35 Log.
+

@@ -94,5 +94,36 @@ describe("ActionsPicker", () => {
     const sounds: Action[] = Array.from({ length: MAX_ACTIONS }, () => ({ type: "sound", sound: "bark", on: "hub" }));
     renderActions(sounds);
     expect(screen.getByRole("button", { name: "Add sound" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add spoken phrase" })).toBeDisabled();
+  });
+
+  it("adds a spoken phrase row on the detecting device", () => {
+    const { onChange } = renderActions([]);
+    fireEvent.click(screen.getByRole("button", { name: "Add spoken phrase" }));
+    expect(onChange).toHaveBeenLastCalledWith([{ type: "speak", text: "Off the counter!", on: "detecting" }]);
+  });
+
+  it("edits a phrase's text and target, previews and removes it", () => {
+    const onPreviewSpeak = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <ActionsPicker
+        value={[{ type: "push" }, { type: "speak", text: "Off!", on: "detecting" }]}
+        onChange={onChange}
+        uploads={[]}
+        onPreviewSpeak={onPreviewSpeak}
+      />,
+    );
+    const row = screen.getByRole("group", { name: "Phrase 1" });
+    const input = within(row).getByLabelText("Phrase") as HTMLInputElement;
+    expect(input.maxLength).toBe(120);
+    fireEvent.change(input, { target: { value: "Get down!" } });
+    expect(onChange).toHaveBeenLastCalledWith([{ type: "push" }, { type: "speak", text: "Get down!", on: "detecting" }]);
+    fireEvent.change(within(row).getByLabelText("Say on"), { target: { value: "all" } });
+    expect(onChange).toHaveBeenLastCalledWith([{ type: "push" }, { type: "speak", text: "Off!", on: "all" }]);
+    fireEvent.click(within(row).getByRole("button", { name: "Preview phrase" }));
+    expect(onPreviewSpeak).toHaveBeenCalledWith("Off!");
+    fireEvent.click(within(row).getByRole("button", { name: "Remove phrase" }));
+    expect(onChange).toHaveBeenLastCalledWith([{ type: "push" }]);
   });
 });

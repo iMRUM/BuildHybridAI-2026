@@ -251,6 +251,9 @@ describe("HubScreen", () => {
   });
 });
 
+/** No TTS in tests: a critical event's read-aloud fails at once, so its siren starts at once (P35). */
+const noSpeech = { get: async () => Promise.reject(new Error("no speech in tests")) };
+
 describe("HubScreen sound actions (P12)", () => {
   const manager = (): HubSourceManager => ({
     load: vi.fn(async () => []),
@@ -278,7 +281,7 @@ describe("HubScreen sound actions (P12)", () => {
     });
     render(
       <HubScreen
-        deps={{ manager: manager(), router, hid: "h1", player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: watchEvents as never, watchRules: none as never }}
+        deps={{ manager: manager(), router, hid: "h1", player, resolveSound: resolveBuiltin, speech: noSpeech, soundsRepo: fakeSoundsRepo(), watchEvents: watchEvents as never, watchRules: none as never }}
       />,
     );
     const src = { id: "s1", name: "Kitchen cam", room: "Kitchen", kind: "file" as const, modalities: ["video" as const] };

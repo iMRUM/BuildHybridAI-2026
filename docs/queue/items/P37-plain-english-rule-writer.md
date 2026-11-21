@@ -64,3 +64,4 @@ amendments, "premise wrong" corrections.
     - "An hour" becomes "A hour";
     - duplicate notes would clash as React keys;
     - an owner-typed `</sentence>` reaches the prompt (owner-only, and the output is constrained).
+- 2026-11-21: Merged master (P35 speak action) into the branch; kept both the `writer` and `onPreviewSpeak` props in CustomEditor/RulesDrawer. `npm --prefix web test` → 109 files, 1153 passed; `tsc --noEmit` clean. The rule writer does not draft `speak` actions yet (possible follow-up).
