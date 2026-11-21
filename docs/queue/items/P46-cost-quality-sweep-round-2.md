@@ -54,3 +54,19 @@ amendments, "premise wrong" corrections.
   | call-for-help | 4 / 24 | 78 / 58 | 78 / 58 |
 
   The beep-pattern check removes every cloud smoke false alarm (microwave, kettle, piano). Audio is far below P32 (whole clips: glass P100/R73, help P100/R75) because the app's window holds only ~1 s of the event after the trigger. So the window's placement became a sweep axis (`audioAfterMs`). Raw run: `docs/evidence/runs/sweep-2026-11-21T18-32-48-778Z.json`.
+- 2026-11-21: **price batch** (9 configs, 700 calls, 2 repeats each, one setting changed from live). Raw: `docs/evidence/runs/sweep-2026-11-21T18-54-28-685Z.json` (saved file name is from its start). App column; "vs base" is the owner's keep rule against live on shared clips.
+
+  | config | changed | audio app P / R (smoke, baby, glass, help) | $/visual call | $/audio call | p50 | vs base |
+  |---|---|---|---|---|---|---|
+  | live | – | 100/67, 100/67, 47/53, 78/58 | $0.00102 | $0.00081 | 1.8 s | base |
+  | audio-2+3 | window 2 s before + 3 s after | 100/100, 100/88, 83/50, 67/50 | – | $0.00081 | 2.1 s | ask |
+  | audio-1+4 | window 1 s before + 4 s after | 100/75, 100/88, 100/70, 100/88 | – | $0.00081 | 2.0 s | ask (+6 clips, −1: glass-break-1) |
+  | audio-3s | 2 s before + 1 s after | 100/75, 75/38, 100/60, 63/63 | – | $0.00080 | 1.9 s | ask |
+  | think-off | no thinking config | 100/88, 100/75, 78/70, 71/63 | $0.00102 | $0.00081 | 1.9 s | ask |
+  | think-low | thinking LOW | 100/75, 100/75, 54/70, 86/75 | $0.00103 | $0.00080 | 1.9 s | ask |
+  | frames-1 | 1 frame | visual all 100/100 | $0.00055 | – | 1.1 s | **keep** |
+  | frames-3 | 3 frames | visual worst R 75 | $0.00087 | – | 1.2 s | drop |
+  | jpeg-384 | 384 px | visual worst R 75 | $0.00102 | – | 1.3 s | drop |
+  | jpeg-960 | 960 px | visual all 100/100 | $0.00102 | – | 1.2 s | drop |
+
+  Findings: JPEG size does not change the price (fixed tokens per image), and thinking level does not either on flash-lite (output tokens identical). Audio length is not a price lever either (2 s ≈ 64 tokens). The only price lever is the frame count: 1 frame halves visual cost and latency with no loss on these clips. person-fallen has only 3 positives, so one frame for falls is not proven. The accuracy lever is the audio window's placement. Owner (2026-11-21): try both 1+4 and 2+3 in the accuracy batch.
