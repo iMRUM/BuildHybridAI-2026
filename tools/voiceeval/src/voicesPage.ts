@@ -2,7 +2,8 @@
 // line; gemini-3.8-flash transcribes them clean and through a noisy room. Browser only.
 import type { AI } from "firebase/ai";
 import { TTS_MODEL, TTS_STYLE } from "../../../web/src/voice/tts";
-import { recordingCall, transcriptSchema, withRetry } from "./cloud";
+import { recordingCall, transcriptSchema } from "./cloud";
+import { withRetry } from "./retry";
 import { decodeWav, mixRoom, toWav } from "./mix";
 import { PRICES_CHECKED, usageCostUsd } from "./pricing";
 import { PHRASES, pickVoice, VOICES, voiceRows, type PhraseResult } from "./voices";
@@ -30,9 +31,9 @@ const b64 = (bytes: Uint8Array) => {
 export async function runVoices(d: VoicesDeps): Promise<string> {
   const call = recordingCall(d.ai, (u, model) => d.spend(usageCostUsd(u, model)));
   const transcribe = async (wav: Uint8Array) => {
-    d.guard();
     const res = await withRetry(() =>
       call({ model: JUDGE_MODEL, prompt: JUDGE_PROMPT, parts: [{ inlineData: { mimeType: "audio/wav", data: b64(wav) } }], schema: transcriptSchema, timeoutMs: 30_000 }),
+      { guard: d.guard },
     );
     const parsed = JSON.parse(res.text) as { text?: unknown };
     return typeof parsed.text === "string" ? parsed.text : "";

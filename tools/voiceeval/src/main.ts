@@ -6,7 +6,8 @@ import { classifyClip } from "../../../web/src/checkin/cloudCheckin";
 import { oneLine, toOutcome } from "../../../web/src/checkin/session";
 import { blobToBase64 } from "../../../web/src/inference/router/blob";
 import { clipRel, validateCases, type Case, type Split } from "./cases";
-import { evalSynth, recordingCall, withRetry } from "./cloud";
+import { evalSynth, recordingCall } from "./cloud";
+import { withRetry } from "./retry";
 import { callsAllowed } from "./guard";
 import { encodeOpus, renderCase } from "./mix";
 import { PRICES_CHECKED, usageCostUsd } from "./pricing";
@@ -72,7 +73,7 @@ async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {
   }));
 }
 
-const synth = evalSynth(ai, spend);
+const synth = evalSynth(ai, spend, guard);
 
 async function generate() {
   stopFlag = false;
@@ -128,7 +129,7 @@ async function classify() {
     const t0 = performance.now();
     let run: Run;
     try {
-      const reply = await withRetry(() => classifyClip(call, clips.get(c.id)!, m));
+      const reply = await withRetry(() => classifyClip(call, clips.get(c.id)!, m), { guard });
       const heard = oneLine(reply.heard);
       const outcome = toOutcome(reply.outcome, heard);
       run = { caseId: c.id, model: m, outcome, heard: outcome === "no-answer" ? "" : heard, latencyMs: performance.now() - t0, costUsd: cost };

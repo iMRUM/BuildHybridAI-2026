@@ -66,6 +66,14 @@ describe("score", () => {
     expect(ships(s)).toBe(false);
   });
 
+  it("a run cut short (escalating cases never classified) does not ship", () => {
+    const cases = [mkCase("a", "ok"), mkCase("h", "needs-help"), mkCase("n", "no-answer")];
+    const s = score(cases, [run("a", "ok")], M, "tune");
+    expect(s.unsafe).toEqual([]);
+    expect(s.okKept).toBe(1);
+    expect(ships(s)).toBe(false);
+  });
+
   it("reports latency and cost per check-in", () => {
     const s = score(
       [mkCase("a", "ok")],

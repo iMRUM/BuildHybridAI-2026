@@ -5,6 +5,7 @@ import { withThinkingFallback } from "../../../web/src/inference/cloud/verifier"
 import { base64ToBytes, TTS_MODEL } from "../../../web/src/voice/tts";
 import { pcmToWav } from "../../../web/src/voice/wav";
 import { usageCostUsd, type UsageMetadataLike } from "./pricing";
+import { withRetry } from "./retry";
 
 /** Calls cost money; every call reports its cost here. */
 export type Spend = (usd: number) => void;
@@ -40,26 +41,13 @@ export function recordingCall(ai: AI, onUsage: (u: UsageMetadataLike, model: str
   };
 }
 
-/** Retries a call on 429 / 503 with backoff (the quota project may rate-limit a burst). */
-export async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
-  for (let i = 0; ; i++) {
-    try {
-      return await fn();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (i >= tries - 1 || !/429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|AppCheck: Fetch/i.test(msg)) throw e;
-      await new Promise((r) => setTimeout(r, 2000 * 2 ** i));
-    }
-  }
-}
-
 const NON_ENGLISH = /in (spanish|french|german|italian|portuguese)/i;
 
 /**
  * TTS with a voice and a style line, as the app's createFirebaseSynth does (same model and output),
  * but with the case's own style and the usage kept for cost. Non-English styles drop the en-US hint.
  */
-export function evalSynth(ai: AI, spend: Spend) {
+export function evalSynth(ai: AI, spend: Spend, guard: () => void) {
   const models = new Map<string, ReturnType<typeof getGenerativeModel>>();
   const modelFor = (voice: string, english: boolean) => {
     const key = `${voice}|${english}`;
@@ -77,7 +65,7 @@ export function evalSynth(ai: AI, spend: Spend) {
     return models.get(key)!;
   };
   return async (text: string, voice: string, style: string): Promise<{ wav: Uint8Array; usd: number }> => {
-    const r = await withRetry(() => modelFor(voice, !NON_ENGLISH.test(style)).generateContent(`${style} ${text}`));
+    const r = await withRetry(() => modelFor(voice, !NON_ENGLISH.test(style)).generateContent(`${style} ${text}`), { guard });
     const usd = usageCostUsd((r.response.usageMetadata ?? {}) as UsageMetadataLike, TTS_MODEL);
     spend(usd);
     const data = r.response.inlineDataParts()?.[0]?.inlineData.data;
