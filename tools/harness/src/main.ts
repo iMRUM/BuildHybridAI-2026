@@ -22,12 +22,13 @@ import { createBudget, QUOTA_KEY } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAppAudio, repoUrl } from "./media";
 import { scoreRun, toMarkdown, type Outcome, type RuleStats } from "./metrics";
-import { compareMarkdown, parseSweep, PRESETS, QUOTA_ENDS_MS, quotaOpen, reportMarkdown, type RunConfig, type SweepRecord } from "./sweep";
+import { compareMarkdown, parseSweep, PRESETS, QUOTA_ENDS_MS, reportMarkdown, type RunConfig, type SweepRecord } from "./sweep";
 import { createSweepStore } from "./sweepStore";
+import { runConfigWith, type RunRow } from "./runner";
 import { BANDS, bandSweep, perRuleBest, simulateHandoff } from "./cascade";
 import { loadReferences, withReferences, type Reference } from "./references";
 import type { ThinkingMode } from "../../../web/src/inference/cloud/verifier";
-import { AUDIO_RULES, callCostUsd, estimateJobUsd, estimateRunUsd, planJobs, VISUAL_RULES, type Job } from "./plan";
+import { AUDIO_RULES, estimateRunUsd, planJobs, VISUAL_RULES, type Job } from "./plan";
 import { PRICES } from "./pricing";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -47,7 +48,6 @@ const onQuota = ENV.name === "quota";
 const budget = onQuota ? createBudget(storage, Infinity, QUOTA_KEY) : createBudget(storage);
 const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
 
-type RunRow = Outcome & { costUsd: number };
 /** Harness-only example sounds (P46 Task 7): built once per page, on first use. */
 const REFS_AVAILABLE = true;
 let refsPromise: Promise<Reference[]> | null = null;
@@ -352,84 +352,28 @@ async function runDevice() {
   }
 }
 
-/**
- * Runs one config, a call at a time. Stops before any call after the quota closes (Mon 2026-11-23
- * 23:59 PT), on Stop, or at the budget cap; the record then has complete: false.
- */
+/** One config through the tested runner (runner.ts), with this page's verifier, budget and Stop button. */
 async function runConfig(
   cfg: RunConfig,
   onProgress: (rows: RunRow[], costUsd: number, message: string) => void,
 ): Promise<SweepRecord & { rows: RunRow[] }> {
-  const jobs = planJobs(clips, cfg.rules, cfg.repeats, cfg.frames);
-  const rows: RunRow[] = [];
-  const date = new Date().toISOString();
-  let cost = 0;
-  const record = (complete: boolean, error?: string) => ({ config: cfg, date, complete, rows, costUsd: cost, ...(error ? { error } : {}) });
-  if (!(cfg.model in PRICES)) return record(false, `no price for ${cfg.model} in pricing.ts`);
   const config: CloudConfig = { modelName: cfg.model, promptVersion: cfg.promptVersion, source: remoteConfig.source };
   let call = firebaseModelCall(ai);
-  if (cfg.references) {
-    try {
-      call = withReferences(call, await references());
-    } catch (err) {
-      return record(false, `references: ${String(err)}`);
-    }
-  }
-  const verifier = createCloudVerifier({ call, config, thinking: cfg.thinking });
   const byId = new Map(clips.map((c) => [c.id, c]));
-  for (const [i, job] of jobs.entries()) {
-    if (stopRequested) {
-      onProgress(rows, cost, `${cfg.label}: stopped after ${i} of ${jobs.length} calls.`);
-      return record(false, "stopped");
-    }
-    if (onQuota && !quotaOpen(Date.now())) {
-      onProgress(rows, cost, "Quota closed at Mon 2026-11-23 23:59 PT: no more calls on the quota project.");
-      return record(false, "quota closed");
-    }
-    if (!budget.canAfford(estimateJobUsd(job, cfg.model))) {
-      onProgress(rows, cost, `Stopped: the next call would cross the $${budget.capUsd.toFixed(2)} cap.`);
-      return record(false, "budget cap");
-    }
-    onProgress(rows, cost, `${cfg.label}: call ${i + 1} of ${jobs.length}: ${job.clipId} (${job.callRuleIds.join(", ")})…`);
-    // A clip that cannot be read (e.g. a video seek that never finishes) counts as an error for
-    // that clip instead of ending the whole run.
-    const { results, gate } = await runJob(verifier, job, byId.get(job.clipId)!, cfg).catch((err) => ({
-      results: job.callRuleIds.map(
-        (ruleId): CloudResult => ({
-          ok: false,
-          reason: "unavailable",
-          message: `media: ${String(err)}`,
-          ruleId,
-          latencyMs: 0,
-          model: cfg.model,
-          promptVersion: cfg.promptVersion,
-          usage: null,
-        }),
-      ),
-      gate: undefined,
-    }));
-    const callCost = callCostUsd(results, job, cfg.model);
-    budget.add(callCost);
-    cost += callCost;
-    // One call's cost and tokens, split evenly over the rows it is scored on.
-    const usage = results.find((r) => r.usage)?.usage;
-    const scored = results.filter((r) => r.ruleId in job.score);
-    const n = Math.max(1, scored.length);
-    for (const result of scored)
-      rows.push({
-        clipId: job.clipId,
-        ruleId: result.ruleId,
-        label: job.score[result.ruleId],
-        result,
-        repeat: job.repeat,
-        costUsd: callCost / n,
-        inputTokens: (usage?.inputTokens ?? 0) / n,
-        outputTokens: (usage?.outputTokens ?? 0) / n,
-        ...(gate ? { gate } : {}),
-      });
-    onProgress(rows, cost, "");
-  }
-  return record(true);
+  let verifier: ReturnType<typeof createCloudVerifier> | null = null;
+  return runConfigWith(cfg, {
+    jobs: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames),
+    prepare: cfg.references ? async () => void (call = withReferences(call, await references())) : undefined,
+    runJob: (job) => {
+      verifier ??= createCloudVerifier({ call, config, thinking: cfg.thinking });
+      return runJob(verifier, job, byId.get(job.clipId)!, cfg);
+    },
+    now: () => Date.now(),
+    onQuota,
+    budget,
+    stopRequested: () => stopRequested,
+    onProgress,
+  });
 }
 
 function begin() {
