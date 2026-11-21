@@ -163,5 +163,6 @@ export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: 
 /**
  * The version to use when Remote Config has none: the harness winner, not the newest.
  * 2026-11-18 (flash-lite): v2 scored best; v3 was no better on smoke alarms and worse on babies.
+ * 2026-11-21 (flash-lite, P32): v5 beats v2 (help P100/R75 vs P88/R58; glass P100/R73 vs P92/R80).
  */
-export const LATEST_PROMPT_VERSION = 2;
+export const LATEST_PROMPT_VERSION = 5;
