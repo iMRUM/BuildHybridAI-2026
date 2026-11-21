@@ -105,9 +105,9 @@ export class WebRtcSource extends StreamSource {
     return rtt;
   }
 
-  send(cmd: { type: string; [k: string]: unknown }): Promise<Reply> {
+  send(cmd: { type: string; [k: string]: unknown }, opts?: { timeoutMs?: number }): Promise<Reply> {
     try {
-      return this.openChannel().send(cmd);
+      return this.openChannel().send(cmd, opts);
     } catch (err) {
       return Promise.reject(err);
     }

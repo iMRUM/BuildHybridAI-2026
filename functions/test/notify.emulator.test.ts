@@ -4,6 +4,7 @@ import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { BatchResponse, MulticastMessage } from "firebase-admin/messaging";
 import { abandonEscalation, notifyEvent, releaseLease } from "../src/notify.js";
+import { handleEventWritten } from "../src/onEvent.js";
 
 const PROJECT = "hearthguard-2026";
 let db: Firestore;
@@ -330,5 +331,83 @@ describe("notifyEvent escalation", () => {
     expect((await db.doc("households/h1/events/e1").get()).get("escalatedAt")).toBeInstanceOf(
       Timestamp,
     );
+  });
+});
+
+describe("handleEventWritten (P34 voice check-in)", () => {
+  const ev = () => db.doc("households/h1/events/e1");
+  const after = async () => (await ev().get()).data() as never;
+  beforeEach(async () => {
+    await clear();
+    await seed();
+    await ev().update({
+      actions: [{ type: "push" }, { type: "escalate" }],
+      ack: null,
+      escalatedAt: null,
+      notifiedAt: Timestamp.now(),
+    });
+    await db.doc("households/h1/pushClaims/e1").set({ state: "sent" });
+  });
+
+  it("escalates at once on needs-help, and a later sweep-style call does not resend", async () => {
+    await ev().update({ checkin: { outcome: "needs-help", transcript: "help", at: Timestamp.now() } });
+    const { send, calls } = fakeSend();
+    await handleEventWritten(db, send, "h1", "e1", await after());
+    expect(calls).toHaveLength(1);
+    expect(calls[0].tokens).toEqual(["t3"]);
+    expect(calls[0].webpush?.notification?.body).toBe("Asked for help at the voice check-in. Smoke near the stove");
+    expect((await ev().get()).get("escalatedAt")).toBeInstanceOf(Timestamp);
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), { kind: "escalation", afterSec: 60 })).toBe("already-sent");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("escalates at once on no-answer", async () => {
+    await ev().update({ checkin: { outcome: "no-answer", transcript: "", at: Timestamp.now() } });
+    const { send, calls } = fakeSend();
+    await handleEventWritten(db, send, "h1", "e1", await after());
+    expect(calls).toHaveLength(1);
+    expect(calls[0].tokens).toEqual(["t3"]);
+  });
+
+  it("never escalates after ok, not even from the sweep", async () => {
+    await ev().update({ checkin: { outcome: "ok", transcript: "I'm fine", at: Timestamp.now() } });
+    const { send, calls } = fakeSend();
+    await handleEventWritten(db, send, "h1", "e1", await after());
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), { kind: "escalation", afterSec: 60 })).toBe("skipped");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("does not escalate early when a primary already acknowledged", async () => {
+    await ev().update({
+      ack: { by: "u1", at: Timestamp.now(), kind: "seen" },
+      checkin: { outcome: "no-answer", transcript: "", at: Timestamp.now() },
+    });
+    const { send, calls } = fakeSend();
+    await handleEventWritten(db, send, "h1", "e1", await after());
+    expect(calls).toHaveLength(0);
+  });
+
+  it("escalates at once even while another invocation still holds the primary push, then asks for a retry", async () => {
+    await ev().update({
+      notifiedAt: null,
+      checkin: { outcome: "no-answer", transcript: "", at: Timestamp.now() },
+    });
+    await db
+      .doc("households/h1/pushClaims/e1")
+      .set({ state: "sending", leaseUntil: Timestamp.fromMillis(Date.now() + 60_000) });
+    const { send, calls } = fakeSend();
+    await expect(handleEventWritten(db, send, "h1", "e1", await after())).rejects.toThrow(/retrying/);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].tokens).toEqual(["t3"]);
+    expect((await ev().get()).get("escalatedAt")).toBeInstanceOf(Timestamp);
+  });
+
+  it("still sends the primary push for a new confirmed event", async () => {
+    await ev().update({ notifiedAt: null });
+    await db.doc("households/h1/pushClaims/e1").delete();
+    const { send, calls } = fakeSend();
+    await handleEventWritten(db, send, "h1", "e1", await after());
+    expect(calls).toHaveLength(1);
+    expect(calls[0].tokens.sort()).toEqual(["t1", "t2"]);
   });
 });

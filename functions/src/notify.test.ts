@@ -3,6 +3,7 @@ import {
   buildEscalationMessage,
   buildMessage,
   DEAD_TOKEN_CODES,
+  escalateNow,
   primaryUids,
   secondaryUids,
   shouldEscalate,
@@ -149,5 +150,35 @@ describe("buildEscalationMessage", () => {
   it("falls back to the rule name without alertText", () => {
     const n = buildEscalationMessage({ ...base, alertText: null }, "h1", "e1", ["t"], 30);
     expect(n.webpush?.notification?.body).toBe("No one has responded for 30 s. Unattended fire");
+  });
+});
+
+describe("voice check-in (P34)", () => {
+  const esc = { ...base, actions: [{ type: "escalate" }], ack: null, escalatedAt: null };
+  const withCheckin = (outcome: string) => ({ ...esc, checkin: { outcome } });
+
+  it("shouldEscalate is false once the person said they are OK", () => {
+    expect(shouldEscalate(withCheckin("ok"))).toBe(false);
+    expect(shouldEscalate(withCheckin("no-answer"))).toBe(true);
+    expect(shouldEscalate({ ...esc, checkin: null })).toBe(true);
+  });
+
+  it("escalateNow is true only for needs-help or no-answer on an escalatable event", () => {
+    expect(escalateNow(withCheckin("needs-help"))).toBe(true);
+    expect(escalateNow(withCheckin("no-answer"))).toBe(true);
+    expect(escalateNow(withCheckin("ok"))).toBe(false);
+    expect(escalateNow({ ...esc })).toBe(false);
+    expect(escalateNow({ ...esc, checkin: null })).toBe(false);
+    expect(escalateNow({ ...withCheckin("needs-help"), ack: { by: "u1" } })).toBe(false);
+    expect(escalateNow({ ...withCheckin("no-answer"), escalatedAt: { seconds: 1 } })).toBe(false);
+    expect(escalateNow({ ...withCheckin("needs-help"), actions: [{ type: "push" }] })).toBe(false);
+    expect(escalateNow(undefined)).toBe(false);
+  });
+
+  it("the backup push says why it came early", () => {
+    const help = buildEscalationMessage(withCheckin("needs-help"), "h1", "e1", ["t"], 0);
+    expect(help.webpush?.notification?.body).toBe("Asked for help at the voice check-in. Smoke near the stove");
+    const none = buildEscalationMessage(withCheckin("no-answer"), "h1", "e1", ["t"], 0);
+    expect(none.webpush?.notification?.body).toBe("No answer to the voice check-in. Smoke near the stove");
   });
 });

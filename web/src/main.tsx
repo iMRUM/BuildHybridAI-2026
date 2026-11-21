@@ -1,4 +1,5 @@
-import "./firebase/app"; // must stay first: App Check before anything else
+import "./polyfills"; // old phone browsers (camera nodes); no Firebase code runs here
+import "./firebase/app"; // must come before everything else Firebase: App Check first
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";

@@ -10,23 +10,17 @@ import { runSweep } from "./escalate.js";
 import { iceServersFor } from "./turn.js";
 import * as members from "./members.js";
 import { toHttpsError, type Caller } from "./members.js";
-import { notifyEvent, shouldNotify, throwIfUnsettled, type EventLike } from "./notify.js";
+import type { EscalationLike } from "./notify.js";
+import { handleEventWritten } from "./onEvent.js";
 
 initializeApp();
 
 export const onEventWritten = onDocumentWritten(
   { document: "households/{hid}/events/{eventId}", region: "us-central1", retry: true },
   async (event) => {
-    const after = event.data?.after.data() as EventLike | undefined;
-    if (!shouldNotify(after)) return;
+    const after = event.data?.after.data() as EscalationLike | undefined;
     const { hid, eventId } = event.params;
-    const result = await notifyEvent(
-      getFirestore(),
-      (m) => getMessaging().sendEachForMulticast(m),
-      hid,
-      eventId,
-    );
-    throwIfUnsettled(result);
+    await handleEventWritten(getFirestore(), (m) => getMessaging().sendEachForMulticast(m), hid, eventId, after);
   },
 );
 
