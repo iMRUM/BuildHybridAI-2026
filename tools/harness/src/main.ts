@@ -338,7 +338,20 @@ async function run() {
         break;
       }
       status(`Call ${i + 1} of ${jobs.length}: ${esc(job.clipId)} (${job.callRuleIds.join(", ")})…`);
-      const results = await runJob(verifier, job, byId.get(job.clipId)!);
+      // A clip that cannot be read (e.g. a video seek that never finishes) counts as an error for
+      // that clip instead of ending the whole run.
+      const results = await runJob(verifier, job, byId.get(job.clipId)!).catch((err): CloudResult[] =>
+        job.callRuleIds.map((ruleId) => ({
+          ok: false,
+          reason: "unavailable",
+          message: `media: ${String(err)}`,
+          ruleId,
+          latencyMs: 0,
+          model: s.model,
+          promptVersion: s.promptVersion,
+          usage: null,
+        })),
+      );
       const cost = callCostUsd(results, job, s.model);
       budget.add(cost);
       runCost += cost;

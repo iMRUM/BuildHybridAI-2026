@@ -31,6 +31,19 @@ function once(el: HTMLMediaElement | HTMLImageElement, ok: string): Promise<void
   });
 }
 
+// Chrome sometimes never fires "seeked" (seen 2026-11-21 on a looped still-image clip, which hung a
+// 174-call run). Wait up to SEEK_TIMEOUT_MS, nudge the time and retry, then fail the clip loudly.
+const SEEK_TIMEOUT_MS = 4000;
+async function seekTo(video: HTMLVideoElement, t: number, file: string): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const seeked = once(video, "seeked").then(() => true);
+    video.currentTime = t + attempt * 0.001;
+    const ok = await Promise.race([seeked, new Promise<boolean>((r) => setTimeout(() => r(false), SEEK_TIMEOUT_MS))]);
+    if (ok) return;
+  }
+  throw new Error(`${file}: video seek to ${t.toFixed(2)} s never finished`);
+}
+
 async function blobUrl(url: string): Promise<string> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
@@ -53,13 +66,12 @@ export async function extractFrames(file: string, spec: FrameSpec | undefined): 
     video.preload = "auto";
     const meta = once(video, "loadeddata");
     video.src = src;
-    await meta;
+    const loaded = await Promise.race([meta.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 3 * SEEK_TIMEOUT_MS))]);
+    if (!loaded) throw new Error(`${file}: video never loaded`);
     const frames: Frame[] = [];
     for (let i = 0; i < spec.count; i++) {
       const at = spec.startSec + (i * spec.spacingMs) / 1000;
-      const seeked = once(video, "seeked");
-      video.currentTime = Math.min(at, Math.max(0, video.duration - 0.05));
-      await seeked;
+      await seekTo(video, Math.min(at, Math.max(0, video.duration - 0.05)), file);
       frames.push({ mimeType: "image/jpeg", data: toJpeg(video, video.videoWidth, video.videoHeight), atMs: Math.round(at * 1000) });
     }
     return frames;
