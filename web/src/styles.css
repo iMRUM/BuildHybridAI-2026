@@ -208,7 +208,7 @@ input.switch:disabled { opacity: 0.55; cursor: default; }
   display: flex; flex-direction: column; gap: var(--s1); padding: var(--s4);
   border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); text-decoration: none;
 }
-a.card:hover { border-color: var(--accent); }
+a.card:hover { border-color: var(--accent-line); }
 .panel { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); padding: var(--s3) var(--s4); }
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0; width: min(34rem, 100vw); z-index: 20;
@@ -263,16 +263,45 @@ a.card:hover { border-color: var(--accent); }
   padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); background: var(--card);
 }
 .header button, .header .button { padding: 0.4rem 0.75rem; min-height: 36px; }
+.header .pill { background: var(--soft); border-color: transparent; }
+.header .pill.error { background: var(--error-bg); border-color: var(--crit-line); color: var(--crit-text); }
+.header-account a { color: var(--muted); text-underline-offset: 3px; }
+.header-account a:hover { color: var(--fg); }
 .header-banner { margin: var(--s2) var(--s4) 0; }
-.brand { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; text-decoration: none; font-size: 1.05rem; }
-.brand svg { width: 1.6rem; height: 1.6rem; }
-.modes { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
-.mode-card { min-height: 8rem; }
-.mode-card svg { width: 2rem; height: 2rem; color: var(--accent); }
-.mode-card strong { font-size: 1.05rem; }
-.mode-card em { color: var(--accent); font-size: var(--t-sm); font-style: normal; }
-.signin { max-width: 24rem; margin: var(--s6) auto; align-items: flex-start; gap: var(--s3); }
-.signin .brand svg { width: 2.5rem; height: 2.5rem; }
+.brand {
+  display: inline-flex; align-items: center; gap: var(--s2); text-decoration: none;
+  font-family: var(--font-serif); font-weight: 600; font-size: 1.25rem; letter-spacing: -0.005em;
+}
+.brand svg { width: 2rem; height: 2rem; flex: none; }
+
+/* First screens (sign-in, mode picker): one calm column, the mark, a serif question, the footer last. */
+.first-screen { display: flex; flex-direction: column; gap: var(--s3); max-width: 30rem; margin: 0 auto; }
+.first-screen h1 { margin: var(--s2) 0 0; }
+.first-screen > p { margin: 0; }
+.first-mark { width: 64px; height: 64px; flex: none; }
+.first-cta { margin-top: auto; padding-top: var(--s6); display: flex; flex-direction: column; gap: var(--s2); text-align: center; }
+.first-cta p { margin: 0; }
+.modes { display: grid; gap: var(--s3); grid-template-columns: 1fr; margin-top: var(--s3); }
+.mode-card {
+  display: grid; grid-template-columns: 2rem 1fr; align-items: center; gap: var(--s4);
+  min-height: 5.25rem; padding: var(--s4) var(--s5); border-radius: var(--r-lg); color: var(--fg);
+  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--glow-line), 0 0 18px var(--glow); transform: translateY(-1px); }
+.mode-card svg { width: 1.75rem; height: 1.75rem; color: var(--accent-line); }
+.mode-text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.mode-card strong { font-size: 1.0625rem; }
+.mode-card em { color: var(--accent-line); font-size: var(--t-sm); font-style: normal; }
+/* Sign-in has no header: the column fills the viewport so the footer sits at the bottom. */
+.signin { min-height: 100dvh; display: flex; flex-direction: column; padding-top: var(--s6); padding-bottom: var(--s5); }
+.signin .first-screen { flex: 1; width: 100%; }
+.signin .stack { max-width: none; margin-top: var(--s3); }
+.signin-pitch { color: var(--muted); font-size: 1.0625rem; }
+@media (min-width: 720px) {
+  .signin { justify-content: center; }
+  .signin .first-screen { flex: 0 1 auto; }
+}
 
 .header-status { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; }
 .header-account { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
