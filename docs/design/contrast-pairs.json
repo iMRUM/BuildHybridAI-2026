@@ -26,5 +26,12 @@
   {"name": "light: cloud on card", "fg": "#2450b0", "bg": "#fffaf0", "min": 4.5},
   {"name": "light: crit-fg on crit (alert block)", "fg": "#fff6ee", "bg": "#b8321f", "min": 4.5},
   {"name": "light: crit-line on card (alarm ring, UI)", "fg": "#b8321f", "bg": "#fffaf0", "min": 3},
-  {"name": "light: crit-text on card", "fg": "#a52a17", "bg": "#fffaf0", "min": 4.5}
+  {"name": "light: crit-text on card", "fg": "#a52a17", "bg": "#fffaf0", "min": 4.5},
+  {"name": "light: ok on bg", "fg": "#11703a", "bg": "#f6ecd9", "min": 4.5},
+  {"name": "light: warn on bg", "fg": "#9a4a07", "bg": "#f6ecd9", "min": 4.5},
+  {"name": "light: error on bg", "fg": "#b91c1c", "bg": "#f6ecd9", "min": 4.5},
+  {"name": "dark: ok on bg", "fg": "#4ade80", "bg": "#1b1510", "min": 4.5},
+  {"name": "dark: warn on bg", "fg": "#fbbf24", "bg": "#1b1510", "min": 4.5},
+  {"name": "dark: error on bg", "fg": "#f87171", "bg": "#1b1510", "min": 4.5},
+  {"name": "light: favicon mark-mono on white tab strip (UI)", "fg": "#a85b0c", "bg": "#ffffff", "min": 3}
 ]

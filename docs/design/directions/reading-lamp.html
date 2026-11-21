@@ -34,6 +34,7 @@
 .hybrid .path { flex: 1; height: 2px; min-width: 40px; background: linear-gradient(90deg, var(--device), var(--cloud)); opacity: .55; }
 .hybrid .path.thin { background: linear-gradient(90deg, var(--cloud), transparent); opacity: .5; }
 .hybrid .note { margin-left: 24px; font-size: 14px; color: var(--muted); max-width: 300px; }
+/* Mockup shortcut: animates box-shadow. P40 follows brief §5 (::after, opacity only). */
 @keyframes breathe { 0%,100% { box-shadow: 0 0 0 1px var(--glow-line), 0 0 28px var(--glow); } 50% { box-shadow: 0 0 0 1px var(--glow-line), 0 0 44px var(--glow); } }
 .tile.awake { animation: breathe 6s ease-in-out infinite; }
 </style>

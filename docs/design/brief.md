@@ -52,7 +52,9 @@ Token names follow P15's `web/src/styles.css`. New tokens: `--soft`, `--accent-l
 | `--crit-fg` | `#fff6ee` | `#fff6ee` | text on `--crit` |
 | `--crit-line` | `#e0533a` | `#b8321f` | alarm tile ring |
 | `--crit-text` | `#ff8a6b` | `#a52a17` | critical text on cards |
-| `--error` / `--warn` / `--ok` | keep P15 values, re-check contrast on the new `--card` | same | form errors, banners |
+| `--error` | `#f87171` (P15) | `#b91c1c` (P15) | form errors |
+| `--warn` | `#fbbf24` (P15) | `#9a4a07` (darker than P15's `#b45309`, which is 4.28:1 on parchment) | warnings, "without a reason" |
+| `--ok` | `#4ade80` (P15) | `#11703a` (darker than P15's `#15803d`, which is 4.27:1 on parchment) | success |
 | `--tile-bg` | `#120d0a` | `#2a2019` | behind camera video |
 | `--glow` | `rgba(242,165,74,.20)` | `rgba(235,154,60,.25)` | awake glow |
 | `--glow-line` | `rgba(242,165,74,.45)` | `rgba(168,91,12,.40)` | awake outline |
@@ -67,15 +69,18 @@ dark:  fg/bg 14.79 · fg/card 13.72 · fg/soft 12.25 · muted/bg 7.65 · muted/c
 light: fg/bg 13.71 · fg/card 15.45 · fg/soft 12.56 · muted/bg 5.76 · muted/card 6.49
        accent-fg/accent 7.05 · accent-line/bg (UI) 4.30 · device/device-bg 5.03 · cloud/cloud-bg 5.89
        device/card 5.90 · cloud/card 7.08 · crit-fg/crit 5.59 · crit-line/card (UI) 5.74 · crit-text/card 6.85
+status: light ok/bg 5.26 · warn/bg 5.33 · error/bg 5.52 · dark ok/bg 10.37 · warn/bg 10.83 · error/bg 6.53
+favicon: mark-mono #a85b0c on a white tab strip (UI) 5.03
 ```
 
-P40 adds `--error`, `--warn`, `--ok` and the banner tints to `contrast-pairs.json` once it re-tunes them, and the check must stay green.
+P40 adds the banner tints (`--warn-bg`, `--error-bg`, `--info-bg`) and any new pair to `contrast-pairs.json`, and the check must stay green.
 
 **Theme scoping.** The hub is always dark (owner, 2026-11-21). P40: define the light tokens on
 `:root`, the dark tokens under both `@media (prefers-color-scheme: dark) { :root { … } }` and
-`[data-theme="dark"]`, and set `data-theme="dark"` on the hub's layout root (and
-`<meta name="theme-color" content="#1b1510">` while on `/hub`). Phone screens and the first
-screen follow the system. Set `color-scheme` to match on each.
+`[data-theme="dark"]`, and set `data-theme="dark"` **on `<html>`** while the route is `/hub`
+(remove it on leaving), so `body`, overscroll areas, scrollbars and portals are dark too. Set
+`color-scheme: dark` with it, and `<meta name="theme-color" content="#1b1510">`. Phone screens
+and the first screen follow the system.
 
 ## 3. Type
 
@@ -112,7 +117,9 @@ Renders: `mark-sizes.png` (16, 32 and 128 px on dark and light), `mark-512.png`.
 - App icons (`web/public/icons/icon-192.png`, `icon-512.png`, P40): the two-colour mark centred on
   `--bg` dark (`#1b1510`), mark at about 62% of the icon, so maskable safe-zone cropping keeps the
   ring handle. Update `manifest.webmanifest` `background_color` / `theme_color` to `#1b1510`.
-- Favicon: `mark.svg` directly.
+- Favicon: not `mark.svg` as is (amber `#f2a54a` is about 2:1 on a light tab strip). Use a
+  favicon SVG with `fill="#a85b0c"` by default and a
+  `<style>@media (prefers-color-scheme: dark) { … #f2a54a … }</style>` switch inside it.
 
 ## 5. Motion
 
@@ -123,6 +130,7 @@ One rule: **only awake things move, slowly; everything a person does gets a quic
   infinite. Implement it as a `::after` pseudo-element carrying the `--glow` shadow, animating
   **opacity only** (compositor-only, so it is cheap while the hub runs inference). At most one tile
   breathes at a time; the "Gemini Nano ready" dot and the hybrid pools glow statically.
+  (The mockup animates `box-shadow` for brevity; this section wins.)
 - **Responses** (open the rules drawer, expand details, press a button): 150–200 ms, `ease-out`,
   on `opacity` and `transform` only. List properties explicitly (never `transition: all`).
 - **Counts** in the hybrid flow update without animation (no count-up); they are data.
