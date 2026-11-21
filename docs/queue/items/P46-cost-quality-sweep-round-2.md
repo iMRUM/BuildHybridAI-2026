@@ -84,3 +84,13 @@ amendments, "premise wrong" corrections.
   - Example sounds confuse flash-lite: it hears the reference shout as the clip (help matches everything). Dropped; no follow-up item.
   - Cheap first with handoff to 3.8-flash gains nothing: flash-lite is almost never unsure (band 0.3–0.7 hands off no call; 0.1–0.9 hands off a few at no gain; always handing off is worse, 212 vs 217 correct). Its mistakes are confident.
   - Model per rule: only call-for-help is better on 3.8-flash (one more clip), at a second call per audio trigger and ~5 s. Not recommended.
+- 2026-11-21: **final runs.** On this branch's clips: `final-1f-1+4` and `final-2+3`, 3 repeats. Then master merged (`d1f58df`: P45's owner-reviewed labels, fire-free cross-labels; 59 clips, 207 calls per full config) and re-run, 3 repeats each: `m-live`, `m-1f-1+4`, `m-2+3`. Raw: `docs/evidence/runs/sweep-2026-11-21T19-22-56-689Z.json` (cumulative export, refreshed). flash-lite is not repeatable at temperature 0: glass recall at 1+4 was 70% in one 2-repeat run and 33% in the next 3-repeat one, so only pooled numbers are compared. Pooled v5 flash-lite runs per audio window, app column, P / R (TP, FP, FN):
+
+  | window | repeats | smoke | baby | glass | help |
+  |---|---|---|---|---|---|
+  | 4+1 (live) | 6 | 100/75 (18, 0, 6) | 100/63 (15, 0, 9) | 50/60 (18, 18, 12) | 79/63 (15, 4, 9) |
+  | 1+4 | 8 | 100/78 (25, 0, 7) | 100/78 (25, 0, 7) | 95/45 (18, 1, 22) | 100/69 (22, 0, 10) |
+  | 2+3 | 8 | 100/97 (31, 0, 1) | 100/94 (30, 0, 2) | 95/45 (18, 1, 22) | 81/66 (21, 5, 11) |
+
+  Visual on master's clips: 100/100 for every rule at 5 frames (`m-live`) and at 1 frame (`m-1f-1+4`); 1 frame $0.00055 vs $0.00100 per call.
+- 2026-11-21: on-device (Nano) visual run, master's clips, 1 repeat (`docs/evidence/runs/device-2026-11-21.json`): unattended-fire P67/R67, fire-attended P67/R100, stove-left-on P63/R100, person-fallen P100/R100, presence P82/R100. Six clips (candles, fireplace, one tree frame) failed "video never loaded" while Nano ran and are counted as errors (fix `harness on-device run marks a clip whose video never loads`, this branch). The cloud check removes every on-device false alarm in these clips.
