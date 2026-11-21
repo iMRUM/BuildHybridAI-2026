@@ -5,7 +5,7 @@
 }
 .rules-drawer-head h2 { margin: 0; font-size: var(--t-lg); }
 .rules-drawer-head h2:focus { outline: none; }
-.rules-drawer-body { flex: 1; overflow: auto; padding: var(--s4); display: flex; flex-direction: column; gap: var(--s4); }
+.rules-drawer-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: var(--s4); display: flex; flex-direction: column; gap: var(--s4); }
 .rules-group { display: flex; flex-direction: column; gap: var(--s2); }
 .rules-group h3 { margin: 0; font-size: var(--t-md); font-weight: 700; color: var(--muted); }
 /* The drawer slides in quietly (brief §5: 150–200 ms, opacity and transform only). */
@@ -13,6 +13,8 @@
 @keyframes drawer-in { from { opacity: 0; transform: translateX(1rem); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rules-drawer { animation: none; } }
 .rules-drawer-head h2 { font-family: var(--font-serif); font-weight: 600; }
+/* Brief §1: no all-caps labels. The shared .sev is uppercase for the phone screens (P42 decides those). */
+.rules-drawer .sev { text-transform: none; letter-spacing: 0; font-size: var(--t-sm); }
 .rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .rule-row {
   display: grid; grid-template-columns: auto 1fr auto; gap: var(--s1) var(--s3); align-items: start;

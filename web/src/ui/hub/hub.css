@@ -100,8 +100,12 @@
 }
 .tile.alert-warning { border: 2px solid var(--warn); }
 .tile.alert-critical { border: 2px solid var(--crit-line); }
-.tile-media { aspect-ratio: 16 / 9; background: var(--tile-bg); color: var(--muted); display: flex; align-items: center; justify-content: center; }
-.tile-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile-media {
+  aspect-ratio: 16 / 9; position: relative; overflow: hidden; flex: none;
+  background: var(--tile-bg); color: var(--muted); display: flex; align-items: center; justify-content: center;
+}
+/* Out of flow, so a 4:3 or portrait stream can't stretch the 16:9 window. */
+.tile-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .tile-state { flex-direction: column; gap: var(--s2); padding: var(--s4); text-align: center; }
 .tile-state p { margin: 0; }
 .tile-state .muted { color: var(--muted); }
@@ -109,7 +113,8 @@
 .tile-audio { gap: var(--s4); color: var(--cloud); }
 .tile-audio-icon { width: 2.5rem; height: 2.5rem; }
 .tile-audio meter { width: 60%; accent-color: var(--cloud); }
-.tile-info { padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.tile-info { padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 1; }
+.tile-actions { margin-top: auto; }
 .tile-title { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
 .tile-kind { width: 1.15rem; height: 1.15rem; flex: none; color: var(--accent-line); }
 .tile-room {
@@ -129,12 +134,12 @@
 .tile-actions button.link { min-height: 36px; }
 
 /* Where a verdict was decided (brief §6): teal on this laptop, blue in the cloud. Filled pills. */
-.where-badge {
-  flex: none; font-size: 0.8rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: var(--r-pill);
+.badge.where-badge {
+  flex: none; font-size: 0.8rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: var(--r-pill);
   border: 0; white-space: nowrap;
 }
-.where-badge.where-device { color: var(--device); background: var(--device-bg); }
-.where-badge.where-cloud { color: var(--cloud); background: var(--cloud-bg); border-style: none; }
+.badge.where-badge.where-device { color: var(--device); background: var(--device-bg); }
+.badge.where-badge.where-cloud { color: var(--cloud); background: var(--cloud-bg); }
 
 /* Add source */
 .add-source { min-height: 0; gap: var(--s3); }
@@ -150,6 +155,7 @@
 .event {
   display: flex; flex-direction: column; gap: 0.2rem; padding: var(--s3) var(--s2);
   border-top: 1px solid var(--line); animation: hub-in var(--dur) var(--ease-out);
+  content-visibility: auto; contain-intrinsic-size: auto 6rem; /* long event lists stay cheap */
 }
 .event.highlight {
   background: color-mix(in srgb, var(--crit-line) 8%, transparent);
@@ -200,6 +206,10 @@
 @keyframes hub-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .event { animation: none; } }
 
+/* Three tile columns only where each tile stays wide enough for its room name and badge. */
+@media (max-width: 1500px) {
+  .tiles[data-count="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1200px) {
   .hub-main { grid-template-columns: 1fr; }
   .hub-side { contain: none; min-height: 0; }

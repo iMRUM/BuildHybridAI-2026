@@ -38,6 +38,10 @@ describe("awakeSourceId", () => {
   it("never the alarming tile", () => {
     expect(awakeSourceId([d({ sourceId: "s1" })], sources, new Set(["s1"]), now)).toBeNull();
   });
+  it("skips an alarming tile to the next newest device decision", () => {
+    const recent = [d({ sourceId: "s1", at: now - 500 }), d({ sourceId: "s2", at: now - 2000 })];
+    expect(awakeSourceId(recent, sources, new Set(["s1"]), now)).toBe("s2");
+  });
   it("null for null recent", () => {
     expect(awakeSourceId(null, sources, none, now)).toBeNull();
   });
