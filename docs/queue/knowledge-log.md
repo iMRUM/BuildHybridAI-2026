@@ -666,3 +666,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** the audio-window follow-up (after P47); P18 and the Devpost text can quote `docs/evidence/accuracy.md`.
 - **Owner owes:** nothing for P46. The hosting deploy with the 1-frame change is approved and done at merge; see the check below.
 - **Verified live (2026-11-21):** P46 merged into master (`8451c1a`, web 1287 passed and harness 107 passed on the merged tree). Hosting only was deployed to `hearthguard-2026`. The live bundle `assets/index-CqAyquSo.js` is the same file as the merged build and contains `cloudFramesFor` (one frame for unattended-fire, fire-attended and stove-left-on, else 5). Remote Config was not touched (`gemini-3.5-flash-lite`, prompt v5).
+
+## 2026-11-21: P47 beep-pattern filter done
+
+- **What changed:** `detectAlarmPattern(pcm, rate)` in `web/src/triggers/beeps.ts`. Stress tests in `alarmStress.test.ts`: real alarms made distant (gain, pink noise, echo) keep T3; synthetic appliance beeps show no pattern. Tuning: `beepBandRatio` 0.6→0.5 and T3 beep length ≤1000 ms. The harness side (filtered "app" column) had already come with P46.
+- **Verified:** across the P46 sweep, every smoke-alarm positive carried T3 and no negative did. The filter loses no real alarm and removes every cloud smoke false alarm.
+- **Known limits (kept as tests):** a timer that copies T3 exactly passes. `smoke-alarm-real-1` with echo gives only one cycle in 6 s.
+- **Blockers:** none. **Next:** P55 (audio window 2 s + 3 s) is unblocked. When P45 merges, its new clips are picked up by `alarmStress.test.ts` automatically (it reads the manifest).
+- **Owner owes:** nothing.
