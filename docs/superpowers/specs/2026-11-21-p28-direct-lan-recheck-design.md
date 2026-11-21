@@ -8,7 +8,7 @@ A phone camera node on the same Wi-Fi as the hub should connect directly when An
 
 ## Findings before the test (2026-11-21)
 
-- Pixel 7a, Android 17, Chrome 157.0.8103.80 (targetSdk 36), on GilatMesh Wi-Fi (`192.168.10.4`); hub laptop `192.168.10.6`.
+- Pixel 7a, Android 17, Chrome 157.0.8103.80 (targetSdk 36), on home mesh Wi-Fi (`192.168.10.4`); hub laptop `192.168.10.6`.
 - Opening `http://192.168.10.6:8765` in phone Chrome: Android rejects it (`appops get com.android.chrome ACCESS_LOCAL_NETWORK` rejectTime a few seconds old, uid mode `ignore`).
 - `ACCESS_LOCAL_NETWORK: granted=true, flags=[REVOKED_COMPAT ...]` with no `USER_SET`. Bluetooth permissions in the Nearby devices group are user-granted. The Android docs say targetSdk-36 apps get an implicit grant; this device does not behave that way.
 - Laptop ufw drops inbound UDP by default.
