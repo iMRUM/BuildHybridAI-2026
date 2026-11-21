@@ -291,6 +291,11 @@ describe("rules", () => {
     await assertSucceeds(setDoc(ref, override({ actions: [{ type: "siren" }] }), { merge: true }));
   });
 
+  it("lets a primary override the stove-left-on built-in", async () => {
+    const ref = doc(alice(), "households/alice/rules/stove-left-on");
+    await assertSucceeds(setDoc(ref, override({ enabled: true, sources: ["cam1"] })));
+  });
+
   it("rejects an override for an unknown built-in id", async () => {
     await assertFails(setDoc(doc(alice(), "households/alice/rules/unattended_fire"), override({ enabled: false })));
   });

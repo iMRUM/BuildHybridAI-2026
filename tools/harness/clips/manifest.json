@@ -155,7 +155,8 @@
    "file": "tools/harness/clips/visual/red-kettle.jpg",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "stove-left-on": false
    },
    "room": "Kitchen",
    "unattended": true
@@ -165,11 +166,171 @@
    "file": "tools/harness/clips/visual/tea-steam.jpg",
    "modality": "visual",
    "labels": {
-    "unattended-fire": false
+    "unattended-fire": false,
+    "stove-left-on": false
    },
    "room": "Kitchen",
    "unattended": true,
    "note": "faint steam, amber tea in sunlight"
+  },
+  {
+   "id": "stove-pot-rape",
+   "file": "tools/harness/clips/visual/stove-pot-rape.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "steaming pot on an electric burner glowing red; nobody in frame"
+  },
+  {
+   "id": "stove-asparagus",
+   "file": "tools/harness/clips/visual/stove-asparagus.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "pot of asparagus boiling and steaming on a white hob"
+  },
+  {
+   "id": "stove-cooktop-off",
+   "file": "tools/harness/clips/visual/stove-cooktop-off.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "cold gas hob in a showroom, empty pot on top"
+  },
+  {
+   "id": "stove-kitchen-empty",
+   "file": "tools/harness/clips/visual/stove-kitchen-empty.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "empty kitchen, gas range off; its oven clock display is lit (not the hob)"
+  },
+  {
+   "id": "stove-electric-off",
+   "file": "tools/harness/clips/visual/stove-electric-off.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "cold electric coil hob, museum exhibit, lid on one zone"
+  },
+  {
+   "id": "stove-gas-off",
+   "file": "tools/harness/clips/visual/stove-gas-off.mp4",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "empty kitchen, camera panning past a cold gas range (first half); a Viking nameplate and a mixer are in view but illegible at 640 px",
+   "frames": {
+    "startSec": 0,
+    "count": 5,
+    "spacingMs": 1000
+   }
+  },
+  {
+   "id": "stove-pans-bubbling",
+   "file": "tools/harness/clips/visual/stove-pans-bubbling.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "two large pans bubbling and steaming on a hob, nobody in frame"
+  },
+  {
+   "id": "stove-gas-flame",
+   "file": "tools/harness/clips/visual/stove-gas-flame.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true,
+    "unattended-fire": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "close-up of a lit gas burner, nobody in frame; gas flame counts for both rules"
+  },
+  {
+   "id": "stove-pot-steaming",
+   "file": "tools/harness/clips/visual/stove-pot-steaming.mp4",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "fallback staged clip for the live check: 10 s loop generated from the stove-pans-bubbling still (static, bubbling and steam visible), nobody in frame",
+   "frames": {
+    "startSec": 0.5,
+    "count": 5,
+    "spacingMs": 1000
+   }
+  },
+  {
+   "id": "stove-kitchen-gas-off",
+   "file": "tools/harness/clips/visual/stove-kitchen-gas-off.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "kitchen with a cold gas range under a hood, flowers in front"
+  },
+  {
+   "id": "stove-range-cold",
+   "file": "tools/harness/clips/visual/stove-range-cold.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "old-style range with pots on the cold hob, museum-like kitchen"
+  },
+  {
+   "id": "stove-kitchen-bw",
+   "file": "tools/harness/clips/visual/stove-kitchen-bw.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "empty black-and-white kitchen, cooker top at the back right, off"
+  },
+  {
+   "id": "stove-gas-off-2",
+   "file": "tools/harness/clips/visual/stove-gas-off-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "empty kitchen, camera panning past a cold gas range (second half)",
+   "frames": {
+    "startSec": 0,
+    "count": 5,
+    "spacingMs": 1000
+   }
   },
   {
    "id": "child-kneeling",

@@ -45,8 +45,8 @@ describe("effectiveRules", () => {
 
   it("appends custom rules after built-ins, sorted by name", () => {
     const rules = effectiveRules({}, [custom("b", "Zebra"), custom("a", "Cat")]);
-    expect(rules.slice(7).map((r) => r.name)).toEqual(["Cat", "Zebra"]);
-    expect(rules).toHaveLength(9);
+    expect(rules.slice(8).map((r) => r.name)).toEqual(["Cat", "Zebra"]);
+    expect(rules).toHaveLength(10);
   });
 });
 

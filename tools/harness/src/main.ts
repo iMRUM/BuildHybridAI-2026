@@ -13,7 +13,10 @@ import {
   type CloudConfig,
   type CloudResult,
 } from "../../../web/src/inference/cloud";
+import { buildDevicePrompt, buildQuestions, DEVICE_PROMPT_VERSION, DEVICE_THRESHOLD, parseDeviceReply } from "../../../web/src/inference/router/devicePrompt";
+import { DEVICE_TIMEOUT_MS, nanoAvailability, onDeviceRunner } from "../../../web/src/inference/router/deviceModel";
 import { BUILTINS } from "../../../web/src/rules/builtins";
+import { emptyFramePersonRate, deviceStats, deviceThresholds, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
 import { createBudget } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAudio, repoUrl } from "./media";
@@ -25,7 +28,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const ruleById = new Map(BUILTINS.map((r) => [r.id, r]));
 const HARNESS_RULES = [...VISUAL_RULES, ...AUDIO_RULES];
-const DEFAULT_ON = new Set(["unattended-fire", "fire-attended", "person-fallen", "smoke-alarm", "baby-crying"]);
+const DEFAULT_ON = new Set(["unattended-fire", "fire-attended", "person-fallen", "stove-left-on", "smoke-alarm", "baby-crying"]);
 
 let storage: Storage | null = null;
 try {
@@ -40,7 +43,7 @@ type RunRow = Outcome & { costUsd: number };
 type RunRecord = { meta: Record<string, unknown>; rows: RunRow[]; markdown: string };
 declare global {
   interface Window {
-    __harness: { config?: CloudConfig; clips: ClipEntry[]; errors: string[]; lastRun?: RunRecord; running: boolean };
+    __harness: { config?: CloudConfig; clips: ClipEntry[]; errors: string[]; lastRun?: RunRecord; lastDeviceRun?: { meta: Record<string, unknown>; rows: DeviceClipRow[]; markdown: string }; running: boolean };
   }
 }
 window.__harness = { clips: [], errors: [], running: false };
@@ -72,6 +75,7 @@ function showBudget(extra = "") {
     `P06 spend so far: <b>$${spent.toFixed(4)}</b> of $${budget.capUsd.toFixed(2)} ` +
     `(remaining $${(budget.capUsd - spent).toFixed(4)}). ${extra}`;
 }
+const onDevice = () => $<HTMLSelectElement>("where").value === "on-device";
 const status = (html: string) => ($("status").innerHTML = html);
 
 async function init() {
@@ -107,13 +111,19 @@ async function init() {
   showBudget();
   document.querySelectorAll("fieldset input, fieldset select").forEach((el) =>
     el.addEventListener("change", () => {
-      $<HTMLButtonElement>("run").disabled = true;
-      status("Settings changed: dry run again before running.");
+      if (onDevice()) {
+        $<HTMLButtonElement>("run").disabled = false;
+        status("On-device mode: no dry run or budget gate. Run uses Nano on this machine.");
+      } else {
+        $<HTMLButtonElement>("run").disabled = true;
+        status("Settings changed: dry run again before running.");
+      }
     }),
   );
 }
 
 function dryRun() {
+  if (onDevice()) return status("On-device mode has no dry run: press Run.");
   const s = settings();
   const jobs = planJobs(clips, s.selected, s.repeats);
   let est: number;
@@ -192,7 +202,109 @@ async function runJob(verifier: ReturnType<typeof createCloudVerifier>, job: Job
   return verifier.classifyAudio({ rules, clip: clipData, room: clip.room, sourceName: "Harness microphone" });
 }
 
+const DEVICE_META = (date: string) => ({
+  model: "on-device (Nano)",
+  promptVersion: DEVICE_PROMPT_VERSION,
+  date,
+  costUsd: 0,
+  thresholds: {} as Record<string, number>,
+  where: "on-device" as const,
+});
+
+function renderDevice(rows: DeviceClipRow[], date: string) {
+  const stats = deviceStats(rows);
+  const markdown = toMarkdown(stats, { ...DEVICE_META(date), thresholds: deviceThresholds(stats) });
+  const n = (v: number | null) => (v === null ? "–" : (v * 100).toFixed(0) + "%");
+  $("stats").innerHTML =
+    "<table><tr><th>rule</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>precision</th><th>recall</th><th>p50 ms</th><th>p95 ms</th><th>errors</th></tr>" +
+    stats
+      .map(
+        (s) =>
+          `<tr><td>${s.ruleId}${s.enough ? "" : ' <span class="muted">(n too small)</span>'}</td><td>${s.tp}</td><td>${s.fp}</td><td>${s.fn}</td><td>${s.tn}</td>` +
+          `<td>${n(s.precision)}</td><td>${n(s.recall)}</td><td>${s.p50Ms?.toFixed(0) ?? "–"}</td><td>${s.p95Ms?.toFixed(0) ?? "–"}</td><td>${s.errors}</td></tr>`,
+      )
+      .join("") +
+    "</table>";
+  $<HTMLTextAreaElement>("markdown").value = markdown;
+  const e = emptyFramePersonRate(rows);
+  $("clips").innerHTML =
+    `<p>Empty-room frames where Nano saw a person: ${e.withPerson} of ${e.frames}.</p>` +
+    "<table><tr><th>clip</th><th>frames</th><th>person per frame</th><th>matches (any frame)</th></tr>" +
+    rows
+      .map((r) => {
+        const matched = r.questions
+          .filter((q) => r.frames.some((f) => f.ok && f.answers.get(q.q) && f.answers.get(q.q)!.match && f.answers.get(q.q)!.confidence >= DEVICE_THRESHOLD))
+          .map((q) => q.ruleIds.join("/"));
+        const people = r.frames.map((f) => (f.ok ? (f.personPresent ? "yes" : "no") : "err")).join(" ");
+        return `<tr><td>${esc(r.clipId)}</td><td>${r.frames.length}</td><td>${people}</td><td>${esc(matched.join(", ") || "none")}</td></tr>`;
+      })
+      .join("") +
+    "</table>";
+  return markdown;
+}
+
+async function runDevice() {
+  const availability = await nanoAvailability();
+  if (availability !== "available") return status(`<span class="bad">Nano unavailable (${availability}).</span>`);
+  const s = settings();
+  const wanted = s.selected.filter((id) => VISUAL_RULES.includes(id));
+  const questions = buildQuestions(BUILTINS.filter((r) => wanted.includes(r.id)));
+  const prompt = buildDevicePrompt(questions);
+  const runner = onDeviceRunner(ai);
+  const rows: DeviceClipRow[] = [];
+  const date = new Date().toISOString();
+  stopRequested = false;
+  window.__harness.running = true;
+  $<HTMLButtonElement>("run").disabled = true;
+  $<HTMLButtonElement>("stop").disabled = false;
+  const plan = planDeviceClips(clips, wanted, s.repeats, s.maxCalls);
+  const todo = plan.clips;
+  try {
+    for (const [i, clip] of todo.entries()) {
+      if (stopRequested) {
+        status(`Stopped after ${i} of ${todo.length} clips.`);
+        break;
+      }
+      status(`Clip ${i + 1} of ${todo.length}: ${esc(clip.id)} (on-device)…`);
+      const frames: FrameReply[] = [];
+      for (const f of await extractFrames(clip.file, clip.frames)) {
+        const t0 = performance.now();
+        try {
+          const bytes = Uint8Array.from(atob(f.data), (ch) => ch.charCodeAt(0));
+          const reply = await runner({ prompt, jpeg: new Blob([bytes], { type: f.mimeType }), timeoutMs: DEVICE_TIMEOUT_MS });
+          const latencyMs = Math.round(performance.now() - t0);
+          const parsed = parseDeviceReply(reply.text, questions);
+          frames.push(
+            parsed.ok
+              ? { ok: true, personPresent: parsed.value.personPresent, answers: parsed.value.answers, latencyMs }
+              : { ok: false, message: parsed.message, latencyMs },
+          );
+        } catch (err) {
+          frames.push({ ok: false, message: String(err), latencyMs: Math.round(performance.now() - t0) });
+        }
+      }
+      rows.push({ clipId: clip.id, labels: clip.labels, unattended: clip.unattended ?? null, questions, frames });
+      renderDevice(rows, date);
+    }
+    if (!stopRequested)
+      status(
+        plan.truncated
+          ? `<span class="bad">Stopped at ${rows.length} clips: the next would exceed max calls ${s.maxCalls} (one call per frame).</span>`
+          : `Done: ${rows.length} clips on-device.`,
+      );
+  } catch (err) {
+    status(`<span class="bad">Run failed: ${esc(String(err))}</span>`);
+  } finally {
+    const markdown = renderDevice(rows, date);
+    window.__harness.lastDeviceRun = { meta: { ...DEVICE_META(date), selected: wanted, prompt }, rows, markdown };
+    window.__harness.running = false;
+    $<HTMLButtonElement>("stop").disabled = true;
+    $<HTMLButtonElement>("run").disabled = false;
+  }
+}
+
 async function run() {
+  if (onDevice()) return runDevice();
   const s = settings();
   if (keyOf(s) !== dryKey) return status("Dry run first.");
   const jobs = planJobs(clips, s.selected, s.repeats);
@@ -248,7 +360,8 @@ $("stop").addEventListener("click", () => (stopRequested = true));
 $("preview").addEventListener("click", () => void preview().catch((e) => status(`<span class="bad">${esc(String(e))}</span>`)));
 $("copy").addEventListener("click", () => void navigator.clipboard?.writeText($<HTMLTextAreaElement>("markdown").value).catch(() => {}));
 $("download").addEventListener("click", () => {
-  const run = window.__harness.lastRun;
+  const { lastDeviceRun: d, lastRun: c } = window.__harness;
+  const run = d && (!c || String(d.meta.date) > String(c.meta.date)) ? d : c;
   if (!run) return;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(run, null, 1)], { type: "application/json" }));

@@ -45,8 +45,12 @@ export type BuiltinRule = RuleBase & {
   promptVersion: number;
   /** Rules in one group share a single on-device question per frame. */
   detectGroup?: "fire";
-  /** Fire rules: which room-presence state this rule fires in. */
+  /** Built-ins gated on room presence: which presence state this rule fires in. */
   condition?: "unattended" | "attended";
+  /** Presence window for `condition: "unattended"`. Absent: the household `unattendedWindowSec`. */
+  unattendedForSec?: number;
+  /** Skip this rule while a fire question matched on the same source within the last 60 s, so a burning pan raises fire, not "stove left on". */
+  yieldsTo?: "fire";
   /** person-fallen: matches must run unbroken this long before an event. */
   stillForSec?: number;
 };

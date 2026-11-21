@@ -49,6 +49,28 @@ video "$(fetch "$C/0/0b/Flameless_candle_2.webm" led-candle-2.webm)" visual/led-
 image "$(fetch https://live.staticflickr.com/5131/5490154356_567c89df34_b.jpg empty-room-lights.jpg)" visual/empty-room-lights.jpg
 image "$(fetch https://live.staticflickr.com/5606/14946566483_805968fcc5_b.jpg red-kettle.jpg)" visual/red-kettle.jpg
 image "$(fetch https://live.staticflickr.com/4168/34419804081_3ae747a143_b.jpg tea-steam.jpg)" visual/tea-steam.jpg
+# --- visual: stove-left-on (P31). Sources: Wikimedia Commons and Flickr (CC0 / public domain)
+image "$(fetch "$C/7/71/A_pot_of_rape_cooking_on_stove.jpg" pot-rape.jpg)" visual/stove-pot-rape.jpg
+image "$(fetch "$C/e/e7/Steam-boiling_green_asparagus.jpg" asparagus.jpg)" visual/stove-asparagus.jpg
+image "$(fetch "$C/c/c9/Two_High_End_Oven_Cooktop_Combinations.jpg" cooktop-two.jpg)" visual/stove-cooktop-off.jpg
+image "$(fetch "$C/3/35/Newly_renovated_kitchen_with_cabinets_refrigerator_stove_and_hardwood_floor.jpg" kitchen-renovated.jpg)" visual/stove-kitchen-empty.jpg
+image "$(fetch "$C/8/8c/Westinghouse_electric_stove_at_NTM_museum%2C_Prague.jpg" westinghouse.jpg)" visual/stove-electric-off.jpg
+video "$(fetch "$C/f/f3/USVI_MVI_5153_-_Modern_stainless_steel_stove_with_granite_countertops_and_a_stand_mixer_in_the_background.webm" usvi-stove.webm)" visual/stove-gas-off.mp4 0 5.3
+video "$(fetch "$C/f/f3/USVI_MVI_5153_-_Modern_stainless_steel_stove_with_granite_countertops_and_a_stand_mixer_in_the_background.webm" usvi-stove.webm)" visual/stove-gas-off-2.mp4 5.3 5.4
+image "$(fetch "https://upload.wikimedia.org/wikipedia/commons/f/f2/Kitchen_interior_design.jpg" kitchen-design.jpg)" visual/stove-kitchen-gas-off.jpg
+image "$(fetch "$C/f/f0/Judith_Station_kitchen_%2814038183230%29.jpg" judith.jpg)" visual/stove-range-cold.jpg
+image "$(fetch https://live.staticflickr.com/4723/25082557757_ecfebc82c8_b.jpg housing-decor.jpg)" visual/stove-kitchen-bw.jpg
+# positives from Flickr (CC0 / PDM by the author)
+image "$(fetch https://live.staticflickr.com/8148/7304588896_85e70280e7_b.jpg tonight-eat.jpg)" visual/stove-pans-bubbling.jpg
+image "$(fetch https://live.staticflickr.com/8429/7541231178_2bc5a61a0e_b.jpg gas-burning.jpg)" visual/stove-gas-flame.jpg
+# fallback staged clip for the live check: a still of pans bubbling and steaming on a hob, looped 10 s (generated; nobody in frame)
+loopvideo() { # loopvideo <src-image> <out> <dur-s>: still looped into H.264, long side <= 640, no audio
+  "${FF[@]}" -loop 1 -framerate 15 -t "$3" -i "$1" -an \
+    -vf "scale='if(gt(iw,ih),min(640,iw),-2)':'if(gt(iw,ih),-2,min(640,ih))',format=yuv420p" \
+    -c:v libx264 -preset slow -crf 28 -movflags +faststart "$2"
+  echo "built $2"
+}
+loopvideo "$CACHE/tonight-eat.jpg" visual/stove-pot-steaming.mp4 10
 # --- visual: fall negative
 image "$(fetch https://cdn.stocksnap.io/img-thumbs/960w/COUUDH0SZ0.jpg child-kneeling.jpg)" visual/child-kneeling.jpg
 

@@ -20,6 +20,8 @@ export type HubOutcome =
   | "capped"
   | "cooldown"
   | "no-rule"
+  | "attended"
+  | "yielded"
   | "rejected"
   | "error"
   | "skipped";
