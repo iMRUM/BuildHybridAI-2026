@@ -43,7 +43,7 @@ export function SignIn({
     <main className="container signin">
       <section className="first-screen">
         <Mark size={64} className="first-mark" />
-        <h1>Hearthguard</h1>
+        <h1 translate="no">Hearthguard</h1>
         <p className="signin-pitch">
           A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.
         </p>

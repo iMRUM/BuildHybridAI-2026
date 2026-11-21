@@ -104,6 +104,14 @@ h3 { font-size: var(--t-md); }
 .spacer { flex: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tabular { font-variant-numeric: tabular-nums; }
+a, button, label, summary, input, select, textarea { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-line); }
+.skip-link {
+  position: absolute; left: var(--s3); top: var(--s2); z-index: 30; padding: var(--s2) var(--s3);
+  background: var(--accent); color: var(--accent-fg); border-radius: var(--r-sm); font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible { transform: none; }
 :focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 
 /* Motion (brief §5): only awake things move, slowly; everything a person does gets a quick, quiet answer.
