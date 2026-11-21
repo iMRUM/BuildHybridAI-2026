@@ -608,3 +608,13 @@ Dated entries, newest last. Grep, do not read whole.
   - For screenshots without seeding the emulators: a scratchpad Vite config can alias `firebase/app` and `household/useHousehold` to stubs and render the real screens with injected deps. Build it (`vite build`) before opening it on a phone: the dev server's hundreds of modules stall over Wi-Fi.
   - Pixel 7a over wireless adb: `am start -a android.intent.action.VIEW -d <url> com.android.chrome`, `cmd uimode night yes|no` for the theme, `exec-out screencap -p`. uiautomator cannot see inside Chrome's page; tap by coordinates.
 - **Owner owes:** nothing for P42.
+
+## 2026-11-21: P41 hub redesign ("night watch") done
+
+- **What changed:** the hub follows the Lamplight brief: hub bar, the path of light across the top, tiles beside a 30rem side column (digest + Ask above events that scroll inside). Where-badges ("On this laptop" / "Cloud confirmed") on tiles and timeline via `web/src/ui/hub/where.ts`; one breathing tile via `awake.ts` (held ≥ 6 s, never the alarm tile); alarm tile = red ring + two pulses. Visual only; the one new prop is `SourceTile.awake`. Screenshots: `docs/design/p41/` (dark only: the hub is always dark).
+- **For P43:** deferred minors are in the P41 Log (side-column spill at 1280×800, pool overflow < 680 px, badge tooltip, Details target, digest copy, placeholder ellipsis, `translate="no"`). Shared `.sev` is still uppercase outside the rules drawer (phone screens, P42).
+- **For P19 (video):** `?fakeRouter=1` on a dev build plus 4–6 video-file sources gives a full 1920×1080 hub shot; the Playwright recipe is P40's plus `--use-fake-device-for-media-stream`.
+- **Blockers:** none.
+- **Next:** P42 (phone screens), then P43. New follow-up: alarm tile can say "Nothing to report" while its alert is open (tileVerdict ordering), worth an item before the video.
+- **Lessons:** a `<video>` with `height: 100%` inside an `aspect-ratio` box takes its own size; put it `position: absolute; inset: 0`. Shared `.badge` from styles.css beats same-specificity hub rules; use `.badge.where-badge`.
+- **Owner owes:** nothing for P41.

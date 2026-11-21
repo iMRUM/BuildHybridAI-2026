@@ -6,11 +6,15 @@ import { ago } from "./format";
 import { PairPhoneQr } from "./PairPhoneQr";
 import type { HubSourceView } from "./useHubSources";
 import type { TileVerdict } from "./verdict";
+import { whereBadge } from "./where";
+import { FilmIcon, MicIcon, NetCamIcon, PhoneIcon, WebcamIcon } from "./icons";
 
 type Props = {
   view: HubSourceView;
   verdict: TileVerdict;
   alert: Severity | null;
+  /** The one tile that just checked a frame on the laptop: it breathes (brief §5). Never an alarming tile. */
+  awake?: boolean;
   onRetry(): void;
   onPickFile(f: File): void;
   onRemove(): void;
@@ -32,7 +36,7 @@ export function phoneStatusText(v: HubSourceView, now: number): string | null {
   return since === null || now - since < PHONE_RECONNECT_MS ? "Reconnecting…" : "Phone disconnected";
 }
 
-const KIND_ICON = { local: "📷", file: "🎞", webrtc: "📱", rtsp: "📹" } as const;
+const KIND_ICON = { local: WebcamIcon, file: FilmIcon, webrtc: PhoneIcon, rtsp: NetCamIcon } as const;
 
 function Preview({ stream }: { stream: MediaStream | null }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -54,7 +58,7 @@ function Body({ view: v, onRetry, onPickFile, now }: Pick<Props, "view" | "onRet
     case "live":
       return audioOnly ? (
         <div className="tile-media tile-audio">
-          <span aria-hidden="true">🎙</span>
+          <MicIcon className="tile-audio-icon" />
           <meter min={-80} max={0} value={v.level ?? -80} aria-label="Sound level" />
         </div>
       ) : (
@@ -135,20 +139,27 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl }: Props) {
+export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
+  const Icon = KIND_ICON[s.kind];
+  const badge = verdict.badge ? whereBadge(verdict.badge) : null;
+  const cls = ["tile", alert && `alert-${alert}`, alert === "critical" && "alarm-pulse", awake && alert !== "critical" && "awake"];
   return (
-    <article className={`tile${alert ? ` alert-${alert}` : ""}`} aria-label={`${s.name}, ${s.room}`}>
+    <article className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`}>
       <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} />
       <div className="tile-info">
         <div className="tile-title">
-          <span aria-hidden="true">{KIND_ICON[s.kind]}</span>
-          <strong>{s.name}</strong>
-          <span className="muted">{s.room}</span>
+          <Icon className="tile-kind" />
+          <span className="tile-room">{s.room}</span>
+          <span className="tile-name muted">{s.name}</span>
           <span className="spacer" />
-          {verdict.badge && <span className={`badge badge-${verdict.badge.startsWith("on-device") ? "device" : "cloud"}`}>{verdict.badge}</span>}
+          {badge && (
+            <span className={`badge where-badge where-${badge.where}`} title={verdict.badge ?? undefined}>
+              {badge.label}
+            </span>
+          )}
         </div>
         <div className={`tile-verdict tone-${verdict.tone}`}>
           <span>{verdict.text}</span>

@@ -73,12 +73,12 @@ describe("HubScreen", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
     expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
-    expect(within(screen.getByRole("region", { name: "Events" })).getByText("on-device")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Events" })).getByText("On this laptop")).toBeInTheDocument();
     expect(container.querySelector('[aria-label="Kitchen cam, Kitchen"]')).toHaveClass("alert-critical");
     expect(container.querySelector('[aria-label="Garage cam, Kitchen"]')).not.toHaveClass("alert-critical");
 
     expect(screen.queryByRole("button", { name: "Scan devices" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "+ Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add a camera" }));
     expect(screen.getByRole("button", { name: "Scan devices" })).toBeInTheDocument();
     router.stop();
   });
@@ -183,7 +183,7 @@ describe("HubScreen", () => {
         }}
       />,
     );
-    const card = await screen.findByRole("region", { name: "While you were away" });
+    const card = await screen.findByRole("region", { name: "While you were out" });
     expect(await within(card).findByText("A quiet day.")).toBeInTheDocument();
     expect(within(card).getByText("On-device · Gemini Nano")).toBeInTheDocument();
     expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
@@ -207,7 +207,7 @@ describe("HubScreen", () => {
       return () => {};
     });
     render(<HubScreen deps={{ manager, router, hid: "h1", canPairPhone: false, watchEvents: none as never, watchRules: none as never }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "+ Add" }));
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add a camera" }));
     expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
     expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
     router.stop();
@@ -331,5 +331,106 @@ describe("HubScreen for a member", () => {
     expect(screen.getByText("You're a member of this household. The hub runs on the owner's account.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /alerts/i })).toHaveAttribute("href", "/alerts");
     expect(mocks.pickRouter).not.toHaveBeenCalled();
+  });
+});
+
+type Snap = ReturnType<typeof emptySnapshot>;
+
+/** A router whose snapshot the test sets by hand. */
+function scriptedRouter(initial: Snap) {
+  let snap = initial;
+  const ls = new Set<() => void>();
+  const r: HubRouter & { set(s: Snap): void } = {
+    snapshot: () => snap,
+    subscribe: (cb) => {
+      ls.add(cb);
+      return () => ls.delete(cb);
+    },
+    attach: vi.fn(),
+    detach: vi.fn(),
+    stop: vi.fn(),
+    set(s) {
+      snap = s;
+      ls.forEach((cb) => cb());
+    },
+  };
+  return r;
+}
+
+function twoCams(): HubSourceManager {
+  const a = src("s1", "Kitchen cam", "idle");
+  const b = src("s2", "Hall cam", "idle");
+  return {
+    load: vi.fn(async () => [a, b]),
+    list: () => [a, b],
+    addLocal: vi.fn(),
+    addFile: vi.fn(),
+    addWebRtc: vi.fn(),
+    addRtsp: vi.fn(),
+    provideFile: vi.fn(),
+    remove: vi.fn(),
+  };
+}
+
+const running = (checks: number, recent: Snap["recent"] = []): Snap => ({
+  ...emptySnapshot({ state: "available" }),
+  connected: true,
+  state: "running",
+  device: { ...emptySnapshot({ state: "available" }).device, checks },
+  recent,
+});
+
+describe("HubScreen (P41 night watch)", () => {
+  const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+    cb([]);
+    return () => {};
+  });
+  const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+  const deps = (router: HubRouter) => ({
+    manager: twoCams(),
+    router,
+    hid: "h1",
+    start: start as never,
+    watchEvents: none as never,
+    watchRules: none as never,
+    soundsRepo: fakeSoundsRepo(),
+  });
+
+  it("hub bar holds model status and actions", async () => {
+    render(<HubScreen deps={deps(scriptedRouter(running(0)))} />);
+    const bar = await screen.findByRole("group", { name: "Hub" });
+    expect(within(bar).getByText("Gemini Nano ready")).toBeInTheDocument();
+    for (const name of ["Rules", "Sounds", "+ Add a camera"]) expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+  });
+
+  it("keeps monitoring while the rules drawer is open", async () => {
+    const router = scriptedRouter(running(1));
+    render(<HubScreen deps={deps(router)} />);
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    expect(screen.getByText(/^1 on-device check ·/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+    act(() => router.set(running(2)));
+    expect(screen.getByRole("dialog", { name: "Rules" })).toBeInTheDocument();
+    expect(screen.getByText(/^2 on-device checks ·/)).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+  });
+
+  it("awake goes to the tile of the newest device decision", async () => {
+    const d: Snap["recent"][number] = {
+      at: Date.now(),
+      where: "device",
+      kind: "frame-check",
+      sourceId: "s2",
+      sourceName: "Hall cam",
+      room: "Kitchen",
+      ruleIds: [],
+      outcome: "no-match",
+      latencyMs: 100,
+      framesSent: 0,
+    };
+    const { container } = render(<HubScreen deps={deps(scriptedRouter(running(1, [d])))} />);
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    expect(container.querySelector('[aria-label="Hall cam, Kitchen"]')).toHaveClass("awake");
+    expect(container.querySelector('[aria-label="Kitchen cam, Kitchen"]')).not.toHaveClass("awake");
   });
 });

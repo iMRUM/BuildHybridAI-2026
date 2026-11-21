@@ -110,7 +110,7 @@ short label for grouping.
 | P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | done | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
 | P39 | [Design direction and UI skills](items/P39-design-direction-and-ui-skills.md) | done |  | .claude/skills, docs/design | D |
 | P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | done | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
-| P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | todo | P40 | web/src/ui/hub | D |
+| P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | done | P40 | web/src/ui/hub | D |
 | P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
 | P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | todo |  | functions/, web/src/ui/alerts, hosted:firebase | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
