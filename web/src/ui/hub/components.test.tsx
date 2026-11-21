@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
-import { HybridStrip } from "./HybridStrip";
+import { HybridStrip, ModelStatus } from "./HybridStrip";
 import { phoneStatusText, SourceTile } from "./SourceTile";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { PairPhoneQr } from "./PairPhoneQr";
@@ -48,21 +48,22 @@ describe("HybridStrip", () => {
   it("disconnected: not-connected copy, no counts", () => {
     render(<HybridStrip snap={emptySnapshot({ state: "available" })} />);
     expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
-    expect(screen.getByText("Gemini Nano ready")).toBeInTheDocument();
-    expect(screen.queryByText(/on-device checks/)).toBeNull();
+    expect(screen.queryByText(/\d on-device checks/)).toBeNull();
+    for (const id of ["pool-device", "pool-cloud", "pool-frames"]) expect(screen.getByTestId(id)).toHaveTextContent("–");
   });
   it("starting: says the loop is starting, no model verdict yet", () => {
-    render(<HybridStrip snap={{ ...emptySnapshot({ state: "unavailable" }), state: "starting" }} />);
+    const snap = { ...emptySnapshot({ state: "unavailable" as const }), state: "starting" as const };
+    render(<><HybridStrip snap={snap} /><ModelStatus snap={snap} /></>);
     expect(screen.getByText("Starting the hybrid loop…")).toBeInTheDocument();
     expect(screen.getByText("Checking on-device AI…")).toBeInTheDocument();
     expect(screen.queryByText(/cameras paused/)).toBeNull();
   });
   it("locked / off: no false 'cameras paused' pill, says to reload", () => {
-    const { unmount } = render(<HybridStrip snap={{ ...emptySnapshot({ state: "unavailable" }), state: "locked" }} />);
+    const { unmount } = render(<ModelStatus snap={{ ...emptySnapshot({ state: "unavailable" }), state: "locked" }} />);
     expect(screen.getByText("Running in another tab")).toBeInTheDocument();
     expect(screen.queryByText(/cameras paused/)).toBeNull();
     unmount();
-    render(<HybridStrip snap={{ ...emptySnapshot({ state: "unavailable" }), state: "off", error: "rc down" }} />);
+    render(<ModelStatus snap={{ ...emptySnapshot({ state: "unavailable" }), state: "off", error: "rc down" }} />);
     expect(screen.getByText("Hub didn't start — reload to retry")).toBeInTheDocument();
     expect(screen.queryByText(/cameras paused/)).toBeNull();
   });
@@ -96,16 +97,19 @@ describe("HybridStrip", () => {
     ).toBeInTheDocument();
   });
   it("model states", () => {
-    const { rerender } = render(<HybridStrip snap={emptySnapshot({ state: "downloading", progress: 0.42 })} />);
+    const { rerender } = render(<ModelStatus snap={emptySnapshot({ state: "downloading", progress: 0.42 })} />);
     expect(screen.getByText("Downloading model… 42%")).toBeInTheDocument();
-    rerender(<HybridStrip snap={emptySnapshot({ state: "unavailable" })} />);
+    rerender(<ModelStatus snap={emptySnapshot({ state: "unavailable" })} />);
     expect(screen.getByText("On-device AI unavailable — cameras paused")).toBeInTheDocument();
-    rerender(<HybridStrip snap={{ ...connected(), state: "cloud-vision", model: { state: "unavailable" } }} />);
+    rerender(<ModelStatus snap={emptySnapshot({ state: "available" })} />);
+    expect(screen.getByText("Gemini Nano ready")).toBeInTheDocument();
+    rerender(<ModelStatus snap={{ ...connected(), state: "cloud-vision", model: { state: "unavailable" } }} />);
     expect(screen.getByText("Cloud vision mode")).toBeInTheDocument();
   });
   it("fake label and locked notice", () => {
-    render(<HybridStrip snap={{ ...connected(), state: "locked" }} fake />);
-    expect(screen.getByText("FAKE DATA")).toBeInTheDocument();
+    const snap = { ...connected(), state: "locked" as const };
+    render(<><ModelStatus snap={snap} fake /><HybridStrip snap={snap} fake /></>);
+    expect(screen.getByText("Fake data")).toBeInTheDocument();
     expect(screen.getByText("The hub is already running in another tab.")).toBeInTheDocument();
   });
   it("details list alert snapshots so the rows add up to the headline", () => {
@@ -127,6 +131,24 @@ describe("HybridStrip", () => {
     render(<HybridStrip snap={{ ...connected(), videoClipsUploaded: 2 }} />);
     fireEvent.click(screen.getByRole("button", { name: /details/i }));
     expect(screen.getByText("Video clips sent to backup contacts").nextElementSibling?.textContent).toBe("2");
+  });
+  it("pools show grouped counts", () => {
+    render(<HybridStrip snap={{ ...connected(), device: { ...connected().device, checks: 1284 }, cloud: { ...connected().cloud, confirmations: 6 }, framesUploaded: { confirm: 2, vision: 1, snapshot: 1 } }} />);
+    expect(screen.getByTestId("pool-device")).toHaveTextContent("1,284");
+    expect(screen.getByTestId("pool-cloud")).toHaveTextContent("6");
+    expect(screen.getByTestId("pool-frames")).toHaveTextContent("4");
+  });
+  it("frames without a reason use warn wording in the third pool", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
+    const label = screen.getByTestId("pool-frames").querySelector(".pool-label");
+    expect(label).toHaveTextContent("3 without a reason");
+    expect(label).toHaveClass("warn");
+  });
+  it("model pill: glowing dot only when Nano is ready", () => {
+    const { container, rerender } = render(<ModelStatus snap={emptySnapshot({ state: "available" })} />);
+    expect(container.querySelector(".glow-static")).not.toBeNull();
+    rerender(<ModelStatus snap={emptySnapshot({ state: "unavailable" })} />);
+    expect(container.querySelector(".glow-static")).toBeNull();
   });
   it("details toggle shows the last 10 decisions", () => {
     render(<HybridStrip snap={connected()} />);
