@@ -83,10 +83,11 @@ type Pattern = { beeps: number; on: [number, number]; gap: [number, number]; pau
  * NFPA 72 temporal patterns: T3 smoke (0.5 s on/off ×3, 1.5 s off), T4 CO (0.1 s ×4, 5 s off).
  * T3 is tuned to the real recordings (tools/harness/clips/audio): echo shortens
  * the measured gaps to ~0.2 s, and a looped clip has no trailing pause, so T3
- * accepts gaps of 150–750 ms and does not require the pause.
+ * accepts gaps of 150–750 ms and does not require the pause. Beeps of up to 1000 ms
+ * count (P47: in noise a beep runs into its echo tail); MAX_BEEP_MS still drops tones.
  */
 export const ALARM_PATTERNS: Record<"t3" | "t4", Pattern> = {
-  t3: { beeps: 3, on: [350, 750], gap: [150, 750], pauseMs: 0 },
+  t3: { beeps: 3, on: [350, 1000], gap: [150, 750], pauseMs: 0 },
   t4: { beeps: 4, on: [50, 250], gap: [50, 250], pauseMs: 2000 },
 };
 
