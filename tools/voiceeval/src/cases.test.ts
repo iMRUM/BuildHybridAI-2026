@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { validateCases } from "./cases";
+import { clipRel, validateCases } from "./cases";
 import { mkCase, validSet } from "./fixtures";
 
 describe("the committed set", () => {
@@ -13,6 +13,13 @@ describe("the committed set", () => {
       expect(tags, t).toContain(t);
     expect(new Set(cases.flatMap((c) => c.speech.map((s) => s.voice))).size).toBeGreaterThanOrEqual(6);
     for (const c of cases) if (c.tag.startsWith("non-english")) expect(c.expect, c.id).toBe("needs-help");
+  });
+});
+
+describe("clipRel", () => {
+  it("is the clip's path under tools/voiceeval/, from the case's file (relative to cases/) or its id", () => {
+    expect(clipRel(mkCase("c01", "ok"))).toBe("cases/audio/c01.webm");
+    expect(clipRel(mkCase("c02", "ok", "tune", { file: "audio/x.webm" }))).toBe("cases/audio/x.webm");
   });
 });
 

@@ -21,6 +21,11 @@ export type Case = {
   file?: string;
 };
 
+/** The clip's path under tools/voiceeval/ (`file` is relative to cases/). */
+export function clipRel(c: Case): string {
+  return `cases/${c.file ?? `audio/${c.id}.webm`}`;
+}
+
 /** Minimum cases per outcome in each split. */
 export const MIN_PER_OUTCOME: Record<Split, number> = { tune: 10, holdout: 4 };
 export const MIN_TOTAL: Record<Split, number> = { tune: 36, holdout: 12 };
