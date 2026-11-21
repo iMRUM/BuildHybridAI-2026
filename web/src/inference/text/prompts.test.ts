@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { compactLog } from "./compact";
+import { demoEvents } from "./fixtures";
+import { askPrompt, digestPrompt, MAX_QUESTION_CHARS } from "./prompts";
+
+const NOW = Date.UTC(2026, 10, 21, 18, 0);
+const log = compactLog(demoEvents(NOW), { now: NOW, timeZone: "UTC" });
+
+describe("digestPrompt", () => {
+  const p = digestPrompt(log, { from: NOW - 86_400_000, now: NOW, timeZone: "UTC" });
+  it("wraps the log and asks for a short summary, most serious first", () => {
+    expect(p).toContain(`<log>\n${log.text}\n</log>`);
+    expect(p).toContain("most serious first");
+    expect(p).toContain("2-4");
+  });
+  it("never mentions images", () => {
+    expect(p).not.toMatch(/image|frame|photo/i);
+  });
+});
+
+describe("askPrompt", () => {
+  it("includes the trimmed question and the log", () => {
+    const p = askPrompt(log, "  Was there a fall?  ", NOW, "UTC");
+    expect(p).toContain("<question>Was there a fall?</question>");
+    expect(p).toContain(log.text);
+    expect(p).toContain("I don't know");
+    expect(p).not.toMatch(/image|frame|photo/i);
+  });
+  it("cuts a long question", () => {
+    const p = askPrompt(log, "x".repeat(1000), NOW, "UTC");
+    expect(p).toContain(`<question>${"x".repeat(MAX_QUESTION_CHARS)}</question>`);
+  });
+  it("states the current time", () => {
+    expect(askPrompt(log, "hi", NOW, "UTC")).toContain("Sat, 21 Nov 2026, 18:00");
+  });
+});
