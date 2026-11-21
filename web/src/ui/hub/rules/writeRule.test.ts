@@ -161,11 +161,17 @@ describe("writeRule", () => {
     expect(opts.json.cloud).toBeTruthy();
   });
 
-  it("a failed call becomes the failure message", async () => {
+  it("a failed call becomes a plain failure message, raw error to the console", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const ask = vi.fn(async () => {
-      throw new Error("offline");
+      throw new Error("An unknown error occurred: kErrorUnknown");
     });
-    await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({ ok: false, message: failMessage("offline") });
+    await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
+      ok: false,
+      message: failMessage("the AI didn't answer"),
+    });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("a bad reply becomes the failure message", async () => {

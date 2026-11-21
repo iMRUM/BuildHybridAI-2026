@@ -146,6 +146,8 @@ export async function writeRule(assistant: TextAssistant, sentence: string, sour
     if (!parsed.ok) return { ok: false, message: failMessage(parsed.reason) };
     return { ...parsed, source: answer.source };
   } catch (e) {
-    return { ok: false, message: failMessage(msg(e)) };
+    // SDK errors ("kErrorUnknown", App Check 403s) mean nothing to the owner; keep them for debugging.
+    console.warn("rule writer:", msg(e));
+    return { ok: false, message: failMessage("the AI didn't answer") };
   }
 }
