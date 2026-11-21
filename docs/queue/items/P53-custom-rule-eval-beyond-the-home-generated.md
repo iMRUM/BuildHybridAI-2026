@@ -34,3 +34,4 @@ Which custom rules and scenarios (variety vs. clear labels), and how many exampl
 Append-only, newest last.
 
 - 2026-11-21: added by `/add` (owner: make the RPi generate as many examples as possible with the quota account, from different kinds of video including scientific uses; keep going as far as the Pi's storage allows). Dep P45: its Pi generation pipeline exists only on P45's branch.
+- 2026-11-21: dep P45 removed. P45's Pi generation pipeline is on master (merge `3fd16f7`), and P45 itself stays open for owner review and its cloud run.
