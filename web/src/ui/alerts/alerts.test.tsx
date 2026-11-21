@@ -7,6 +7,7 @@ import type { PushSupport } from "../../alerts/push";
 import { AuthProvider } from "../../auth/AuthProvider";
 import type { EventDoc } from "../../rules/model";
 import { cv, dv, event } from "../hub/fixtures.test-util";
+import { event as baseEvent } from "../hub/fixtures.test-util";
 import { AlertDetail } from "./AlertDetail";
 import { AlertsScreen, type AlertsDeps } from "./AlertsScreen";
 
@@ -451,6 +452,7 @@ describe("detail", () => {
 });
 
 describe("escalation countdown", () => {
+  const event = (p: Partial<EventDoc> = {}) => baseEvent({ actions: [{ type: "escalate" }], ...p });
   const household = (myRole: "primary" | "secondary" = "primary") => ({
     members: { u1: "primary" as const, u2: "secondary" as const },
     settings: { unattendedWindowSec: 120, escalateAfterSec: 60 },
@@ -485,6 +487,19 @@ describe("escalation countdown", () => {
     expect(box.getAttribute("role")).toBeNull();
     expect(box.getAttribute("aria-live")).toBeNull();
     expect(box.closest("[aria-live],[role=status]")).toBeNull();
+  });
+
+  it("no countdown on a critical alert without an escalate action", () => {
+    detail("/alerts/u1/e1", event({ actions: [] }), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")).toBeNull();
+  });
+
+  it("a backup contact is told the alert comes to them", () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: { ...household("secondary"), members: { o: "primary", u1: "secondary" } },
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe("If nobody answers, this comes to you in 0:42.");
   });
 
   it("hides the countdown once acked", () => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { EventDoc } from "../../rules/model";
 import type { Household } from "../../household/household";
-import { escalationLine } from "./escalation";
+import { escalationLine, willEscalate } from "./escalation";
 
 type Props = {
   event: EventDoc;
@@ -24,10 +24,11 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
       escalateAfterSec: household.settings.escalateAfterSec,
       backupNames: names,
       viewerRole: household.myRole,
+      escalates: willEscalate(ev),
     },
     now,
   );
-  const ticking = line.kind === "countdown" || line.kind === "sending";
+  const ticking = line.kind === "countdown" || line.kind === "sending" || line.kind === "to-you" || line.kind === "to-you-sending";
   useEffect(() => {
     if (!ticking) return;
     setNow(clock());
@@ -47,6 +48,16 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
       break;
     case "sending":
       body = `Sending to ${line.who}…`;
+      break;
+    case "to-you":
+      body = (
+        <>
+          If nobody answers, this comes to you in <span className="tabular">{line.remaining}</span>.
+        </>
+      );
+      break;
+    case "to-you-sending":
+      body = "Nobody has answered yet, so this is coming to you.";
       break;
     case "sent":
       body = `Sent to ${line.who} at ${line.at}.`;

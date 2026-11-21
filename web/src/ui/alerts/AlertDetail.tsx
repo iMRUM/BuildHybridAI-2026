@@ -67,8 +67,8 @@ function WithHousehold({ deps }: { deps: DetailDeps }) {
 }
 
 /** Display names of the household's secondary members; none for guests (the rules refuse them). */
-function useBackupNames(hid: string, household: DetailHousehold, anonymous: boolean, watch: typeof watchProfilesFn): string[] {
-  const backups = Object.keys(household.members).filter((id) => household.members[id] === "secondary");
+function useBackupNames(hid: string, household: DetailHousehold, anonymous: boolean, viewer: string, watch: typeof watchProfilesFn): string[] {
+  const backups = Object.keys(household.members).filter((id) => household.members[id] === "secondary" && id !== viewer);
   const key = backups.join(",");
   const [profiles, setProfiles] = useState<ProfileDoc[]>([]);
   useEffect(() => {
@@ -91,7 +91,7 @@ function DetailBody({ myHid, household, deps }: { myHid: string; household: Deta
   const load = deps.loadSnapshot ?? ((p: string) => loadSnapshotFn(storage, p));
   const loadClip = deps.loadClip ?? ((p: string) => loadClipFn(storage, p));
   const anonymous = !user || !!user.isAnonymous;
-  const names = useBackupNames(mine ? hid : "", household, anonymous, deps.watchProfiles ?? watchProfilesFn);
+  const names = useBackupNames(mine ? hid : "", household, anonymous, uid ?? "", deps.watchProfiles ?? watchProfilesFn);
   const countdown = (ev: EventDoc) => <Countdown event={ev} household={household} names={names} clock={deps.now} />;
 
   let body;

@@ -45,7 +45,7 @@
 .verdicts { font-size: var(--t-sm); }
 .escalation, .acked { padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--soft); color: var(--fg); }
 .escalation .tabular { font-weight: 700; }
-.escalation a { color: var(--accent-line); font-weight: 700; }
+.escalation a { color: var(--accent-line); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
 .ack-buttons { display: flex; gap: var(--s3); }
 .ack-buttons button { min-height: 52px; flex: 1; font-weight: 700; }
 .read-aloud button { min-height: 48px; }

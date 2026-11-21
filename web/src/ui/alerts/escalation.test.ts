@@ -9,6 +9,7 @@ const base: EscalationInput = {
   escalateAfterSec: 60,
   backupNames: ["Dana"],
   viewerRole: "primary",
+  escalates: true,
 };
 const line = (over: Partial<EscalationInput>, now = 18_000) => escalationLine({ ...base, ...over }, now);
 
@@ -38,6 +39,23 @@ describe("escalationLine", () => {
     const at = new Date(2026, 10, 21, 22, 3).getTime();
     const r = line({ escalatedAtMs: at });
     expect(r).toEqual({ kind: "sent", who: "Dana", at: clockTime(at) });
+  });
+
+  it("is none when the backend will not escalate this event", () => {
+    expect(line({ escalates: false })).toEqual({ kind: "none" });
+  });
+
+  it("is none once the event is older than the backend's one-hour window", () => {
+    expect(line({}, 3_600_001)).toEqual({ kind: "none" });
+  });
+
+  it("never says sent when the household has no backup contact", () => {
+    expect(line({ backupNames: [], escalatedAtMs: 61_000 })).toEqual({ kind: "no-backup" });
+  });
+
+  it("tells a backup contact the alert comes to them, not to themself", () => {
+    expect(line({ viewerRole: "secondary", backupNames: [] })).toEqual({ kind: "to-you", remaining: "0:42" });
+    expect(line({ viewerRole: "secondary", backupNames: [] }, 60_000)).toEqual({ kind: "to-you-sending" });
   });
 
   it("tells a backup contact it came to them", () => {
