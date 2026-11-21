@@ -24,6 +24,12 @@ export function describeSources(sel: SourceSelector, modality: Modality, sources
 export function describeActions(actions: Action[], uploads: SoundDoc[]): string {
   if (actions.length === 0) return "no actions";
   return actions
-    .map((a) => (a.type === "sound" ? `sound: ${soundName(a.sound, uploads)} on ${TARGET_SHORT[a.on]}` : a.type))
+    .map((a) =>
+      a.type === "sound"
+        ? `sound: ${soundName(a.sound, uploads)} on ${TARGET_SHORT[a.on]}`
+        : a.type === "speak"
+          ? `say “${a.text}” on ${TARGET_SHORT[a.on]}`
+          : a.type,
+    )
     .join(" · ");
 }

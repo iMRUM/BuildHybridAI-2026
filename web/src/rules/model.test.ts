@@ -18,6 +18,19 @@ describe("roomKey", () => {
 });
 
 describe("validateActions", () => {
+  it("accepts a speak action", () => {
+    expect(validateActions([{ type: "speak", text: "Off the counter!", on: "detecting" }])).toEqual([]);
+  });
+  it.each([
+    [{ type: "speak", text: "", on: "hub" }],
+    [{ type: "speak", text: "   ", on: "hub" }],
+    [{ type: "speak", text: "x".repeat(121), on: "hub" }],
+    [{ type: "speak", text: "Hi", on: "phone" }],
+    [{ type: "speak", text: "Hi", on: "hub", x: 1 }],
+  ])("rejects bad speak %j", (a) => {
+    expect(validateActions([a]).length).toBeGreaterThan(0);
+  });
+
   it("accepts push and a sound on the detecting device", () => {
     expect(validateActions([{ type: "push" }, { type: "sound", sound: "bark", on: "detecting" }])).toEqual([]);
   });

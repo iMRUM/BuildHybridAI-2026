@@ -21,6 +21,9 @@ describe("describeActions", () => {
   it("joins action names", () => {
     expect(describeActions([{ type: "push" }, { type: "siren" }, { type: "escalate" }], [])).toBe("push · siren · escalate");
   });
+  it("describes spoken phrases", () => {
+    expect(describeActions([{ type: "speak", text: "Off!", on: "hub" }], [])).toBe("say “Off!” on hub");
+  });
   it("describes sounds by name and target", () => {
     expect(describeActions([{ type: "sound", sound: "bark", on: "detecting" }], [])).toBe("sound: bark on detecting device");
     expect(describeActions([{ type: "sound", sound: "u1", on: "hub" }], [up])).toBe("sound: Hiss on hub");
