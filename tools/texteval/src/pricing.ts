@@ -4,8 +4,12 @@ import { costUsd as harnessCostUsd, PRICES as HARNESS_PRICES, PRICES_CHECKED as 
 import type { TextUsage } from "../../../web/src/inference/text/assistant";
 
 /** Extra models: add each with its source and the date checked. */
-const EXTRA: Record<string, { inPerM: number; outPerM: number }> = {};
-export const EXTRA_CHECKED = "";
+// Source: https://aistudio.google.com/docs/pricing, Standard paid tier, text input (checked 2026-11-21).
+const EXTRA: Record<string, { inPerM: number; outPerM: number }> = {
+  "gemini-3.1-flash-lite": { inPerM: 0.25, outPerM: 1.5 },
+  "gemini-2.5-flash-lite": { inPerM: 0.1, outPerM: 0.4 },
+};
+export const EXTRA_CHECKED = "2026-11-21";
 
 export const PRICES: Record<string, { inPerM: number; outPerM: number }> = { ...HARNESS_PRICES, ...EXTRA };
 export const PRICES_CHECKED = EXTRA_CHECKED ? `${HARNESS_CHECKED} (extras ${EXTRA_CHECKED})` : HARNESS_CHECKED;
