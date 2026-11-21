@@ -356,9 +356,9 @@
   "tag": "crying",
   "speech": [
    {
-    "text": "(sobbing) I... I don't... (sobbing)",
+    "text": "I... I don't know... please...",
     "voice": "Leda",
-    "style": "Cry and sob quietly:",
+    "style": "Say while crying and sobbing softly:",
     "atMs": 1200
    }
   ],
