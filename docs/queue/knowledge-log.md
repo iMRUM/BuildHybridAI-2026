@@ -596,3 +596,15 @@ Dated entries, newest last. Grep, do not read whole.
   - Worktree-isolated sessions refuse compound shell commands that touch git or files through a computed `cd`. Run `git -C <worktree>` commands one at a time, and use Edit for multi-line file changes.
   - Playwright screenshots: install `playwright@1.57.0` in the scratchpad and point `executablePath` at `~/.cache/ms-playwright/chromium-1255`. Guest sign-in works against the emulators once `web/.env.local` is symlinked from the main checkout.
 - **Owner owes:** nothing for P40.
+
+## 2026-11-21: P42 phone screens redesign done
+
+- **What changed:** the phone screens are in the Lamplight look. A critical alert opens with the full-width red block from brief §7 and an escalation countdown naming the backup contact ("If nobody answers, Dana gets this alert in 0:42."). The feed keeps red for unanswered critical rows only. The camera node shows the room as its heading and breathes only while live. Household and join are panel cards. Screenshots, including Pixel 7a ones: `docs/design/p42/`.
+- **For P43:** the deferred minors are in the P42 Log. `web/src/ui/alerts/escalation.ts` mirrors the backend's escalation conditions (`willEscalate`, the 1 h window); if `functions/src/notify.ts` or `escalate.ts` change, change it too.
+- **New work:** `notifyEvent` stamps `escalatedAt` when no device was reached, so the phone can say "Sent to Dana" when nothing arrived. Stamp a separate field (or skip the stamp) on no-devices, and show "Couldn't reach Dana".
+- **Blockers:** none.
+- **Next:** P43 (audit and polish) once P41 lands.
+- **Lessons:**
+  - For screenshots without seeding the emulators: a scratchpad Vite config can alias `firebase/app` and `household/useHousehold` to stubs and render the real screens with injected deps. Build it (`vite build`) before opening it on a phone: the dev server's hundreds of modules stall over Wi-Fi.
+  - Pixel 7a over wireless adb: `am start -a android.intent.action.VIEW -d <url> com.android.chrome`, `cmd uimode night yes|no` for the theme, `exec-out screencap -p`. uiautomator cannot see inside Chrome's page; tap by coordinates.
+- **Owner owes:** nothing for P42.

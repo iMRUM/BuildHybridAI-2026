@@ -111,7 +111,7 @@ short label for grouping.
 | P39 | [Design direction and UI skills](items/P39-design-direction-and-ui-skills.md) | done |  | .claude/skills, docs/design | D |
 | P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | done | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
 | P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | todo | P40 | web/src/ui/hub | D |
-| P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | todo | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
+| P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
