@@ -1,11 +1,12 @@
 // @vitest-environment node
 // The Lamplight visual system (P40): pin the token contract every screen relies on.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const srcDir = fileURLToPath(new URL("../../", import.meta.url));
+const publicDir = fileURLToPath(new URL("../../../public/", import.meta.url));
 const css = readFileSync(join(srcDir, "styles.css"), "utf8");
 const files = (readdirSync(srcDir, { recursive: true }) as string[])
   .filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.tsx?$/.test(f))
@@ -28,6 +29,33 @@ describe("Lamplight tokens", () => {
     for (const v of ["--bg: #f6ecd9", "--bg: #1b1510", "--accent: #f2a54a", "--device: #0b6e62", "--crit-text: #ff8a6b"]) {
       expect(css).toContain(v);
     }
+  });
+
+  it("fonts are self-hosted with their licences", () => {
+    expect(css).toMatch(/@font-face\s*\{[^}]*url\("\/fonts\/Literata\.woff2"\)/);
+    expect(css).toMatch(/@font-face\s*\{[^}]*url\("\/fonts\/AtkinsonHyperlegibleNext\.woff2"\)/);
+    expect(css).toMatch(/font-display:\s*swap/);
+    expect(css).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+    for (const f of ["Literata.woff2", "AtkinsonHyperlegibleNext.woff2", "OFL-Literata.txt", "OFL-AtkinsonHyperlegibleNext.txt"]) {
+      expect(existsSync(join(publicDir, "fonts", f)), f).toBe(true);
+    }
+  });
+
+  it("the awake glow breathes by opacity only, over 6 s", () => {
+    const breathe = css.match(/@keyframes breathe\s*\{([\s\S]*?)\}\s*\}/)?.[1] ?? "";
+    expect(breathe).toMatch(/opacity/);
+    expect(breathe).not.toMatch(/box-shadow|transform|filter/);
+    expect(css).toMatch(/\.awake::after\s*\{[^}]*animation:\s*breathe 6s ease-in-out infinite/);
+  });
+
+  it("reduced motion keeps the glow, static at full, and stops the alarm pulse", () => {
+    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(reduced).toMatch(/\.awake::after[^{]*\{[^}]*animation:\s*none[^}]*opacity:\s*1/);
+    expect(reduced).toMatch(/\.alarm-pulse::after[^{]*\{[^}]*animation:\s*none/);
+  });
+
+  it("never transitions all properties", () => {
+    for (const f of cssFiles) expect(f.src, f.name).not.toMatch(/transition:\s*all/);
   });
 
   it("critical text never uses --crit (a fill) as a text colour", () => {

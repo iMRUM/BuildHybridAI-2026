@@ -1,6 +1,19 @@
 /* Hearthguard visual system: Lamplight, "Reading lamp" (P40; brief: docs/design/brief.md).
    One set of tokens and shared components for every mode. Light ("daytime") on :root; dark under the
    system dark scheme and on <html data-theme="dark"> (the hub is always dark). */
+
+/* Self-hosted, Latin subsets (scripts/subset-fonts.py); SIL OFL 1.1, licences in web/public/fonts. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/fonts/AtkinsonHyperlegibleNext.woff2") format("woff2");
+  font-weight: 200 800; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Literata";
+  src: url("/fonts/Literata.woff2") format("woff2");
+  font-weight: 200 900; font-style: normal; font-display: swap;
+}
+
 :root {
   /* Surfaces and text */
   --bg: #f6ecd9;
@@ -76,7 +89,9 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); }
 a { color: inherit; }
-h1, h2, h3 { font-weight: 650; line-height: 1.25; }
+/* Literata for headings, room names and big numbers; Atkinson Hyperlegible Next for everything read or tapped. */
+h1, h2, h3, .serif { font-family: var(--font-serif); font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h3 { font-family: var(--font-sans); font-weight: 700; line-height: 1.3; }
 h1 { font-size: var(--t-xl); }
 h2 { font-size: var(--t-lg); }
 h3 { font-size: var(--t-md); }
@@ -88,17 +103,47 @@ h3 { font-size: var(--t-md); }
 .row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .spacer { flex: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tabular { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+
+/* Motion (brief §5): only awake things move, slowly; everything a person does gets a quick, quiet answer.
+   .awake: the one live thing on screen breathes (opacity of a ::after glow, compositor-only, cheap while
+   the hub runs inference). At most one per screen. .glow-static: the same glow, still.
+   .alarm-pulse: a new alarm's ring pulses twice, then stays solid. Give the host a border-radius. */
+.awake, .glow-static, .alarm-pulse { position: relative; }
+.awake::after, .glow-static::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 1px var(--glow-line), 0 0 24px 4px var(--glow);
+}
+.awake::after { opacity: 0.6; animation: breathe 6s ease-in-out infinite; }
+@keyframes breathe {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+.alarm-pulse::after {
+  content: ""; position: absolute; inset: -4px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--crit-line) 45%, transparent);
+  opacity: 0; animation: alarm-pulse 600ms ease-out 2;
+}
+@keyframes alarm-pulse {
+  0% { opacity: 0; }
+  40% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 /* Buttons */
 button, .button {
   font: inherit; padding: 0.75rem 1rem; min-height: 44px; border-radius: var(--r-sm);
   border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
-button:hover:not(:disabled), .button:hover { border-color: var(--accent); }
+button:hover:not(:disabled), .button:hover { border-color: var(--accent-line); }
+button:active:not(:disabled), .button:active { transform: translateY(1px); }
 button:disabled { opacity: 0.55; cursor: default; }
-button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 700; }
+button.primary:hover:not(:disabled), .button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--fg)); }
 button.danger { color: var(--crit-text); border-color: var(--crit-line); }
 button.danger.solid { background: var(--crit); border-color: var(--crit); color: var(--crit-fg); }
 button.link, .link {
@@ -130,11 +175,11 @@ textarea { resize: vertical; min-height: 4.5rem; width: 100%; }
 input.switch {
   appearance: none; width: 2.5rem; height: 1.4rem; border-radius: var(--r-pill); padding: 0;
   background: var(--line); position: relative; cursor: pointer; flex: none; border: none;
-  transition: background 0.15s;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 input.switch::after {
   content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1rem; height: 1rem;
-  border-radius: 50%; background: #fff; transition: transform 0.15s;
+  border-radius: 50%; background: #fff; transition: transform var(--dur-fast) var(--ease-out);
 }
 input.switch:checked { background: var(--accent); }
 input.switch:checked::after { transform: translateX(1.1rem); }
@@ -198,7 +243,13 @@ a.card:hover { border-color: var(--accent); }
   border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 100ms; }
+  .spinner { animation: none; }
+  .awake::after { animation: none; opacity: 1; }
+  .alarm-pulse::after { animation: none; opacity: 0; }
+  button:active:not(:disabled), .button:active { transform: none; }
+}
 .state-empty {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2);
   padding: var(--s4); border: 1px dashed var(--line); border-radius: var(--r-md);
