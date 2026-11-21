@@ -238,7 +238,7 @@ async function runJob(
       results: [await verifier.verifyVisual({ rule, frames, device: null, room: clip.room, sourceName: "Harness camera", unattended: clip.unattended ?? null })],
     };
   }
-  const audio = await loadAppAudio(clip.file, cfg.audioBeforeMs);
+  const audio = await loadAppAudio(clip.file, cfg.audioBeforeMs, cfg.audioAfterMs);
   const rules = job.callRuleIds.map((id) => ruleById.get(id)!);
   return {
     results: await verifier.classifyAudio({ rules, clip: audio.clip, room: clip.room, sourceName: "Harness microphone" }),
@@ -454,6 +454,7 @@ async function run() {
     jpegMaxSide: s.jpegMaxSide,
     jpegQuality: s.jpegQuality,
     audioBeforeMs: s.audioBeforeMs,
+    audioAfterMs: 1000,
     references: false,
     rules: s.selected,
     repeats: s.repeats,

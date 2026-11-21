@@ -49,12 +49,19 @@ function loudestSecondMs(sig: Float32Array): number {
 }
 
 /** `clip` and `roomTone` are 16 kHz mono samples. */
-export function appAudioWindow(clip: Float32Array, roomTone: Float32Array, beforeMs: number = TRIGGER_DEFAULTS.clipBeforeMs): AppAudioWindow {
+export function appAudioWindow(
+  clip: Float32Array,
+  roomTone: Float32Array,
+  beforeMs: number = TRIGGER_DEFAULTS.clipBeforeMs,
+  afterMs: number = TRIGGER_DEFAULTS.clipAfterMs,
+): AppAudioWindow {
   const warm = roomTone.subarray(0, WARMUP_SEC * RATE);
-  const sig = new Float32Array(warm.length + clip.length + TAIL_SEC * RATE);
+  // The tail is long enough for any after-window: the house keeps listening after the sound.
+  const tail = Math.max(TAIL_SEC, Math.ceil(afterMs / 1000) + 1) * RATE;
+  const sig = new Float32Array(warm.length + clip.length + tail);
   sig.set(warm, 0);
   sig.set(clip, warm.length);
-  sig.set(tailNoise(TAIL_SEC * RATE), warm.length + clip.length);
+  sig.set(tailNoise(tail), warm.length + clip.length);
 
   const engine = new TriggerEngine(0, { clipBeforeMs: beforeMs });
   const events: AudioEngineEvent[] = [];
@@ -62,11 +69,10 @@ export function appAudioWindow(clip: Float32Array, roomTone: Float32Array, befor
     const c = sig.subarray(i, Math.min(sig.length, i + BLOCK));
     events.push(...engine.pushPcm(c, ((i + c.length) * 1000) / RATE));
   }
-  const afterMs = TRIGGER_DEFAULTS.clipAfterMs;
   const first = events[0];
   if (!first) {
     // No trigger: the app would not call the cloud. For the cloud-only column, take a full-length
-    // window ending 1 s after the clip's loudest second, shifted to stay inside the signal.
+    // window starting `beforeMs` before the clip's loudest second, shifted to stay inside the signal.
     const s = (warm.length * 1000) / RATE + loudestSecondMs(clip);
     const len = beforeMs + afterMs;
     const total = (sig.length * 1000) / RATE;

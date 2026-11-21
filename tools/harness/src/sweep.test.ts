@@ -52,6 +52,8 @@ describe("parseSweep", () => {
     expect(parseSweep([{ label: "b", promptVersion: 9 }], RULES, PROMPTS).errors).toEqual(["b: unknown prompt version 9"]);
     expect(parseSweep([{ label: "c", thinking: "max" }], RULES, PROMPTS).errors).toEqual(["c: thinking must be auto, minimal, low or off"]);
     expect(parseSweep([{ label: "d", rules: ["nope"] }], RULES, PROMPTS).errors).toEqual(['d: unknown rule "nope"']);
+    expect(parseSweep([{ label: "e", audioAfterMs: 5000 }], RULES, PROMPTS).errors).toEqual(["e: audioAfterMs must be 500–4000"]);
+    expect(LIVE_CONFIG.audioAfterMs).toBe(1000);
     expect(parseSweep({}, RULES, PROMPTS).errors).toEqual(["a sweep is a JSON list of configs"]);
   });
   it("rejects example sounds until they are available", () => {

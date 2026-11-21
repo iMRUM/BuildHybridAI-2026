@@ -134,11 +134,12 @@ let roomTone: Promise<Float32Array> | null = null;
 export async function loadAppAudio(
   file: string,
   beforeMs: number,
+  afterMs = 1000,
 ): Promise<{ clip: AudioClip; triggered: boolean; alarmPattern: AlarmPattern }> {
   roomTone ??= decode16k(ROOM_TONE).catch((err) => {
     roomTone = null;
     throw err;
   });
-  const w = appAudioWindow(await decode16k(file), await roomTone, beforeMs);
+  const w = appAudioWindow(await decode16k(file), await roomTone, beforeMs, afterMs);
   return { clip: await windowToClip(w), triggered: w.triggered, alarmPattern: w.alarmPattern };
 }

@@ -14,8 +14,10 @@ export type RunConfig = {
   frames: number;
   jpegMaxSide: number;
   jpegQuality: number;
-  /** Audio before the trigger; the app sends this plus 1 s after. */
+  /** Audio before the trigger (app: clipBeforeMs 4000). */
   audioBeforeMs: number;
+  /** Audio after the trigger (app: clipAfterMs 1000). */
+  audioAfterMs: number;
   /** Harness-only example sounds before the clip (P46 Task 7). */
   references: boolean;
   rules: string[];
@@ -32,6 +34,7 @@ export const LIVE_CONFIG: RunConfig = {
   jpegMaxSide: 640,
   jpegQuality: 0.8,
   audioBeforeMs: 4000,
+  audioAfterMs: 1000,
   references: false,
   rules: [...VISUAL_RULES, ...AUDIO_RULES],
   repeats: 3,
@@ -48,6 +51,8 @@ export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final", Partia
     { label: "jpeg-384", jpegMaxSide: 384, rules: VISUAL_RULES, repeats: 2 },
     { label: "jpeg-960", jpegMaxSide: 960, rules: VISUAL_RULES, repeats: 2 },
     { label: "audio-3s", audioBeforeMs: 2000, rules: AUDIO_RULES, repeats: 2 },
+    { label: "audio-2+3", audioBeforeMs: 2000, audioAfterMs: 3000, rules: AUDIO_RULES, repeats: 2 },
+    { label: "audio-1+4", audioBeforeMs: 1000, audioAfterMs: 4000, rules: AUDIO_RULES, repeats: 2 },
   ],
   accuracy: [
     { label: "v6", promptVersion: 6, rules: AUDIO_RULES, repeats: 2 },
@@ -94,6 +99,7 @@ export function parseSweep(
     range("jpegMaxSide", 128, 1600, true);
     range("jpegQuality", 0.3, 1);
     range("audioBeforeMs", 1000, 4000, true);
+    range("audioAfterMs", 500, 4000, true);
     range("repeats", 1, 3, true);
     if (!Array.isArray(c.rules) || c.rules.length === 0) err("rules must list at least one rule");
     else for (const r of c.rules) if (!knownRules.includes(r)) err(`unknown rule "${String(r)}"`);
@@ -176,7 +182,7 @@ export function reportMarkdown(records: SweepRecord[], thresholdFor: (id: string
       `### ${c.label}${r.complete ? "" : " (partial)"}`,
       "",
       `${c.model}, prompt v${c.promptVersion}, thinking ${c.thinking}, ${c.frames} frames, ${c.jpegMaxSide} px q${c.jpegQuality}, ` +
-        `audio ${(c.audioBeforeMs + 1000) / 1000} s${c.references ? ", example sounds" : ""}, ${c.repeats} repeats; total ${usd(r.costUsd)}`,
+        `audio ${c.audioBeforeMs / 1000}+${(c.audioAfterMs ?? 1000) / 1000} s${c.references ? ", example sounds" : ""}, ${c.repeats} repeats; total ${usd(r.costUsd)}`,
       "",
       "| rule | n+ | n− | cloud P | cloud R | app P | app R | $/row | errors |",
       "|---|---|---|---|---|---|---|---|---|",
