@@ -518,3 +518,11 @@ Dated entries, newest last. Grep, do not read whole.
   - `firebase login:add` is interactive: run it in a normal terminal, not with `!`.
 - **Next:** use the quota days for big harness runs (every rule, repeats, model comparison) and cloud rehearsals before ~2026-11-24.
 - **Owner owes:** request a Sprint 3 account before Wed 2026-11-25 10:00 PT (it would arrive ~2026-11-27, in time for the demo recording).
+
+## 2026-11-21: P28 direct LAN path recheck done (works after a permission toggle)
+
+- **What changed:** On the Pixel 7a (Android 17, Chrome 157), Chrome's local-network permission was stuck in a stale `REVOKED_COMPAT` state although "Nearby devices" showed Allow. Toggling Settings → Apps → Chrome → Permissions → Nearby devices off and on fixes it; the hub then selects a direct UDP pair (`prflx`/`host`, RTT 4-6 ms) instead of the TURN relay, with ufw at default DROP and no LAN rule. The node "Can't reach the hub" hint and the webrtc README name the toggle (it kills Chrome, so tap Start after).
+- **Blockers:** none.
+- **Consequence for the demo:** with the toggle done, the Pixel streams direct on home Wi-Fi; the relay VM is only a fallback and can stay stopped while recording at home.
+- **Next:** P32 (in progress elsewhere), then P14 / P19 once P04 footage lands.
+- **Owner owes:** nothing new. The leftover P11 ufw rule (UDP from 192.168.10.0/24) was deleted in this session.
