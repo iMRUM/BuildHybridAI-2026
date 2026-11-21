@@ -454,4 +454,94 @@ describe("speech (P35)", () => {
     await p;
     expect(speech.get).toHaveBeenCalledWith("Unattended fire in the Den.");
   });
+
+  describe("on phones", () => {
+    const BYTES = 16384 * 2 + 10; // three chunks
+    const bigSpeech = () => ({ get: vi.fn(async (text: string) => ({ key: `k-${text}`, bytes: new Uint8Array(BYTES) })) });
+    /** A phone that has `known` keys cached and stores what it is sent. */
+    function speakingPhone(id: string, name: string, known: string[] = []) {
+      const have = new Set(known);
+      return phone(id, name, async (cmd) => {
+        if (cmd.type === "speak-chunk") {
+          if ((cmd.i as number) === (cmd.n as number) - 1) have.add(cmd.key as string);
+          return { id: "r", type: "ok" };
+        }
+        if (cmd.type === "speak") return have.has(cmd.key as string) ? { id: "r", type: "played", durationMs: 900 } : { id: "r", type: "need-audio" };
+        return { id: "r", type: "error", reason: "?" };
+      });
+    }
+
+    it("a phone that has the phrase plays it without chunks", async () => {
+      const p1 = speakingPhone("p1", "Kitchen phone", ["k-Off!"]);
+      phones = [p1];
+      const r = make({ speech: bigSpeech() });
+      await r.handle(ev([{ type: "speak", text: "Off!", on: "detecting" }], KITCHEN));
+      expect(p1.send).toHaveBeenCalledTimes(1);
+      expect(p1.send).toHaveBeenCalledWith({ type: "speak", key: "k-Off!" });
+      expect(fp.playBytes).not.toHaveBeenCalled();
+      expect(r.log()[0]).toMatchObject({ device: "Kitchen phone", sound: "“Off!”", result: "played" });
+      expect(mute).toHaveBeenLastCalledWith(["p1"], 100_000 + 900 + MUTE_TAIL_MS);
+    });
+
+    it("a phone missing the phrase gets every chunk, then plays", async () => {
+      const p1 = speakingPhone("p1", "Kitchen phone");
+      phones = [p1];
+      const r = make({ speech: bigSpeech() });
+      await r.handle(ev([{ type: "speak", text: "Off!", on: "detecting" }], KITCHEN));
+      const types = p1.send.mock.calls.map((c) => (c[0] as { type: string; i?: number }).type + (c[0].i ?? ""));
+      expect(types).toEqual(["speak", "speak-chunk0", "speak-chunk1", "speak-chunk2", "speak"]);
+      expect(p1.send.mock.calls[1]![0]).toMatchObject({ key: "k-Off!", n: 3, data: expect.any(String) });
+      expect(r.log()[0]).toMatchObject({ result: "played" });
+    });
+
+    it("a phone closing mid-chunk logs offline", async () => {
+      let sent = 0;
+      const p1 = phone("p1", "Kitchen phone", async (cmd) => {
+        if (cmd.type === "speak") return { id: "r", type: "need-audio" };
+        if (sent++ === 1) throw new Error("channel closed");
+        return { id: "r", type: "ok" };
+      });
+      phones = [p1];
+      const r = make({ speech: bigSpeech() });
+      await r.handle(ev([{ type: "speak", text: "Off!", on: "detecting" }], KITCHEN));
+      expect(r.log()[0]).toMatchObject({ device: "Kitchen phone", result: "offline" });
+    });
+
+    it("a phone that still lacks the phrase after the transfer is an error", async () => {
+      const p1 = phone("p1", "Kitchen phone", async (cmd) =>
+        cmd.type === "speak" ? { id: "r", type: "need-audio" } : { id: "r", type: "ok" },
+      );
+      phones = [p1];
+      const r = make({ speech: bigSpeech() });
+      await r.handle(ev([{ type: "speak", text: "Off!", on: "detecting" }], KITCHEN));
+      expect(r.log()[0]).toMatchObject({ result: "error", reason: "phone lost audio" });
+    });
+
+    it("speak on all plays on the hub and on each phone", async () => {
+      const p1 = speakingPhone("p1", "Kitchen phone", ["k-Hi"]);
+      const p2 = speakingPhone("p2", "Hall phone", ["k-Hi"]);
+      phones = [p1, p2];
+      const r = make({ speech: bigSpeech() });
+      await r.handle(ev([{ type: "speak", text: "Hi", on: "all" }]));
+      expect(fp.playBytes).toHaveBeenCalledTimes(1);
+      expect(r.log().map((l) => l.device).sort()).toEqual(["Hall phone", "Hub", "Kitchen phone"]);
+    });
+
+    it("detecting on an offline phone logs offline", async () => {
+      phones = [];
+      const r = make({ speech: bigSpeech() });
+      await r.handle(ev([{ type: "speak", text: "Hi", on: "detecting" }], KITCHEN));
+      expect(r.log()[0]).toMatchObject({ device: "Kitchen phone", result: "offline" });
+    });
+
+    it("a clip over 1 MB is not sent", async () => {
+      const p1 = speakingPhone("p1", "Kitchen phone");
+      phones = [p1];
+      const speech = { get: vi.fn(async () => ({ key: "huge", bytes: new Uint8Array(1_048_577) })) };
+      const r = make({ speech });
+      await r.handle(ev([{ type: "speak", text: "Hi", on: "detecting" }], KITCHEN));
+      expect(r.log()[0]).toMatchObject({ result: "error", reason: "clip too large" });
+      expect(p1.send.mock.calls.filter((c) => c[0].type === "speak-chunk")).toHaveLength(0);
+    });
+  });
 });

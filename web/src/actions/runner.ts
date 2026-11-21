@@ -2,6 +2,7 @@
 import type { ConfirmedEvent } from "../inference/router/router";
 import type { Action } from "../rules/model";
 import type { Reply } from "../sources/webrtc/commands";
+import { chunkCount, MAX_CLIP_BYTES, SPEAK_CHUNK_BYTES, toBase64 } from "../voice/protocol";
 import type { SoundPlayer, SoundRef } from "./player";
 
 export const SIREN_MAX_MS = 180_000;
@@ -250,6 +251,51 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
     }
   }
 
+  /** Sends a phrase to a phone: by key first, the WAV in chunks only if the phone lacks it. */
+  async function speakOnPhone(p: PhoneTarget, text: string): Promise<Outcome> {
+    if (!deps.speech) return { result: "error", reason: "speech unavailable" };
+    let clip: { key: string; bytes: Uint8Array };
+    try {
+      clip = await deps.speech.get(text);
+    } catch (e) {
+      return { result: "error", reason: errMsg(e) };
+    }
+    if (clip.bytes.length > MAX_CLIP_BYTES) return { result: "error", reason: "clip too large" };
+    mutePhone(p.id, now() + PENDING_MUTE_MS);
+    const fail = (e: unknown): Outcome => {
+      mutePhone(p.id, now());
+      const m = errMsg(e);
+      if (m === "channel closed") return { result: "offline" };
+      if (/timed out/.test(m)) return { result: "error", reason: "timed out" };
+      return { result: "error", reason: m };
+    };
+    try {
+      let reply = await sendWithTimeout(p, { type: "speak", key: clip.key });
+      if (reply.type === "need-audio") {
+        const n = chunkCount(clip.bytes.length);
+        for (let i = 0; i < n; i++) {
+          const data = toBase64(clip.bytes.subarray(i * SPEAK_CHUNK_BYTES, (i + 1) * SPEAK_CHUNK_BYTES));
+          const r = await sendWithTimeout(p, { type: "speak-chunk", key: clip.key, i, n, data });
+          if (r.type !== "ok") return fail(new Error(typeof r.reason === "string" ? r.reason : `unexpected reply ${r.type}`));
+        }
+        reply = await sendWithTimeout(p, { type: "speak", key: clip.key });
+        if (reply.type === "need-audio") return fail(new Error("phone lost audio"));
+      }
+      if (reply.type === "played") {
+        const d = typeof reply.durationMs === "number" && reply.durationMs >= 0 ? reply.durationMs : 0;
+        const end = now() + d + MUTE_TAIL_MS;
+        phonePlayedUntil.set(p.id, Math.max(phonePlayedUntil.get(p.id) ?? 0, end));
+        mutePhone(p.id, end);
+        return { result: "played" };
+      }
+      mutePhone(p.id, now());
+      if (reply.type === "skipped" || reply.type === "blocked") return { result: reply.type };
+      return { result: "error", reason: typeof reply.reason === "string" ? reply.reason : `unexpected reply ${reply.type}` };
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
   // ---- siren ----
 
   function endSiren(): void {
@@ -363,11 +409,22 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
       const { durationMs: _d, ...o } = await speakOnHub(a.text);
       record(ctx, label, HUB, o);
     };
+    const toPhone = async (p: PhoneTarget) => record(ctx, label, p.name, await speakOnPhone(p, a.text));
+    const phones = () => {
+      try {
+        return deps.phones();
+      } catch {
+        return [];
+      }
+    };
     if (a.on === "hub" || (a.on === "detecting" && e.source.kind !== "webrtc")) return [hub()];
-    // Phone delivery arrives with the data-channel protocol.
-    if (a.on === "all") return [hub()];
-    record(ctx, label, e.source.name, { result: "error", reason: "not yet" });
-    return [];
+    if (a.on === "all") return [hub(), ...phones().map(toPhone)];
+    const p = phones().find((x) => x.id === e.source.id);
+    if (!p) {
+      record(ctx, label, e.source.name, { result: "offline" });
+      return [];
+    }
+    return [toPhone(p)];
   }
 
   return {
