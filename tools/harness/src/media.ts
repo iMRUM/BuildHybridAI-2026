@@ -74,6 +74,8 @@ export async function extractFrames(file: string, spec: FrameSpec | undefined): 
       await seekTo(video, Math.min(at, Math.max(0, video.duration - 0.05)), file);
       frames.push({ mimeType: "image/jpeg", data: toJpeg(video, video.videoWidth, video.videoHeight), atMs: Math.round(at * 1000) });
     }
+    video.removeAttribute("src");
+    video.load(); // release the media player; Chrome caps how many a page may hold
     return frames;
   } finally {
     URL.revokeObjectURL(src);
@@ -89,14 +91,8 @@ export async function loadAudio(file: string): Promise<AudioClip> {
   const res = await fetch(repoUrl(file));
   if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
   const buf = await res.arrayBuffer();
-  const src = URL.createObjectURL(new Blob([buf], { type: mimeType }));
-  try {
-    const audio = new Audio();
-    const meta = once(audio, "loadedmetadata");
-    audio.src = src;
-    await meta;
-    return { mimeType, data: base64(buf), durationMs: Math.round(audio.duration * 1000) };
-  } finally {
-    URL.revokeObjectURL(src);
-  }
+  // decodeAudioData needs no media element: <audio> "loadedmetadata" sometimes never fired and hung
+  // a run (2026-11-21).
+  const decoded = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf.slice(0));
+  return { mimeType, data: base64(buf), durationMs: Math.round(decoded.duration * 1000) };
 }
