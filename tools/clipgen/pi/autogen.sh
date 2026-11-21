@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Autonomous P53 generation on the owner's LAN Pi (systemd user unit hearthguard-autogen; the laptop may be off).
+# Runs the P53 batches round 1 then round 2 with genbatch.sh, and repeats them (a rerun retries only what failed)
+# until the stop time or the disk floor. Tokens come from the Pi's own gcloud login of the quota lab account
+# (configuration hearthguard-quota), minted per request as 1-hour access tokens. At the stop time it revokes that
+# account on the Pi and disables itself. generate.py enforces the same stop time and disk floor per request.
+# Installed and started by: tools/clipgen/review/sync.sh auto
+set -u
+cd "${AUTOGEN_DIR:-$HOME/hearthguard-gen}" || exit 1
+STOP_AT="${AUTOGEN_STOP_AT:-2026-11-23T09:00:00-08:00}"
+MIN_GB="${AUTOGEN_MIN_FREE_GB:-5}"
+GCLOUD="${AUTOGEN_GCLOUD:-gcloud}"
+GENBATCH="${AUTOGEN_GENBATCH:-bash tools/clipgen/genbatch.sh}"
+SYSTEMCTL="${AUTOGEN_SYSTEMCTL:-systemctl}"
+BATCHES="${AUTOGEN_BATCHES:-p53-still p53-audio p53-video p53r2-still p53r2-audio p53r2-video}"
+WORKERS="${AUTOGEN_WORKERS:-3}"
+SLEEP="${AUTOGEN_SLEEP:-600}"
+MAX_PASSES="${AUTOGEN_MAX_PASSES:-1000}"
+
+export CLIPGEN_TOKEN_CMD="$GCLOUD auth print-access-token --configuration hearthguard-quota"
+export CLIPGEN_STOP_AT="$STOP_AT" CLIPGEN_MIN_FREE_GB="$MIN_GB"
+export BUILD_CLIPS="${BUILD_CLIPS:-$HOME/hearthguard-review/clips}" REVIEW_DIR="${REVIEW_DIR:-$HOME/hearthguard-review}"
+
+log() { echo "$(date -u +%FT%TZ) autogen: $*"; }
+now_s() { if [ -n "${AUTOGEN_NOW:-}" ]; then date -d "$AUTOGEN_NOW" +%s; else date +%s; fi; }
+past_stop() { [ "$(now_s)" -ge "$(date -d "$STOP_AT" +%s)" ]; }
+disk_low() { [ "$(df -Pk . | awk 'NR==2 {print $4}')" -lt "$(awk -v g="$MIN_GB" 'BEGIN {printf "%d", g * 1000000}')" ]; }
+
+cutoff() {
+  log "stop time $STOP_AT reached: revoking the quota account on this Pi and disabling the unit"
+  acct="$($GCLOUD config get-value account --configuration hearthguard-quota 2>/dev/null)"
+  if [ -n "$acct" ]; then $GCLOUD auth revoke "$acct" || log "revoke failed: revoke it by hand"; fi
+  $SYSTEMCTL --user disable hearthguard-autogen || true
+  exit 0
+}
+check() {
+  past_stop && cutoff
+  if disk_low; then log "disk floor reached (< $MIN_GB GB free): stopping without revoking"; exit 0; fi
+}
+
+pass=0
+while [ "$pass" -lt "$MAX_PASSES" ]; do
+  pass=$((pass + 1))
+  for b in $BATCHES; do
+    check
+    log "pass $pass: batch $b"
+    $GENBATCH "$b" "$WORKERS"
+  done
+  check
+  [ "$pass" -lt "$MAX_PASSES" ] && sleep "$SLEEP"
+done
+log "finished $MAX_PASSES passes"

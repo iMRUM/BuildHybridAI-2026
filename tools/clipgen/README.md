@@ -65,3 +65,26 @@ python3 -m unittest tools/clipgen/review/test_server.py
 ```
 
 The page shows each clip with its proposed labels and three buttons: **Keep**, **Wrong** and **Unusable**, plus a note. After a relabel, the clip shows as unreviewed again.
+
+## Autonomous Pi run (P53)
+
+P53 (custom rules beyond the home, design `docs/superpowers/specs/2026-11-21-p53-custom-rule-eval-beyond-home-design.md`) generates on the Pi with the laptop off. Its prompts come from `p53_prompts.py` (`--write` rewrites every `p53-*` entry in `prompts.json`; round 1 batches `p53-still|video|audio`, round 2 `p53r2-*`). The rule ids and detect texts are in `tools/harness/clips/custom-rules.json`.
+
+The Pi has its own gcloud login of the **quota lab account only** (owner decision, 2026-11-21: an exception to the 1-hour-tokens-from-the-laptop rule). One-time setup, run by the owner on the Pi:
+
+```bash
+gcloud config configurations create hearthguard-quota --no-activate
+gcloud auth login --no-launch-browser --configuration hearthguard-quota
+gcloud config set project fbailogic26vrt-3058 --configuration hearthguard-quota
+```
+
+Then, from the laptop:
+
+```bash
+bash tools/clipgen/review/sync.sh auto          # code + prompts + loop to the Pi; enables hearthguard-autogen
+bash tools/clipgen/review/sync.sh auto-status   # unit state, free disk, last log lines
+```
+
+- `pi/autogen.sh` runs the six batches in order and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
+- At the stop time the loop runs `gcloud auth revoke` for the lab account on the Pi and disables its unit. At the disk floor it only stops. Afterwards, remove the Pi's access in the lab account's Google security settings as a backstop.
+- `bash tools/clipgen/pi/test_autogen.sh` tests the loop offline.

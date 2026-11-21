@@ -8,6 +8,10 @@
 #   sync.sh outbox <dir>       moves raw outputs made on this machine to the Pi's .out (then deletes them here)
 #   sync.sh fetch              verdicts + queue back into review/, and the kept clips into tools/harness/clips/
 #   sync.sh status             service state and running generation
+#   sync.sh auto               P53: code, prompts and the autonomous loop to the Pi; enables hearthguard-autogen
+#                              (needs the Pi's own gcloud login, see tools/clipgen/README.md "Autonomous Pi run")
+#   sync.sh auto-status        the loop's unit state, free disk and the last 20 lines of its log
+#   sync.sh flags <file>       P53: a flags.json (disagreements) to the review page; rebuilds the queue there
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../.." && pwd)"
@@ -68,5 +72,23 @@ print("\n".join(q[i]["file"] for i,v in r.items() if i in q and v["verdict"]=="k
   status)
     "${SSH[@]}" "$dest" "systemctl --user is-active hearthguard-review; pgrep -af 'generate.py' | sed 's/ .*generate.py/ generate.py/' | head; tail -n 3 $G/gen-*.log 2>/dev/null"
     ;;
-  *) echo "usage: sync.sh push|gen|token|outbox|fetch|status" >&2; exit 2 ;;
+  auto)
+    "${SSH[@]}" "$dest" "mkdir -p $G/tools/clipgen/.out $G/tools/clipgen/pi $G/tools/harness/clips/audio .config/systemd/user"
+    rs "$repo/tools/clipgen/generate.py" "$repo/tools/clipgen/build_generated.py" "$repo/tools/clipgen/genbatch.sh" \
+       "$repo/tools/clipgen/prompts.json" "$dest:$G/tools/clipgen/"
+    rs "$repo/tools/clipgen/pi/autogen.sh" "$dest:$G/tools/clipgen/pi/"
+    rs "$repo/tools/clipgen/pi/hearthguard-autogen.service" "$dest:.config/systemd/user/"
+    "${SSH[@]}" "$dest" 'PATH=$HOME/google-cloud-sdk/bin:$PATH gcloud auth print-access-token --configuration hearthguard-quota >/dev/null' \
+      || { echo "the Pi has no working gcloud login for hearthguard-quota (README: Autonomous Pi run)" >&2; exit 1; }
+    "${SSH[@]}" "$dest" "systemctl --user daemon-reload && systemctl --user enable hearthguard-autogen >/dev/null 2>&1; systemctl --user restart hearthguard-autogen && systemctl --user is-active hearthguard-autogen"
+    ;;
+  auto-status)
+    "${SSH[@]}" "$dest" "systemctl --user is-active hearthguard-autogen; systemctl --user is-enabled hearthguard-autogen; df -h \$HOME | tail -1; tail -n 20 $G/autogen.log 2>/dev/null"
+    ;;
+  flags)
+    src="${2:?usage: sync.sh flags <flags.json>}"
+    rs "$src" "$dest:$R/flags.json"
+    "${SSH[@]}" "$dest" "cd $G && BUILD_CLIPS=\$HOME/$R/clips REVIEW_DIR=\$HOME/$R python3 tools/clipgen/build_generated.py --only __queue_only__ | tail -1"
+    ;;
+  *) echo "usage: sync.sh push|gen|token|outbox|fetch|status|auto|auto-status|flags" >&2; exit 2 ;;
 esac
