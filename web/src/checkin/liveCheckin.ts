@@ -36,6 +36,18 @@ const reportCheckin = {
   }),
 };
 
+type NavLike = { userActivation?: { hasBeenActive: boolean } };
+
+/**
+ * Chrome keeps an AudioContext suspended until the page has had a user gesture, and the SDK's
+ * resume() then never settles: the device would never speak. Fail fast with a reason instead.
+ */
+export function audioUnlockError(nav: NavLike | undefined): string | null {
+  return nav?.userActivation && !nav.userActivation.hasBeenActive
+    ? "audio not unlocked (no tap or key press on this page yet)"
+    : null;
+}
+
 /** A fresh Live session per check-in, with the mic and speaker run by startAudioConversation. */
 export function firebaseLivePort(): LivePort {
   let session: LiveSession | null = null;
@@ -43,6 +55,8 @@ export function firebaseLivePort(): LivePort {
   let stopped = false;
   return {
     async start(onCall) {
+      const locked = audioUnlockError(typeof navigator === "undefined" ? undefined : (navigator as NavLike));
+      if (locked) throw new Error(locked);
       const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
       const model = getLiveGenerativeModel(ai, {
         model: CHECKIN_MODEL,
@@ -52,13 +66,21 @@ export function firebaseLivePort(): LivePort {
       });
       session = await model.connect();
       if (stopped) return void session.close().catch(() => {});
-      controller = await startAudioConversation(session, {
+      const s = session;
+      const c = await startAudioConversation(s, {
         functionCallingHandler: async (calls: FunctionCall[]): Promise<FunctionResponse> => {
           const call = calls.find((c) => c.name === REPORT_FN) ?? calls[0];
           if (call?.name === REPORT_FN) onCall((call.args ?? {}) as Record<string, unknown>);
           return { id: call?.id, name: call?.name ?? REPORT_FN, response: { recorded: true } };
         },
       });
+      if (stopped) {
+        // stop() ran while the mic was opening: close it now rather than listen on a closed check-in.
+        await c.stop().catch(() => {});
+        await s.close().catch(() => {});
+        return;
+      }
+      controller = c;
     },
     async prompt(text) {
       if (!session) throw new Error("live session not started");

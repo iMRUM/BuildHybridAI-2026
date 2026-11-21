@@ -93,7 +93,7 @@ function CheckinLine({ ev, now }: { ev: EventDoc; now: number }) {
     return (
       <div className={`checkin checkin-${ev.checkin.outcome}`}>
         <p className="checkin-outcome">{CHECKIN_LABEL[ev.checkin.outcome]}</p>
-        {ev.checkin.transcript && <p className="checkin-transcript">{`“${ev.checkin.transcript}”`}</p>}
+        {ev.checkin.transcript && <p className="checkin-transcript">{`Heard: ${ev.checkin.transcript}`}</p>}
       </div>
     );
   }

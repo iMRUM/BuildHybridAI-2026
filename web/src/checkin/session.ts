@@ -34,8 +34,17 @@ export function oneLine(s: unknown): string {
   return typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, MAX_CHECKIN_TRANSCRIPT) : "";
 }
 
-/** Anything but a clear "ok" counts as needs-help: a wrong guess must escalate, not stay silent. */
-const toOutcome = (o: unknown): CheckinOutcome => (o === "ok" ? "ok" : "needs-help");
+/** The device's own question coming back through the mic (speakers, no headphones). */
+const ECHO = /are you ok|say\W*i'?m fine/i;
+
+/**
+ * Anything but a clear "ok" counts as needs-help: a wrong guess must escalate, not stay silent.
+ * "ok" also needs a real answer in `heard`: an empty one, or the question echoed, is not an answer.
+ */
+function toOutcome(o: unknown, heard: string): CheckinOutcome {
+  if (o !== "ok") return "needs-help";
+  return heard.length === 0 || ECHO.test(heard) ? "needs-help" : "ok";
+}
 
 /**
  * Runs one check-in: start, cue the question, then wait for the first report_checkin or
@@ -60,13 +69,18 @@ export function runCheckin(port: LivePort, opts: CheckinOpts = {}): Promise<Chec
     const noAnswer = (reason?: string) =>
       finish(reason ? { outcome: "no-answer", transcript: "", reason } : { outcome: "no-answer", transcript: "" });
 
-    timers.push(setTimer(() => noAnswer(), capMs));
+    let listening = false;
+    timers.push(setTimer(() => noAnswer(listening ? undefined : "cap reached before listening started"), capMs));
     void (async () => {
       try {
-        await port.start((args) => finish({ outcome: toOutcome(args.outcome), transcript: oneLine(args.heard) }));
+        await port.start((args) => {
+          const heard = oneLine(args.heard);
+          finish({ outcome: toOutcome(args.outcome, heard), transcript: heard });
+        });
         if (settled) return;
         await port.prompt("Begin the check-in now.");
         if (settled) return;
+        listening = true;
         timers.push(setTimer(() => noAnswer(), listenMs));
       } catch (e) {
         noAnswer(errMsg(e));

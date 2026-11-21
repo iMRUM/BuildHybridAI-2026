@@ -113,3 +113,28 @@ describe("runCheckin", () => {
     expect(r.transcript.startsWith("I'm fine x")).toBe(true);
   });
 });
+
+describe("review fixes", () => {
+  it("does not take ok without a real answer: an empty or echoed 'heard' is needs-help", async () => {
+    for (const heard of ["", "   ", "Are you OK? Say 'I'm fine' if you don't need help.", "say i'm fine"]) {
+      const port = fakePort();
+      const p = runCheckin(port, { listenMs: 1000, capMs: 2000 });
+      await flush();
+      port.call({ outcome: "ok", heard });
+      expect((await p).outcome).toBe("needs-help");
+    }
+  });
+
+  it("gives the cap a reason when listening never started", async () => {
+    vi.useFakeTimers();
+    try {
+      const port = fakePort();
+      port.start = () => new Promise(() => {});
+      const p = runCheckin(port, { listenMs: 15_000, capMs: 25_000 });
+      await vi.advanceTimersByTimeAsync(25_001);
+      expect((await p).reason).toMatch(/before listening started/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -387,6 +387,21 @@ describe("handleEventWritten (P34 voice check-in)", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("escalates at once even while another invocation still holds the primary push, then asks for a retry", async () => {
+    await ev().update({
+      notifiedAt: null,
+      checkin: { outcome: "no-answer", transcript: "", at: Timestamp.now() },
+    });
+    await db
+      .doc("households/h1/pushClaims/e1")
+      .set({ state: "sending", leaseUntil: Timestamp.fromMillis(Date.now() + 60_000) });
+    const { send, calls } = fakeSend();
+    await expect(handleEventWritten(db, send, "h1", "e1", await after())).rejects.toThrow(/retrying/);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].tokens).toEqual(["t3"]);
+    expect((await ev().get()).get("escalatedAt")).toBeInstanceOf(Timestamp);
+  });
+
   it("still sends the primary push for a new confirmed event", async () => {
     await ev().update({ notifiedAt: null });
     await db.doc("households/h1/pushClaims/e1").delete();

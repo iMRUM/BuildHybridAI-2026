@@ -57,8 +57,7 @@ describe("createCheckinDispatcher", () => {
     });
     await d.handle(ev("a", "person-fallen", "e1"));
     await d.handle(ev("b", "person-fallen", "e2"));
-    await d.handle(ev("gone", "person-fallen", "e3"));
-    for (const id of ["e1", "e2", "e3"]) {
+    for (const id of ["e1", "e2"]) {
       expect(record).toHaveBeenCalledWith(id, expect.objectContaining({ outcome: "no-answer", transcript: "" }));
     }
   });
@@ -98,7 +97,34 @@ describe("createCheckinDispatcher", () => {
   });
 });
 
+describe("sources with no speaker (review fix)", () => {
+  it("records nothing for a source that is neither on the hub nor a phone (e.g. RTSP), so the normal sweep escalates", async () => {
+    const { d, record, run } = setup();
+    await d.handle(ev("rtsp-cam"));
+    expect(run).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+  });
+});
+
 describe("muting audio rules during a check-in", () => {
+  it("shortens the mute to a short tail once the check-in ends", async () => {
+    const mute = vi.fn();
+    let t = 1_000;
+    const d = createCheckinDispatcher({
+      run: async () => {
+        t = 6_000;
+        return { outcome: "ok", transcript: "fine" };
+      },
+      phones: () => [],
+      hubSourceIds: () => ["cam"],
+      record: async () => {},
+      mute,
+      now: () => t,
+    });
+    await d.handle(ev("cam"));
+    expect(mute).toHaveBeenLastCalledWith(["cam"], 6_000 + 2_000);
+  });
+
   it("mutes the hub's sources while the hub asks, and the phone's source while a phone asks", async () => {
     const mute = vi.fn();
     const send = vi.fn(async () => ({ id: "x", type: "checkin", outcome: "ok", transcript: "" }));

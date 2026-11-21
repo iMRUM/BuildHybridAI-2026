@@ -55,19 +55,22 @@ export function createCheckinDispatcher(deps: CheckinDispatcherDeps): CheckinDis
     }
   }
 
-  async function check(e: ConfirmedEvent): Promise<CheckinResult> {
+  /** null: the source has no speaker to ask through (e.g. an RTSP camera): record nothing, the minute sweep escalates. */
+  async function check(e: ConfirmedEvent): Promise<CheckinResult | null> {
     const sid = e.source.id;
     const onHub = deps.hubSourceIds().includes(sid);
     const phone = onHub ? undefined : deps.phones().find((p) => p.id === sid);
-    if (!onHub && !phone) return noAnswer("device not connected");
+    if (!onHub && !phone) return null;
     const device = onHub ? HUB : sid;
     if (busy.has(device)) return noAnswer("busy");
     busy.add(device);
-    deps.mute?.(onHub ? deps.hubSourceIds() : [sid], now() + timeoutMs + MUTE_TAIL_MS);
+    const muted = onHub ? deps.hubSourceIds() : [sid];
+    deps.mute?.(muted, now() + timeoutMs + MUTE_TAIL_MS);
     try {
       return onHub ? await deps.run().catch((err) => noAnswer(errMsg(err))) : await onPhone(phone!);
     } finally {
       busy.delete(device);
+      deps.mute?.(muted, now() + MUTE_TAIL_MS); // audio rules (e.g. a smoke alarm) resume soon after it ends
     }
   }
 
@@ -75,6 +78,7 @@ export function createCheckinDispatcher(deps: CheckinDispatcherDeps): CheckinDis
     async handle(e) {
       if (e.rule.id !== FALL_RULE_ID) return;
       const r = await check(e);
+      if (!r) return;
       if (r.reason) console.warn(`check-in ${e.eventId}: no-answer (${r.reason})`);
       try {
         await deps.record(e.eventId, r);
