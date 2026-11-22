@@ -725,3 +725,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Rule (owner):** every AI-generated asset from any item goes in `assets/generated/<item id>/` with a `LICENSES.md` (now a standing constraint in the README). P51's files moved to `assets/generated/P51/` (`tools/mediagen/keep.py` writes there). P33's five Veo clips were copied to `assets/generated/P33/`; the harness keeps its own copies in `tools/harness/clips/visual/`.
 - **Upload:** `tools/drive-upload/` has a systemd user timer that runs `rclone copy` of the main checkout's `assets/generated/` to the owner's Google Drive ("Hearthguard generated assets") every two hours, catching up after the laptop is off and never deleting anything on Drive. The owner chose rclone over Chrome automation, which would run only while one Claude session stayed open.
 - **Owner owes:** `sudo apt install -y rclone`, `rclone config create hearthguard-drive drive scope drive.file` (browser sign-in), then `bash tools/drive-upload/install.sh`.
+
+## 2026-11-22: P56 grounded digest and Ask (Nano picks, the app writes) done
+
+- **What changed:** the digest and Ask-your-home keep `PREFER_ON_DEVICE`, but the model only picks numbered log lines (JSON); the app writes every count, room, time and status from the event data. An unreadable pick is retried once in the cloud and labelled Cloud. No real events → written from the log, no model call. The hybrid strip counts one answer per shown answer.
+- **Key numbers:** Nano 22 and 23 of 23 per repeat (was 25/46 with prose prompts), 1 cloud retry in 46, p50 1.1 s; gemini-3.5-flash-lite 23/23. No wrong facts after the change.
+- **For P19 / P18 (video, README):** pitch line: *the on-device model never states a fact, it points at the record.* Honest claim: "on Gemini Nano, 45 of 46 graded digest and Ask answers pass; counts, rooms and statuses are always written from the event log".
+- **Lessons:** when a small model gets facts wrong, make it choose, not write; a check every model fails is a wording problem in the app or prompt, not a model one.
+- **Deferred minors:** listed in P56's Log (trimmed-log "nothing detected", false-alarm wording).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the grounded digest and Ask go live on `hearthguard-2026`.
