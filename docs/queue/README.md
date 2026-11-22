@@ -119,6 +119,9 @@ short label for grouping.
 | P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | done | P40 | web/src/ui/hub | D |
 | P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
 | P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | done |  | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P59 | [Digest says when escalation reached nobody](items/P59-digest-says-when-escalation-reached-nobody.md) | todo | P52 | web/src/inference/text | D |
+| P61 | [Say when the first alert reached no phone](items/P61-say-when-the-first-alert-reached-no-phone.md) | todo | P52 | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P60 | [Per-recipient escalation outcome](items/P60-per-recipient-escalation-outcome.md) | todo | P52 | functions/, web/src/ui/alerts, hosted:firebase | D |
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | todo |  | web/src/auth, hosted:firebase | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
