@@ -699,3 +699,4 @@ Dated entries, newest last. Grep, do not read whole.
 - **Gotcha:** editing `tools/harness/index.html` while a sweep runs makes Vite reload the page and kills the sweep.
 - **Blockers:** none. **Next:** the remaining audio misses are model misses on shouted help, screams and one bottle smash; P45's larger eval set would show whether they hold.
 - **Owner owes:** nothing for P55.
+- **Verified live (2026-11-22):** P55 merged into master (`96a0054`, web 1358 passed and harness 108 passed on master). Hosting only was deployed to `hearthguard-2026` (owner approved; it also took P49's v2 check-in prompt live, as P49 asked). The live bundle `assets/index-YiMP5xqN.js` is byte-identical to the merged build and contains `clipBeforeMs:2e3,clipAfterMs:3e3`; P49's prompt text is in the live assets. The hosted hub loads (Nano ready). Not exercised: a live audio trigger on the hosted hub (would need a sound played at the laptop mic). Remote Config not touched.
