@@ -1,0 +1,75 @@
+{
+  "item": "P50",
+  "site": "https://fbailogic26vrt-3058.web.app (build:quota of the P50 branch)",
+  "prices": "web/src/inference/cost/prices.ts, checked 2026-11-21 (TTS 2026-11-22, from a summary)",
+  "entryFormat": ["secondsFromStart", "kind", "where", "inputTokens", "outputTokens", "usd"],
+  "runs": [
+    {
+      "name": "judge session with Nano",
+      "start": "2026-11-22T07:05:30.534Z",
+      "summary": {
+        "calls": 31, "cloudCalls": 28, "usd": 0.0160971,
+        "byKind": {
+          "visual": { "calls": 2, "inputTokens": 2768, "outputTokens": 115, "usd": 0.0011179 },
+          "audio": { "calls": 25, "inputTokens": 14614, "outputTokens": 3254, "usd": 0.0125192 },
+          "tts": { "calls": 1, "inputTokens": 20, "outputTokens": 122, "usd": 0.00246 },
+          "ask": { "calls": 1, "where": "device", "usd": 0 },
+          "digest": { "calls": 1, "where": "device", "usd": 0 },
+          "ruleWriter": { "calls": 1, "where": "device", "usd": 0 }
+        }
+      },
+      "cloudCallsPerMinute": { "0": 1, "1": 6, "2": 12, "3": 7 },
+      "entries": [
+        [0, "visual", "cloud", 1379, 56, 0.000554], [79, "audio", "cloud", 586, 126, 0.000491],
+        [90, "audio", "cloud", 586, 129, 0.000498], [91, "visual", "cloud", 1389, 59, 0.000564],
+        [95, "tts", "cloud", 20, 122, 0.00246], [112, "audio", "cloud", 550, 127, 0.000483],
+        [114, "audio", "cloud", 586, 134, 0.000511], [124, "audio", "cloud", 586, 134, 0.000511],
+        [134, "audio", "cloud", 586, 131, 0.000503], [145, "audio", "cloud", 586, 129, 0.000498],
+        [145, "audio", "cloud", 586, 128, 0.000496], [146, "audio", "cloud", 586, 137, 0.000518],
+        [156, "audio", "cloud", 586, 127, 0.000493], [156, "audio", "cloud", 586, 128, 0.000496],
+        [161, "ask", "device", 0, 0, 0], [165, "audio", "cloud", 586, 131, 0.000503],
+        [167, "audio", "cloud", 586, 125, 0.000488], [169, "digest", "device", 0, 0, 0],
+        [176, "audio", "cloud", 586, 132, 0.000506], [177, "audio", "cloud", 586, 129, 0.000498],
+        [178, "audio", "cloud", 586, 131, 0.000503], [187, "audio", "cloud", 586, 128, 0.000496],
+        [189, "audio", "cloud", 586, 128, 0.000496], [197, "audio", "cloud", 586, 138, 0.000521],
+        [199, "ruleWriter", "device", 0, 0, 0], [200, "audio", "cloud", 586, 125, 0.000488],
+        [207, "audio", "cloud", 586, 126, 0.000491], [209, "audio", "cloud", 586, 136, 0.000516],
+        [211, "audio", "cloud", 586, 130, 0.000501], [219, "audio", "cloud", 586, 132, 0.000506],
+        [222, "audio", "cloud", 586, 133, 0.000508]
+      ]
+    },
+    {
+      "name": "judge session without Nano (?nano=off, cloud vision allowed)",
+      "start": "2026-11-22T07:11:26.398Z",
+      "summary": {
+        "calls": 32, "cloudCalls": 32, "usd": 0.0201061,
+        "byKind": {
+          "vision": { "calls": 18, "inputTokens": 24552, "outputTokens": 1972, "usd": 0.0122956 },
+          "audio": { "calls": 10, "inputTokens": 5822, "outputTokens": 1307, "usd": 0.0050141 },
+          "tts": { "calls": 1, "inputTokens": 16, "outputTokens": 91, "usd": 0.001836 },
+          "ask": { "calls": 1, "inputTokens": 375, "outputTokens": 83, "usd": 0.00032 },
+          "digest": { "calls": 1, "inputTokens": 377, "outputTokens": 60, "usd": 0.0002631 },
+          "ruleWriter": { "calls": 1, "inputTokens": 466, "outputTokens": 95, "usd": 0.0003773 }
+        }
+      },
+      "cloudCallsPerMinute": { "0": 16, "1": 16 },
+      "entriesFirst90s": [
+        [0, "vision", "cloud", 1364, 109], [2, "vision", "cloud", 1364, 110], [10, "vision", "cloud", 1364, 113],
+        [15, "vision", "cloud", 1364, 112], [22, "vision", "cloud", 1364, 106], [26, "vision", "cloud", 1364, 113],
+        [34, "vision", "cloud", 1364, 111], [39, "vision", "cloud", 1364, 110], [41, "audio", "cloud", 548, 132],
+        [43, "audio", "cloud", 586, 129], [43, "audio", "cloud", 586, 134], [45, "tts", "cloud", 16, 91],
+        [46, "vision", "cloud", 1364, 109], [47, "ask", "cloud", 375, 83], [51, "vision", "cloud", 1364, 109],
+        [58, "vision", "cloud", 1364, 108], [60, "digest", "cloud", 377, 60], [63, "audio", "cloud", 586, 127],
+        [66, "audio", "cloud", 586, 129], [66, "vision", "cloud", 1364, 110], [67, "vision", "cloud", 1364, 106],
+        [69, "vision", "cloud", 1364, 104], [71, "vision", "cloud", 1364, 106], [74, "audio", "cloud", 586, 136],
+        [75, "vision", "cloud", 1364, 114], [75, "audio", "cloud", 586, 126], [76, "audio", "cloud", 586, 129],
+        [80, "ruleWriter", "cloud", 466, 95], [84, "vision", "cloud", 1364, 111], [85, "audio", "cloud", 586, 128],
+        [87, "vision", "cloud", 1364, 111]
+      ]
+    },
+    {
+      "name": "cap check (same tab, count set to 495 of the 500 default)",
+      "result": "count reached 500; no new cloud calls in the next 60 s; Ask with nano=off showed 'Daily cloud limit reached on this device. Try again tomorrow.'"
+    }
+  ]
+}
