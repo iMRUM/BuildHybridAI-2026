@@ -108,6 +108,7 @@ short label for grouping.
 | P58 | [Clear messages at the cloud cap and when paused](items/P58-clear-messages-at-the-cloud-cap-and-when.md) | done | P50 | web/src/inference/router, web/src/ui/hub | D |
 | P63 | [Own badge label for a capped or paused fire check](items/P63-own-badge-label-for-a-capped-or-paused.md) | done | P58 | web/src/ui/hub | D |
 | P62 | [Timeline names why the cloud was skipped](items/P62-timeline-names-why-the-cloud-was-skipped.md) | done | P58 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
+| P68 | [Fail-open write hardening (P62 minors)](items/P68-fail-open-write-hardening-p62-minors.md) | todo | P62 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P66 | [Decisions table says why the cloud was skipped](items/P66-decisions-table-says-why-the-cloud-was.md) | done | P63 | web/src/ui/hub | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | done |  | web/src/inference/text, tools/texteval | D |
 | P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |
