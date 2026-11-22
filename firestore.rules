@@ -91,7 +91,7 @@ rules_version = '2';
 //     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
 //   - cloudSkipped (P62): absent at create; set once by a primary, only in the write that moves
 //     status pending -> confirmed: "limit" | "paused" | null (why the cloud was not asked);
-//     a non-null value never comes with a cloud verdict (P68)
+//     a non-null value never comes with a cloud verdict, in the same write or later (P68)
 //   Primaries create and update; secondaries may only set ack. Never deleted.
 //
 // households/{hid}/presence/{roomKey}
@@ -401,7 +401,8 @@ service cloud.firestore {
             || (resource.data.get("checkin", null) == null
                 && request.resource.data.checkin != null
                 && request.resource.data.checkin.at == request.time))
-        && (!keys.hasAny(["cloud"]) || resource.data.cloud == null)
+        && (!keys.hasAny(["cloud"])
+            || (resource.data.cloud == null && resource.data.get("cloudSkipped", null) == null))
         && (!keys.hasAny(["status"])
             || (resource.data.status == "pending"
                 && request.resource.data.status in ["confirmed", "dismissed"]))

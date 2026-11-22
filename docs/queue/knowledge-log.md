@@ -870,3 +870,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Tests:** web 1570 passed + 1 expected fail; rules 169/169; tsc clean. Fresh reviewer: no Critical/Important.
 - **Blockers:** none. **Owner owes:** nothing for P68.
 - **Deferred minors (not queued):** a `{ cloud }`-only write after a skip is still allowed (no client sends it); either guard the `cloud` branch with `resource.data.get("cloudSkipped", null) == null` or reword the rules header to "never in the same write".
+
+## 2026-11-22: P68 follow-up (deferred minors fixed)
+
+- **What changed:** `firestore.rules` also refuse a cloud verdict written after a skip reason, so an event never holds both. Two comment-only tidy-ups. Tests: web 1570 passed + 1 expected fail; rules 169/169. Rules redeployed to `hearthguard-2026` with the owner's OK. **Owner owes:** nothing.

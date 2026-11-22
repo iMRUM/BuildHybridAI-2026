@@ -590,6 +590,10 @@ describe("events", () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertFails(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Fire", cloudSkipped: "limit" }));
     await assertSucceeds(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Fire", cloudSkipped: null }));
+    const e2 = doc(alice(), "households/alice/events/e2");
+    await assertSucceeds(setDoc(e2, event()));
+    await assertSucceeds(updateDoc(e2, { status: "confirmed", alertText: "Fire", cloudSkipped: "limit" }));
+    await assertFails(updateDoc(e2, { cloud })); // nor a verdict after a skip
   });
 
   it("rejects cloudSkipped at create (P62)", async () => {

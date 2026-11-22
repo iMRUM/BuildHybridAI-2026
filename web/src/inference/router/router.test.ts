@@ -318,7 +318,7 @@ describe("createRouter: on-device path", () => {
     kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 0, calls: 500 }));
     const t = setup({ kv });
     const failOpen = t.repos.failOpenEvent as ReturnType<typeof vi.fn>;
-    failOpen.mockRejectedValueOnce(new Error("permission-denied")); // rules older than P62
+    failOpen.mockRejectedValueOnce(new Error("permission-denied")); // e.g. rules older than P62
     const cb = vi.fn();
     t.router.onConfirmed(cb);
     await t.router.start();
