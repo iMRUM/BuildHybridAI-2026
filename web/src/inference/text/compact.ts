@@ -68,12 +68,23 @@ export function reachCounts(e: EventDoc): { reached: number; total: number } | n
  * "escalated", nobody is "unreached", anything between is "partial". `no-devices` and `failed` reached nobody (a `failed` give-up can
  * have no `escalatedAt`); events from before P52 have no `escalationResult` and count as escalated.
  */
-export function escalationOutcome(e: EventDoc): "escalated" | "partial" | "unreached" | null {
-  const reach = reachCounts(e);
-  if (reach) return reach.reached === reach.total ? "escalated" : reach.reached === 0 ? "unreached" : "partial";
-  if (e.escalationResult === "no-devices" || e.escalationResult === "failed") return "unreached";
-  if (e.escalationResult === "sent" || e.escalatedAt) return "escalated";
+export type EscalationReach = {
+  outcome: "escalated" | "partial" | "unreached";
+  /** From the per-recipient map; null when the outcome came from P52/P59 fields. */
+  counts: { reached: number; total: number } | null;
+};
+
+/** P67: the outcome and the counts together, so callers compute reach once per event. */
+export function escalationReach(e: EventDoc): EscalationReach | null {
+  const counts = reachCounts(e);
+  if (counts) return { outcome: counts.reached === counts.total ? "escalated" : counts.reached === 0 ? "unreached" : "partial", counts };
+  if (e.escalationResult === "no-devices" || e.escalationResult === "failed") return { outcome: "unreached", counts: null };
+  if (e.escalationResult === "sent" || e.escalatedAt) return { outcome: "escalated", counts: null };
   return null;
+}
+
+export function escalationOutcome(e: EventDoc): EscalationReach["outcome"] | null {
+  return escalationReach(e)?.outcome ?? null;
 }
 
 export function eventStatusWords(e: EventDoc): string {
@@ -82,13 +93,10 @@ export function eventStatusWords(e: EventDoc): string {
   if (e.ack?.kind === "false_alarm") parts.push("marked false alarm");
   else if (e.status === "pending") parts.push("pending");
   else parts.push(e.cloud?.match ? "confirmed in cloud" : "confirmed on device");
-  const outcome = escalationOutcome(e);
-  if (outcome === "escalated") parts.push("escalated to backup contacts");
-  else if (outcome === "unreached") parts.push("couldn't reach backup contacts");
-  else if (outcome === "partial") {
-    const { reached, total } = reachCounts(e)!;
-    parts.push(`reached ${reached} of ${total} backup contacts`);
-  }
+  const reach = escalationReach(e);
+  if (reach?.outcome === "escalated") parts.push("escalated to backup contacts");
+  else if (reach?.outcome === "unreached") parts.push("couldn't reach backup contacts");
+  else if (reach?.outcome === "partial" && reach.counts) parts.push(`reached ${reach.counts.reached} of ${reach.counts.total} backup contacts`);
   if (e.ack?.kind === "seen") parts.push("acknowledged");
   else if (!e.ack) parts.push("not acknowledged");
   return parts.join(", ");

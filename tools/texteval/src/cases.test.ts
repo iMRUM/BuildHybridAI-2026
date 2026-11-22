@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { escalationOutcome } from "../../../web/src/inference/text/compact";
 import { logEvents, NOW_MS, validateAll, validateLogCase, validateRuleCase, type Home, type LogCase } from "./cases";
 
 const home: Home = {
@@ -43,6 +44,11 @@ describe("validateLogCase", () => {
   it("accepts a valid ask case", () => expect(validateLogCase(log())).toEqual([]));
   it("ask needs a question", () => expect(validateLogCase(log({ question: undefined })).join(" ")).toMatch(/question/));
   it("digest needs windowHours", () => expect(validateLogCase(log({ kind: "digest", question: undefined })).join(" ")).toMatch(/windowHours/));
+  const ev = (extra: object) => ({ room: "Kitchen", agoMin: 5, ruleName: "Unattended fire", severity: "critical", modality: "visual", status: "confirmed", ...extra });
+  it("accepts known escalation results (P67)", () => expect(validateLogCase(log({ events: [ev({ escalationResult: "sent", escalationRecipients: { b1: "sent", b2: "no-devices" } })] }))).toEqual([]));
+  it("flags an unknown recipient result", () => expect(validateLogCase(log({ events: [ev({ escalationRecipients: { b1: "ok" } })] })).join(" ")).toMatch(/escalationRecipients/));
+  it("flags a recipients list instead of a map", () => expect(validateLogCase(log({ events: [ev({ escalationRecipients: ["sent"] })] })).join(" ")).toMatch(/escalationRecipients/));
+  it("flags an unknown escalationResult", () => expect(validateLogCase(log({ events: [ev({ escalationResult: "maybe" })] })).join(" ")).toMatch(/escalationResult/));
   it("an event needs a room and agoMin", () => expect(validateLogCase(log({ events: [{ id: "e" }] })).join(" ")).toMatch(/room|agoMin/));
 });
 
@@ -55,6 +61,12 @@ describe("logEvents", () => {
     expect(e.ack?.kind).toBe("seen");
     expect(e.escalatedAt).toBeNull();
     expect(e.id).toBe("d1-0");
+  });
+  it("forwards escalation results so a case can set partial reach (P67)", () => {
+    const c = log({ events: [{ room: "Kitchen", agoMin: 50, ruleName: "Unattended fire", severity: "critical", modality: "visual", status: "confirmed", escalated: true, escalationRecipients: { b1: "sent", b2: "failed" } }] });
+    const [e] = logEvents(c as LogCase, NOW_MS);
+    expect(e.escalationRecipients).toEqual({ b1: "sent", b2: "failed" });
+    expect(escalationOutcome(e)).toBe("partial");
   });
 });
 
