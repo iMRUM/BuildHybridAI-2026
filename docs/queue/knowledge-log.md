@@ -767,3 +767,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Deferred minors:** listed in P56's Log (trimmed-log "nothing detected", false-alarm wording).
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting so the grounded digest and Ask go live on `hearthguard-2026`.
 - **Verified live (2026-11-22):** master `cc43c92` (P56 merged with P50) deployed, hosting only, to `hearthguard-2026` with the owner's OK; the live bundle has the pick prompt and the "On-device · from the log" label. Owner owes nothing more for P56.
+
+## 2026-11-22 — P59 done: digest says when escalation reached nobody
+
+- **What changed:** the away digest and Ask-your-home read P52's `escalationResult`. `no-devices` and `failed` now read "couldn't reach backup contacts" and are no longer counted as escalated. The digest's first sentence adds "; N alert(s) couldn't reach your backup contacts." Events from before P52 keep "escalated to backup contacts". One helper, `escalationOutcome` (`web/src/inference/text/compact.ts`), decides this.
+- **Tests:** web 1477 passed (1 expected fail), build OK, texteval 62 passed (offline).
+- **Next:** P60 (results for each backup contact) would let the digest say who was reached. A small follow-up could tell "no backup contacts at all" apart from "backups had alerts off" (the backend writes `no-devices` for both).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting when convenient, so the new digest wording goes live on `hearthguard-2026`.
