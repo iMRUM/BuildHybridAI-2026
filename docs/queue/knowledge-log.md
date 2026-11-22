@@ -901,4 +901,4 @@ Dated entries, newest last. Grep, do not read whole.
 
 - **What changed:** a code error clears once someone signs in; the code redeem runs once per page load (safe under React StrictMode); both sign-in-code callables time out at 15 s (was the SDK's 70 s); the hub draws the pairing QR, link and Copy only once the first code is ready, re-mints when the tab wakes with a code a minute old or more, and backs off failed mints (60 s doubling, up to 10 min); open codes per user raised from 5 to 20 so several open QRs don't delete each other's codes.
 - **Not fixed (by design):** Chrome may keep the original URL (with the code) in history; the code is dead once redeemed. The router's stale hash is unread.
-- **Tests:** web 1609 passed + 1 expected fail; builds ok; functions 102/102, emulator 97/97.
+- **Tests:** web 1609 passed + 1 expected fail; builds ok; functions 102/102, emulator 97/97. Deployed Hosting + `createSignInCode` to `hearthguard-2026` with the owner's OK. **Owner owes:** nothing.
