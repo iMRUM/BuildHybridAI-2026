@@ -56,6 +56,30 @@ describe("tileVerdict", () => {
     expect(tileVerdict(src, [d({ where: "cloud", kind: "vision", outcome: "no-match" })], [], rules)).toMatchObject({ badge: "cloud vision" });
     expect(tileVerdict(src, [d({ where: "cloud", kind: "audio", outcome: "match" })], [], rules)).toMatchObject({ badge: "audio · cloud" });
   });
+  describe("an open critical alert (P43)", () => {
+    const open = (p: Partial<Parameters<typeof event>[0]> = {}) =>
+      event({ sourceId: "s1", ruleName: "Unattended fire", ack: null, severity: "critical", ...p });
+    it("wins over a newer no-match decision", () => {
+      const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open()], rules);
+      expect(v).toMatchObject({ tone: "critical", text: "⚠ Unattended fire" });
+    });
+    it("acknowledged: falls back to the router verdict", () => {
+      const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open({ ack: { by: "u1", at: null, kind: "seen" } as never })], rules);
+      expect(v).toMatchObject({ text: "✓ Nothing to report", tone: "ok" });
+    });
+    it("dismissed by the cloud: falls back to the router verdict", () => {
+      const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open({ status: "dismissed" })], rules);
+      expect(v).toMatchObject({ text: "✓ Nothing to report" });
+    });
+    it("an open warning does not override", () => {
+      const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open({ severity: "warning" })], rules);
+      expect(v).toMatchObject({ text: "✓ Nothing to report" });
+    });
+    it("another source's alert does not override", () => {
+      const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open({ sourceId: "s2" })], rules);
+      expect(v).toMatchObject({ text: "✓ Nothing to report" });
+    });
+  });
   it("disconnected: newest event for the source", () => {
     const v = tileVerdict(src, null, [event({ cloud: cv(true) }), event({ id: "old", ruleName: "Old" })], rules);
     expect(v).toMatchObject({ text: "⚠ Unattended fire", tone: "critical", badge: "cloud ✓" });

@@ -15,6 +15,11 @@ export type TileVerdict = {
 
 type SourceRef = { id: string; name: string; room: string };
 
+/** An event that still wants someone's attention. */
+export function isOpenAlert(e: EventDoc): boolean {
+  return e.ack === null && e.status !== "dismissed" && (e.severity === "warning" || e.severity === "critical");
+}
+
 const NONE: TileVerdict = { text: "No checks yet", tone: "muted", badge: null, at: null, lastCheckFailed: false };
 
 const severityTone = (s: Severity | undefined): TileVerdict["tone"] => (s === "critical" ? "critical" : s === "info" ? "ok" : "warning");
@@ -141,6 +146,9 @@ export function tileVerdict(
   events: EventDoc[],
   rules: Map<string, Rule>,
 ): TileVerdict {
+  // An open critical alert keeps the tile red, even if a later check found nothing (brief §7, P43).
+  const alarm = events.find((x) => x.sourceId === source.id && x.severity === "critical" && isOpenAlert(x));
+  if (alarm) return fromEvent(alarm, rules);
   if (decisions) {
     let failed = false;
     let held: HubDecision | null = null;

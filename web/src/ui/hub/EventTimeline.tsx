@@ -1,15 +1,12 @@
 import type { EventDoc, Rule } from "../../rules/model";
 import { decisionPath, type PathKind } from "./decisionPath";
-import { PATH_BADGE } from "./verdict";
+import { PATH_BADGE, isOpenAlert } from "./verdict";
 import { whereBadge } from "./where";
 import { eventTime } from "./format";
 import type { EventsState } from "./useEvents";
 import { Empty, ErrorState, Loading } from "../shell/states";
 
-/** An event that still wants someone's attention. */
-export function isOpenAlert(e: EventDoc): boolean {
-  return e.ack === null && e.status !== "dismissed" && (e.severity === "warning" || e.severity === "critical");
-}
+export { isOpenAlert } from "./verdict";
 
 /** Kinds whose one-line path says more than the badge does. */
 const DETAILED: ReadonlySet<PathKind> = new Set<PathKind>(["pending", "dismissed", "fail-open", "skipped"]);
