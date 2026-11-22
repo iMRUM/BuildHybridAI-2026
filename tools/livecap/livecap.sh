@@ -30,7 +30,7 @@ case "${1:-}" in
   status)
     "${SSH[@]}" "$dest" "for u in $UNITS; do echo \$u \$(systemctl --user is-active \$u 2>/dev/null); done; df -h \$HOME | tail -1
       echo recording: \$(find $L/raw -name '*.mkv' -mmin -6 2>/dev/null | xargs -r -n1 dirname | sort -u | wc -l) streams wrote in the last 6 min
-      python3 $L/app/livecap/stats.py 2>/dev/null || true
+      (cd $L/app && python3 -m livecap.stats) || true
       for f in rec cut label; do echo \"--- \$f\"; tail -n 4 $L/\$f.log 2>/dev/null; done"
     ;;
   fetch)
