@@ -839,3 +839,11 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Hosting deploy of master (P64, P66 live)
 
 - **Verified live:** master `44f1b5a` deployed, hosting only, to `hearthguard-2026` with the owner's OK ("go ahead with your recommendations"). Live bundle `index-B0fT7eOl.js` matches the local build and carries P66 ("not sent", "Checked by Gemini Nano on this laptop.") and P64's alphabetical backup order. `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P64 or P66 deploys.
+
+## 2026-11-22: P62 done (timeline names why the cloud was skipped)
+
+- **What changed:** a capped or paused fire confirmation saves `cloudSkipped: "limit" | "paused"` on the event, and the event timeline says "on-device → cloud limit reached / cloud AI paused, alert sent anyway" with the "On this laptop" badge. A real cloud failure still says "cloud didn't answer". `firestore.rules` allow the field only in the primary's pending → confirmed write.
+- **Tests:** web 1562 passed + 1 expected fail; rules 168/168; build ok. Fresh reviewer: no Critical/Important.
+- **Deploy order matters:** Firestore rules first, then hosting. If hosting goes first, a capped write is denied and retried without the reason (alert still sent, timeline says "didn't answer").
+- **Blockers:** none. **Owner owes:** OK for the rules deploy to `hearthguard-2026`, then a hosting deploy of master.
+- **Deferred minors (not queued):** test for the denied-then-retried write; `failOpenEvent` doc comment; fallback text for an unknown value.
