@@ -795,3 +795,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new messages go live; whether "No phone got the last alert" should change when a later alert did reach a phone (deferred minor).
 - **Next:** P60 (per-recipient escalation) touches the same `notify.ts` and alerts UI; reuse `reachedNoPhone` and the result-field pattern. P58 will merge next to `NoPhoneBanner` in `HubScreen`'s banner list: keep both.
 
+
+## 2026-11-22: Hosting deploy of master (P58, P59, P61 live)
+
+- **Verified live:** master `276dc6f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. The live bundle carries P61 ("No phone got the last alert", "No phone alerted"), P59 ("couldn't reach your backup contacts") and P58 ("Cloud AI is paused by the owner."). Functions and rules were already deployed by P61. Owner owes nothing more for P58, P59 or P61 deploys.
