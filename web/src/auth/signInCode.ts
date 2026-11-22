@@ -64,6 +64,12 @@ export async function redeemFromUrl(d: RedeemDeps): Promise<string | null> {
   }
 }
 
+/** The hub's side: a fresh one-time code for its pairing QR. */
+export async function mintSignInCode(): Promise<{ code: string; expiresAt: number }> {
+  const call = httpsCallable<void, { code: string; expiresAt: number }>(functions, "createSignInCode");
+  return (await call()).data;
+}
+
 /** The production wiring for this page. */
 export function pageRedeemDeps(): RedeemDeps {
   const call = httpsCallable<{ code: string }, { token: string }>(functions, "redeemSignInCode");

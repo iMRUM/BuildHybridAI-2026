@@ -344,14 +344,14 @@ describe("phone tile", () => {
     expect(await screen.findByText("Ping failed: phone not connected")).toBeInTheDocument();
   });
   it("Show QR opens the pairing code for this phone", async () => {
-    const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test", toDataUrl: async () => "data:image/png;base64,AAAA" });
+    const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
     fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
     expect(screen.getByText("https://hub.test/node?hid=h1&source=p1")).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
   });
   it("Show QR links to VITE_JOIN_ORIGIN when set (the hub itself stays on localhost)", () => {
     vi.stubEnv("VITE_JOIN_ORIGIN", "http://192.168.1.20:5173");
-    tile(phoneView("starting", phone()), { hid: "h1", toDataUrl: async () => "data:image/png;base64,AAAA" });
+    tile(phoneView("starting", phone()), { hid: "h1", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
     fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
     expect(screen.getByText("http://192.168.1.20:5173/node?hid=h1&source=p1")).toBeInTheDocument();
     vi.unstubAllEnvs();
@@ -368,6 +368,7 @@ describe("AddSourcePanel phone camera", () => {
       hid="h1"
       canPairPhone={p.canPairPhone ?? true}
       toDataUrl={async () => "data:image/png;base64,AAAA"}
+      mintCode={null}
       statusOf={p.statusOf}
       onAdded={noop}
       onError={noop}
@@ -499,7 +500,7 @@ describe("PairPhoneQr copy", () => {
       else delete (navigator as { clipboard?: unknown }).clipboard;
     };
   };
-  const qr = () => render(<PairPhoneQr url={url} toDataUrl={async () => "data:image/png;base64,AAAA"} />);
+  const qr = () => render(<PairPhoneQr url={url} toDataUrl={async () => "data:image/png;base64,AAAA"} mintCode={null} />);
   it("copies the link", async () => {
     const writeText = vi.fn(async () => {});
     const restore = withClipboard({ writeText });

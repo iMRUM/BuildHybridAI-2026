@@ -1,12 +1,24 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { mintSignInCode } from "../../auth/signInCode";
+import { useSignInCode, withSignInCode, type MintSignInCode } from "./useSignInCode";
 
-type Props = { url: string; toDataUrl?: (text: string) => Promise<string> };
+type Props = {
+  url: string;
+  toDataUrl?: (text: string) => Promise<string>;
+  /** P54: mints the one-time sign-in code the QR carries; null for none. */
+  mintCode?: MintSignInCode | null;
+};
 
 const defaultToDataUrl = (text: string) => QRCode.toDataURL(text, { margin: 1, width: 240 });
 
-/** The QR code and link a phone opens to become a camera. */
-export function PairPhoneQr({ url, toDataUrl = defaultToDataUrl }: Props) {
+/**
+ * The QR code and link a phone opens to become a camera. It carries a one-time sign-in code
+ * (P54), so a phone whose Chrome holds another Google account still signs in.
+ */
+export function PairPhoneQr({ url: pairUrl, toDataUrl = defaultToDataUrl, mintCode = mintSignInCode }: Props) {
+  const code = useSignInCode(true, mintCode);
+  const url = withSignInCode(pairUrl, code);
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
@@ -42,6 +54,7 @@ export function PairPhoneQr({ url, toDataUrl = defaultToDataUrl }: Props) {
         <p className="muted small">{failed ? "Couldn't draw the QR code, use the link" : "Drawing QR code…"}</p>
       )}
       <p className="pair-url small">{url}</p>
+      {code && <p className="muted small">Scanning this signs the phone in to your account.</p>}
       <button type="button" onClick={onCopy}>
         {copy === "copied" ? "Copied" : "Copy"}
       </button>
