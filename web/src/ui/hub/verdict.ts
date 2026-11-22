@@ -114,6 +114,7 @@ export const PATH_BADGE: Record<PathKind, TileBadge> = {
   device: "on-device",
   pending: "on-device",
   "fail-open": "cloud ?", // frames went to the cloud; no verdict came back
+  skipped: "on-device", // P62: the cap or pause kept the cloud out; the laptop's check decided
   "device-cloud-confirmed": "cloud ✓",
   dismissed: "cloud ✗",
   "cloud-audio": "audio · cloud",

@@ -464,6 +464,11 @@ describe("EventTimeline", () => {
     expect(container.querySelectorAll('.event-sev[aria-label="critical"]')).toHaveLength(3);
     expect(screen.queryByText("▲")).toBeNull();
   });
+  it("names a paused cloud check instead of 'didn't answer' (P62)", () => {
+    render(<EventTimeline state={{ status: "ready", events: [event({ id: "s", cloud: null, status: "confirmed", cloudSkipped: "paused" })] }} rules={rules} />);
+    expect(screen.getByText("on-device → cloud AI paused, alert sent anyway")).toBeInTheDocument();
+    expect(screen.queryByText(/didn't answer/i)).toBeNull();
+  });
   it("highlights only the newest unacknowledged warning/critical event", () => {
     const { container } = render(
       <EventTimeline
