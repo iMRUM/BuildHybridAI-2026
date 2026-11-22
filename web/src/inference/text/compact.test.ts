@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
 import type { EventDoc } from "../../rules/model";
-import { compactLog, escalationOutcome, estimateTokens, eventStatusWords, reachCounts } from "./compact";
+import { compactLog, escalationOutcome, escalationReach, estimateTokens, eventStatusWords, reachCounts } from "./compact";
 import { demoEvents } from "./fixtures";
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0);
@@ -181,6 +181,12 @@ describe("partial reach (P65)", () => {
     expect(reachCounts(partial)).toEqual({ reached: 1, total: 2 });
     expect(escalationOutcome(allSent)).toBe("escalated");
     expect(escalationOutcome(noneReached)).toBe("unreached");
+  });
+
+  it("computes outcome and counts together (P67)", () => {
+    expect(escalationReach(partial)).toEqual({ outcome: "partial", counts: { reached: 1, total: 2 } });
+    expect(escalationReach(nullMap)).toEqual({ outcome: "escalated", counts: null });
+    expect(escalationReach({ ...base, escalatedAt: null, escalationResult: undefined })).toBeNull();
   });
 
   it("falls back to P59 without a map", () => {
