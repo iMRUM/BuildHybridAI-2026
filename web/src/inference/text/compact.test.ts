@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
 import type { EventDoc } from "../../rules/model";
-import { compactLog, escalationOutcome, estimateTokens, eventStatusWords } from "./compact";
+import { compactLog, escalationOutcome, estimateTokens, eventStatusWords, reachCounts } from "./compact";
 import { demoEvents } from "./fixtures";
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0);
@@ -99,10 +99,11 @@ describe("compactLog lines (P56)", () => {
       unacked: 2,
       escalated: 1,
       unreached: 0,
+      partial: 0,
       byType: [["Cat on counter", 3], ["Baby crying", 1], ["Person fallen", 1], ["Unattended fire", 1]],
       falseAlarmList: ["Unattended fire in the Kitchen at 13:00"],
     });
-    expect(compactLog([], opts).header).toEqual({ total: 0, real: 0, falseAlarms: 0, unacked: 0, escalated: 0, unreached: 0, byType: [], falseAlarmList: [] });
+    expect(compactLog([], opts).header).toEqual({ total: 0, real: 0, falseAlarms: 0, unacked: 0, escalated: 0, unreached: 0, partial: 0, byType: [], falseAlarmList: [] });
   });
 });
 
@@ -161,5 +162,51 @@ describe("escalation outcome (P59)", () => {
 
   it("omits the unreached sentence when there are none", () => {
     expect(compactLog(demoEvents(NOW), opts).text).not.toContain("Couldn't reach");
+  });
+});
+
+describe("partial reach (P65)", () => {
+  const [, , fire] = demoEvents(NOW);
+  const at = Timestamp.fromMillis(NOW - 60_000);
+  const base: EventDoc = { ...fire, escalatedAt: at, escalationResult: "sent" };
+  const partial: EventDoc = { ...base, id: "partial", escalationRecipients: { u1: "sent", u2: "no-devices" } };
+  const allSent: EventDoc = { ...base, id: "all", escalationRecipients: { u1: "sent", u2: "sent" } };
+  const noneReached: EventDoc = { ...base, id: "noneR", escalationRecipients: { u1: "failed", u2: "no-devices" } };
+  const emptyMap: EventDoc = { ...base, id: "empty", escalationRecipients: {} };
+  const nullMap: EventDoc = { ...base, id: "nullmap", escalationRecipients: null };
+  const partialFalseAlarm: EventDoc = { ...partial, id: "pfa", ack: { by: "owner", at, kind: "false_alarm" } };
+
+  it("decides from the recipients map when there is one", () => {
+    expect(escalationOutcome(partial)).toBe("partial");
+    expect(reachCounts(partial)).toEqual({ reached: 1, total: 2 });
+    expect(escalationOutcome(allSent)).toBe("escalated");
+    expect(escalationOutcome(noneReached)).toBe("unreached");
+  });
+
+  it("falls back to P59 without a map", () => {
+    expect(reachCounts(emptyMap)).toBeNull();
+    expect(reachCounts(nullMap)).toBeNull();
+    expect(escalationOutcome(emptyMap)).toBe("escalated");
+    expect(escalationOutcome(nullMap)).toBe("escalated");
+  });
+
+  it("status words never call partial reach escalated", () => {
+    const w = eventStatusWords(partial);
+    expect(w).toContain("reached 1 of 2 backup contacts");
+    expect(w).not.toContain("escalated to backup contacts");
+    expect(eventStatusWords(allSent)).toContain("escalated to backup contacts");
+    expect(eventStatusWords(noneReached)).toContain("couldn't reach backup contacts");
+  });
+
+  it("tallies partial apart, real events only", () => {
+    const log = compactLog([partial, allSent, noneReached, partialFalseAlarm], opts);
+    expect(log.header.escalated).toBe(1);
+    expect(log.header.partial).toBe(1);
+    expect(log.header.unreached).toBe(1);
+    expect(log.text).toContain("Escalated to backup contacts: 1. Partly reached backup contacts: 1. Couldn't reach backup contacts: 1.");
+  });
+
+  it("omits the partial sentence when there are none", () => {
+    expect(compactLog([allSent], opts).text).not.toContain("Partly reached");
   });
 });

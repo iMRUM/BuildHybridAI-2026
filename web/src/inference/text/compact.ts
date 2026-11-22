@@ -29,6 +29,8 @@ export type LogHeader = {
   escalated: number;
   /** Real events whose escalation reached nobody (P59: `no-devices` or `failed`). */
   unreached: number;
+  /** Real events whose escalation reached some backup contacts but not all (P65). */
+  partial: number;
   /** Real events per type, most first (the header's exact tally). */
   byType: [string, number][];
   /** Each false alarm, e.g. "Unattended fire in the Kitchen at 13:00". */
@@ -52,10 +54,23 @@ export function estimateTokens(s: string): number {
 const atOf = (e: EventDoc, now: number) => (e.createdAt ? e.createdAt.toMillis() : now);
 
 /**
- * P59: what an escalation achieved. `no-devices` and `failed` reached nobody (a `failed` give-up can
+ * P65: how many backup contacts the escalation reached, from P60's per-recipient map; null when the
+ * event has no map (before P60, or a give-up) or an empty one.
+ */
+export function reachCounts(e: EventDoc): { reached: number; total: number } | null {
+  const results = Object.values(e.escalationRecipients ?? {});
+  if (results.length === 0) return null;
+  return { reached: results.filter((r) => r === "sent").length, total: results.length };
+}
+
+/**
+ * P59: what an escalation achieved. P65: with a per-recipient map, the map decides: everyone reached is
+ * "escalated", nobody is "unreached", anything between is "partial". `no-devices` and `failed` reached nobody (a `failed` give-up can
  * have no `escalatedAt`); events from before P52 have no `escalationResult` and count as escalated.
  */
-export function escalationOutcome(e: EventDoc): "escalated" | "unreached" | null {
+export function escalationOutcome(e: EventDoc): "escalated" | "partial" | "unreached" | null {
+  const reach = reachCounts(e);
+  if (reach) return reach.reached === reach.total ? "escalated" : reach.reached === 0 ? "unreached" : "partial";
   if (e.escalationResult === "no-devices" || e.escalationResult === "failed") return "unreached";
   if (e.escalationResult === "sent" || e.escalatedAt) return "escalated";
   return null;
@@ -70,6 +85,10 @@ export function eventStatusWords(e: EventDoc): string {
   const outcome = escalationOutcome(e);
   if (outcome === "escalated") parts.push("escalated to backup contacts");
   else if (outcome === "unreached") parts.push("couldn't reach backup contacts");
+  else if (outcome === "partial") {
+    const { reached, total } = reachCounts(e)!;
+    parts.push(`reached ${reached} of ${total} backup contacts`);
+  }
   if (e.ack?.kind === "seen") parts.push("acknowledged");
   else if (!e.ack) parts.push("not acknowledged");
   return parts.join(", ");
@@ -113,6 +132,7 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
   let unacked = 0;
   let escalated = 0;
   let unreached = 0;
+  let partial = 0;
   for (const e of sorted) {
     if (isFalseAlarm(e)) {
       const by = e.status === "dismissed" ? "" : " (marked by the owner)";
@@ -125,6 +145,7 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
     const outcome = escalationOutcome(e);
     if (outcome === "escalated") escalated++;
     else if (outcome === "unreached") unreached++;
+    else if (outcome === "partial") partial++;
   }
   const real = sorted.length - falseAlarms.length;
   const header = [
@@ -136,7 +157,7 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
     header.push(
       tally("Real events by room", rooms, "rooms"),
       tally("Real events by type", rules, "types"),
-      `Escalated to backup contacts: ${escalated}.${unreached > 0 ? ` Couldn't reach backup contacts: ${unreached}.` : ""} Not acknowledged: ${unacked}.`,
+      `Escalated to backup contacts: ${escalated}.${partial > 0 ? ` Partly reached backup contacts: ${partial}.` : ""}${unreached > 0 ? ` Couldn't reach backup contacts: ${unreached}.` : ""} Not acknowledged: ${unacked}.`,
     );
   }
   if (falseAlarms.length > 0) {
@@ -197,6 +218,6 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
     );
   }
   const lines = lines0.filter((x) => !dropped.has(x)).map((l, i): LogLine => ({ n: i + 1, ...l.data }));
-  const head: LogHeader = { total: sorted.length, real, falseAlarms: falseAlarms.length, unacked, escalated, unreached, byType: byCount(rules), falseAlarmList: falseAlarms };
+  const head: LogHeader = { total: sorted.length, real, falseAlarms: falseAlarms.length, unacked, escalated, unreached, partial, byType: byCount(rules), falseAlarmList: falseAlarms };
   return { text, total: sorted.length, shown: sorted.length - omitted, omitted, tokens: estimateTokens(text), lines, header: head };
 }

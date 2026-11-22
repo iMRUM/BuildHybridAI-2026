@@ -24,6 +24,8 @@ export type EventSpec = {
   unattended: boolean | null;
   /** P52 outcome; omitted for events from before P52. */
   escalationResult?: EscalationResult;
+  /** P60 per-backup outcomes keyed by uid; omitted for events from before P60. */
+  escalationRecipients?: Record<string, EscalationResult>;
 };
 
 export function eventFromSpec(now: number, s: EventSpec): EventDoc {
@@ -51,6 +53,7 @@ export function eventFromSpec(now: number, s: EventSpec): EventDoc {
     notifiedAt: Timestamp.fromMillis(at + 2000),
     escalatedAt: s.escalated ? Timestamp.fromMillis(at + 60_000) : null,
     ...(s.escalationResult ? { escalationResult: s.escalationResult } : {}),
+    ...(s.escalationRecipients ? { escalationRecipients: s.escalationRecipients } : {}),
   };
 }
 
