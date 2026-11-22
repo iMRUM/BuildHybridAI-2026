@@ -136,6 +136,15 @@ describe("notifyEvent", () => {
       Timestamp,
     );
     expect((await db.doc("households/h1/pushClaims/e1").get()).get("state")).toBe("sent");
+    expect((await db.doc("households/h1/events/e1").get()).get("notifyResult")).toBe("no-devices");
+    expect(await notifyEvent(db, send, "h1", "e1")).toBe("already-sent");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("a primary push that reaches a device records notifyResult sent (P61)", async () => {
+    const { send } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1")).toBe("sent");
+    expect((await db.doc("households/h1/events/e1").get()).get("notifyResult")).toBe("sent");
   });
 
   it("skips an event that does not need a push", async () => {
@@ -332,6 +341,7 @@ describe("notifyEvent escalation", () => {
     const ev = await db.doc("households/h1/events/e1").get();
     expect(ev.get("escalatedAt")).toBeInstanceOf(Timestamp);
     expect(ev.get("escalationResult")).toBe("no-devices");
+    expect(ev.get("notifyResult")).toBeUndefined();
     expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("already-sent");
     expect(calls).toHaveLength(0);
   });
