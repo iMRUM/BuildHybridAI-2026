@@ -123,6 +123,74 @@ describe("AudioCoordinator", () => {
     expect(log.some((d) => d.outcome === "rejected" && d.reason === "no alarm pattern")).toBe(true);
   });
 
+  it("sends the 5 s clip duration (P55)", async () => {
+    const { a, classify, flush } = setup([]);
+    a.handle(mic, rules, ev());
+    await flush();
+    const input = classify.mock.calls[0][0] as unknown as { clip: { durationMs: number } };
+    expect(input.clip.durationMs).toBe(5000);
+  });
+
+  describe("smoke-alarm hold with the 3 s tail (P55)", () => {
+    // The clip is ready at trigger + 3 s, so the cloud verdict lands near trigger + 5 s.
+    const lateClip = () => {
+      let release!: () => void;
+      const ready = new Promise<void>((r) => (release = r));
+      const clip = () => ready.then(() => new Blob(["wav"], { type: "audio/wav" }));
+      return { clip, release };
+    };
+
+    it("accepts a verdict after the tail when the pattern follows before the hold ends", async () => {
+      const { a, writes, flush, advance } = setup(["smoke-alarm"]);
+      const c = lateClip();
+      a.handle(mic, rules, ev({ clip: c.clip }));
+      await advance(6000);
+      c.release();
+      await flush();
+      expect(writes).toEqual([]);
+      await advance(6500);
+      a.handle(mic, rules, ev({ reason: "alarm-pattern", alarmPattern: "t3", clip: c.clip }));
+      await flush();
+      expect(writes).toEqual(["smoke-alarm"]);
+    });
+
+    it("rejects a verdict after the tail when no pattern comes by trigger + 6 s", async () => {
+      const { a, writes, log, flush, advance } = setup(["smoke-alarm"]);
+      const c = lateClip();
+      a.handle(mic, rules, ev({ clip: c.clip }));
+      await advance(6000);
+      c.release();
+      await flush();
+      await advance(1000 + ALARM_HOLD_MS);
+      expect(writes).toEqual([]);
+      expect(log.some((d) => d.outcome === "rejected" && d.reason === "no alarm pattern")).toBe(true);
+    });
+
+    it("a slow verdict after the hold is accepted when the pattern came earlier", async () => {
+      const { a, writes, flush, advance } = setup(["smoke-alarm"]);
+      const c = lateClip();
+      a.handle(mic, rules, ev({ clip: c.clip }));
+      await advance(5000);
+      a.handle(mic, rules, ev({ reason: "alarm-pattern", alarmPattern: "t3", clip: c.clip }));
+      await advance(8000);
+      c.release();
+      await flush();
+      expect(writes).toEqual(["smoke-alarm"]);
+    });
+
+    it("a slow verdict after the hold is rejected at once without a pattern", async () => {
+      const { a, writes, log, flush, advance } = setup(["smoke-alarm"]);
+      const c = lateClip();
+      a.handle(mic, rules, ev({ clip: c.clip }));
+      await advance(8000);
+      c.release();
+      await flush();
+      await advance(8000);
+      expect(writes).toEqual([]);
+      expect(log.some((d) => d.outcome === "rejected" && d.reason === "no alarm pattern")).toBe(true);
+    });
+  });
+
   it("a write carries the sound's camera frame (P24)", async () => {
     const frames: (Blob | null)[] = [];
     const crib = new Blob(["crib"], { type: "image/jpeg" });

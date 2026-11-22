@@ -5,11 +5,13 @@ import type { CooldownGate } from "../../rules/cooldown";
 import { rulesForSource } from "../../rules/merge";
 import type { Rule, Source } from "../../rules/model";
 import type { AudioTriggerEvent } from "../../triggers";
+import { TRIGGER_DEFAULTS } from "../../triggers/defaults";
 import { decide, type CloudResult, type CloudVerifier } from "../cloud";
 import type { Decision } from "./stats";
 
 export const ALARM_HOLD_MS = 6_000;
-const CLIP_MS = 5_000;
+/** The engine's clip length (P55: 2 s before + 3 s after the trigger). */
+const CLIP_MS = TRIGGER_DEFAULTS.clipBeforeMs + TRIGGER_DEFAULTS.clipAfterMs;
 const KEY_TTL_MS = 60_000;
 const SMOKE_ALARM = "smoke-alarm";
 

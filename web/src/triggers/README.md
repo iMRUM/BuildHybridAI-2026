@@ -22,7 +22,7 @@ for (const source of await manager.load()) {
     // e.reason: "spike" | "sustained" | "alarm-pattern"; e.alarmPattern: "t3" | "t4" | null.
     // The hint never suppresses anything: P08 may use it to reject cloud smoke-alarm
     // matches that come without a T3 (microwave beeps, kettles).
-    const wav = await e.clip(); // audio/wav, 16 kHz mono, [at − 4 s, at + 1 s]
+    const wav = await e.clip(); // audio/wav, 16 kHz mono, [at − 2 s, at + 3 s]
     // classifyAudio({ clip: wav, ... }) — P06 verifier.
   });
   p.on("status", (s) => s.status === "ended" && /* camera unplugged or peer gone */ undefined);
