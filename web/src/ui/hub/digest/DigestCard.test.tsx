@@ -77,7 +77,7 @@ describe("DigestCard", () => {
   it("empty window", async () => {
     const a = assistant(none());
     renderCard(a, list([]));
-    expect(await screen.findByText("Nothing happened while you were away.")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing happened while you were out.")).toBeInTheDocument();
     expect(a.ask).not.toHaveBeenCalled();
   });
 
@@ -185,5 +185,18 @@ describe("DigestCard", () => {
     renderCard(assistant(pick([1])));
     expect(screen.getByText(PRIVACY_NOTE)).toBeInTheDocument();
     expect(PRIVACY_NOTE).toBe("Uses event text only, never camera frames. Without on-device AI, or if its answer can't be read, the text is sent to Gemini in the cloud.");
+  });
+
+  it("Ask placeholder ends with an ellipsis (P43)", async () => {
+    renderCard(assistant(none()));
+    const box = await screen.findByRole("textbox");
+    expect(box.getAttribute("placeholder")).toBe("Ask about your home, e.g. did anything happen in the kitchen today…");
+  });
+  it("keeps the model name untranslated (P43)", async () => {
+    const { container } = renderCard(assistant(none()));
+    await screen.findByRole("textbox");
+    const label = await screen.findByText("On-device · Gemini Nano");
+    expect(label.getAttribute("translate")).toBe("no");
+    expect(container).toBeTruthy();
   });
 });

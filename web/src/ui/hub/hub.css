@@ -56,7 +56,7 @@
   color: var(--muted); font-size: var(--t-sm);
 }
 .path-meta p { margin: 0; }
-.hub-strip-toggle { margin-top: var(--s1); font-size: var(--t-sm); }
+.hub-strip-toggle { margin-top: var(--s1); font-size: var(--t-sm); min-height: 36px; display: inline-flex; align-items: center; padding: 0 var(--s2); }
 .hub-notice { margin: 0; color: var(--warn); font-weight: 700; }
 .hub-strip-details {
   display: grid; grid-template-columns: minmax(16rem, 1fr) 2fr; gap: var(--s4); font-size: var(--t-sm);
@@ -179,7 +179,8 @@
   display: flex; flex-direction: column; gap: var(--s4); min-width: 0;
   contain: size; min-height: min(36rem, calc(100dvh - 4rem));
 }
-.hub-side .digest { flex: none; }
+/* A long digest scrolls inside its card so the column never spills past the viewport (P43). */
+.hub-side .digest { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .hub-side .hub-timeline { position: static; flex: 1 1 0; min-height: 12rem; max-height: none; }
 .digest {
   border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
@@ -228,3 +229,10 @@
 .pair-qr { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
 .pair-qr img { background: #fff; border-radius: 0.5rem; }
 .pair-url { margin: 0; word-break: break-all; }
+
+/* Narrow windows (P43): the pools stack, and the lines that join them would only squeeze, so they hide. */
+@media (max-width: 680px) {
+  .path-pools { flex-direction: column; align-items: flex-start; gap: var(--s3); }
+  .path-line { display: none; }
+  .path-meta { align-items: flex-start; text-align: left; }
+}

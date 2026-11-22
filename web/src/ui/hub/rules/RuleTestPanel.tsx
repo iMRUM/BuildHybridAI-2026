@@ -67,7 +67,7 @@ export function RuleTestPanel({
             <div className="small">
               {r.confidence.toFixed(2)} confidence{r.note ? ` · “${r.note}”` : ""}
             </div>
-            <div className="rule-test-where">
+            <div className="rule-test-where" translate="no">
               On-device Gemini Nano · {(r.latencyMs / 1000).toFixed(1)} s · this frame stayed on this laptop
             </div>
           </div>

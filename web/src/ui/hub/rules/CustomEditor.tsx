@@ -175,7 +175,7 @@ export function CustomEditor({
         </div>
         <p className="field-hint">
           {d.modality === "visual"
-            ? "Cameras are checked on this laptop by Gemini Nano. Frames stay home."
+            ? <span translate="no">Cameras are checked on this laptop by Gemini Nano. Frames stay home.</span>
             : "Sounds are checked in the cloud when a mic hears something."}
         </p>
       </fieldset>

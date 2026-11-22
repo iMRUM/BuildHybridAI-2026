@@ -1,5 +1,6 @@
 // "While you were away" digest and Ask-your-home (P36). Event text only, PREFER_ON_DEVICE;
 // each answer is labelled with where the SDK ran it.
+import { nanoProps } from "../nano";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { answerAsk, answerDigest, compactLog, MAX_QUESTION_CHARS, type TextAnswer, type TextAssistant } from "../../../inference/text";
 import type { EventDoc } from "../../../rules/model";
@@ -66,7 +67,7 @@ function Answer({ run, retry }: { run: Run; retry: () => void }) {
   return (
     <div className="digest-answer">
       <p>{answer.text}</p>
-      <span className={`badge where-badge where-${badgeOf(answer.source)} digest-source`}>{LABEL[answer.source]}</span>{" "}
+      <span className={`badge where-badge where-${badgeOf(answer.source)} digest-source`} {...nanoProps(LABEL[answer.source])}>{LABEL[answer.source]}</span>{" "}
       <span className="muted">{ms(answer.latencyMs)}</span>
     </div>
   );
@@ -162,12 +163,12 @@ export function DigestCard({
           Couldn't load events: {events.message} <button className="link" onClick={refresh}>Retry</button>
         </p>
       )}
-      {count === 0 && <p>Nothing happened while you were away.</p>}
+      {count === 0 && <p>Nothing happened while you were out.</p>}
       {count !== 0 && <Answer run={digest.state} retry={digest.retry} />}
       <form className="digest-ask" onSubmit={onAsk}>
         <input
           aria-label="Ask about your home"
-          placeholder="Ask about your home, e.g. Did anything happen in the kitchen today?"
+          placeholder="Ask about your home, e.g. did anything happen in the kitchen today…"
           maxLength={MAX_QUESTION_CHARS}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
