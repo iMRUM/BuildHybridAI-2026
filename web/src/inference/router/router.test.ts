@@ -539,6 +539,34 @@ describe("createRouter: audio", () => {
     ]);
     expect(t.router.stats.snapshot().cloud.audio).toBe(1);
   });
+
+  it("a looping sound on one mic stops reaching the cloud while its rule cools (P57)", async () => {
+    const t = setup({ rules: BUILTINS.filter((b) => b.id === "baby-crying") });
+    await t.router.start();
+    const mic = fakeSource("mic1", "Nursery", ["audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: mic, pipeline: pipe.p });
+    const cry = (): AudioTriggerEvent => ({
+      sourceId: "mic1", sourceName: "mic1 cam", room: "Nursery", reason: "sustained", at: t.getNow(),
+      levelDbfs: -20, floorDbfs: -50, alarmPattern: null, frame: null, clip: async () => new Blob(["wav"], { type: "audio/wav" }),
+    });
+    const start = t.getNow();
+    pipe.emit("audio-event", cry());
+    await t.flush();
+    for (const dt of [10_000, 20_000, 30_000]) {
+      await t.advance(start + dt);
+      pipe.emit("audio-event", cry());
+      await t.flush();
+    }
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(1);
+    expect(t.events).toHaveLength(1);
+    expect(t.router.stats.snapshot().cloud.audio).toBe(1);
+    const baby = BUILTINS.find((b) => b.id === "baby-crying")!;
+    await t.advance(start + baby.cooldownSec * 1000);
+    pipe.emit("audio-event", cry());
+    await t.flush();
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("createRouter: lifecycle", () => {
