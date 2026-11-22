@@ -15,6 +15,7 @@ import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { ReadAloudToggle, SoundBanners, SoundIndicator } from "./SoundBanners";
+import { NoPhoneBanner } from "./NoPhoneBanner";
 import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
@@ -278,6 +279,7 @@ function HubBody({
       )}
       <div className="hub-banners">
         <SoundBanners player={player} runner={runner} />
+        <NoPhoneBanner events={evs} />
         {insecure && (
           <p className="banner warn">
             This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.
