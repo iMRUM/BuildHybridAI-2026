@@ -117,7 +117,7 @@ function setup(
   let tid = 0;
   const events: (EventInput & { id: string })[] = [];
   const verdicts: { id: string; cloud: CloudVerdict; status: string; alertText?: string }[] = [];
-  const failOpen: { id: string; alertText: string }[] = [];
+  const failOpen: { id: string; alertText: string; stop?: string }[] = [];
   const presenceSaves: PresenceDoc[][] = [];
   const repos: RouterRepos = {
     createEvent: vi.fn(async (input: EventInput) => {
@@ -126,7 +126,7 @@ function setup(
       return id;
     }),
     recordCloudVerdict: vi.fn(async (id, cloud, status, alertText) => void verdicts.push({ id, cloud, status, alertText })),
-    failOpenEvent: vi.fn(async (id, alertText) => void failOpen.push({ id, alertText })),
+    failOpenEvent: vi.fn(async (id, alertText, stop) => void failOpen.push({ id, alertText, ...(stop ? { stop } : {}) })),
     savePresence: vi.fn(async (docs) => void presenceSaves.push(docs)),
     loadPresence: vi.fn(async () => []),
   };
@@ -309,6 +309,7 @@ describe("createRouter: on-device path", () => {
     await t.flush();
     expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
     expect(t.failOpen).toHaveLength(1);
+    expect(t.failOpen[0]).toMatchObject({ stop: "limit" }); // P62
     expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ reason: "daily cloud cap" });
   });
 
@@ -324,6 +325,7 @@ describe("createRouter: on-device path", () => {
       await t.flush();
       expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
       expect(t.failOpen).toHaveLength(1);
+      expect(t.failOpen[0]).toMatchObject({ stop: "paused" }); // P62
       expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ outcome: "undecided", reason: "cloud paused" });
     } finally {
       setCapLimits(DEFAULT_CAP_LIMITS);

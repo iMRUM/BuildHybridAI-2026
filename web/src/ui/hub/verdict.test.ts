@@ -70,6 +70,9 @@ describe("tileVerdict", () => {
   it("fail-open event is not badged on-device (frames did leave the home)", () => {
     expect(tileVerdict(src, null, [event({ cloud: null, status: "confirmed" })], rules)).toMatchObject({ badge: "cloud ?" });
   });
+  it("skipped event (cap or pause) is badged on-device (P62)", () => {
+    expect(tileVerdict(src, null, [event({ cloud: null, status: "confirmed", cloudSkipped: "limit" })], rules)).toMatchObject({ badge: "on-device" });
+  });
   it("pending event", () => {
     expect(tileVerdict(src, null, [event({ status: "pending" })], rules).text).toBe("Checking in the cloud…");
   });

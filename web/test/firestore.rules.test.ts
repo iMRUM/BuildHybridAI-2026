@@ -572,6 +572,25 @@ describe("events", () => {
     await assertFails(updateDoc(ref(sam()), { notifyResult: "no-devices" }));
   });
 
+  it("lets a primary record why the cloud was skipped, only with pending → confirmed (P62)", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertSucceeds(updateDoc(ref(), { status: "confirmed", alertText: "Fire", cloudSkipped: "limit" }));
+    await assertFails(updateDoc(ref(), { cloudSkipped: "paused" }));
+    const e2 = (db = alice()) => doc(db, "households/alice/events/e2");
+    await assertSucceeds(setDoc(e2(), event()));
+    await assertFails(updateDoc(e2(), { cloudSkipped: "limit" }));
+    await assertFails(updateDoc(e2(), { status: "confirmed", cloudSkipped: "later" }));
+    await assertFails(updateDoc(e2(), { status: "dismissed", cloudSkipped: "limit" }));
+    await assertFails(updateDoc(e2(sam()), { status: "confirmed", cloudSkipped: "paused" }));
+    await assertSucceeds(updateDoc(e2(), { status: "confirmed", cloudSkipped: null }));
+    await assertSucceeds(updateDoc(e2(sam()), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }));
+  });
+
+  it("rejects cloudSkipped at create (P62)", async () => {
+    await assertFails(setDoc(ref(), event({ cloudSkipped: "limit" })));
+    await assertFails(setDoc(ref(), event({ status: "confirmed", cloudSkipped: "paused" })));
+  });
+
   it("allows a snapshot path inside the household", async () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertSucceeds(updateDoc(ref(), { snapshotPath: "households/alice/snapshots/e1.jpg" }));

@@ -12,7 +12,7 @@ export function isOpenAlert(e: EventDoc): boolean {
 }
 
 /** Kinds whose one-line path says more than the badge does. */
-const DETAILED: ReadonlySet<PathKind> = new Set<PathKind>(["pending", "dismissed", "fail-open"]);
+const DETAILED: ReadonlySet<PathKind> = new Set<PathKind>(["pending", "dismissed", "fail-open", "skipped"]);
 
 function Row({ e, rule, now, highlight }: { e: EventDoc; rule: Rule | undefined; now: number; highlight: boolean }) {
   const path = decisionPath(e, rule);

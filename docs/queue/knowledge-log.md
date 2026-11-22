@@ -850,3 +850,11 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Hosting deploy of master (P65 live)
 
 - **Verified live:** master `4e5ba9a` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-BcXUqOpW.js` matches the local build and carries P65 ("Partly reached backup contacts", "reached only some of your backup contacts"). `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P65.
+
+## 2026-11-22: P62 done (timeline names why the cloud was skipped)
+
+- **What changed:** a capped or paused fire confirmation saves `cloudSkipped: "limit" | "paused"` on the event, and the event timeline says "on-device → cloud limit reached / cloud AI paused, alert sent anyway" with the "On this laptop" badge. A real cloud failure still says "cloud didn't answer". `firestore.rules` allow the field only in the primary's pending → confirmed write.
+- **Tests:** web 1562 passed + 1 expected fail; rules 168/168; build ok. Fresh reviewer: no Critical/Important.
+- **Deploy order matters:** Firestore rules first, then hosting. If hosting goes first, a capped write is denied and retried without the reason (alert still sent, timeline says "didn't answer").
+- **Blockers:** none. **Owner owes:** OK for the rules deploy to `hearthguard-2026`, then a hosting deploy of master.
+- **Deferred minors (not queued):** test for the denied-then-retried write; `failOpenEvent` doc comment; fallback text for an unknown value.

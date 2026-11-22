@@ -89,6 +89,8 @@ rules_version = '2';
 //   - notifyResult (P61): absent at create; Cloud Functions only (Admin SDK): "sent" | "no-devices"
 //   - checkin (P34): absent at create; then set once by a primary:
 //     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
+//   - cloudSkipped (P62): absent at create; set once by a primary, only in the write that moves
+//     status pending -> confirmed: "limit" | "paused" | null (why the cloud was not asked)
 //   Primaries create and update; secondaries may only set ack. Never deleted.
 //
 // households/{hid}/presence/{roomKey}
@@ -325,7 +327,7 @@ service cloud.firestore {
                     "sourceName", "room", "device", "cloud", "status", "alertText", "actions",
                     "unattended", "snapshotPath", "clipPath", "createdAt", "ack",
                     "notifiedAt", "escalatedAt"];
-      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin", "escalationResult", "escalationRecipients", "notifyResult"]))
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin", "escalationResult", "escalationRecipients", "notifyResult", "cloudSkipped"]))
         && isText(d.ruleId, 1, 128)
         && isLabel(d.ruleName, 60)
         && d.ruleKind in ["builtin", "custom"]
@@ -352,7 +354,9 @@ service cloud.firestore {
         && (!("escalationRecipients" in d) || d.escalationRecipients == null
             || d.escalationRecipients is map)
         && (!("notifyResult" in d) || d.notifyResult == null
-            || d.notifyResult in ["sent", "no-devices"]);
+            || d.notifyResult in ["sent", "no-devices"])
+        && (!("cloudSkipped" in d) || d.cloudSkipped == null
+            || d.cloudSkipped in ["limit", "paused"]);
     }
 
     function isValidCheckin(c) {
@@ -371,7 +375,8 @@ service cloud.firestore {
         && !("checkin" in d)
         && !("escalationResult" in d)
         && !("escalationRecipients" in d)
-        && !("notifyResult" in d);
+        && !("notifyResult" in d)
+        && !("cloudSkipped" in d);
     }
 
     // The caller's own acknowledgement, only while none exists.
@@ -384,7 +389,11 @@ service cloud.firestore {
 
     function isPrimaryEventUpdate() {
       let keys = changed();
-      return keys.hasOnly(["cloud", "status", "alertText", "snapshotPath", "clipPath", "ack", "checkin"])
+      return keys.hasOnly(["cloud", "status", "alertText", "snapshotPath", "clipPath", "ack", "checkin", "cloudSkipped"])
+        && (!keys.hasAny(["cloudSkipped"])
+            || (resource.data.get("cloudSkipped", null) == null
+                && resource.data.status == "pending"
+                && request.resource.data.status == "confirmed"))
         && (!keys.hasAny(["checkin"])
             || (resource.data.get("checkin", null) == null
                 && request.resource.data.checkin != null
