@@ -29,7 +29,7 @@ for (const source of await manager.load()) {
 }
 ```
 
-- `clip()` resolves once the 1 s tail is captured. It rejects with `RangeError("clip expired")` if asked more than about 5 s after the event (the ring holds 10 s).
+- `clip()` resolves once the 3 s tail is captured. It rejects with `RangeError("clip expired")` if asked more than about 10 s after the event (the ring holds 12 s).
 - An `alarm-pattern` event that completes within 6 s of a level event carries that event's `at` (it is a follow-up hint for the same sound).
 
 ## Adding a source kind (P11 WebRTC, P17 RTSP)
