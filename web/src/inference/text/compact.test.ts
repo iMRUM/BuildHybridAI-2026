@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
 import type { EventDoc } from "../../rules/model";
-import { compactLog, estimateTokens, eventStatusWords } from "./compact";
+import { compactLog, escalationOutcome, estimateTokens, eventStatusWords } from "./compact";
 import { demoEvents } from "./fixtures";
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0);
@@ -98,10 +98,11 @@ describe("compactLog lines (P56)", () => {
       falseAlarms: 1,
       unacked: 2,
       escalated: 1,
+      unreached: 0,
       byType: [["Cat on counter", 3], ["Baby crying", 1], ["Person fallen", 1], ["Unattended fire", 1]],
       falseAlarmList: ["Unattended fire in the Kitchen at 13:00"],
     });
-    expect(compactLog([], opts).header).toEqual({ total: 0, real: 0, falseAlarms: 0, unacked: 0, escalated: 0, byType: [], falseAlarmList: [] });
+    expect(compactLog([], opts).header).toEqual({ total: 0, real: 0, falseAlarms: 0, unacked: 0, escalated: 0, unreached: 0, byType: [], falseAlarmList: [] });
   });
 });
 
@@ -118,5 +119,47 @@ describe("eventStatusWords", () => {
   it("acknowledged fall", () => {
     expect(eventStatusWords(fall)).toContain("acknowledged");
     expect(eventStatusWords(fall)).not.toContain("not acknowledged");
+  });
+});
+
+describe("escalation outcome (P59)", () => {
+  const [, , fire] = demoEvents(NOW);
+  const at = Timestamp.fromMillis(NOW - 60_000);
+  const sent: EventDoc = { ...fire, id: "sent", escalationResult: "sent" };
+  const noDevices: EventDoc = { ...fire, id: "nodev", escalationResult: "no-devices" };
+  const failed: EventDoc = { ...fire, id: "failed", escalatedAt: null, escalationResult: "failed" };
+  const preP52: EventDoc = { ...fire, id: "pre", escalatedAt: at };
+  const nullResult: EventDoc = { ...fire, id: "null", escalatedAt: at, escalationResult: null };
+  const none: EventDoc = { ...fire, id: "none", escalatedAt: null };
+  const unreachedFalseAlarm: EventDoc = { ...noDevices, id: "fa", ack: { by: "owner", at, kind: "false_alarm" } };
+
+  it("decides from escalationResult, falling back to escalatedAt", () => {
+    expect(escalationOutcome(sent)).toBe("escalated");
+    expect(escalationOutcome(preP52)).toBe("escalated");
+    expect(escalationOutcome(nullResult)).toBe("escalated");
+    expect(escalationOutcome(noDevices)).toBe("unreached");
+    expect(escalationOutcome(failed)).toBe("unreached");
+    expect(escalationOutcome(none)).toBeNull();
+  });
+
+  it("status words never say escalated when nobody was reached", () => {
+    for (const e of [noDevices, failed]) {
+      const w = eventStatusWords(e);
+      expect(w).toContain("couldn't reach backup contacts");
+      expect(w).not.toContain("escalated to backup contacts");
+    }
+    expect(eventStatusWords(sent)).toContain("escalated to backup contacts");
+    expect(eventStatusWords(preP52)).toContain("escalated to backup contacts");
+  });
+
+  it("counts unreached apart from escalated, real events only", () => {
+    const log = compactLog([sent, noDevices, failed, preP52, unreachedFalseAlarm], opts);
+    expect(log.header.escalated).toBe(2);
+    expect(log.header.unreached).toBe(2);
+    expect(log.text).toContain("Escalated to backup contacts: 2. Couldn't reach backup contacts: 2. Not acknowledged:");
+  });
+
+  it("omits the unreached sentence when there are none", () => {
+    expect(compactLog(demoEvents(NOW), opts).text).not.toContain("Couldn't reach");
   });
 });
