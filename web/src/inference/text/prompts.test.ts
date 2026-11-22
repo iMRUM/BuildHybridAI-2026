@@ -35,6 +35,7 @@ describe("pick prompts (P56)", () => {
     expect(p).toContain("<question>Was there a fall?</question>");
     expect(p).toMatch(/no such events[^.]*"none"/);
     expect(p).toMatch(/a pet, a lock, the temperature[^.]*"unknown"/);
+    expect(p).toMatch(/yes\/no question[^.]*"reply"/);
   });
 });
 

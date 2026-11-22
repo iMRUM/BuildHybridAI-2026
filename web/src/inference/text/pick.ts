@@ -5,7 +5,9 @@ import { clockFormat, type CompactLog, type LogLine } from "./compact";
 
 export const MAX_PICKED = 3;
 const ANSWERS = ["events", "none", "unknown"] as const;
-export type Pick = { answer: (typeof ANSWERS)[number]; lines: number[] };
+const REPLIES = ["yes", "no"] as const;
+/** `reply` is the model's yes/no for a yes/no question; the app drops a yes that the data contradicts. */
+export type Pick = { answer: (typeof ANSWERS)[number]; lines: number[]; reply?: (typeof REPLIES)[number] };
 type Opts = { now: number; timeZone?: string };
 
 /** JSON Schema for Nano's response constraint. */
@@ -14,6 +16,7 @@ export const PICK_JSON_SCHEMA = {
   properties: {
     answer: { type: "string", enum: [...ANSWERS] },
     lines: { type: "array", items: { type: "integer", minimum: 1 } },
+    reply: { type: "string", enum: [...REPLIES] },
   },
   required: ["answer", "lines"],
 } as const;
@@ -24,7 +27,9 @@ export function pickCloudSchema(): ObjectSchema {
     properties: {
       answer: Schema.enumString({ enum: [...ANSWERS] }),
       lines: Schema.array({ items: Schema.integer() }),
+      reply: Schema.enumString({ enum: [...REPLIES] }),
     },
+    optionalProperties: ["reply"],
   });
 }
 
@@ -42,18 +47,20 @@ export function parsePick(text: string, log: CompactLog): { ok: true; pick: Pick
     return { ok: false, reason: "not JSON" };
   }
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { ok: false, reason: "not an object" };
-  const { answer, lines } = raw as { answer?: unknown; lines?: unknown };
+  const { answer, lines, reply } = raw as { answer?: unknown; lines?: unknown; reply?: unknown };
   if (!ANSWERS.includes(answer as Pick["answer"])) return { ok: false, reason: "unknown answer" };
   if (answer !== "events") return { ok: true, pick: { answer: answer as Pick["answer"], lines: [] } };
   if (!Array.isArray(lines) || lines.length === 0) return { ok: false, reason: "no lines" };
   const max = log.lines.length;
   if (!lines.every((x) => Number.isInteger(x) && x >= 1 && x <= max)) return { ok: false, reason: "a line that isn't in the log" };
   if (new Set(lines).size !== lines.length) return { ok: false, reason: "a line picked twice" };
-  return { ok: true, pick: { answer: "events", lines: (lines as number[]).slice(0, MAX_PICKED) } };
+  const pick: Pick = { answer: "events", lines: (lines as number[]).slice(0, MAX_PICKED) };
+  if (REPLIES.includes(reply as Pick["reply"] & string)) pick.reply = reply as Pick["reply"];
+  return { ok: true, pick };
 }
 
 function statusPhrase(l: LogLine): string {
-  if (l.dismissed) return "dismissed by the cloud check, a false alarm avoided";
+  if (l.dismissed) return `dismissed by the cloud check, ${l.count === 1 ? "one false alarm" : `${l.count} false alarms`} avoided`;
   if (l.falseAlarm) return `${l.statusWords}, so not real`;
   return l.statusWords;
 }
@@ -74,9 +81,11 @@ export const DONT_KNOW = "I don't know. The log covers the last 24 hours and has
 export function renderAsk(pick: Pick, log: CompactLog, opts: Opts): string {
   if (pick.answer === "none") return NOTHING_DETECTED;
   if (pick.answer === "unknown") return DONT_KNOW;
-  return picked(pick, log)
-    .map((l) => lineSentence(l, opts))
-    .join(" ");
+  const ls = picked(pick, log);
+  // A "yes" about events that were all false alarms contradicts the data: say only what happened.
+  const reply = pick.reply === "yes" && ls.every((l) => l.falseAlarm) ? undefined : pick.reply;
+  const body = ls.map((l) => lineSentence(l, opts)).join(" ");
+  return reply ? `${reply === "yes" ? "Yes" : "No"}: ${body}` : body;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

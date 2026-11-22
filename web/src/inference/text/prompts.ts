@@ -71,7 +71,8 @@ export function askPickPrompt(log: CompactLog, question: string, now: number, ti
     `<question>${q}</question>`,
     'Pick the log lines that answer the question and use "events". Include a false alarm line when the question is about that event, so the owner hears it was not real. ' +
       'The log lists everything detected: if the question asks whether something happened (in a room, or at all) and the log has no such events, use "none". ' +
-      'If it asks about something the log never covers and no rule watches for (a pet, a lock, the temperature), use "unknown".',
+      'If it asks about something the log never covers and no rule watches for (a pet, a lock, the temperature), use "unknown". ' +
+      'For a yes/no question answered by the picked lines, also give "reply": "yes" or "no". A false alarm did not really happen, so it answers "no".',
     PICK_REPLY,
   ].join("\n\n");
 }

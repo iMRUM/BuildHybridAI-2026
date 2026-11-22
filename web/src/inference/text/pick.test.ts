@@ -78,6 +78,26 @@ describe("renderAsk", () => {
   });
 });
 
+describe("yes/no reply (P56 eval: a02, a05, a09 expect a yes)", () => {
+  const fa = n((l) => l.dismissed);
+  it("parses an optional reply and drops anything else", () => {
+    expect(parsePick(`{"answer":"events","lines":[${fall}],"reply":"yes"}`, log)).toEqual({ ok: true, pick: { answer: "events", lines: [fall], reply: "yes" } });
+    expect(parsePick(`{"answer":"events","lines":[${fall}],"reply":"maybe"}`, log)).toEqual({ ok: true, pick: { answer: "events", lines: [fall] } });
+  });
+  it("leads with the reply, without adding a sentence", () => {
+    const a = renderAsk({ answer: "events", lines: [fall, cat, 1], reply: "yes" }, log, opts);
+    expect(a).toMatch(/^Yes: Person fallen in the Hallway/);
+    expect(sentences(a)).toBeLessThanOrEqual(3);
+    expect(renderAsk({ answer: "events", lines: [fall], reply: "no" }, log, opts)).toMatch(/^No: /);
+  });
+  it("a yes about false alarms only is dropped (the data says it was not real)", () => {
+    expect(renderAsk({ answer: "events", lines: [fa], reply: "yes" }, log, opts)).toMatch(/^Unattended fire/);
+  });
+  it("one dismissed false alarm says 'one'", () => {
+    expect(renderAsk({ answer: "events", lines: [fa] }, log, opts)).toContain("one false alarm avoided");
+  });
+});
+
 describe("renderDigest", () => {
   it("leads with the exact totals, then the picked lines, at most 4 sentences", () => {
     const d = renderDigest({ answer: "events", lines: [fall, cat, 1] }, log, opts);
