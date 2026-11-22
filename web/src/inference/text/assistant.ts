@@ -10,18 +10,24 @@ import { nanoForcedOff } from "../router/deviceModel";
 import { textTally, type TextTally } from "./tally";
 
 export type AnswerSource = "device" | "cloud" | "unknown";
-export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number };
+export type TextUsage = { inputTokens: number; outputTokens: number };
+export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number; usage?: TextUsage };
 /** JSON mode: a JSON Schema for Nano's response constraint and the same shape for the cloud model. */
 export type AskOptions = { json?: { device: object; cloud: ObjectSchema }; kind?: CostKind };
 export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer> };
 type Caps = Pick<CloudCaps, "canCall" | "countCall">;
 
+type UsageMetadata = { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
 type Generate = (
   model: GenerativeModel,
   prompt: string,
-) => Promise<{
-  response: { text(): string; inferenceSource?: string; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } };
-}>;
+) => Promise<{ response: { text(): string; inferenceSource?: string; usageMetadata?: UsageMetadata } }>;
+
+/** Billed tokens; thinking tokens are billed as output. */
+export function usageOf(u: UsageMetadata | undefined): TextUsage | undefined {
+  if (!u) return undefined;
+  return { inputTokens: u.promptTokenCount ?? 0, outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) };
+}
 
 export function sourceOf(inferenceSource: string | undefined, forcedCloud: boolean): AnswerSource {
   if (inferenceSource === "on_device") return "device";
@@ -38,24 +44,33 @@ export function createTextAssistant(deps: {
   generate?: Generate;
   clock?: () => number;
   tally?: TextTally;
-  /** P50 daily cloud cap; defaults to this browser's. */
+  /** P50 daily cloud cap; defaults to this browser's. Eval runs (`mode` set) bypass it. */
   caps?: Caps;
   now?: () => number;
+  /** Eval only (P48): force Nano ("device") or the cloud ("cloud"); absent = the app's behaviour. */
+  mode?: "device" | "cloud";
+  temperature?: number;
 }): TextAssistant {
-  const { ai, cloudModel, forcedCloud, generate = defaultGenerate, clock = () => performance.now(), tally = textTally } = deps;
+  const { ai, cloudModel, forcedCloud, generate = defaultGenerate, clock = () => performance.now(), tally = textTally, temperature = 0.2 } = deps;
   const caps = deps.caps ?? new CloudCaps(browserKV());
   const now = deps.now ?? Date.now;
+  const evalMode = deps.mode;
   return {
     async ask(prompt, opts) {
       const json = opts?.json;
       // At the cap the cloud is off: Nano may still answer; a forced-cloud hub cannot.
-      const cloudAllowed = caps.canCall(now());
+      const cloudAllowed = evalMode ? true : caps.canCall(now());
       if (!cloudAllowed && forcedCloud) throw new CapReachedError();
-      const mode = !cloudAllowed
-        ? InferenceMode.ONLY_ON_DEVICE
-        : forcedCloud
-          ? InferenceMode.ONLY_IN_CLOUD
-          : InferenceMode.PREFER_ON_DEVICE;
+      const mode =
+        evalMode === "device"
+          ? InferenceMode.ONLY_ON_DEVICE
+          : evalMode === "cloud"
+            ? InferenceMode.ONLY_IN_CLOUD
+            : !cloudAllowed
+              ? InferenceMode.ONLY_ON_DEVICE
+              : forcedCloud
+                ? InferenceMode.ONLY_IN_CLOUD
+                : InferenceMode.PREFER_ON_DEVICE;
       // Built per call: the cloud model name can change once Remote Config loads.
       const model = getGenerativeModel(ai, {
         mode,
@@ -66,7 +81,7 @@ export function createTextAssistant(deps: {
         inCloudParams: {
           model: cloudModel(),
           generationConfig: {
-            temperature: 0.2,
+            temperature,
             ...(json ? { responseMimeType: "application/json", responseSchema: json.cloud } : {}),
           },
         },
@@ -82,20 +97,21 @@ export function createTextAssistant(deps: {
       }
       const answer: TextAnswer = {
         text: res.response.text().trim(),
-        source: sourceOf(res.response.inferenceSource, forcedCloud),
+        source: deps.mode && !res.response.inferenceSource ? deps.mode : sourceOf(res.response.inferenceSource, forcedCloud),
         latencyMs: Math.round(clock() - t0),
       };
+      const usage = usageOf(res.response.usageMetadata);
+      if (usage) answer.usage = usage;
       tally.record(answer.source);
       const onDevice = answer.source === "device";
-      if (!onDevice) caps.countCall(now());
-      const u = res.response.usageMetadata;
+      if (!onDevice && !evalMode) caps.countCall(now());
       recordCost({
         at: now(),
         kind: opts?.kind ?? "text",
         model: onDevice ? "nano" : cloudModel(),
         where: onDevice ? "device" : "cloud",
-        inputTokens: u?.promptTokenCount ?? 0,
-        outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0),
+        inputTokens: usage?.inputTokens ?? 0,
+        outputTokens: usage?.outputTokens ?? 0,
       });
       return answer;
     },

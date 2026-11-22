@@ -9,6 +9,16 @@ describe("ruleWriterPrompt", () => {
     expect(p).toContain("Kitchen");
   });
 
+  // P48 eval: Nano drafted rules for the weather, the stock market, emails and reminders,
+  // ignored stated cooldowns, and left out escalate for "call my backup contacts".
+  it("names things that are not rules, stated cooldowns and backup contacts", () => {
+    const p = ruleWriterPrompt("x", []);
+    for (const s of ["weather", "stock", "email", "reminder", "greeting"]) expect(p.toLowerCase()).toContain(s);
+    expect(p).toContain("once an hour");
+    expect(p).toContain("3600");
+    expect(p).toContain("backup contacts");
+  });
+
   it("caps a long sentence", () => {
     const p = ruleWriterPrompt("a".repeat(400), []);
     expect(p).toContain(`<sentence>${"a".repeat(MAX_SENTENCE_CHARS)}</sentence>`);

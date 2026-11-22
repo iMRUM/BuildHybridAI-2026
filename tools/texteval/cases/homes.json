@@ -1,0 +1,24 @@
+[
+  {
+    "id": "default",
+    "sources": [
+      { "id": "lr-laptop", "name": "Sofa cam", "room": "Living room", "kind": "local", "modalities": ["video", "audio"] },
+      { "id": "kitchen-cam", "name": "Kitchen laptop", "room": "Kitchen", "kind": "local", "modalities": ["video", "audio"] },
+      { "id": "nursery-mic", "name": "Nursery mic", "room": "Nursery", "kind": "webrtc", "modalities": ["audio"] },
+      { "id": "hall-phone", "name": "Hallway phone", "room": "Hallway", "kind": "webrtc", "modalities": ["video"] },
+      { "id": "door-cam", "name": "Door cam", "room": "Front door", "kind": "rtsp", "modalities": ["video"] }
+    ]
+  },
+  {
+    "id": "small",
+    "sources": [{ "id": "lr-cam", "name": "Living room cam", "room": "Living room", "kind": "webrtc", "modalities": ["video"] }]
+  },
+  {
+    "id": "flat",
+    "sources": [
+      { "id": "bed-cam", "name": "Bedroom phone", "room": "Bedroom", "kind": "webrtc", "modalities": ["video", "audio"] },
+      { "id": "kit-cam", "name": "Kitchen phone", "room": "Kitchen", "kind": "webrtc", "modalities": ["video"] },
+      { "id": "bal-cam", "name": "Balcony cam", "room": "Balcony", "kind": "rtsp", "modalities": ["video"] }
+    ]
+  }
+]

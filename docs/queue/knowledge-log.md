@@ -690,6 +690,42 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next (optional, not queued):** speak the check-in question with Gemini TTS instead of `speechSynthesis`; real recorded replies (the owner's voice, a real TV) to confirm the synthetic numbers.
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting so the v2 check-in prompt goes live on `hearthguard-2026`.
 
+## 2026-11-22 — P51 generated media (done)
+
+- `assets/generated/` holds 12 synthetic b-roll clips (Veo) and 6 instrumental music beds (Lyria 2) for the demo video, with `prompts.json` and `LICENSES.md` (each file "Synthetic (generated)", with its model id and date). Generator: `tools/mediagen/` (refuses quota calls after 2026-11-23 23:59 PT).
+- The UI gets no generated images: brief §1 has empty states use drawn SVG. There's no voiceover: P19 has no script yet.
+- Next: P19 cuts the video with these as b-roll and music. The real friend's-house opening and the real cat footage stay real.
+- Owner still owes: the author email in commit history before the repo goes public (existing note). Optional: a listen-through of the 6 music beds to choose the one used in the edit.
+
+## 2026-11-22: P55 audio clip window 2 s + 3 s done
+
+- **What changed:** the hub's audio clip is now [trigger − 2 s, trigger + 3 s] (was − 4 s / + 1 s). `web/src/triggers/defaults.ts` holds the window; `web/src/inference/router/audio.ts` and the harness `LIVE_CONFIG` derive from it. Audio alerts reach the cloud ~2 s later, at the same price.
+- **Smoke-alarm hold:** unchanged acceptance (pattern within 6 s of the trigger). The cloud verdict now lands ~trigger + 5 s.
+- **Verified:** quota run (3 repeats): app smoke 100/83, baby 100/100, glass 83/67, help 78/58. Remaining misses: `smoke-alarm-t3-noisy` (pattern heard; model says "microwave timer" in 2 of 3), `glass-break-3`, `help-shout-2`, `distress-scream`; false glass alarm on `children-playing` (2 of 3).
+- **Deferred minors (from the final review):** the router always says the clip is ~5 s, even when `dispose()` or an event in the first 2 s gives a shorter one; `accuracy.md`'s opening line still says "Measured 2026-11-21 (P46)" (a footnote explains the P55 audio rows); `tools/harness/src/audioWindow.ts` overrides only `clipBeforeMs` on its engine (harmless).
+- **Gotcha:** editing `tools/harness/index.html` while a sweep runs makes Vite reload the page and kills the sweep.
+- **Blockers:** none. **Next:** the remaining audio misses are model misses on shouted help, screams and one bottle smash; P45's larger eval set would show whether they hold.
+- **Owner owes:** nothing for P55.
+- **Verified live (2026-11-22):** P55 merged into master (`96a0054`, web 1358 passed and harness 108 passed on master). Hosting only was deployed to `hearthguard-2026` (owner approved; it also took P49's v2 check-in prompt live, as P49 asked). The live bundle `assets/index-YiMP5xqN.js` is byte-identical to the merged build and contains `clipBeforeMs:2e3,clipAfterMs:3e3`; P49's prompt text is in the live assets. The hosted hub loads (Nano ready). Not exercised: a live audio trigger on the hosted hub (would need a sound played at the laptop mic). Remote Config not touched.
+
+## 2026-11-22: P48 text assistants eval (digest, Ask, rule writer) done
+
+- **What changed:** `tools/texteval` page (quota, port 5181) grades the rule writer (48 cases) and digest/Ask (23 cases, Gemini judge) on Nano and cloud models through the app's real prompts and `parseRuleDraft`. Fixes: no greetings and no trailing "the log covers…" (prompt + `tidyAnswer`), "nothing was detected" for empty rooms/windows in Ask, rule-writer repairs for sound commands, stated cooldowns, backup contacts and non-rules.
+- **Key numbers (after):** gemini-3.5-flash-lite (shipped) rules 47/48, digest/Ask 23/23, $0.0002–0.0004 per answer, 0.9 s. Nano rules 89/96, digest/Ask 25/46. 3.8-flash no better, 4–19× dearer, 7× slower.
+- **Decision:** keep gemini-3.5-flash-lite for text; no `text_model_name` key. gemini-2.5-flash-lite is retired (404) on Firebase AI Logic.
+- **Known limit:** Nano's digest/Ask (54%): long answers and invented dates. Since PREFER_ON_DEVICE uses Nano when it is there, judges with Nano see the weaker answers.
+- **For P19 / P18:** honest claim: "71 graded cases; the cloud fallback passes 70 of 71".
+- **Lessons:** a check every model fails (a08/a10) is a prompt bug, not a model one; a long in-page run should save partial results through the dev server.
+- **Next (optional, not queued):** for digest/Ask, run the fixed checks on Nano's answer and fall back to the cloud when they fail (length, markdown), or prefer the cloud for the digest.
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the prompt and parser fixes go live on `hearthguard-2026`.
+- **Verified live (2026-11-22):** hosting redeployed from master `5e8d2c5` with the owner's OK; the live bundle has the new Ask prompt ("nothing was detected"). Owner owes nothing more for P48.
+
+## 2026-11-22 — Generated assets folder and Drive upload (owner rule)
+
+- **Rule (owner):** every AI-generated asset from any item goes in `assets/generated/<item id>/` with a `LICENSES.md` (now a standing constraint in the README). P51's files moved to `assets/generated/P51/` (`tools/mediagen/keep.py` writes there). P33's five Veo clips were copied to `assets/generated/P33/`; the harness keeps its own copies in `tools/harness/clips/visual/`.
+- **Upload:** `tools/drive-upload/` has a systemd user timer that runs `rclone copy` of the main checkout's `assets/generated/` to the owner's Google Drive ("Hearthguard generated assets") every two hours, catching up after the laptop is off and never deleting anything on Drive. The owner chose rclone over Chrome automation, which would run only while one Claude session stayed open.
+- **Owner owes:** `sudo apt install -y rclone`, `rclone config create hearthguard-drive drive scope drive.file` (browser sign-in), then `bash tools/drive-upload/install.sh`.
+
 ## 2026-11-22: P50 judge-session cost model and caps done
 
 - **What changed:** a cost ledger for every cloud model call (`web/src/inference/cost/`, `hearthguardCost.summary()` in the console, `?costlog=1`). One daily cap per browser now covers every cloud call (router, text assistants, check-in, TTS), with limits and a `cloud_enabled` kill switch in Remote Config, re-read every 15 minutes. Evidence: `docs/evidence/cost.md`.

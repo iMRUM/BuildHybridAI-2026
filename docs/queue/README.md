@@ -43,6 +43,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Mon 2026-11-23 midnight PT (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
+- Generated assets (owner, 2026-11-22): every AI-generated asset (Veo, Lyria, Gemini image or TTS) from any item goes in `assets/generated/<item id>/`, with a `LICENSES.md` listing each file as "Synthetic (generated)" with its model, date and prompt. Tools may keep working copies elsewhere, but the canonical copy lands there. A systemd timer uploads that folder from the main checkout to the owner's Google Drive every two hours (`tools/drive-upload/`).
 
 ## Settled — do not reopen
 
@@ -97,15 +98,18 @@ short label for grouping.
 | P33 | [Generate missing demo clips on the quota](items/P33-generate-missing-demo-clips-on-the-quota.md) | done |  | tools/clipgen, assets/generated | D |
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
 | P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | todo |  |  | D |
+| P56 | [Better digest and Ask answers when Nano runs them](items/P56-better-digest-and-ask-answers-when-nano.md) | todo |  | web/src/inference/text, web/src/ui/hub/digest | D |
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
 | P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | todo |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
 | P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | done |  | web/src/triggers | D |
-| P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | todo | P47 | web/src/triggers, web/src/inference/router | D |
-| P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | todo |  | web/src/inference/text, tools/texteval | D |
+| P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | done | P47 | web/src/triggers, web/src/inference/router | D |
+| P57 | [Audio cloud check respects cooldown](items/P57-audio-cloud-check-respects-cooldown.md) | todo | P55 | web/src/inference/router | D |
+| P58 | [Clear messages at the cloud cap and when paused](items/P58-clear-messages-at-the-cloud-cap-and-when.md) | todo | P50 | web/src/inference/router, web/src/ui/hub | D |
+| P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | done |  | web/src/inference/text, tools/texteval | D |
 | P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |
 | P50 | [Judge-session cost model and caps](items/P50-judge-session-cost-model-and-caps.md) | done |  | docs/evidence, hosted:quota | D |
-| P51 | [Generated media for the video and UI](items/P51-generated-media-for-the-video-and-ui.md) | todo |  | tools/mediagen, assets/generated | D |
+| P51 | [Generated media for the video and UI](items/P51-generated-media-for-the-video-and-ui.md) | done |  | tools/mediagen, assets/generated | D |
 | P34 | [Fall voice check-in (Live API)](items/P34-fall-voice-check-in-live-api.md) | done |  | web/src/checkin, web/src/inference/router, functions/, hosted:firebase | D |
 | P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | done |  | web/src/actions, web/src/voice | D |
 | P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | done |  | web/src/ui/hub/digest, web/src/inference/text | D |

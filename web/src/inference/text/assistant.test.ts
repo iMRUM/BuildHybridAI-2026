@@ -171,3 +171,46 @@ describe("daily cloud cap and cost ledger (P50)", () => {
     expect(costEntries(Date.now())).toEqual([expect.objectContaining({ kind: "digest", model: "nano", where: "device", usd: 0 })]);
   });
 });
+
+describe("createTextAssistant eval options (P48)", () => {
+  beforeEach(() => getGenerativeModel.mockClear());
+  const modeOf = () => (getGenerativeModel.mock.calls[0][1] as { mode: string }).mode;
+  const withUsage = (usageMetadata?: object) => async () => ({ response: { text: () => "x", usageMetadata } });
+
+  it("mode device uses ONLY_ON_DEVICE and labels device", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, mode: "device", generate: reply("x"), tally: createTextTally() });
+    const r = await a.ask("p");
+    expect(modeOf()).toBe("only_on_device");
+    expect(r.source).toBe("device");
+  });
+
+  it("mode cloud uses ONLY_IN_CLOUD", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, mode: "cloud", generate: reply("x"), tally: createTextTally() });
+    const r = await a.ask("p");
+    expect(modeOf()).toBe("only_in_cloud");
+    expect(r.source).toBe("cloud");
+  });
+
+  it("temperature override reaches the cloud config", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, temperature: 0, generate: reply("x"), tally: createTextTally() });
+    await a.ask("p");
+    const p = getGenerativeModel.mock.calls[0][1] as { inCloudParams: { generationConfig: { temperature: number } } };
+    expect(p.inCloudParams.generationConfig.temperature).toBe(0);
+  });
+
+  it("returns usage from usageMetadata incl. thoughts", async () => {
+    const a = createTextAssistant({
+      ai: {} as never,
+      cloudModel: () => "m",
+      forcedCloud: true,
+      generate: withUsage({ promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 5 }),
+      tally: createTextTally(),
+    });
+    expect((await a.ask("p")).usage).toEqual({ inputTokens: 100, outputTokens: 25 });
+  });
+
+  it("usage is undefined without usageMetadata", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate: withUsage(), tally: createTextTally() });
+    expect((await a.ask("p")).usage).toBeUndefined();
+  });
+});

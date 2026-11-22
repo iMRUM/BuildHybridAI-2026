@@ -22,7 +22,7 @@ import { createBudget, QUOTA_KEY } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
 import { extractFrames, loadAppAudio, repoUrl } from "./media";
 import { scoreRun, toMarkdown, type Outcome, type RuleStats } from "./metrics";
-import { compareMarkdown, parseSweep, PRESETS, QUOTA_ENDS_MS, reportMarkdown, type RunConfig, type SweepRecord } from "./sweep";
+import { compareMarkdown, LIVE_CONFIG, parseSweep, PRESETS, QUOTA_ENDS_MS, reportMarkdown, type RunConfig, type SweepRecord } from "./sweep";
 import { createSweepStore } from "./sweepStore";
 import { runConfigWith, type RunRow } from "./runner";
 import { BANDS, bandSweep, perRuleBest, simulateHandoff } from "./cascade";
@@ -83,7 +83,7 @@ function settings() {
     frames: Math.min(5, Math.max(1, Number($<HTMLInputElement>("frames").value) || 5)),
     jpegMaxSide: Math.max(128, Number($<HTMLInputElement>("jpegMaxSide").value) || 640),
     jpegQuality: Math.min(1, Math.max(0.3, Number($<HTMLInputElement>("jpegQuality").value) || 0.8)),
-    audioBeforeMs: Math.min(4000, Math.max(1000, Number($<HTMLInputElement>("audioBeforeMs").value) || 4000)),
+    audioBeforeMs: Math.min(4000, Math.max(1000, Number($<HTMLInputElement>("audioBeforeMs").value) || LIVE_CONFIG.audioBeforeMs)),
     selected,
     thresholds,
   };
@@ -403,7 +403,7 @@ async function run() {
     jpegMaxSide: s.jpegMaxSide,
     jpegQuality: s.jpegQuality,
     audioBeforeMs: s.audioBeforeMs,
-    audioAfterMs: 1000,
+    audioAfterMs: LIVE_CONFIG.audioAfterMs,
     references: false,
     rules: s.selected,
     repeats: s.repeats,
