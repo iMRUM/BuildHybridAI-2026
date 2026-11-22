@@ -20,7 +20,7 @@ export function SignIn({
   signInGuest = () => signInAnonymously(auth),
   demo,
 }: Props) {
-  const { user, loading } = useAuth();
+  const { user, loading, codeError } = useAuth();
   const [params] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,9 +59,9 @@ export function SignIn({
             Continue as guest
           </button>
         </div>
-        {error && (
+        {(error ?? codeError) && (
           <p role="alert" className="banner error">
-            {error}
+            {error ?? codeError}
           </p>
         )}
         <FirstScreenFooter action={demo} />
