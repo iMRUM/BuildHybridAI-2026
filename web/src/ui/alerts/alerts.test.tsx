@@ -709,3 +709,30 @@ describe("voice check-in on the alert (P34)", () => {
     expect(screen.queryByText(/Check-in|Checking in/)).toBeNull();
   });
 });
+
+describe("no phone got it (P61)", () => {
+  const copy = "No phone got this alert. Alerts aren't turned on on a main contact's phone.";
+
+  it("the detail says no phone got the alert", async () => {
+    detail("/alerts/u1/e1", event({ notifyResult: "no-devices" }));
+    const line = await screen.findByText(copy);
+    expect(line.getAttribute("role")).toBe("status");
+  });
+
+  it("the detail says nothing when the push went out, or on events from before P61", async () => {
+    const a = detail("/alerts/u1/e1", event({ notifyResult: "sent" }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/No phone got this alert/)).toBeNull();
+    a.unmount();
+    detail("/alerts/u1/e1", event());
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/No phone got this alert/)).toBeNull();
+  });
+
+  it("the feed labels a row whose alert reached no phone", async () => {
+    feed([event({ id: "e2", ruleName: "Missed", notifyResult: "no-devices" }), event({ id: "e1", ruleName: "Old" })]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].querySelector(".alert-row-tags")?.textContent).toContain("No phone alerted");
+    expect(links[1].textContent).not.toContain("No phone alerted");
+  });
+});

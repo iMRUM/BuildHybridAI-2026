@@ -26,6 +26,7 @@
 .alerts .badge { font-size: var(--t-sm); padding: 0.15rem 0.55rem; }
 .alerts .badge-device { background: var(--device-bg); border-style: solid; }
 .alerts .badge-cloud { background: var(--cloud-bg); border-style: solid; }
+.alerts .badge-warn { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
 /* Detail (P42, brief §7): a critical alert breaks the calm with one solid red block; the rest stays quiet. */
 .alert-detail p { margin: 0; }
 .back-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
