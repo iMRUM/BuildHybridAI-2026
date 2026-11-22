@@ -3,6 +3,7 @@
 import type { TextAnswer, TextAssistant, TextUsage } from "../../../web/src/inference/text/assistant";
 import { compactLog } from "../../../web/src/inference/text/compact";
 import { askPrompt, digestPrompt } from "../../../web/src/inference/text/prompts";
+import { tidyAnswer } from "../../../web/src/inference/text/tidy";
 import { RULE_DRAFT_JSON_SCHEMA, ruleDraftCloudSchema, ruleWriterPrompt } from "../../../web/src/inference/text/rulePrompt";
 import { logEvents, type Home, type LogCase, type RuleCase } from "./cases";
 import { checkLog, gradeRule } from "./grade";
@@ -89,6 +90,8 @@ export async function runCase(assistant: TextAssistant, target: string, item: Ru
     return { ...base, pass: false, error: message(e), checks: [], answer: "", latencyMs: timeoutMs, costUsd: null };
   }
   const costUsdAnswer = price(answer.usage, deps.priceModel);
+  // Digest and Ask are graded as the app shows them (DigestCard tidies them).
+  if (item.suite === "logs") answer = { ...answer, text: tidyAnswer(answer.text) };
   const common = { ...base, answer: answer.text, latencyMs: answer.latencyMs, costUsd: costUsdAnswer };
 
   if (item.suite === "rules") {

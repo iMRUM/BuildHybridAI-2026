@@ -107,6 +107,12 @@ describe("runCase", () => {
     expect(r.judgeCostUsd).toBeGreaterThan(0);
   });
 
+  it("grades a log answer as the app shows it (tidied)", async () => {
+    const r = await runCase(fake(() => ({ text: "Good evening. Yes, someone fell in the Hallway. The log covers the last 24 hours." })), "m", { suite: "logs", c: fall }, { now: NOW_MS });
+    expect(r.answer).toBe("Yes, someone fell in the Hallway.");
+    expect(r.pass).toBe(true);
+  });
+
   it("a garbage judge reply fails the case and says so", async () => {
     const judge = fake(() => ({ text: "garbage" }));
     const r = await runCase(fake(() => ({ text: "Yes, in the Hallway." })), "m", { suite: "logs", c: fall }, { now: NOW_MS, judge });

@@ -14,6 +14,9 @@ describe("digestPrompt", () => {
     expect(p).toContain("2-4");
     expect(p).toContain("Mention every type of real event at least briefly");
   });
+  it("says not to greet or sign off (P48: Nano opened with \"Good evening\")", () => {
+    expect(p).toContain("Do not greet");
+  });
   it("never mentions images", () => {
     expect(p).not.toMatch(/image|frame|photo/i);
   });
