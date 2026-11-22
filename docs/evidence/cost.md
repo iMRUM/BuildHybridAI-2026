@@ -64,4 +64,22 @@ One rough edge: at the cap, camera tiles say "Cloud didn't answer" rather than n
 | Gemini API generate-content requests per day (project) | 2000 | about $1.40 a day at the worst measured mix ($0.0007 a call); about 25 full no-Nano judge sessions a day |
 | Budget alert "hearthguard" | ₪30/month, alerts at 25/50/90/100% | adds 25% so the owner hears at about $2 |
 
+## Set on `hearthguard-2026` (owner accepted 2026-11-22)
+
+Each value was read back after it was set:
+
+| limit | how it was set | read back |
+|---|---|---|
+| Remote Config `cloud_daily_calls` 800, `cloud_daily_frames` 300, `cloud_enabled` true | `firebase deploy --only remoteconfig --project hearthguard-2026` | `remoteconfig:get`: 800 / 300 / true (model and prompt version unchanged) |
+| AI Logic per-user rate limit 50/min | Cloud console, Firebase AI Logic API, "Generate content requests per minute per project per user per region", all 43 regions, 100 → 50 | table shows 50 in all 43 regions. The `(default)` row stays 100 (the AI Logic docs say it does not apply). Bidi (Live API) rows stay 100: the app does not use the Live API |
+| Gemini API daily requests 2000 | Cloud console, Gemini API, "Request limit per model per day for a project", model `gemini-3.5-flash-lite`, 150,000 → 2,000 | table shows 2,000 |
+| Budget alert "hearthguard" ₪30/month | Billing, Budgets & caps, added a 25% threshold (₪7.50) | "50%, 90%, 100%, and 25%" (spend this month ₪2.34) |
+
+Notes:
+
+- The daily row changed is the tier-1 one (other rows are labelled free tier, tier 2 and tier 3). If the project moves to a higher tier, set that tier's row too.
+- TTS (`gemini-3.1-flash-tts-preview`) has its own per-model daily row, left unchanged; it is bounded by the per-user rate limit, the browser call cap and the speech cache's 100 a day.
+- The new Remote Config keys take effect once this branch is deployed to `hearthguard-2026`; the app there today ignores them. The cap check above ran on the quota build of the same code.
+- Billing now offers spend caps that pause services when a budget is exceeded. Not set: pausing would take the judged app down (spec anti-goal), and the limits above already bound spend.
+
 Raw ledgers: `docs/evidence/runs/cost-2026-11-22.json`.

@@ -11,7 +11,7 @@
       "valueType": "NUMBER"
     },
     "cloud_daily_calls": {
-      "defaultValue": { "value": "500" },
+      "defaultValue": { "value": "800" },
       "description": "Daily cloud model calls per browser, all kinds (P50; web/src/inference/router/cap.ts)",
       "valueType": "NUMBER"
     },
