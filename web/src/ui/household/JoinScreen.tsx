@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { describeSignInError, signInWithGoogle } from "../../auth/google";
+import { SignInHint, useSignInHint } from "../../auth/SignInHint";
 import {
   acceptInvite,
   MEMBER_ERROR_TEXT,
@@ -53,6 +54,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   const accepting = useRef(false);
   const [signingIn, setSigningIn] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
+  const { hint, watch } = useSignInHint();
 
   useEffect(() => {
     if (anonymous) return;
@@ -83,7 +85,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
       setSigningIn(true);
       setSignInError(null);
       try {
-        await googleSignIn();
+        await watch(googleSignIn());
       } catch (e) {
         setSignInError(describeSignInError(e));
       } finally {
@@ -98,6 +100,8 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
           Sign in
         </button>
         {signInError && <p role="alert" className="banner error">{signInError}</p>}
+        {/* An invitee signs in as themselves: the owner's hub QR would sign them in as the owner. */}
+        {hint && <SignInHint url={location.href} qr={false} />}
       </section>
     );
   }

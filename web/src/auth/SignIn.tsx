@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { signInAnonymously } from "firebase/auth";
 import { auth } from "../firebase/app";
 import { useAuth } from "./AuthProvider";
-import { describeSignInError, signInWithGoogle, spikeRedirectOutcome } from "./google";
+import { describeSignInError, signInWithGoogle } from "./google";
+import { SignInHint, useSignInHint } from "./SignInHint";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
@@ -24,10 +25,7 @@ export function SignIn({
   const [params] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // SPIKE (P54): show what a redirect sign-in returned.
-  useEffect(() => {
-    void spikeRedirectOutcome().then((o) => o && setError(o));
-  }, []);
+  const { hint, watch } = useSignInHint();
 
   if (!loading && user) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 
@@ -52,7 +50,7 @@ export function SignIn({
           A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.
         </p>
         <div className="stack">
-          <button className="primary block" disabled={busy} onClick={() => run(signInGoogle)}>
+          <button className="primary block" disabled={busy} onClick={() => run(() => watch(signInGoogle()))}>
             Sign in with Google
           </button>
           <button className="block" disabled={busy} onClick={() => run(signInGuest)}>
@@ -64,6 +62,7 @@ export function SignIn({
             {error ?? codeError}
           </p>
         )}
+        {hint && <SignInHint url={location.href} />}
         <FirstScreenFooter action={demo} />
       </section>
     </main>

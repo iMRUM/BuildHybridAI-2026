@@ -1,23 +1,12 @@
-import { getRedirectResult, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { auth } from "../firebase/app";
 
-// SPIKE (P54, throwaway): `?redirect=1` in the URL switches to a full-page redirect sign-in.
-const spikeRedirect = () => new URLSearchParams(window.location.search).get("redirect") === "1";
-
-/** The app's one Google sign-in: a popup, replacing any current (guest) session. */
-export const signInWithGoogle = () =>
-  spikeRedirect() ? signInWithRedirect(auth, new GoogleAuthProvider()) : signInWithPopup(auth, new GoogleAuthProvider());
-
-/** SPIKE (P54): the outcome of a redirect sign-in, for the test page to show. */
-export async function spikeRedirectOutcome(): Promise<string | null> {
-  try {
-    const r = await getRedirectResult(auth);
-    return r ? `redirect ok: ${r.user.email}` : null;
-  } catch (e) {
-    const err = e as { code?: string; message?: string };
-    return `redirect error: ${err.code ?? ""} ${err.message ?? String(e)}`;
-  }
-}
+/**
+ * The app's one Google sign-in: a popup, replacing any current (guest) session. A redirect does
+ * not help when Chrome holds another Google account (P54 spike, 2026-11-22): the hub's
+ * sign-in QR covers that case.
+ */
+export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 
 const MESSAGES: Record<string, string> = {
   "auth/popup-closed-by-user": "The sign-in window was closed before finishing.",
