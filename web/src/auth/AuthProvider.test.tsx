@@ -72,6 +72,20 @@ describe("AuthProvider sign-in code", () => {
     expect(state()).toBe("ready|none|This sign-in code has expired.");
   });
 
+  it("clears a code error once someone signs in", async () => {
+    const l = fakeListen();
+    render(
+      <AuthProvider listen={l.listen} redeem={async () => "expired"} currentUser={() => null}>
+        <Probe />
+      </AuthProvider>,
+    );
+    l.emit(null);
+    await act(async () => {});
+    expect(state()).toBe("ready|none|expired");
+    l.emit(userOf("u3"));
+    expect(state()).toBe("ready|u3|");
+  });
+
   it("without a code, is ready once the listener reports", async () => {
     const l = fakeListen();
     const redeem = vi.fn(async () => null);

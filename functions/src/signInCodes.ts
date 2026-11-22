@@ -26,7 +26,8 @@ export class SignInCodeError extends Error {
 }
 
 export const SIGN_IN_CODE_TTL_MS = 10 * 60 * 1000;
-export const MAX_OPEN_CODES = 5;
+/** Room for several pairing QRs open at once, each renewing every 2 minutes within the 10-minute TTL. */
+export const MAX_OPEN_CODES = 20;
 const COLLECTION = "signInCodes";
 const CODE_RE = /^[A-Za-z0-9_-]{16,128}$/;
 

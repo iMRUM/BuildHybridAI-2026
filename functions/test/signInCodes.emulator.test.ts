@@ -86,6 +86,13 @@ describe("sign-in codes", () => {
     expect(await codeOf(redeemSignInCode(db, { code: "x".repeat(43) }, mint, T0))).toBe("code-invalid");
   });
 
+  it("keeps a code valid while several pairing QRs are open (each renews every 2 min)", async () => {
+    // Three QRs open for 10 minutes, each minting every 2 minutes: ~15 codes alive at once.
+    const first = await createSignInCode(db, U1, T0);
+    for (let i = 1; i < 15; i++) await createSignInCode(db, U1, T0 + i * 1000);
+    expect(await redeemSignInCode(db, { code: first.code }, mint, T0 + 20_000)).toEqual({ token: "tok-u1" });
+  });
+
   it("keeps at most MAX_OPEN_CODES codes per user", async () => {
     for (let i = 0; i < MAX_OPEN_CODES + 1; i++) await createSignInCode(db, U1, T0 + i);
     const mine = await db.collection("signInCodes").where("uid", "==", "u1").get();

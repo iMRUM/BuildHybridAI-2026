@@ -64,15 +64,28 @@ export async function redeemFromUrl(d: RedeemDeps): Promise<string | null> {
   }
 }
 
+/** Callables give up after this long, not the SDK's 70 s, so the page never sits on "Loading…". */
+export const CODE_CALL_TIMEOUT_MS = 15_000;
+
+/** Runs `fn` once per page load and shares the result (React StrictMode mounts effects twice). */
+export function oncePerPage<T>(fn: () => Promise<T>): () => Promise<T> {
+  let p: Promise<T> | null = null;
+  return () => (p ??= fn());
+}
+
 /** The hub's side: a fresh one-time code for its pairing QR. */
 export async function mintSignInCode(): Promise<{ code: string; expiresAt: number }> {
-  const call = httpsCallable<void, { code: string; expiresAt: number }>(functions, "createSignInCode");
+  const call = httpsCallable<void, { code: string; expiresAt: number }>(functions, "createSignInCode", {
+    timeout: CODE_CALL_TIMEOUT_MS,
+  });
   return (await call()).data;
 }
 
 /** The production wiring for this page. */
 export function pageRedeemDeps(): RedeemDeps {
-  const call = httpsCallable<{ code: string }, { token: string }>(functions, "redeemSignInCode");
+  const call = httpsCallable<{ code: string }, { token: string }>(functions, "redeemSignInCode", {
+    timeout: CODE_CALL_TIMEOUT_MS,
+  });
   return {
     hash: location.hash,
     url: { pathname: location.pathname, search: location.search, hash: location.hash },

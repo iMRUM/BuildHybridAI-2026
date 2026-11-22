@@ -17,7 +17,7 @@ const defaultToDataUrl = (text: string) => QRCode.toDataURL(text, { margin: 1, w
  * (P54), so a phone whose Chrome holds another Google account still signs in.
  */
 export function PairPhoneQr({ url: pairUrl, toDataUrl = defaultToDataUrl, mintCode = mintSignInCode }: Props) {
-  const code = useSignInCode(true, mintCode);
+  const { code, ready } = useSignInCode(true, mintCode);
   const url = withSignInCode(pairUrl, code);
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -27,6 +27,8 @@ export function PairPhoneQr({ url: pairUrl, toDataUrl = defaultToDataUrl, mintCo
     let live = true;
     setSrc(null);
     setFailed(false);
+    // Wait for the first sign-in code, so the QR never shows a link without one that's coming.
+    if (!ready) return;
     toDataUrl(url).then(
       (s) => live && setSrc(s),
       () => live && setFailed(true),
@@ -35,7 +37,7 @@ export function PairPhoneQr({ url: pairUrl, toDataUrl = defaultToDataUrl, mintCo
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- regenerate only when the URL changes
-  }, [url]);
+  }, [url, ready]);
 
   // The clipboard needs a secure context: missing on an http LAN page.
   const onCopy = () => {
@@ -53,12 +55,16 @@ export function PairPhoneQr({ url: pairUrl, toDataUrl = defaultToDataUrl, mintCo
       ) : (
         <p className="muted small">{failed ? "Couldn't draw the QR code, use the link" : "Drawing QR code…"}</p>
       )}
-      <p className="pair-url small">{url}</p>
-      {code && <p className="muted small">Scanning this signs the phone in to your account.</p>}
-      <button type="button" onClick={onCopy}>
-        {copy === "copied" ? "Copied" : "Copy"}
-      </button>
-      {copy === "failed" && <p className="muted small">Copy failed — select the link above</p>}
+      {ready && (
+        <>
+          <p className="pair-url small">{url}</p>
+          {code && <p className="muted small">Scanning this signs the phone in to your account.</p>}
+          <button type="button" onClick={onCopy}>
+            {copy === "copied" ? "Copied" : "Copy"}
+          </button>
+          {copy === "failed" && <p className="muted small">Copy failed — select the link above</p>}
+        </>
+      )}
     </div>
   );
 }

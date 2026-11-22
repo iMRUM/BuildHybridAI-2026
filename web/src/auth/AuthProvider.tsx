@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "../firebase/app";
-import { pageRedeemDeps, redeemFromUrl } from "./signInCode";
+import { oncePerPage, pageRedeemDeps, redeemFromUrl } from "./signInCode";
 
 /** `codeError`: why a hub sign-in code in the URL (P54) did not sign this page in. */
 export type AuthState = { user: User | null; loading: boolean; codeError?: string | null };
@@ -23,7 +23,7 @@ type Props = {
 };
 
 const defaultListen = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
-const defaultRedeem = () => redeemFromUrl(pageRedeemDeps());
+const defaultRedeem = oncePerPage(() => redeemFromUrl(pageRedeemDeps()));
 const defaultCurrentUser = () => auth.currentUser;
 
 /**
@@ -48,6 +48,8 @@ export function AuthProvider({
     const off = listen((u) => {
       setUser(u);
       setHeard(true);
+      // Signed in after all (say with Google): the old code error no longer applies.
+      if (u) setCodeError(null);
     });
     redeem().then(
       (err) => {

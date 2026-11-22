@@ -73,3 +73,50 @@ describe("PairPhoneQr sign-in code", () => {
     expect(toDataUrl).toHaveBeenLastCalledWith(URL_);
   });
 });
+
+describe("PairPhoneQr sign-in code, follow-ups", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("draws nothing until the first mint settles, so a quick scan never gets the plain link", async () => {
+    const toDataUrl = vi.fn(async () => "data:,");
+    let resolve!: (v: { code: string; expiresAt: number }) => void;
+    const mintCode = () => new Promise<{ code: string; expiresAt: number }>((r) => (resolve = r));
+    render(<PairPhoneQr url={URL_} toDataUrl={toDataUrl} mintCode={mintCode} />);
+    await act(async () => {});
+    expect(toDataUrl).not.toHaveBeenCalled();
+    expect(screen.queryByText(URL_)).toBeNull();
+    await act(async () => resolve({ code: "c1", expiresAt: Date.now() + 600_000 }));
+    expect(toDataUrl).toHaveBeenCalledExactlyOnceWith(`${URL_}#signin=c1`);
+  });
+
+  it("mints a fresh code when the hub tab becomes visible after a minute or more", async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const mintCode = vi.fn(async () => ({ code: `c${++n}`, expiresAt: Date.now() + 600_000 }));
+    render(<PairPhoneQr url={URL_} toDataUrl={async () => "data:,"} mintCode={mintCode} />);
+    await act(async () => {});
+    const visible = () => act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    await visible();
+    expect(mintCode).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 61_000); // a sleeping laptop: the clock jumps, no timers fire
+    await visible();
+    expect(mintCode).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(`${URL_}#signin=c2`)).toBeTruthy();
+  });
+
+  it("backs off after repeated mint failures", async () => {
+    vi.useFakeTimers();
+    const mintCode = vi.fn(async () => {
+      throw new Error("app check");
+    });
+    render(<PairPhoneQr url={URL_} toDataUrl={async () => "data:,"} mintCode={mintCode} />);
+    await act(async () => {});
+    expect(mintCode).toHaveBeenCalledTimes(1);
+    await act(async () => vi.advanceTimersByTime(60_000));
+    expect(mintCode).toHaveBeenCalledTimes(2);
+    await act(async () => vi.advanceTimersByTime(60_000));
+    expect(mintCode).toHaveBeenCalledTimes(2);
+    await act(async () => vi.advanceTimersByTime(60_000));
+    expect(mintCode).toHaveBeenCalledTimes(3);
+  });
+});

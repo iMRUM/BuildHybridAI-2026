@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readSignInCode, redeemFromUrl, SIGN_IN_CODE_TEXT, signInCodeErrorKey, stripSignInCode } from "./signInCode";
+import { oncePerPage, readSignInCode, redeemFromUrl, SIGN_IN_CODE_TEXT, signInCodeErrorKey, stripSignInCode } from "./signInCode";
 
 describe("readSignInCode", () => {
   it("reads the signin fragment param", () => {
@@ -75,5 +75,15 @@ describe("redeemFromUrl", () => {
     expect(await redeemFromUrl(d)).toBeNull();
     expect(d.redeem).not.toHaveBeenCalled();
     expect(d.replaceUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("oncePerPage", () => {
+  it("runs the redeem once and shares its result (React StrictMode mounts twice)", async () => {
+    const fn = vi.fn(async () => "why");
+    const once = oncePerPage(fn);
+    const [a, b] = await Promise.all([once(), once()]);
+    expect(fn).toHaveBeenCalledOnce();
+    expect([a, b]).toEqual(["why", "why"]);
   });
 });
