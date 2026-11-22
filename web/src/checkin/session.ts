@@ -46,7 +46,7 @@ const ECHO = /are you ok|say\W*i'?m fine/i;
  * Anything unclear counts as needs-help: a wrong guess must escalate, not stay silent.
  * "ok" also needs a real answer in `heard`: an empty one, or the question echoed, is not an answer.
  */
-function toOutcome(o: unknown, heard: string): CheckinOutcome {
+export function toOutcome(o: unknown, heard: string): CheckinOutcome {
   if (o === "no-answer") return "no-answer";
   if (o !== "ok") return "needs-help";
   return heard.length === 0 || ECHO.test(heard) ? "needs-help" : "ok";

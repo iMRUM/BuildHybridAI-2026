@@ -1,0 +1,43 @@
+# P55 — Audio clip window 2 s before + 3 s after the trigger
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+The P46 sweep found that the hub's audio clip (4 s before the trigger + 1 s after) holds only about 1 s of the event, so the cloud often misses it. Moving the window to 2 s before + 3 s after costs the same and, on the harness clips (app column, pooled repeats):
+- raises recall for smoke alarm (75 → 97%) and baby crying (63 → 94%);
+- cuts glass-breaking false alarms from 18 in 6 repeats to 1 in 8 (recall 60 → 45%);
+- leaves call for help about the same (79/63 → 81/66).
+
+## Sources
+
+- `docs/evidence/accuracy.md` ("Audio after the window change")
+- `docs/queue/items/P46-cost-quality-sweep-round-2.md` (Log: price batch, final runs, owner's decisions)
+- `web/src/triggers/defaults.ts` (`clipBeforeMs`, `clipAfterMs`, `pcmRingSec`), `web/src/triggers/engine.ts` (clip window)
+- `web/src/inference/router/audio.ts` (`CLIP_MS`, `durationMs`, `ALARM_HOLD_MS`)
+- `tools/harness/README.md` ("Sweep mode": `audioBeforeMs` / `audioAfterMs`)
+
+## Decided
+
+- Owner, 2026-11-21 (P46): 2 s before + 3 s after the trigger.
+- Waits for P47, which owns `web/src/triggers`.
+- An audio alert reaches the cloud about 2 s later than today; that is accepted.
+- Model and prompt stay `gemini-3.5-flash-lite` v5.
+
+## Open question
+
+How do the longer after-window and the alarm-pattern hold (`ALARM_HOLD_MS`, 6 s) interact? Does a 3 s wait after the trigger change when a smoke-alarm match is accepted or dropped? And does `pcmRingSec` still cover a late pattern follow-up?
+
+## Done when
+
+- `clipBeforeMs` 2000 and `clipAfterMs` 3000 in the app, with tests, and the router's clip duration matches.
+- A harness run with `audioBeforeMs` 2000 / `audioAfterMs` 3000 is logged here. Use the quota project while it lasts (until Mon 2026-11-23 23:59 PT), otherwise the main project within budget.
+- `docs/evidence/accuracy.md` shows the new window as shipped.
+- Hosting is deployed to `hearthguard-2026` and the hosted app is checked.
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.
+
+- 2026-11-21: added by `/superbrainstorming` extend mode from P46's findings.

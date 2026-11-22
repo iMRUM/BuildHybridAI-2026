@@ -15,12 +15,12 @@ export function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-export function createFirebaseSynth(ai: AI): Synth {
+export function createFirebaseSynth(ai: AI, voice: string = TTS_VOICE): Synth {
   const model = getGenerativeModel(ai, {
     model: TTS_MODEL,
     generationConfig: {
       responseModalities: [ResponseModality.AUDIO],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } }, languageCode: "en-US" },
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } }, languageCode: "en-US" },
     },
   });
   return async (text) => {

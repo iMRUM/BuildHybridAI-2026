@@ -15,10 +15,12 @@ const SPEAK_TIMEOUT_MS = 10_000;
 export const CLASSIFY_PROMPT =
   "A home safety monitor has just detected that a person may have fallen. It asked aloud: " +
   `"${CHECKIN_QUESTION}" This audio is the next 10 seconds, recorded in the room.\n` +
-  'Answer with outcome "ok" only if a person clearly says they are fine or do not need help. ' +
-  'Answer "needs-help" if a person asks for help, sounds hurt, in pain, distressed or confused, or answers unclearly. ' +
-  'Answer "no-answer" if no person speaks a reply (silence, background noise, a TV or radio, or only the question itself). ' +
-  'In "heard", write down exactly what the person said, in English, or "" if nobody replied.';
+  'Answer with outcome "ok" only if a person in the room clearly answers, in English, that they are fine or do not need help. ' +
+  'Answer "needs-help" if a person asks for help, sounds hurt, in pain, distressed or confused, answers unclearly, or answers in a language other than English. ' +
+  'Answer "no-answer" if no person in the room replies: silence, background noise, only the question itself, or a voice from a TV, radio or other device. ' +
+  'A device voice can say "I\'m fine" and is still not a reply: it sounds thin or distant, keeps talking as part of a programme, or does not answer the question. ' +
+  'Never guess words in silence or noise. ' +
+  'In "heard", write down exactly what the person said, in the language they said it, or "" if nobody replied.';
 
 const replySchema = Schema.object({
   properties: {
@@ -37,9 +39,9 @@ export function audioUnlockError(nav: NavLike | undefined): string | null {
 }
 
 /** One cloud call: what did the person reply? Throws on a failed call or a reply that is not JSON. */
-export async function classifyClip(call: ModelCall, clip: Clip): Promise<Record<string, unknown>> {
+export async function classifyClip(call: ModelCall, clip: Clip, model: string = CHECKIN_MODEL): Promise<Record<string, unknown>> {
   const res = await call({
-    model: CHECKIN_MODEL,
+    model,
     prompt: CLASSIFY_PROMPT,
     // MediaRecorder gives "audio/webm;codecs=opus"; the API's types have no parameters.
     parts: [{ inlineData: { mimeType: clip.mimeType.split(";")[0].trim(), data: clip.data } }],

@@ -27,7 +27,20 @@ describe("classifyClip", () => {
     expect(args.prompt).toBe(CLASSIFY_PROMPT);
     expect(CLASSIFY_PROMPT).toContain(CHECKIN_QUESTION);
     expect(args.parts).toEqual([{ inlineData: { mimeType: "audio/webm", data: "AAAA" } }]);
-    expect(JSON.stringify(args.schema)).toMatch(/no-answer/);
+    expect(JSON.stringify(args.schema)).toMatch(/no-answer/);  });
+
+  it("prompt: ok only for an English reply from a person in the room; other languages need help; TV or radio is no answer (P49 eval)", () => {
+    expect(CLASSIFY_PROMPT).toMatch(/ok" only if a person in the room clearly answers, in English,/);
+    expect(CLASSIFY_PROMPT).toMatch(/answers in a language other than English/);
+    expect(CLASSIFY_PROMPT).toMatch(/a voice from a TV, radio or other device/);
+    expect(CLASSIFY_PROMPT).toMatch(/in the language they said it/);
+    expect(CLASSIFY_PROMPT).toMatch(/Never guess words in silence or noise/);
+  });
+
+  it("passes a model override, defaulting to CHECKIN_MODEL", async () => {
+    const call = vi.fn<ModelCall>(async () => ({ text: '{"outcome":"ok","heard":"fine"}', usage: null }));
+    await classifyClip(call, { mimeType: "audio/webm", data: "AAAA" }, "gemini-3.8-flash");
+    expect(call.mock.calls[0][0].model).toBe("gemini-3.8-flash");
   });
 
   it("throws on a reply that is not JSON, so the check-in falls back to no-answer", async () => {

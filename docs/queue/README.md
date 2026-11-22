@@ -99,10 +99,11 @@ short label for grouping.
 | P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | todo |  |  | D |
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
 | P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | todo |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
-| P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | todo |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
-| P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | todo |  | web/src/triggers | D |
+| P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
+| P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | done |  | web/src/triggers | D |
+| P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | todo | P47 | web/src/triggers, web/src/inference/router | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | todo |  | web/src/inference/text, tools/texteval | D |
-| P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | todo | P34 | web/src/checkin, web/src/voice | D |
+| P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |
 | P50 | [Judge-session cost model and caps](items/P50-judge-session-cost-model-and-caps.md) | todo |  | docs/evidence, hosted:quota | D |
 | P51 | [Generated media for the video and UI](items/P51-generated-media-for-the-video-and-ui.md) | todo |  | tools/mediagen, assets/generated | D |
 | P34 | [Fall voice check-in (Live API)](items/P34-fall-voice-check-in-live-api.md) | done |  | web/src/checkin, web/src/inference/router, functions/, hosted:firebase | D |
