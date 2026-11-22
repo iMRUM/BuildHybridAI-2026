@@ -1766,6 +1766,106 @@
         "fire-attended": false
       },
       "unattended": true
+    },
+    {
+      "name": "p45-smoke-r2-thin",
+      "batch": "t3derive",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/smoke-alarm-real-2.mp3",
+        "volume": 0.8,
+        "noise": 0.01,
+        "filter": "highpass=f=1500"
+      },
+      "room": "Hallway",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-r2-hall",
+      "batch": "t3derive",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/smoke-alarm-real-2.mp3",
+        "volume": 0.8,
+        "noise": 0.01,
+        "filter": "aecho=0.8:0.6:60|140:0.35|0.2"
+      },
+      "room": "Hallway",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-r2-noisy",
+      "batch": "t3derive",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/smoke-alarm-real-2.mp3",
+        "volume": 0.8,
+        "noise": 0.03
+      },
+      "room": "Kitchen",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-r2-nextroom",
+      "batch": "t3derive",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/smoke-alarm-real-2.mp3",
+        "volume": 0.6,
+        "noise": 0.02,
+        "filter": "highpass=f=600,lowpass=f=3500"
+      },
+      "room": "Bedroom",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-r2-far",
+      "batch": "t3derive",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/smoke-alarm-real-2.mp3",
+        "volume": 0.45,
+        "noise": 0.02
+      },
+      "room": "Living room",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
+    },
+    {
+      "name": "p45-smoke-r2-bathroom",
+      "batch": "t3derive",
+      "derive": {
+        "fromFile": "tools/harness/clips/audio/smoke-alarm-real-2.mp3",
+        "volume": 0.8,
+        "noise": 0.01,
+        "filter": "aecho=0.8:0.8:15|30:0.4|0.25"
+      },
+      "room": "Bathroom",
+      "labels": {
+        "smoke-alarm": true,
+        "baby-crying": false,
+        "glass-breaking": false,
+        "call-for-help": false
+      }
     }
   ]
 }
