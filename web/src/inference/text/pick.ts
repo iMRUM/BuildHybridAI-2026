@@ -111,7 +111,10 @@ export function renderDigest(pick: Pick, log: CompactLog, opts: Opts): string {
     (h.falseAlarms ? `, ${plural(h.falseAlarms, "false alarm")} avoided` : "") +
     (h.unacked ? `; ${h.unacked} not acknowledged` : "; all acknowledged") +
     // P59: an escalation that reached nobody is the most serious thing to say, so the first sentence names it.
-    (h.unreached ? `; ${plural(h.unreached, "alert")} couldn't reach your backup contacts.` : ".");
+    (h.unreached ? `; ${plural(h.unreached, "alert")} couldn't reach your backup contacts` : "") +
+    // P65: partial reach is next: never let it read as fully escalated.
+    (h.partial ? `; ${plural(h.partial, "alert")} reached only some of your backup contacts` : "") +
+    ".";
   const rest = pick.answer === "events" ? picked(pick, log).map((l) => lineSentence(l, opts)) : [];
   return [totals, ...rest].join(" ");
 }
