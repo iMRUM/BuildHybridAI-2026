@@ -34,6 +34,13 @@ describe("decisionPath", () => {
       text: "on-device → cloud AI paused, alert sent anyway",
     });
   });
+  it("an unknown cloudSkipped value reads 'cloud skipped' (P68)", () => {
+    expect(decisionPath(event({ cloud: null, status: "confirmed", cloudSkipped: "later" as never }), r)).toEqual({
+      kind: "skipped",
+      text: "on-device → cloud skipped, alert sent anyway",
+    });
+  });
+
   it("cloudSkipped null is a genuine fail open (P62)", () => {
     expect(decisionPath(event({ cloud: null, status: "confirmed", cloudSkipped: null }), r).kind).toBe("fail-open");
   });
