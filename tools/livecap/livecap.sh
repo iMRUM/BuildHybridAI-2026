@@ -37,7 +37,7 @@ case "${1:-}" in
     mkdir -p "$here/.fetch"
     rs --include='*.json' --exclude='*' "$dest:$L/clips/" "$here/.fetch/sidecars/"
     rs "$dest:$L/review/review.json" "$here/.fetch/review.json" 2>/dev/null || echo '{}' > "$here/.fetch/review.json"
-    python3 -m livecap.fetch --plan "$here/.fetch" > "$here/.fetch/files.txt"
+    (cd "$here" && python3 -m livecap.fetch --plan "$here/.fetch") > "$here/.fetch/files.txt"
     [ -s "$here/.fetch/files.txt" ] && rs --files-from="$here/.fetch/files.txt" "$dest:$L/clips/" "$here/.fetch/media/"
     (cd "$here" && python3 -m livecap.fetch --write "$here/.fetch" "$repo/tools/harness/liveclips")
     ;;

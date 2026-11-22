@@ -28,3 +28,4 @@ __pycache__/
 # P70 live clips that are scored only (no free license or people visible): never committed
 tools/harness/liveclips/local/
 tools/harness/liveclips/manifest.local.json
+tools/livecap/.fetch/
