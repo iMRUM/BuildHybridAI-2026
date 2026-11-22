@@ -68,7 +68,8 @@ function statusPhrase(l: LogLine): string {
 export function lineSentence(l: LogLine, opts: Opts): string {
   const clock = clockFormat(opts.timeZone);
   const t = (at: number) => clock(at, opts.now);
-  const where = `in the ${l.room}`;
+  // "at the Front door", "in the Kitchen".
+  const where = `${/\b(door|porch|gate|entrance|driveway)$/i.test(l.room.trim()) ? "at" : "in"} the ${l.room}`;
   const head = l.count > 1 ? `${l.ruleName}, ${l.count} times ${where}, ${t(l.firstAt)}–${t(l.lastAt)}` : `${l.ruleName} ${where} at ${t(l.lastAt)}`;
   return `${head}: ${statusPhrase(l)}.`;
 }

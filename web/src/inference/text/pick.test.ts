@@ -54,6 +54,13 @@ describe("lineSentence", () => {
     expect(s).toContain("Kitchen");
     expect(s).toContain("11:20–12:00");
   });
+  it('a door, porch or gate takes "at the", a room "in the" (P56 eval: "in the Front door")', () => {
+    const at = (room: string) => lineSentence({ ...line((l) => l.ruleName === "Person fallen"), room }, opts);
+    expect(at("Front door")).toContain("at the Front door at 16:00");
+    expect(at("Back porch")).toContain("at the Back porch");
+    expect(at("Kitchen")).toContain("in the Kitchen");
+  });
+
   it("false alarms say they were not real", () => {
     expect(lineSentence(line((l) => l.dismissed), opts)).toContain("false alarm avoided");
     const spec = {
