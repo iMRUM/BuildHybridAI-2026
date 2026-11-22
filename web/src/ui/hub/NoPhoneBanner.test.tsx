@@ -52,6 +52,25 @@ describe("NoPhoneBanner (P61)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("No phone got the last alert: Baby crying — Nursery");
   });
 
+  it("does not come back for an older alert after the dismissed one is acknowledged", () => {
+    const older = missed({ id: "e1", createdAt: Timestamp.fromMillis(1_000_000) });
+    const newer = missed({ id: "e2", createdAt: Timestamp.fromMillis(2_000_000) });
+    const { rerender } = render(<NoPhoneBanner events={[newer, older]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    rerender(<NoPhoneBanner events={[{ ...newer, ack: seen }, older]} />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("dismissing an alert still waiting for its time hides it, and a later alert shows again", () => {
+    const pending = missed({ id: "e1", createdAt: null });
+    const { rerender } = render(<NoPhoneBanner events={[pending]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    rerender(<NoPhoneBanner events={[{ ...pending, createdAt: Timestamp.fromMillis(Date.now() - 1_000) }]} />);
+    expect(screen.queryByRole("status")).toBeNull();
+    rerender(<NoPhoneBanner events={[missed({ id: "e2", createdAt: Timestamp.fromMillis(Date.now() + 60_000) })]} />);
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
   it("goes away once the alert is acknowledged anywhere", () => {
     const { rerender } = render(<NoPhoneBanner events={[missed()]} />);
     expect(screen.getByRole("status")).toBeInTheDocument();

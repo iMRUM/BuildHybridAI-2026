@@ -19,14 +19,18 @@ export function noPhoneTarget(events: EventDoc[]): EventDoc | null {
 
 /** P61: tells the hub that its last alert reached no phone, until it is acknowledged or dismissed in this tab. */
 export function NoPhoneBanner({ events }: { events: EventDoc[] }) {
-  const [dismissed, setDismissed] = useState<string | null>(null);
+  // Dismiss hides this alert and every older one; only a newer alert brings the banner back.
+  // An alert still waiting for its server time is stamped with the click time.
+  const [dismissed, setDismissed] = useState<{ id: string; ms: number } | null>(null);
   const e = noPhoneTarget(events);
-  if (!e || e.id === dismissed) return null;
+  if (!e) return null;
+  if (dismissed && (e.id === dismissed.id || createdMs(e) <= dismissed.ms)) return null;
+  const dismiss = () => setDismissed({ id: e.id, ms: e.createdAt?.toMillis() ?? Date.now() });
   const at = e.createdAt ? clockTime(e.createdAt.toMillis()) : "just now";
   return (
     <p className="banner warn" role="status">
       No phone got the last alert: {e.ruleName} — {e.room}, {at}. Turn on alerts on a phone so the next one reaches you.{" "}
-      <button className="link" onClick={() => setDismissed(e.id)}>Dismiss</button>
+      <button className="link" onClick={dismiss}>Dismiss</button>
     </p>
   );
 }
