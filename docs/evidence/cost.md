@@ -59,9 +59,9 @@ One rough edge: at the cap, camera tiles say "Cloud didn't answer" rather than n
 |---|---|---|
 | `cloud_daily_calls` (Remote Config, per browser) | 800 | 10x a 5-minute no-Nano judge session (16 calls/min x 5) |
 | `cloud_daily_frames` (Remote Config, per browser) | 300 (unchanged) | 25 minutes of cloud vision with two cameras; a session uses about 60 |
-| `cloud_enabled` | true | the owner's off switch, no deploy needed |
+| `cloud_enabled` | true | the owner's off switch, no deploy needed; open tabs re-read it every 15 minutes |
 | AI Logic per-user rate limit | 50 requests/min (from 100) | 3x the busiest measured minute (16) |
-| Gemini API generate-content requests per day (project) | 2000 | about $1.40 a day at the worst measured mix ($0.0007 a call); about 25 full no-Nano judge sessions a day |
+| Gemini API generate-content requests per day (project) | 10,000 (proposed 2,000; owner raised it after review) | about $7 a day at the worst measured mix ($0.0007 a call). At 2,000, two or three forgotten demo tabs (800 calls each) could exhaust it and block every judge until midnight PT; 10,000 allows about 12 such tabs, with the budget alerts as the backstop |
 | Budget alert "hearthguard" | ₪30/month, alerts at 25/50/90/100% | adds 25% so the owner hears at about $2 |
 
 ## Set on `hearthguard-2026` (owner accepted 2026-11-22)
@@ -72,7 +72,7 @@ Each value was read back after it was set:
 |---|---|---|
 | Remote Config `cloud_daily_calls` 800, `cloud_daily_frames` 300, `cloud_enabled` true | `firebase deploy --only remoteconfig --project hearthguard-2026` | `remoteconfig:get`: 800 / 300 / true (model and prompt version unchanged) |
 | AI Logic per-user rate limit 50/min | Cloud console, Firebase AI Logic API, "Generate content requests per minute per project per user per region", all 43 regions, 100 → 50 | table shows 50 in all 43 regions. The `(default)` row stays 100 (the AI Logic docs say it does not apply). Bidi (Live API) rows stay 100: the app does not use the Live API |
-| Gemini API daily requests 2000 | Cloud console, Gemini API, "Request limit per model per day for a project", model `gemini-3.5-flash-lite`, 150,000 → 2,000 | table shows 2,000 |
+| Gemini API daily requests 10,000 | Cloud console, Gemini API, "Request limit per model per day for a project", model `gemini-3.5-flash-lite`: 150,000 → 2,000, then raised to 10,000 after the final review (owner's choice) | table shows 10,000 |
 | Budget alert "hearthguard" ₪30/month | Billing, Budgets & caps, added a 25% threshold (₪7.50) | "50%, 90%, 100%, and 25%" (spend this month ₪2.34) |
 
 Notes:
