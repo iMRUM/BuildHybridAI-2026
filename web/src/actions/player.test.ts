@@ -177,3 +177,15 @@ describe("SoundPlayer.playBytes", () => {
     expect((await player.playBytes("speak:k1", new Uint8Array([1]))).result).toBe("played");
   });
 });
+
+describe("isBusy (P43)", () => {
+  it("is true while anything plays, false once it ends", async () => {
+    const { player, sources } = make("running");
+    expect(player.isBusy()).toBe(false);
+    await player.play(bark);
+    expect(player.isBusy()).toBe(true);
+    sources[0].end();
+    expect(player.isBusy()).toBe(false);
+  });
+});
+

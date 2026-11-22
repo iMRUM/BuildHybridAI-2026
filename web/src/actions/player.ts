@@ -103,6 +103,11 @@ export class SoundPlayer {
     return this.active.has(id);
   }
 
+  /** Anything playing at all: an alarm, a sound action or a spoken alert (P43: UI sounds wait for silence). */
+  isBusy(): boolean {
+    return this.active.size > 0;
+  }
+
   stop(id?: string): void {
     const ids = id === undefined ? [...this.active.keys()] : [id];
     for (const k of ids) {
