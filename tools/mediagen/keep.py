@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Copy the owner's picks from tools/mediagen/.out/ into assets/generated/ with prompts and licences (P51).
+"""Copy the owner's picks from tools/mediagen/.out/ into assets/generated/P51/ with prompts and licences (P51).
 
     python3 tools/mediagen/keep.py [--date YYYY-MM-DD] <name>...
 
-Writes assets/generated/prompts.json (merged, sorted by name) and regenerates LICENSES.md from it.
+Writes assets/generated/P51/prompts.json (merged, sorted by name) and regenerates LICENSES.md from it.
 Nothing is written unless every name is known and has an output.
 """
 import argparse, datetime, importlib.util, json, os, shutil, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ASSETS = Path(os.environ.get("MEDIAGEN_ASSETS", HERE.parent.parent / "assets" / "generated"))
+ASSETS = Path(os.environ.get("MEDIAGEN_ASSETS", HERE.parent.parent / "assets" / "generated" / "P51"))
 
 
 def load_generate():

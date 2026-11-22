@@ -23,7 +23,7 @@ class PiTest(unittest.TestCase):
     def run_pi(self, *args):
         env = dict(os.environ, PATH=f"{self.d}:{os.environ['PATH']}", REVIEW_HOST="pi", REVIEW_USER="u",
                    REVIEW_KEY="/nonexistent", CLIPGEN_TOKEN_CMD="echo faketoken")
-        r = subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True)
+        r = subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
         start = [l for l in (self.d / "calls").read_text().splitlines() if "generate.py" in l]
         return r, start[-1]
 

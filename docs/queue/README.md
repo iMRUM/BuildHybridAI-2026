@@ -43,6 +43,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Mon 2026-11-23 midnight PT (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
+- Generated assets (owner, 2026-11-22): every AI-generated asset (Veo, Lyria, Gemini image or TTS) from any item goes in `assets/generated/<item id>/`, with a `LICENSES.md` listing each file as "Synthetic (generated)" with its model, date and prompt. Tools may keep working copies elsewhere, but the canonical copy lands there. A systemd timer uploads that folder from the main checkout to the owner's Google Drive every two hours (`tools/drive-upload/`).
 
 ## Settled — do not reopen
 
@@ -103,6 +104,8 @@ short label for grouping.
 | P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | done |  | web/src/triggers | D |
 | P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | done | P47 | web/src/triggers, web/src/inference/router | D |
+| P57 | [Audio cloud check respects cooldown](items/P57-audio-cloud-check-respects-cooldown.md) | todo | P55 | web/src/inference/router | D |
+| P58 | [Clear messages at the cloud cap and when paused](items/P58-clear-messages-at-the-cloud-cap-and-when.md) | todo | P50 | web/src/inference/router, web/src/ui/hub | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | done |  | web/src/inference/text, tools/texteval | D |
 | P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |
 | P50 | [Judge-session cost model and caps](items/P50-judge-session-cost-model-and-caps.md) | todo |  | docs/evidence, hosted:quota | D |
