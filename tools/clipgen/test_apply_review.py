@@ -197,6 +197,17 @@ class ApplyReview(unittest.TestCase):
         self.assertEqual(ar.admitted_files(m, QUEUE + queue),
                          ["audio/gen-smoke.mp3", "visual/gen-p53-r-p0-0-1.jpg", "visual/gen-p53-r-n0-0-1.jpg"])
 
+    def test_entries_from_another_branch_are_left_alone(self):
+        foreign = q("gen-p45t-x", "visual/gen-p45t-x.jpg", "still", "p45t-x", {"stove-left-on": True})
+        man = base_manifest()
+        man["clips"].append({"id": "gen-p45t-x", "file": "tools/harness/clips/visual/gen-p45t-x.jpg",
+                             "modality": "visual", "labels": {"stove-left-on": True}})
+        queue = ar.own_entries(QUEUE + [foreign], PROMPTS)
+        self.assertEqual(queue, QUEUE)
+        m, _, _ = ar.apply(queue, {"gen-p45t-x": rv(foreign, "keep")}, man, PROMPTS, "2026-11-22", {})
+        self.assertIn("gen-p45t-x", self.ids(m))  # kept as the manifest had it, not re-admitted or dropped
+        self.assertNotIn("visual/gen-p45t-x.jpg", ar.admitted_files(m, queue))
+
 
 if __name__ == "__main__":
     unittest.main()

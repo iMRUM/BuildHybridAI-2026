@@ -155,6 +155,12 @@ def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cr
     return m, rows, dict(rep)
 
 
+def own_entries(queue: list, prompts: dict) -> list:
+    """Queue entries whose prompt is on this branch. The Pi's queue also holds clips from other branches' prompts
+    (P45 and P53 run in parallel); those are that branch's to admit, and stay in the manifest as they are."""
+    return [e for e in queue if e["source"] in prompts]
+
+
 def admitted_files(manifest: dict, queue: list) -> list:
     """Harness-relative files of the generated clips now in the manifest (what sync.sh fetch copies back)."""
     queued = {e["id"] for e in queue}
@@ -197,6 +203,10 @@ def main() -> int:
     rp = HERE / "review" / "review.json"
     review = json.loads(rp.read_text()) if rp.exists() else {}
     prompts = {c["name"]: c for c in json.loads((HERE / "prompts.json").read_text())["clips"]}
+    own = own_entries(queue, prompts)
+    if len(own) < len(queue):
+        print(f"skipped {len(queue) - len(own)} queue entries whose prompts are on another branch", file=sys.stderr)
+    queue = own
     mpath = CLIPS / "manifest.json"
     m, rows, rep = apply(queue, review, json.loads(mpath.read_text()), prompts, a.date, CROSS_LABELS)
     if a.files:
