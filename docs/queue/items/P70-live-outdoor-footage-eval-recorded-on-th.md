@@ -1,0 +1,41 @@
+# P70 — Live outdoor footage eval (recorded on the Pi, labelled on the quota)
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+P53 showed custom rules generalise beyond the home, but only on generated clips. Real footage recorded from public live cameras (bird nests, beehives, beaches, waterholes, rivers and other open environmental sources) makes that claim much stronger for the README and Devpost. The Sprint 2 quota is free only until **Mon 2026-11-23 23:59 PT**, so the Pi should record many streams at the same time and label each clip on the quota as soon as it is cut (record, cut and label run as a pipeline, not one after another), using as much of the quota as possible before it ends.
+
+## Sources
+
+- `docs/superpowers/specs/2026-11-17-hearthguard-design.md` §5.2 (custom rules), §10.4 (quota work), §10.5 (accuracy report)
+- P53's item and Log (custom-rule scoring, the per-rule table, the Pi loop), its spec `docs/superpowers/specs/2026-11-21-p53-custom-rule-eval-beyond-home-design.md`
+- `tools/clipgen/review/sync.sh`, `tools/harness/clips/custom-rules.json`, `tools/harness/README.md` "Clips"
+- `docs/firebase.md` "Quota project"
+- Standing constraint: no unlicensed third-party media in the public repo
+
+## Decided
+
+- Owner, 2026-11-22: record real live footage from nests, hives, beaches and other open environmental sources on the RPi, and use the quota for labelling, as simultaneously as possible with the quota we have.
+- Owner, 2026-11-22: at least 8 custom rules, not 4.
+- Recording and raw footage stay on the Pi (laptop disk is nearly full); only kept, license-cleared clips come back to the repo.
+- P53's Pi generation loop runs until Mon 2026-11-23 09:00 PT on the same Pi and quota: share it, do not stop it.
+
+## Open question
+
+Which streams are usable: US federal (NPS, USGS, NOAA) footage is public domain and some cams are CC-licensed; clips from other streams could be scored only, kept on the Pi and never committed. How are clips labelled: a stronger Gemini model on the quota as the oracle with an owner-checked sample, or all checked by the owner as in P45? How many streams can the Pi record at once beside P53's loop, and what request rate does the quota allow?
+
+## Done when
+
+- The Pi records at least 8 public live streams at once, covering at least 8 custom rules beyond the home (e.g. nest occupied, bees active at the hive entrance, dangerous waves, animal at the waterhole, river in flood).
+- Clips are cut and labelled on the quota right after capture, all before the quota deadline (a guard stops it there).
+- Labels are checked as decided in the brainstorm; each scored clip has a recorded license status, and only cleared clips are committed.
+- One quota cloud run over the live clips is logged here, with a per-rule precision/recall table beside P53's.
+- `npm --prefix web run test:harness` passes.
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.
+
+- 2026-11-22: added by `/add --turbo` (owner: record real live footage from nests, hives, beaches and other open environmental sources on the RPi and use the quota for labelling, as simultaneously as possible; at least 8 rules). No deps: P53's custom-rule scoring and the Pi pipeline are on master. Placed after P53, ahead of P69, because the quota ends Mon 2026-11-23 23:59 PT.
