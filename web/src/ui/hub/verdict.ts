@@ -62,7 +62,7 @@ function onlyHeld(d: HubDecision): boolean {
 
 /** An audio check that left cooling rules out (P57) and matched none of the rest. */
 function leftOutCooling(d: HubDecision): boolean {
-  return d.kind === "audio" && d.outcome !== "match" && (d.heldRuleIds?.length ?? 0) > 0;
+  return d.kind === "audio" && d.outcome !== "match" && VERDICT_OUTCOMES.has(d.outcome) && (d.heldRuleIds?.length ?? 0) > 0;
 }
 
 export const PATH_BADGE: Record<PathKind, TileBadge> = {

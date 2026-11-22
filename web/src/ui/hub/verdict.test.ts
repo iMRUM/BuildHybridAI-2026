@@ -114,6 +114,17 @@ describe("tileVerdict: the rule the router decided (P23)", () => {
     expect(v).toMatchObject({ text: "⚠ Baby crying", at: 100 });
   });
 
+  it("a capped audio ask that left a cooling rule out never sets the verdict (P57)", () => {
+    const all = new Map(BUILTINS.map((b) => [b.id, b]));
+    const v = tileVerdict(
+      src,
+      [d({ at: 300, kind: "audio", where: "cloud", outcome: "skipped", reason: "daily cloud cap", ruleIds: ["smoke-alarm"], heldRuleIds: ["baby-crying"] })],
+      [],
+      all,
+    );
+    expect(v).toMatchObject({ text: "No checks yet" });
+  });
+
   it("an audio match on the asked rule still wins while another rule cools (P57)", () => {
     const all = new Map(BUILTINS.map((b) => [b.id, b]));
     const v = tileVerdict(
