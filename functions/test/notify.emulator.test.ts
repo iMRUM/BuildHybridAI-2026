@@ -251,6 +251,7 @@ describe("notifyEvent escalation", () => {
     expect(calls[0].webpush?.notification?.title).toBe("Backup alert: Unattended fire — Kitchen");
     const ev = await db.doc("households/h1/events/e1").get();
     expect(ev.get("escalatedAt")).toBeInstanceOf(Timestamp);
+    expect(ev.get("escalationResult")).toBe("sent");
     expect(ev.get("notifiedAt")).toBeNull();
     expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
       "sent",
@@ -328,9 +329,47 @@ describe("notifyEvent escalation", () => {
     const { send, calls } = fakeSend();
     expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("no-devices");
     expect(calls).toHaveLength(0);
-    expect((await db.doc("households/h1/events/e1").get()).get("escalatedAt")).toBeInstanceOf(
-      Timestamp,
+    const ev = await db.doc("households/h1/events/e1").get();
+    expect(ev.get("escalatedAt")).toBeInstanceOf(Timestamp);
+    expect(ev.get("escalationResult")).toBe("no-devices");
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("already-sent");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("secondary without a device token gives no-devices", async () => {
+    await db.doc("households/h1/members/u2/devices/d3").delete();
+    const { send, calls } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("no-devices");
+    expect(calls).toHaveLength(0);
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationResult")).toBe(
+      "no-devices",
     );
+  });
+
+  it("abandonEscalation records failed on the event", async () => {
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    expect(await abandonEscalation(db, "h1", "e1")).toBe(true);
+    vi.restoreAllMocks();
+    const ev = await db.doc("households/h1/events/e1").get();
+    expect(ev.get("escalationResult")).toBe("failed");
+    expect(ev.get("escalatedAt")).toBeNull();
+  });
+
+  it("abandonEscalation does not overwrite a sent result", async () => {
+    const { send } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("sent");
+    await db.doc("households/h1/pushClaims/e1__escalation").delete(); // a claim lost, the event kept
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    await abandonEscalation(db, "h1", "e1");
+    vi.restoreAllMocks();
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationResult")).toBe("sent");
+  });
+
+  it("abandonEscalation on a missing event creates nothing", async () => {
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    await abandonEscalation(db, "h1", "nope");
+    vi.restoreAllMocks();
+    expect((await db.doc("households/h1/events/nope").get()).exists).toBe(false);
   });
 });
 

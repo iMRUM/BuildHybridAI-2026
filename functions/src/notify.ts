@@ -130,6 +130,9 @@ type Claim = { state?: string; leaseUntil?: Timestamp };
 
 export type NotifyKind = "primary" | "escalation";
 
+/** P52: what an escalation achieved, stored next to `escalatedAt` so the phone never claims a send that did not happen. */
+export type EscalationResult = "sent" | "no-devices" | "failed";
+
 export type NotifyResult =
   | "skipped"
   | "already-sent"
@@ -143,6 +146,7 @@ const KINDS = {
   primary: {
     claimId: (eventId: string) => eventId,
     stampField: "notifiedAt",
+    resultField: null,
     recipients: primaryUids,
     eligible: (ev: unknown) => shouldNotify(ev as EventLike | undefined),
     message: (ev: EventLike, hid: string, eventId: string, tokens: string[], _afterSec: number) =>
@@ -151,6 +155,7 @@ const KINDS = {
   escalation: {
     claimId: (eventId: string) => `${eventId}__escalation`,
     stampField: "escalatedAt",
+    resultField: "escalationResult",
     recipients: secondaryUids,
     eligible: (ev: unknown) => shouldEscalate(ev as EscalationLike | undefined),
     message: (ev: EventLike, hid: string, eventId: string, tokens: string[], afterSec: number) =>
@@ -193,7 +198,7 @@ export async function releaseLease(
  *
  * A transaction claims `pushClaims/{eventId}` with a 60 s lease, so concurrent or
  * redelivered invocations do not double-send. Dead tokens are pruned. Success (or no
- * devices at all) stamps `notifiedAt` and marks the claim `sent`. If every send fails,
+ * devices at all) stamps `notifiedAt` (or `escalatedAt` plus `escalationResult`) and marks the claim `sent`. If every send fails,
  * this invocation's lease is released and the error is thrown so the trigger retries.
  *
  * Returns `already-sent` when the claim is `sent` or `notifiedAt` is set, and
@@ -232,9 +237,12 @@ export async function notifyEvent(
   const ev = claimed.ev;
   const release = () => releaseLease(db, claimRef, myLease);
 
-  const markSent = async () => {
+  const markSent = async (result: EscalationResult) => {
     const batch = db.batch();
-    batch.update(eventRef, { [kind.stampField]: FieldValue.serverTimestamp() });
+    batch.update(eventRef, {
+      [kind.stampField]: FieldValue.serverTimestamp(),
+      ...(kind.resultField ? { [kind.resultField]: result } : {}),
+    });
     batch.set(claimRef, { state: "sent" }, { merge: true });
     await batch.commit();
   };
@@ -258,7 +266,7 @@ export async function notifyEvent(
   }
 
   if (devices.length === 0) {
-    await markSent();
+    await markSent("no-devices");
     logger.info("push", { hid, eventId, tokens: 0, success: 0, failure: 0 });
     return "no-devices";
   }
@@ -288,7 +296,7 @@ export async function notifyEvent(
   });
 
   if (res.successCount > 0) {
-    await markSent();
+    await markSent("sent");
     return "sent";
   }
   // Release the lease so the trigger's retry (which may come sooner than 60 s) can re-claim.
@@ -297,7 +305,8 @@ export async function notifyEvent(
 }
 
 /**
- * Gives up on an escalation (e.g. after repeated failures) so the sweep stops retrying it.
+ * Gives up on an escalation (e.g. after repeated failures) so the sweep stops retrying it,
+ * and records `escalationResult: "failed"` on the event unless it already has an outcome.
  * A claim that is already `sent` or `abandoned` is left alone. Returns whether it changed anything.
  */
 export async function abandonEscalation(
@@ -305,15 +314,17 @@ export async function abandonEscalation(
   hid: string,
   eventId: string,
 ): Promise<boolean> {
-  const claimRef = db
-    .doc(`households/${hid}`)
-    .collection("pushClaims")
-    .doc(KINDS.escalation.claimId(eventId));
+  const household = db.doc(`households/${hid}`);
+  const claimRef = household.collection("pushClaims").doc(KINDS.escalation.claimId(eventId));
+  const eventRef = household.collection("events").doc(eventId);
   const changed = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(claimRef);
+    const [snap, evSnap] = await Promise.all([tx.get(claimRef), tx.get(eventRef)]);
     const state = (snap.data() as Claim | undefined)?.state;
     if (state === "sent" || state === "abandoned") return false;
     tx.set(claimRef, { state: "abandoned" });
+    if (evSnap.exists && evSnap.get("escalatedAt") == null && evSnap.get("escalationResult") == null) {
+      tx.update(eventRef, { escalationResult: "failed" satisfies EscalationResult });
+    }
     return true;
   });
   if (changed) logger.error("escalation-abandoned", { hid, eventId });
