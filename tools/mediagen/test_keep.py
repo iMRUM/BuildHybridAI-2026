@@ -72,5 +72,32 @@ class KeepTest(unittest.TestCase):
         self.assertEqual(names, ["m1", "v1"])
 
 
+class KeepItemTest(unittest.TestCase):
+    def test_keep_item_dir(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            out, root, prompts = d / "out", d / "root", d / "prompts.json"
+            out.mkdir()
+            prompts.write_text(json.dumps({"negativePrompt": "x", "musicNegativePrompt": "vocals",
+                                           "svgRules": "one stroke", "imageNegativePrompt": "faces",
+                                           "entries": [{"name": "a", "kind": "svg", "prompt": "lamp", "viewBox": "0 0 1 1"},
+                                                       {"name": "i", "kind": "image", "prompt": "room", "seed": 2,
+                                                        "aspectRatio": "16:9"}]}))
+            (out / "a.svg").write_text("<svg/>")
+            (out / "i.webp").write_bytes(b"img")
+            env = {k: v for k, v in os.environ.items() if k != "MEDIAGEN_ASSETS"}
+            env.update(MEDIAGEN_OUT=str(out), MEDIAGEN_ASSETS_ROOT=str(root), MEDIAGEN_PROMPTS=str(prompts))
+            r = subprocess.run([sys.executable, str(SCRIPT), "--item", "P43", "--date", "2026-11-22", "a", "i"],
+                               env=env, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            lic = (root / "P43" / "LICENSES.md").read_text()
+            self.assertIn("item P43", lic)
+            self.assertIn("| `a.svg` | svg | Synthetic (generated) | `gemini-2.5-pro` |", lic)
+            self.assertIn("| `i.webp` | image | Synthetic (generated) | `gemini-2.5-flash-image` |", lic)
+            meta = {e["name"]: e for e in json.loads((root / "P43" / "prompts.json").read_text())["entries"]}
+            self.assertEqual(meta["a"]["negativePrompt"], "one stroke")
+            self.assertEqual(meta["i"]["negativePrompt"], "faces")
+
+
 if __name__ == "__main__":
     unittest.main()

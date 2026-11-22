@@ -41,3 +41,15 @@ bash tools/mediagen/pi.sh fetch        # outputs into tools/mediagen/.out/ here
 ## Review and keep
 
 Check every clip before keeping it, with a contact sheet (`ffmpeg -i X.mp4 -vf "fps=1,scale=320:-2,tile=4x2" -frames:v 1 X.jpg`), for faces, readable text, logos and screens. The owner picks the kept set (target: 30 MB or less in git). `keep.py` copies the picks and writes `assets/generated/P51/prompts.json` (prompt, seed, negative prompt, model, date) and `LICENSES.md`.
+
+## P43 kinds: SVG line art, illustrations, UI sounds
+
+P43 widened this tool from video media to all generated media. Its prompts are in `prompts-p43.json`; select them with `MEDIAGEN_PROMPTS=tools/mediagen/prompts-p43.json` (also for `pi.sh run` and `keep.py`).
+
+| kind | model (env override) | output in `.out/` |
+|---|---|---|
+| `svg` | `gemini-2.5-pro` (`MEDIAGEN_SVG_MODEL`) | `<name>.svg`; rejected unless it parses, has the entry's `viewBox`, and has no `<script>`, `<foreignObject>`, `<text>`, `<image>`, `on*` handler or non-`#` `href` (`svg_problems`); `svgo --multipass` when installed |
+| `image` | `gemini-2.5-flash-image` (`MEDIAGEN_IMAGE_MODEL`) | `<name>.webp`, ≤ 1600 px wide and ≤ 120 KB |
+| `sound` | `lyria-002` (`MEDIAGEN_MUSIC_MODEL`) | `<name>.mp3`, `lengthSec` cut from `startSec`, faded, about −24 LUFS, mono |
+
+`keep.py --item P43 <names>` copies picks to `assets/generated/P43/` (default item `P51`).
