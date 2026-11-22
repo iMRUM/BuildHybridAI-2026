@@ -83,6 +83,8 @@ rules_version = '2';
 //   - notifiedAt, escalatedAt: null at create; Cloud Functions only (Admin SDK)
 //   - escalationResult (P52): absent at create; Cloud Functions only (Admin SDK):
 //     "sent" | "no-devices" | "failed"
+//   - escalationRecipients (P60): absent at create; Cloud Functions only (Admin SDK):
+//     { <uid>: "sent" | "no-devices" | "failed" }, at most 50 entries
 //   - notifyResult (P61): absent at create; Cloud Functions only (Admin SDK): "sent" | "no-devices"
 //   - checkin (P34): absent at create; then set once by a primary:
 //     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
@@ -322,7 +324,7 @@ service cloud.firestore {
                     "sourceName", "room", "device", "cloud", "status", "alertText", "actions",
                     "unattended", "snapshotPath", "clipPath", "createdAt", "ack",
                     "notifiedAt", "escalatedAt"];
-      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin", "escalationResult", "notifyResult"]))
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin", "escalationResult", "escalationRecipients", "notifyResult"]))
         && isText(d.ruleId, 1, 128)
         && isLabel(d.ruleName, 60)
         && d.ruleKind in ["builtin", "custom"]
@@ -346,6 +348,8 @@ service cloud.firestore {
         && (!("checkin" in d) || d.checkin == null || isValidCheckin(d.checkin))
         && (!("escalationResult" in d) || d.escalationResult == null
             || d.escalationResult in ["sent", "no-devices", "failed"])
+        && (!("escalationRecipients" in d) || d.escalationRecipients == null
+            || (d.escalationRecipients is map && d.escalationRecipients.size() <= 50))
         && (!("notifyResult" in d) || d.notifyResult == null
             || d.notifyResult in ["sent", "no-devices"]);
     }
@@ -365,6 +369,7 @@ service cloud.firestore {
         && d.ack == null && d.notifiedAt == null && d.escalatedAt == null
         && !("checkin" in d)
         && !("escalationResult" in d)
+        && !("escalationRecipients" in d)
         && !("notifyResult" in d);
     }
 

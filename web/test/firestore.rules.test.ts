@@ -490,6 +490,42 @@ describe("events", () => {
     await assertFails(updateDoc(ref(sam()), { escalationResult: "sent" }));
   });
 
+  it("lets members acknowledge an event that carries escalationRecipients (P60)", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e1"),
+        event({
+          status: "confirmed",
+          createdAt: Timestamp.now(),
+          escalatedAt: Timestamp.now(),
+          escalationResult: "sent",
+          escalationRecipients: { sam: "sent", bob: "no-devices" },
+        }),
+      );
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e2"),
+        event({
+          status: "confirmed",
+          createdAt: Timestamp.now(),
+          escalatedAt: Timestamp.now(),
+          escalationResult: "sent",
+          escalationRecipients: { sam: "sent" },
+        }),
+      );
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("rejects escalationRecipients from a client (P60)", async () => {
+    await assertFails(setDoc(ref(), event({ escalationRecipients: {} })));
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { escalationRecipients: { sam: "sent" } }));
+    await assertFails(updateDoc(ref(sam()), { escalationRecipients: { sam: "sent" } }));
+  });
+
   it("lets members acknowledge an event that carries notifyResult (P61)", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(

@@ -130,6 +130,8 @@ export type EventDoc = EventInput & {
   notifyResult?: PrimaryResult | null;
   /** Set by the backend with `escalatedAt` (or on giving up); absent on events from before P52. */
   escalationResult?: EscalationResult | null;
+  /** P60: each backup contact's outcome, keyed by uid; absent before P60 and on a give-up. */
+  escalationRecipients?: Record<string, EscalationResult> | null;
   /** Absent on events from before P34 and on events that had no check-in. */
   checkin?: Checkin | null;
 };
