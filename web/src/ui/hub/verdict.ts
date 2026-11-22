@@ -68,7 +68,8 @@ function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean)
     case "capped":
     case "skipped": {
       const stop = stopOf(d) ?? "limit";
-      return { ...base, text: `${STOP_LEAD[stop]}, ${d.kind === "audio" ? "sound" : "camera"} not checked`, tone: "warning" };
+      // No badge: nothing was checked, so a "checked in the cloud" label would contradict the text.
+      return { ...base, badge: null, text: `${STOP_LEAD[stop]}, ${d.kind === "audio" ? "sound" : "camera"} not checked`, tone: "warning" };
     }
     case "rejected":
       return { ...base, text: "Not confirmed", tone: "muted" };

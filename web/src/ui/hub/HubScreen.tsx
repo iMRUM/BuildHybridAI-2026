@@ -286,7 +286,7 @@ function HubBody({
         )}
         {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
         {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
-        <CloudStopBanner tick={snap.recent} />
+        <CloudStopBanner tick={snap.recent} deviceChecks={snap.model.state === "available"} vision={snap.state === "cloud-vision"} />
         {snap.error && <p className="banner error">Couldn't start the hub: {snap.error}</p>}
         {hub.loadError && <p className="banner error">Couldn't load sources: {hub.loadError}</p>}
         {error && (

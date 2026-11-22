@@ -181,20 +181,21 @@ describe("tileVerdict at the cloud cap and when paused (P58)", () => {
     expect(tileVerdict(src, [confirm()], [], rules)).toMatchObject({ text: "Cloud didn't answer", tone: "warning", badge: "cloud ?" });
   });
   it("an audio check skipped at the cap or while paused names it", () => {
+    // No badge: "Sound checked in the cloud" would contradict "sound not checked".
     expect(tileVerdict(src, [audio("daily cloud cap")], [], rules)).toMatchObject({
       text: "Cloud limit reached, sound not checked",
       tone: "warning",
-      badge: "audio · cloud",
+      badge: null,
     });
-    expect(tileVerdict(src, [audio("cloud paused")], [], rules)).toMatchObject({ text: "Cloud AI paused, sound not checked", badge: "audio · cloud" });
+    expect(tileVerdict(src, [audio("cloud paused")], [], rules)).toMatchObject({ text: "Cloud AI paused, sound not checked", badge: null });
   });
   it("a cloud vision frame refused at the cap or while paused names it", () => {
     expect(tileVerdict(src, [vision("daily cloud cap")], [], rules)).toMatchObject({
       text: "Cloud limit reached, camera not checked",
       tone: "warning",
-      badge: "cloud vision",
+      badge: null,
     });
-    expect(tileVerdict(src, [vision("cloud paused")], [], rules)).toMatchObject({ text: "Cloud AI paused, camera not checked", badge: "cloud vision" });
+    expect(tileVerdict(src, [vision("cloud paused")], [], rules)).toMatchObject({ text: "Cloud AI paused, camera not checked", badge: null });
   });
   it("a newer verdict wins over an older cap", () => {
     const v = tileVerdict(src, [d({ at: 200 }), vision("daily cloud cap")], [], rules);

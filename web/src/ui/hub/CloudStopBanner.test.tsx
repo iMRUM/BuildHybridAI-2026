@@ -42,6 +42,25 @@ describe("CloudStopBanner (P58)", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("without on-device checks it never claims they keep running", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    render(<CloudStopBanner caps={caps(true)} deviceChecks={false} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Cloud AI is paused by the owner.");
+    expect(screen.getByRole("status").textContent).not.toMatch(/keep running/);
+  });
+
+  it("without on-device checks the limit banner drops the on-device clause", () => {
+    render(<CloudStopBanner caps={caps(false)} deviceChecks={false} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Daily cloud limit reached on this laptop (500 cloud calls). Cloud checks resume at midnight.");
+    expect(screen.getByRole("status").textContent).not.toMatch(/keep running/);
+  });
+
+  it("in cloud vision mode the daily frame limit shows the banner with the frame count", () => {
+    const frames = { canCall: () => true, visionStop: () => "limit" as const };
+    render(<CloudStopBanner caps={frames} vision deviceChecks={false} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Daily cloud limit reached on this laptop (300 cloud frames). Cloud checks resume at midnight.");
+  });
+
   it("re-reads when the router's decisions change", () => {
     let allowed = true;
     const live = { canCall: () => allowed };
