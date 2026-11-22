@@ -25,9 +25,14 @@ describe.skipIf(!hasFfmpeg)("appAudioWindow on real clips", () => {
     expect(w.samples.length).toBe(5 * RATE);
   });
 
+  it("the default window is the app's 2 s before + 3 s after (P55)", () => {
+    const clip = decodeClip(DIR + "glass-break-1.mp3")!;
+    expect(appAudioWindow(clip, room()).samples).toEqual(appAudioWindow(clip, room(), 2000, 3000).samples);
+  });
+
   it("moving the window later keeps 5 s but holds more of the event (2 s before, 3 s after)", () => {
     const clip = decodeClip(DIR + "glass-break-1.mp3")!;
-    const early = appAudioWindow(clip, room());
+    const early = appAudioWindow(clip, room(), 4000, 1000);
     const late = appAudioWindow(clip, room(), 2000, 3000);
     expect(late.samples.length).toBe(5 * RATE);
     const energy = (s: Float32Array) => s.reduce((a, x) => a + x * x, 0);
@@ -35,7 +40,7 @@ describe.skipIf(!hasFfmpeg)("appAudioWindow on real clips", () => {
   });
 
   it("a shorter before-window gives a 3 s clip", () => {
-    const w = appAudioWindow(decodeClip(DIR + "help-shout-1.mp3")!, room(), 2000);
+    const w = appAudioWindow(decodeClip(DIR + "help-shout-1.mp3")!, room(), 2000, 1000);
     expect(w.triggered).toBe(true);
     expect(w.samples.length).toBe(3 * RATE);
   });

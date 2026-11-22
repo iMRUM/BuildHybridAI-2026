@@ -4,6 +4,7 @@ import type { ThinkingMode } from "../../../web/src/inference/cloud/verifier";
 import { appDecision, scoreRun, usd, type Column, type Outcome } from "./metrics";
 import { decide } from "../../../web/src/inference/cloud/decide";
 import { AUDIO_RULES, VISUAL_RULES } from "./plan";
+import { TRIGGER_DEFAULTS } from "../../../web/src/triggers/defaults";
 
 export type RunConfig = {
   label: string;
@@ -14,9 +15,9 @@ export type RunConfig = {
   frames: number;
   jpegMaxSide: number;
   jpegQuality: number;
-  /** Audio before the trigger (app: clipBeforeMs 4000). */
+  /** Audio before the trigger (app: clipBeforeMs 2000). */
   audioBeforeMs: number;
-  /** Audio after the trigger (app: clipAfterMs 1000). */
+  /** Audio after the trigger (app: clipAfterMs 3000). */
   audioAfterMs: number;
   /** Harness-only example sounds before the clip (P46 Task 7). */
   references: boolean;
@@ -24,7 +25,7 @@ export type RunConfig = {
   repeats: number;
 };
 
-/** What the hosted app runs today (2026-11-21). */
+/** What the hosted app runs (P55, 2026-11-22: audio 2 s before + 3 s after the trigger). */
 export const LIVE_CONFIG: RunConfig = {
   label: "live",
   model: "gemini-3.5-flash-lite",
@@ -33,8 +34,8 @@ export const LIVE_CONFIG: RunConfig = {
   frames: 5,
   jpegMaxSide: 640,
   jpegQuality: 0.8,
-  audioBeforeMs: 4000,
-  audioAfterMs: 1000,
+  audioBeforeMs: TRIGGER_DEFAULTS.clipBeforeMs,
+  audioAfterMs: TRIGGER_DEFAULTS.clipAfterMs,
   references: false,
   rules: [...VISUAL_RULES, ...AUDIO_RULES],
   repeats: 3,
