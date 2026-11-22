@@ -118,7 +118,7 @@ short label for grouping.
 | P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | done | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
 | P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | done | P40 | web/src/ui/hub | D |
 | P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
-| P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | todo |  | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | done |  | functions/, web/src/ui/alerts, hosted:firebase | D |
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | todo |  | web/src/auth, hosted:firebase | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |

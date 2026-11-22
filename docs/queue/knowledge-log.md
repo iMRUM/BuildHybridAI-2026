@@ -749,3 +749,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Live `hearthguardCost.summary()` hub check not run (owner chose to close on tests).
 - **Next:** none required; the change reaches judges with the next hosting deploy of master.
 - **Owner owes:** nothing.
+
+## 2026-11-22 — P52 Say when escalation reached nobody (done)
+
+- **What changed:** escalation now records `escalationResult` (`sent`, `no-devices`, or `failed` when the sweep gives up) next to `escalatedAt`. The alert detail says "Couldn't reach Dana…" instead of "Sent to Dana at…" when no backup phone had alerts on, and stops showing "Sending…" after a give-up. The sweep still never resends. Rules allow the field (Admin only).
+- **Deployed:** functions and Firestore rules on `hearthguard-2026`. Hosting not deployed from the worktree (no env files); the phone copy goes live with the next hosting deploy of master.
+- **Blockers:** none.
+- **Next / new work:** (1) the away digest (`web/src/inference/text/compact.ts`) still says "escalated to backup contacts" when nobody was reached. Fix it after P56, which holds that area. (2) Partial success (one of several backups reached) still reads as sent to all of them; needs per-recipient results.
+- **Owner owes:** a hosting deploy of master after merge (or copy `web/.env*.local` into the worktree to deploy from there).
