@@ -50,6 +50,12 @@ export class CapReachedError extends Error {
     this.name = "CapReachedError";
   }
 }
+
+/** Runs one cloud call if the daily cap allows it (counting it); otherwise rejects with CapReachedError. */
+export async function guardCall<T>(caps: { tryCall(atMs: number): boolean }, now: () => number, fn: () => Promise<T>): Promise<T> {
+  if (!caps.tryCall(now())) throw new CapReachedError();
+  return fn();
+}
 const CAPS_KEY = "hearthguard.cloudCaps";
 const CONSENT_KEY = "hearthguard.cloudVision";
 

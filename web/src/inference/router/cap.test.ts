@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   browserKV,
   capLimits,
+  CapReachedError,
   CloudCaps,
   DEFAULT_CAP_LIMITS,
+  guardCall,
   setCapLimits,
   DAILY_CLOUD_CALLS,
   DAILY_CLOUD_FRAMES,
@@ -94,6 +96,18 @@ describe("browserKV", () => {
     expect(kv.get("x")).toBeNull();
     expect(() => kv.set("x", "1")).not.toThrow();
     expect(() => kv.remove("x")).not.toThrow();
+  });
+});
+
+describe("guardCall (P50)", () => {
+  it("rejects with CapReachedError and does not run fn when the cap refuses", async () => {
+    const fn = vi.fn(async () => "x");
+    await expect(guardCall({ tryCall: () => false }, () => DAY, fn)).rejects.toBeInstanceOf(CapReachedError);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("runs fn when allowed", async () => {
+    await expect(guardCall({ tryCall: () => true }, () => DAY, async () => "x")).resolves.toBe("x");
   });
 });
 

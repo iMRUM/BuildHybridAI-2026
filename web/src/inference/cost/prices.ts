@@ -9,6 +9,9 @@ export const PRICES_CHECKED = "2026-11-21";
 export const PRICES: Record<string, { inPerM: number; outPerM: number }> = {
   "gemini-3.5-flash-lite": { inPerM: 0.3, outPerM: 2.5 },
   "gemini-3.8-flash": { inPerM: 0.75, outPerM: 3.75 },
+  // P50, 2026-11-22: text in, audio out (25 audio tokens per second). Read from a summary of the
+  // pricing page, not its table text: check before quoting it as exact.
+  "gemini-3.1-flash-tts-preview": { inPerM: 1.0, outPerM: 20.0 },
 };
 
 /** Price of one call; null for a model with no price. */

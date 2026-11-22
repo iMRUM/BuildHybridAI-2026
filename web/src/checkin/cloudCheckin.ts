@@ -3,9 +3,10 @@
 // Not the Live API: its web WebSocket sends no App Check token (firebase-js-sdk #10018).
 import { getAI, GoogleAIBackend, Schema } from "firebase/ai";
 import { app } from "../firebase/app";
-import { DEFAULT_MODEL } from "../inference/cloud/config";
+import { DEFAULT_MODEL, loadCloudConfig } from "../inference/cloud/config";
 import { firebaseModelCall, type ModelCall } from "../inference/cloud/verifier";
 import { blobToBase64 } from "../inference/router/blob";
+import { browserKV, CloudCaps, guardCall } from "../inference/router/cap";
 import { CHECKIN_QUESTION, type CheckinIO, type Clip } from "./session";
 
 export const CHECKIN_MODEL = DEFAULT_MODEL;
@@ -143,12 +144,15 @@ export type CheckinIOOpts = { liveAudio?: () => MediaStreamTrack | null };
 
 /** The real device and model, on the hub or a phone node. */
 export function firebaseCheckinIO(opts: CheckinIOOpts = {}): CheckinIO {
-  const call = firebaseModelCall(getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true }));
+  const call = firebaseModelCall(getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true }), { kind: "checkin" });
+  // P50: the daily cloud cap and kill switch apply here too (phone nodes load them themselves).
+  void loadCloudConfig(app);
+  const caps = new CloudCaps(browserKV());
   const record = (ms: number) =>
     recordReply(ms, {
       openRaw: () => navigator.mediaDevices.getUserMedia({ audio: RECORD_AUDIO }),
       liveAudio: opts.liveAudio,
       recordStream,
     });
-  return { speak, record, classify: (clip) => classifyClip(call, clip) };
+  return { speak, record, classify: (clip) => guardCall(caps, Date.now, () => classifyClip(call, clip)) };
 }
