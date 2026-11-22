@@ -1028,3 +1028,11 @@ describe("sounds", () => {
     await assertFails(getDoc(ref(mallory())));
   });
 });
+
+describe("signInCodes (P54)", () => {
+  it("is closed to every client", async () => {
+    await assertFails(getDoc(doc(google("u1"), "signInCodes/x")));
+    await assertFails(setDoc(doc(google("u1"), "signInCodes/x"), { uid: "u1", used: false }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "signInCodes/x")));
+  });
+});

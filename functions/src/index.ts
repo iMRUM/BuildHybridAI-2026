@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
@@ -9,6 +10,7 @@ import { defineSecret } from "firebase-functions/params";
 import { runSweep } from "./escalate.js";
 import { iceServersFor } from "./turn.js";
 import * as members from "./members.js";
+import * as signInCodes from "./signInCodes.js";
 import { toHttpsError, type Caller } from "./members.js";
 import type { EscalationLike } from "./notify.js";
 import { handleEventWritten } from "./onEvent.js";
@@ -60,6 +62,24 @@ export const revokeInvite = memberCallable(members.revokeInvite);
 export const acceptInvite = memberCallable(members.acceptInvite);
 export const setMemberRole = memberCallable(members.setMemberRole);
 export const removeMember = memberCallable(members.removeMember);
+
+/** P54: the hub mints a one-time sign-in code for its pairing QR. */
+export const createSignInCode = onCall({ region: "us-central1", enforceAppCheck: true }, async (req) => {
+  try {
+    return await signInCodes.createSignInCode(getFirestore(), callerOf(req));
+  } catch (e) {
+    throw signInCodes.toSignInHttpsError(e);
+  }
+});
+
+/** P54: a phone swaps a sign-in code for a custom token, with no Google page involved. */
+export const redeemSignInCode = onCall({ region: "us-central1", enforceAppCheck: true }, async (req) => {
+  try {
+    return await signInCodes.redeemSignInCode(getFirestore(), req.data, (uid) => getAuth().createCustomToken(uid));
+  } catch (e) {
+    throw signInCodes.toSignInHttpsError(e);
+  }
+});
 
 const TURN_SECRET = defineSecret("turn-shared-secret");
 /** The relay's public IP, written by tools/turn/deploy.sh (kept beside the secret, out of the repo). */
