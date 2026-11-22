@@ -55,4 +55,20 @@ Status: **fixed** (with the commit) or **rejected** (with the reason). Nothing i
 | G13 | Navigation & State: URL reflects state | Rules drawer and panels are not in the URL | rejected: the hub must never navigate while monitoring (P15 anti-goal); the drawer is transient |
 | G14 | Safe areas | No `env(safe-area-inset-*)` | rejected: the app does not use `viewport-fit=cover`, so the browser insets content itself |
 | G15 | Locale: list formatting | "Dana, Sam and Ana" built by hand in `escalation.ts` | rejected: the rule covers dates and numbers; English-only UI (hackathon rule) |
-| — | Checked and passing | icon buttons labelled; no `div onClick`; no `autoFocus`; no `transition: all`; no `...`; `touch-action`, tap highlight, `overscroll-behavior: contain` on drawer and timeline, `content-visibility` on long event lists, `color-scheme`, `theme-color`, balanced headings, `tabular-nums`, font preload with `swap`, `role="status"`/`alert` on async updates (26 sites), one `h1` per screen | — |
+
+## Hand critique (Impeccable `critique.md` + `polish.md`, screenshots in `before/`)
+
+| # | screen | finding | status |
+|---|---|---|---|
+| H1 | Mode picker, phone | The first-screen picture pushes the three mode cards below the fold on a 412×915 phone | fixed `0100074` (picture only from 700 px wide; sign-in keeps it) |
+| H2 | Alerts, phone | The new "UI sounds" switch sat above "Enable alerts", louder than the feed itself | fixed `0100074` (moved to a footer under the feed) |
+| H3 | Empty states | Art centred while its title and hint are left-aligned | fixed `0100074` (art aligns with the text) |
+| H5 | Rules drawer (hub) | With the all-caps rule gone, severities read as lowercase codes ("critical") | fixed `0100074` ("Critical", "Warning", "Info") |
+| H8 | Hub, Ask | The placeholder is cut off mid-word in the 30rem side column | fixed `0100074` (shorter example question) |
+| H9 | Hub, empty | A wide empty camera column | rejected: it is the first-run state; the painted lamp, the copy and the "Add a camera" button fill it, and the video shows a live hub |
+| H10 | Alert detail | "Snapshot uploading…" / "Clip uploading…" on a seeded event that never gets media | rejected: correct for a real event (the hub uploads after the push); the seed has no hub behind it |
+| — | Contrast | `node scripts/contrast-check.mjs docs/design/contrast-pairs.json` → 57 PASS / 0 FAIL, including 8 new P43 pairs (line art, switch track, labels) | — |
+
+## Checked and passing (guidelines)
+
+icon buttons labelled; no `div onClick`; no `autoFocus`; no `transition: all`; no `...`; `touch-action`, tap highlight, `overscroll-behavior: contain` on drawer and timeline, `content-visibility` on long event lists, `color-scheme`, `theme-color`, balanced headings, `tabular-nums`, font preload with `swap`, `role="status"`/`alert` on async updates (26 sites), one `h1` per screen.
