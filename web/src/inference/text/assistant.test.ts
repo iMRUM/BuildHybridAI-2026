@@ -131,6 +131,22 @@ describe("daily cloud cap and cost ledger (P50)", () => {
     expect(modeOf()).toBe("only_on_device");
   });
 
+  it("at the cap on a hub without Nano (no nano=off) the user sees CapReachedError, not the SDK error", async () => {
+    const generate = vi.fn(async () => {
+      throw new Error("Inference mode is ONLY_ON_DEVICE, but an on-device model is not available.");
+    });
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate, tally: createTextTally(), caps: fakeCaps(false) });
+    await expect(a.ask("p")).rejects.toBeInstanceOf(CapReachedError);
+  });
+
+  it("under the cap a model error is passed on unchanged", async () => {
+    const generate = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate, tally: createTextTally(), caps: fakeCaps(true) });
+    await expect(a.ask("p")).rejects.toThrow("offline");
+  });
+
   it("at the cap with nano=off throws CapReachedError without calling the model", async () => {
     const generate = vi.fn(reply("x"));
     const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate, tally: createTextTally(), caps: fakeCaps(false) });

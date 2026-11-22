@@ -72,7 +72,14 @@ export function createTextAssistant(deps: {
         },
       });
       const t0 = clock();
-      const res = await generate(model, prompt);
+      let res: Awaited<ReturnType<Generate>>;
+      try {
+        res = await generate(model, prompt);
+      } catch (err) {
+        // At the cap only Nano may answer; without Nano the SDK's error means nothing to the user.
+        if (!cloudAllowed) throw new CapReachedError();
+        throw err;
+      }
       const answer: TextAnswer = {
         text: res.response.text().trim(),
         source: sourceOf(res.response.inferenceSource, forcedCloud),

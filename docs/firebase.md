@@ -101,7 +101,7 @@ Measured and set with the owner's approval; details and read-backs in `docs/evid
 - Budget alert "hearthguard": now alerts at 25/50/90/100% of ₪30.
 - Firebase AI Logic API per-user rate limit ("Generate content requests per minute per project per user per region"): 50 in every region (was 100).
 - Gemini API "Request limit per model per day for a project", `gemini-3.5-flash-lite`: 2,000 (was 150,000).
-- Remote Config `cloud_daily_calls` 800, `cloud_daily_frames` 300 per browser, and `cloud_enabled` (set to `false` to stop every cloud model call in the app without a deploy).
+- Remote Config `cloud_daily_calls` 800, `cloud_daily_frames` 300 per browser, and `cloud_enabled` (set to `false` to stop every cloud model call in the app without a deploy; open tabs re-read it every 15 minutes, so allow up to about 15 minutes).
 7. Project imported into AI Studio; $5 Gemini prepay credits bought (owner).
 
 ## Verification (2026-11-17, `spikes/p01-ailogic-check`)

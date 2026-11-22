@@ -42,11 +42,45 @@ export function resolveCapLimits(raw: { calls?: string; frames?: string; enabled
   };
 }
 
-/** Fetches once; a failed fetch (offline, blocked) falls back to defaults without throwing. */
+/** How often an open tab re-reads the cap limits and kill switch (P50). */
+export const CAP_WATCH_MS = 15 * 60_000;
+let capWatch: ReturnType<typeof setInterval> | undefined;
+
+type RC = ReturnType<typeof getRemoteConfig>;
+
+function applyCapLimits(rc: RC): void {
+  setCapLimits(
+    resolveCapLimits({
+      calls: getValue(rc, CALLS_KEY).asString(),
+      frames: getValue(rc, FRAMES_KEY).asString(),
+      enabled: getValue(rc, ENABLED_KEY).asString(),
+    }),
+  );
+}
+
+async function refreshCapLimits(rc: RC): Promise<void> {
+  try {
+    await fetchAndActivate(rc);
+    applyCapLimits(rc);
+  } catch (err) {
+    console.warn("Remote Config refresh failed; keeping the current cloud limits", err);
+  }
+}
+
+/** Stops the refresh (tests). */
+export function stopCapWatch(): void {
+  if (capWatch !== undefined) clearInterval(capWatch);
+  capWatch = undefined;
+}
+
+/**
+ * Fetches once; a failed fetch (offline, blocked) falls back to defaults without throwing.
+ * Also starts one refresh per tab that re-applies the cap limits every CAP_WATCH_MS.
+ */
 export async function loadCloudConfig(app: FirebaseApp): Promise<CloudConfig> {
   try {
     const rc = getRemoteConfig(app);
-    rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 60_000 : 3_600_000;
+    rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 60_000 : CAP_WATCH_MS;
     // A stalled network must not hold up the hub for the SDK's 60 s default.
     rc.settings.fetchTimeoutMillis = 5_000;
     // Merge: other modules (e.g. P08's builtin_prompts) set their own defaults.
@@ -63,13 +97,9 @@ export async function loadCloudConfig(app: FirebaseApp): Promise<CloudConfig> {
     } catch (err) {
       console.warn("Remote Config fetch failed; using defaults", err);
     }
-    setCapLimits(
-      resolveCapLimits({
-        calls: getValue(rc, CALLS_KEY).asString(),
-        frames: getValue(rc, FRAMES_KEY).asString(),
-        enabled: getValue(rc, ENABLED_KEY).asString(),
-      }),
-    );
+    applyCapLimits(rc);
+    // An open tab (a forgotten demo) must hear the kill switch without a reload.
+    capWatch ??= setInterval(() => void refreshCapLimits(rc), CAP_WATCH_MS);
     const model = getValue(rc, MODEL_KEY);
     const prompt = getValue(rc, PROMPT_KEY);
     return resolveCloudConfig({
