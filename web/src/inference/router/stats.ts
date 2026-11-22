@@ -37,7 +37,10 @@ export type Decision = {
    * Empty when the check matched nothing that decides a rule yet.
    */
   decidedRuleIds?: string[];
-  /** The subset of `decidedRuleIds` the cooldown held back (no new event was written). */
+  /**
+   * The subset of `decidedRuleIds` the cooldown held back (no new event was written).
+   * Audio (P57): the mic's rules left out of the cloud call because they were cooling down.
+   */
   heldRuleIds?: string[];
   outcome: Outcome;
   latencyMs: number | null;

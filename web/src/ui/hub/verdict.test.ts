@@ -100,6 +100,31 @@ describe("tileVerdict: the rule the router decided (P23)", () => {
     );
     expect(v).toMatchObject({ text: "Cloud said no — false alarm avoided", at: 200 });
   });
+  it("an audio no-match that left a cooling rule out keeps the earlier verdict (P57)", () => {
+    const all = new Map(BUILTINS.map((b) => [b.id, b]));
+    const v = tileVerdict(
+      src,
+      [
+        d({ at: 300, kind: "audio", where: "cloud", outcome: "no-match", ruleIds: ["smoke-alarm"], heldRuleIds: ["baby-crying"] }),
+        d({ at: 100, kind: "audio", where: "cloud", outcome: "match", ruleIds: ["smoke-alarm", "baby-crying"], decidedRuleIds: ["baby-crying"] }),
+      ],
+      [],
+      all,
+    );
+    expect(v).toMatchObject({ text: "⚠ Baby crying", at: 100 });
+  });
+
+  it("an audio match on the asked rule still wins while another rule cools (P57)", () => {
+    const all = new Map(BUILTINS.map((b) => [b.id, b]));
+    const v = tileVerdict(
+      src,
+      [d({ at: 300, kind: "audio", where: "cloud", outcome: "match", ruleIds: ["smoke-alarm"], decidedRuleIds: ["smoke-alarm"], heldRuleIds: ["baby-crying"] })],
+      [],
+      all,
+    );
+    expect(v).toMatchObject({ text: "⚠ Smoke alarm beeping", at: 300 });
+  });
+
   it("a cooldown-held match with nothing older in the log still names its rule", () => {
     const v = tileVerdict(src, [d({ outcome: "match", ruleIds: asked, decidedRuleIds: ["fire-attended"], heldRuleIds: ["fire-attended"] })], [], builtins);
     expect(v.text).toBe("⚠ Fire or smoke (people present)");

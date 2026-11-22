@@ -60,6 +60,11 @@ function onlyHeld(d: HubDecision): boolean {
   return d.outcome === "match" && decided.length > 0 && decided.every((id) => held.has(id));
 }
 
+/** An audio check that left cooling rules out (P57) and matched none of the rest. */
+function leftOutCooling(d: HubDecision): boolean {
+  return d.kind === "audio" && d.outcome !== "match" && (d.heldRuleIds?.length ?? 0) > 0;
+}
+
 export const PATH_BADGE: Record<PathKind, TileBadge> = {
   device: "on-device",
   pending: "on-device",
@@ -98,6 +103,11 @@ export function tileVerdict(
       if (!forSource(d, source) || d.kind === "snapshot") continue;
       if (d.outcome === "failed" || d.outcome === "error") {
         failed = true;
+        continue;
+      }
+      if (leftOutCooling(d)) {
+        // P57: the cloud was not asked about a cooling rule, so "no match" says nothing about it.
+        held ??= d;
         continue;
       }
       if (onlyHeld(d)) {

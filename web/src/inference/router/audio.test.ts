@@ -267,13 +267,15 @@ describe("AudioCoordinator", () => {
   });
 
   it("applies the cooldown to repeated matches", async () => {
-    const { a, writes, log, flush } = setup(["baby-crying"]);
+    const { a, classify, writes, log, flush } = setup(["baby-crying"]);
     a.handle(mic, rules, ev({ at: 1000 }));
     await flush();
     a.handle(mic, rules, ev({ at: 20_000 }));
     await flush();
     expect(writes).toEqual(["baby-crying"]);
-    expect(log.some((d) => d.outcome === "cooldown")).toBe(true);
+    // P57: the cooling rule is not asked again; the decision names it as held.
+    expect(classify.mock.calls.map((c) => (c[0] as { rules: Rule[] }).rules.map((r) => r.id))).toEqual([["smoke-alarm", "baby-crying"], ["smoke-alarm"]]);
+    expect(log[1]).toMatchObject({ outcome: "no-match", ruleIds: ["smoke-alarm"], heldRuleIds: ["baby-crying"] });
   });
 
   it("logs a write failure", async () => {
@@ -282,5 +284,88 @@ describe("AudioCoordinator", () => {
     await flush();
     await flush();
     expect(log.some((d) => d.outcome === "error" && d.reason === "denied")).toBe(true);
+  });
+
+  describe("cooldown before the cloud (P57)", () => {
+    const baby = rules.find((r) => r.id === "baby-crying")!;
+    const smoke = rules.find((r) => r.id === "smoke-alarm")!;
+    const asked = (classify: ReturnType<typeof setup>["classify"]) =>
+      classify.mock.calls.map((c) => (c[0] as { rules: Rule[] }).rules.map((r) => r.id));
+
+    it("a looping sound while its only rule cools makes no cloud call and spends no cap", async () => {
+      const tryCall = vi.fn(() => true);
+      const { a, classify, log, writes, advance } = setup(["baby-crying"], { tryCall });
+      a.handle(mic, [baby], ev({ at: 1000 }));
+      await advance(1000);
+      for (const at of [7000, 13_000, 19_000]) {
+        a.handle(mic, [baby], ev({ at }));
+        await advance(at);
+      }
+      expect(classify).toHaveBeenCalledTimes(1);
+      expect(tryCall).toHaveBeenCalledTimes(1);
+      expect(writes).toEqual(["baby-crying"]);
+      const held = log.filter((d) => d.outcome === "cooldown");
+      expect(held).toHaveLength(3);
+      expect(held[0]).toMatchObject({ kind: "audio", where: "cloud", ruleIds: ["baby-crying"], reason: "cooling down", framesSent: 0, latencyMs: null, sourceId: "mic1" });
+    });
+
+    it("asks only about the rules that are not cooling", async () => {
+      const { a, classify, deps, flush } = setup([]);
+      deps.cooldown.allow(baby, "mic1", 500);
+      a.handle(mic, rules, ev({ at: 1000 }));
+      await flush();
+      expect(asked(classify)).toEqual([["smoke-alarm"]]);
+    });
+
+    it("an alarm-pattern follow-up for a cooling trigger makes no call", async () => {
+      const { a, classify, deps, flush } = setup([]);
+      deps.cooldown.allow(baby, "mic1", 500);
+      deps.cooldown.allow(smoke, "mic1", 500);
+      a.handle(mic, rules, ev({ at: 7000 }));
+      a.handle(mic, rules, ev({ at: 7000, reason: "alarm-pattern", alarmPattern: "t3" }));
+      await flush();
+      expect(classify).not.toHaveBeenCalled();
+    });
+
+    it("another mic is not held by mic1's cooldown", async () => {
+      const { a, classify, deps, flush } = setup([]);
+      deps.cooldown.allow(baby, "mic1", 500);
+      deps.cooldown.allow(smoke, "mic1", 500);
+      const mic2: Source = { ...mic, id: "mic2", name: "Nursery mic" };
+      a.handle(mic2, rules, ev({ sourceId: "mic2", at: 1000 }));
+      await flush();
+      expect(asked(classify)).toEqual([["smoke-alarm", "baby-crying"]]);
+    });
+
+    it("reaches the cloud again once the cooldown ends", async () => {
+      const { a, classify, deps, flush } = setup([]);
+      deps.cooldown.allow(baby, "mic1", 0);
+      a.handle(mic, [baby], ev({ at: baby.cooldownSec * 1000 }));
+      await flush();
+      expect(classify).toHaveBeenCalledTimes(1);
+    });
+
+    it("the smoke-alarm hold still writes after the pattern while baby-crying cools", async () => {
+      const { a, classify, writes, deps, flush, advance } = setup(["smoke-alarm"]);
+      deps.cooldown.allow(baby, "mic1", 500);
+      a.handle(mic, rules, ev());
+      await flush();
+      expect(asked(classify)).toEqual([["smoke-alarm"]]);
+      expect(writes).toEqual([]);
+      await advance(4000);
+      a.handle(mic, rules, ev({ reason: "alarm-pattern", alarmPattern: "t3" }));
+      await flush();
+      expect(writes).toEqual(["smoke-alarm"]);
+    });
+
+    it("the smoke-alarm hold still rejects with no pattern while baby-crying cools", async () => {
+      const { a, writes, log, deps, flush, advance } = setup(["smoke-alarm"]);
+      deps.cooldown.allow(baby, "mic1", 500);
+      a.handle(mic, rules, ev());
+      await flush();
+      await advance(1000 + ALARM_HOLD_MS);
+      expect(writes).toEqual([]);
+      expect(log.some((d) => d.outcome === "rejected" && d.reason === "no alarm pattern")).toBe(true);
+    });
   });
 });
