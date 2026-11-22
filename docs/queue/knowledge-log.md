@@ -862,3 +862,11 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Rules and hosting deploy of master (P62 live)
 
 - **Verified live:** master `80468d5` deployed to `hearthguard-2026` with the owner's OK, Firestore rules first ("released rules firestore.rules"), then hosting. Live bundle `index-nPKUzrcr.js` matches the local build and carries P62 ("cloud limit reached"). `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P62.
+
+## 2026-11-22: P68 done (fail-open write hardening, P62 minors)
+
+- **What changed:** a router test now covers a refused capped skip write: the existing outer catch retries it without the skip reason and still alerts once. The `failOpenEvent` doc comment covers cap and pause. The timeline reads "cloud skipped" for an unknown `cloudSkipped` value. `firestore.rules` refuse a cloud verdict and a non-null `cloudSkipped` in one write.
+- **Deployed:** Firestore rules only, to `hearthguard-2026`, with the owner's OK. Hosting is unaffected (no visible change).
+- **Tests:** web 1570 passed + 1 expected fail; rules 169/169; tsc clean. Fresh reviewer: no Critical/Important.
+- **Blockers:** none. **Owner owes:** nothing for P68.
+- **Deferred minors (not queued):** a `{ cloud }`-only write after a skip is still allowed (no client sends it); either guard the `cloud` branch with `resource.data.get("cloudSkipped", null) == null` or reword the rules header to "never in the same write".
