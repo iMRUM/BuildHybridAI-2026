@@ -835,3 +835,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Not deployed: hosting still serves `c57e64f`; P66 goes live with the next hosting deploy (owner's OK needed).
 - **Next / optional:** `useActionRunner.test.tsx` "mutes the hub's own sources through the router when the hub plays" flaked once under the full parallel suite (passes alone). Worth a look if it recurs; not queued.
 - **Owner owes:** OK for the next hosting deploy, whenever convenient.
+
+## 2026-11-22: Hosting deploy of master (P64, P66 live)
+
+- **Verified live:** master `44f1b5a` deployed, hosting only, to `hearthguard-2026` with the owner's OK ("go ahead with your recommendations"). Live bundle `index-B0fT7eOl.js` matches the local build and carries P66 ("not sent", "Checked by Gemini Nano on this laptop.") and P64's alphabetical backup order. `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P64 or P66 deploys.
