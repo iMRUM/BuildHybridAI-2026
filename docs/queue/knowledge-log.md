@@ -882,3 +882,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Learned:** with grounded answers (P56) a digest's first sentence already names partial reach, so a mention check must use words only the picked line writes ("1 of 2") to test the model's pick.
 - **Blockers:** none. **Owner owes:** nothing (no deploy: eval and pure refactor only).
 - **Deferred minors (not queued):** derive texteval's `ESCALATION_RESULTS` from a shared constant; forwarding test with `escalated` omitted.
+
+## 2026-11-22: P67 follow-up (deferred minors fixed)
+
+- **What changed:** `ESCALATION_RESULTS` is exported from `web/src/rules/model.ts` (the type derives from it), and texteval validates against it; tests pin that the recipients map alone decides partial reach. Web 1571 passed + 1 expected fail; build ok; texteval 71/71. No deploy needed. **Owner owes:** nothing.

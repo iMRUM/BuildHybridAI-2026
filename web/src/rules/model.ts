@@ -115,7 +115,8 @@ export type Checkin = { outcome: CheckinOutcome; transcript: string; at: Timesta
 export const MAX_CHECKIN_TRANSCRIPT = 200;
 
 /** P52: what an escalation achieved (functions/src/notify.ts EscalationResult). */
-export type EscalationResult = "sent" | "no-devices" | "failed";
+export const ESCALATION_RESULTS = ["sent", "no-devices", "failed"] as const;
+export type EscalationResult = (typeof ESCALATION_RESULTS)[number];
 
 /** P62: why the cloud was not asked to confirm (same values as the router's CloudStop). */
 export type CloudSkipped = "limit" | "paused";
