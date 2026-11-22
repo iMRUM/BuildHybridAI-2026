@@ -739,4 +739,5 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** deploy master's hosting to `hearthguard-2026` so the new caps and kill switch go live; queue the new work below.
 - **New work:** skip the audio cloud check while every matching rule is in cooldown (P55's area: `web/src/inference/router/audio.ts`); camera tiles at the cap say "Cloud didn't answer" instead of naming the limit; a separate "Cloud AI is paused" message for `cloud_enabled=false`.
-- **Owner owes:** OK to deploy hosting to `hearthguard-2026` (P50 itself did not deploy the judged app).
+- **Owner owes:** nothing (the hosting deploy below was approved on 2026-11-22).
+- **Verified live (2026-11-22):** master `cd98c86` (includes P50) built and deployed, hosting only, to `hearthguard-2026`. The live page serves `assets/index-CUWkJ76b.js`, byte-identical to the build, which contains the cost ledger and the `cloud_daily_calls` / `cloud_enabled` Remote Config keys (published earlier: 800 / 300 / true). The App Check debug token is not in the production bundle (set only under `import.meta.env.DEV`).
