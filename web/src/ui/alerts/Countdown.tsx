@@ -66,7 +66,7 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
     case "unreached":
       body =
         line.why === "no-devices"
-          ? `Couldn't reach ${line.who}. Alerts aren't turned on on their phone.`
+          ? `Couldn't reach ${line.who}. Alerts aren't turned on on their ${names.length > 1 ? "phones" : "phone"}.`
           : `Couldn't reach ${line.who}.`;
       break;
     case "missed-you":

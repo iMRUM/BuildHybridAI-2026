@@ -527,6 +527,20 @@ describe("escalation countdown", () => {
     expect(text).not.toContain("Sent to");
   });
 
+  it("says phones, plural, when several backups could not be reached (P52)", () => {
+    const two = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }, { uid: "u3", displayName: "Sam" }]);
+      return () => {};
+    });
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: { ...household(), members: { u1: "primary", u2: "secondary", u3: "secondary" } },
+      watchProfiles: two,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      "Couldn't reach your backup contacts. Alerts aren't turned on on their phones.",
+    );
+  });
+
   it("says it couldn't reach the backup once the backend gave up (P52)", () => {
     detail("/alerts/u1/e1", event({ escalationResult: "failed" }), { household: household(), watchProfiles: profiles });
     expect(document.querySelector(".escalation")?.textContent).toBe("Couldn't reach Dana.");
