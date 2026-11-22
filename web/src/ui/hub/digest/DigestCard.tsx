@@ -2,6 +2,7 @@
 // each answer is labelled with where the SDK ran it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askPrompt, compactLog, digestPrompt, MAX_QUESTION_CHARS, type TextAnswer, type TextAssistant } from "../../../inference/text";
+import type { CostKind } from "../../../inference/cost/ledger";
 import type { EventDoc } from "../../../rules/model";
 import { ms } from "../format";
 import { DAY_MS, DIGEST_EVENT_LIMIT, firestoreListEvents, useWindowEvents, type ListEvents } from "./window";
@@ -24,7 +25,7 @@ type Prompt = string | (() => Promise<string>);
  * dropped. A prompt may be built asynchronously (Ask re-fetches events first); a failure while
  * building it shows as an error with Retry, like a failed model call.
  */
-function useRun(assistant: TextAssistant) {
+function useRun(assistant: TextAssistant, kind: CostKind) {
   const [state, setState] = useState<Run>({ status: "idle" });
   const last = useRef<Prompt | null>(null);
   const seq = useRef(0);
@@ -33,12 +34,12 @@ function useRun(assistant: TextAssistant) {
       last.current = prompt;
       const id = ++seq.current;
       setState({ status: "busy" });
-      Promise.resolve(typeof prompt === "string" ? prompt : prompt()).then((p) => assistant.ask(p)).then(
+      Promise.resolve(typeof prompt === "string" ? prompt : prompt()).then((p) => assistant.ask(p, { kind })).then(
         (answer) => id === seq.current && setState({ status: "done", answer }),
         (e: unknown) => id === seq.current && setState({ status: "error", message: e instanceof Error ? e.message : String(e) }),
       );
     },
-    [assistant],
+    [assistant, kind],
   );
   const retry = useCallback(() => last.current !== null && run(last.current), [run]);
   const set = useCallback((s: Run) => {
@@ -95,8 +96,8 @@ export function DigestCard({
   // One query serves both: Ask covers the last 24 h, the digest the part since last seen.
   const [askFrom, setAskFrom] = useState(() => now() - DAY_MS);
   const events = useWindowEvents(hid, askFrom, refreshKey, list);
-  const digest = useRun(assistant);
-  const ask = useRun(assistant);
+  const digest = useRun(assistant, "digest");
+  const ask = useRun(assistant, "ask");
   const [question, setQuestion] = useState("");
 
   const digestEvents = useMemo(() => {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TextAssistant } from "../../../inference/text";
+import { CapReachedError } from "../../../inference/router/cap";
 import type { Source } from "../../../rules/model";
 import { failMessage, parseRuleDraft, writeRule } from "./writeRule";
 
@@ -203,6 +204,22 @@ describe("writeRule", () => {
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  it("asks with the ruleWriter cost kind (P50)", async () => {
+    const ask = vi.fn(async () => ({ text: j(sofa), source: "device" as const, latencyMs: 5 }));
+    await writeRule({ ask } as TextAssistant, "tell me if the dog gets on the sofa", sources);
+    expect((ask.mock.calls[0] as unknown as [string, { kind: string }])[1].kind).toBe("ruleWriter");
+  });
+
+  it("the daily cloud limit is shown as it is (P50)", async () => {
+    const ask = vi.fn(async () => {
+      throw new CapReachedError();
+    });
+    await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
+      ok: false,
+      message: "Daily cloud limit reached on this device. Try again tomorrow.",
+    });
   });
 
   it("a bad reply becomes the failure message", async () => {

@@ -94,3 +94,64 @@ describe("createTextAssistant", () => {
     expect(tally.get()).toEqual({ device: 0, cloud: 0 });
   });
 });
+
+const { resetCost, costEntries } = await import("../cost/ledger");
+const { CapReachedError } = await import("../router/cap");
+
+describe("daily cloud cap and cost ledger (P50)", () => {
+  function fakeCaps(allowed: boolean) {
+    return { canCall: vi.fn(() => allowed), countCall: vi.fn() };
+  }
+  const modeOf = () => (getGenerativeModel.mock.calls[0][1] as { mode: string }).mode;
+
+  beforeEach(() => {
+    getGenerativeModel.mockClear();
+    resetCost();
+  });
+
+  it("under the cap uses PREFER_ON_DEVICE and counts a cloud answer", async () => {
+    const caps = fakeCaps(true);
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x", "in_cloud"), tally: createTextTally(), caps });
+    await a.ask("p");
+    expect(modeOf()).toBe("prefer_on_device");
+    expect(caps.countCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("a device answer is not counted", async () => {
+    const caps = fakeCaps(true);
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x", "on_device"), tally: createTextTally(), caps });
+    await a.ask("p");
+    expect(caps.countCall).not.toHaveBeenCalled();
+  });
+
+  it("at the cap a Nano hub goes device-only and still answers", async () => {
+    const caps = fakeCaps(false);
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x", "on_device"), tally: createTextTally(), caps });
+    await expect(a.ask("p")).resolves.toMatchObject({ text: "x", source: "device" });
+    expect(modeOf()).toBe("only_on_device");
+  });
+
+  it("at the cap with nano=off throws CapReachedError without calling the model", async () => {
+    const generate = vi.fn(reply("x"));
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate, tally: createTextTally(), caps: fakeCaps(false) });
+    await expect(a.ask("p")).rejects.toBeInstanceOf(CapReachedError);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("records the call in the ledger with its kind and tokens", async () => {
+    const generate = async () => ({
+      response: { text: () => "x", inferenceSource: "in_cloud", usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 30 } },
+    });
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "gemini-3.5-flash-lite", forcedCloud: false, generate, tally: createTextTally(), caps: fakeCaps(true) });
+    await a.ask("p", { kind: "ask" });
+    expect(costEntries(Date.now())).toEqual([
+      expect.objectContaining({ kind: "ask", model: "gemini-3.5-flash-lite", where: "cloud", inputTokens: 120, outputTokens: 30 }),
+    ]);
+  });
+
+  it("a device answer is recorded at no cost", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x", "on_device"), tally: createTextTally(), caps: fakeCaps(true) });
+    await a.ask("p", { kind: "digest" });
+    expect(costEntries(Date.now())).toEqual([expect.objectContaining({ kind: "digest", model: "nano", where: "device", usd: 0 })]);
+  });
+});

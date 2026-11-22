@@ -1,5 +1,6 @@
 // Plain-English rule writer (P37): turns the model's JSON draft into a CustomRuleInput the form
 // can show, or a clear reason it couldn't. Minor problems are repaired with a note.
+import { CapReachedError } from "../../../inference/router/cap";
 import { RULE_DRAFT_JSON_SCHEMA, ruleDraftCloudSchema, ruleWriterPrompt, type AnswerSource, type TextAssistant } from "../../../inference/text";
 import {
   BUILTIN_SOUNDS,
@@ -149,11 +150,13 @@ export async function writeRule(assistant: TextAssistant, sentence: string, sour
   try {
     const answer = await assistant.ask(ruleWriterPrompt(sentence, rooms), {
       json: { device: RULE_DRAFT_JSON_SCHEMA, cloud: ruleDraftCloudSchema() },
+      kind: "ruleWriter",
     });
     const parsed = parseRuleDraft(answer.text, sources, sentence);
     if (!parsed.ok) return { ok: false, message: failMessage(parsed.reason) };
     return { ...parsed, source: answer.source };
   } catch (e) {
+    if (e instanceof CapReachedError) return { ok: false, message: e.message };
     // SDK errors ("kErrorUnknown", App Check 403s) mean nothing to the owner; keep them for debugging.
     console.warn("rule writer:", msg(e));
     return { ok: false, message: failMessage("the AI didn't answer") };
