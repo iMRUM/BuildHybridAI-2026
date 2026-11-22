@@ -75,10 +75,20 @@ export function joinNames(names: string[]): string {
   return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-/** The settled line for a primary viewer from the per-recipient map (P60). */
+/** Named backups alphabetically (ignoring case, uid breaks ties), then unnamed ones (P64). */
+function byName(nameOf: (uid: string) => string) {
+  return (a: string, b: string): number => {
+    const na = nameOf(a).trim();
+    const nb = nameOf(b).trim();
+    if (!na !== !nb) return na ? -1 : 1;
+    return na.localeCompare(nb, undefined, { sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0);
+  };
+}
+
+/** The settled line for a primary viewer from the per-recipient map (P60); names are listed alphabetically. */
 function fromRecipients(i: EscalationInput, recipients: Record<string, EscalationResult>): EscalationLine {
-  const uids = Object.keys(recipients).sort();
   const nameOf = (uid: string) => i.nameOf[uid] ?? "";
+  const uids = Object.keys(recipients).sort(byName(nameOf));
   const sent = uids.filter((u) => recipients[u] === "sent");
   const groups: MissedGroup[] = (["no-devices", "failed"] as const)
     .map((why) => {

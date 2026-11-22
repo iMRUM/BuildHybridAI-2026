@@ -151,6 +151,29 @@ describe("escalationLine per recipient (P60)", () => {
     });
   });
 
+  it("lists names alphabetically, not in uid order (P64)", () => {
+    const nameOf = { a: "Sam", b: "dana", c: "Lee", d: "", e: "Lee" };
+    expect(line({ ...at, nameOf, recipients: { a: "sent", b: "sent", c: "sent" } })).toMatchObject({
+      kind: "sent",
+      who: "dana, Lee and Sam",
+    });
+    expect(line({ ...at, nameOf, recipients: { a: "sent", d: "sent", b: "sent" } })).toMatchObject({
+      kind: "sent",
+      who: "dana, Sam and a backup contact",
+    });
+    expect(line({ ...at, nameOf, result: "no-devices", recipients: { a: "no-devices", b: "no-devices" } })).toMatchObject({
+      kind: "unreached",
+      who: "dana and Sam",
+    });
+    expect(
+      line({ ...at, nameOf, recipients: { a: "sent", c: "no-devices", b: "no-devices", e: "no-devices" } }),
+    ).toMatchObject({
+      kind: "partial",
+      sentTo: "Sam",
+      missed: [{ who: "dana, Lee and Lee", why: "no-devices", count: 3 }],
+    });
+  });
+
   it("groups missed backups by reason", () => {
     expect(
       line({ ...at, nameOf: { u2: "Dana", u3: "Sam", u4: "Lee" }, recipients: { u2: "sent", u3: "no-devices", u4: "failed" } }),
