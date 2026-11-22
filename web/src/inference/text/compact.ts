@@ -1,14 +1,37 @@
 // Event log → short text for the on-device model (P36). Code does the counting, so the
 // model never has to: exact tallies cover the whole window, and the line list is trimmed
 // (oldest non-critical first) to stay under the on-device token budget.
-import type { EventDoc } from "../../rules/model";
+import type { EventDoc, Severity } from "../../rules/model";
 
 export const LOG_TOKEN_BUDGET = 6000;
 /** Tally lists (rooms, rules) longer than this end with "and N more". */
 export const MAX_TALLY_ITEMS = 12;
 const MAX_ALERT_CHARS = 120;
 
-export type CompactLog = { text: string; total: number; shown: number; omitted: number; tokens: number };
+/** One shown line of the log (P56): the model picks lines by `n`, the app writes from these fields. */
+export type LogLine = {
+  n: number;
+  ruleName: string;
+  room: string;
+  severity: Severity;
+  statusWords: string;
+  count: number;
+  firstAt: number;
+  lastAt: number;
+  falseAlarm: boolean;
+  dismissed: boolean;
+};
+export type LogHeader = { total: number; real: number; falseAlarms: number; unacked: number; escalated: number };
+export type CompactLog = {
+  text: string;
+  total: number;
+  shown: number;
+  omitted: number;
+  tokens: number;
+  /** Shown lines only, in shown order, numbered from 1. */
+  lines: LogLine[];
+  header: LogHeader;
+};
 
 export function estimateTokens(s: string): number {
   return Math.ceil(s.length / 4);
@@ -28,14 +51,14 @@ export function eventStatusWords(e: EventDoc): string {
   return parts.join(", ");
 }
 
-function clockFormat(timeZone?: string) {
+export function clockFormat(timeZone?: string) {
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone });
   const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone });
   const ymd = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone });
   return (at: number, now: number) => (ymd.format(at) === ymd.format(now) ? time.format(at) : `${day.format(at)} ${time.format(at)}`);
 }
 
-type Line = { text: string; count: number; critical: boolean; newest: number };
+type Line = { text: string; count: number; critical: boolean; newest: number; data: Omit<LogLine, "n"> };
 
 function tally(label: string, counts: Map<string, number>, unit: string): string {
   const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -101,7 +124,7 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
     if (g) g.push(e);
     else groups.set(key, [e]);
   }
-  const lines: Line[] = [...groups.values()].map((g) => {
+  const lines0: Line[] = [...groups.values()].map((g) => {
     const newest = g[0];
     const sev = `${newest.ruleName}${newest.severity === "info" ? "" : ` (${newest.severity})`}`;
     const status = eventStatusWords(newest);
@@ -113,25 +136,38 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
       const range = `${clock(atOf(g[g.length - 1], now), now)}–${clock(atOf(newest, now), now)}`;
       text = `${newest.ruleName} ×${g.length} · ${newest.room} · ${range} · ${status}`;
     }
-    return { text, count: g.length, critical: newest.severity === "critical", newest: atOf(newest, now) };
+    const data: Omit<LogLine, "n"> = {
+      ruleName: newest.ruleName,
+      room: newest.room,
+      severity: newest.severity,
+      statusWords: status,
+      count: g.length,
+      firstAt: atOf(g[g.length - 1], now),
+      lastAt: atOf(newest, now),
+      falseAlarm: isFalseAlarm(newest),
+      dismissed: newest.status === "dismissed",
+    };
+    return { text, count: g.length, critical: newest.severity === "critical", newest: atOf(newest, now), data };
   });
 
   const render = (kept: Line[], omitted: number) =>
-    [...header, "", ...kept.map((l) => l.text), ...(omitted > 0 ? [`${omitted} earlier events not shown.`] : [])].join("\n");
+    [...header, "", ...kept.map((l, i) => `[${i + 1}] ${l.text}`), ...(omitted > 0 ? [`${omitted} earlier events not shown.`] : [])].join("\n");
 
   // Drop oldest non-critical lines first, then oldest critical ones, until it fits.
-  const dropOrder = [...lines].sort((a, b) => Number(a.critical) - Number(b.critical) || a.newest - b.newest);
+  const dropOrder = [...lines0].sort((a, b) => Number(a.critical) - Number(b.critical) || a.newest - b.newest);
   const dropped = new Set<Line>();
   let omitted = 0;
-  let text = render(lines, 0);
+  let text = render(lines0, 0);
   for (const l of dropOrder) {
     if (estimateTokens(text) <= budget) break;
     dropped.add(l);
     omitted += l.count;
     text = render(
-      lines.filter((x) => !dropped.has(x)),
+      lines0.filter((x) => !dropped.has(x)),
       omitted,
     );
   }
-  return { text, total: sorted.length, shown: sorted.length - omitted, omitted, tokens: estimateTokens(text) };
+  const lines = lines0.filter((x) => !dropped.has(x)).map((l, i): LogLine => ({ n: i + 1, ...l.data }));
+  const head: LogHeader = { total: sorted.length, real, falseAlarms: falseAlarms.length, unacked, escalated };
+  return { text, total: sorted.length, shown: sorted.length - omitted, omitted, tokens: estimateTokens(text), lines, header: head };
 }
