@@ -31,6 +31,13 @@ describe("askPrompt", () => {
     expect(p).toContain("Only when you don't know");
     expect(p).not.toMatch(/image|frame|photo/i);
   });
+  // P48 eval a08/a10: every model said "I don't know" to "Was there anything in the nursery?"
+  // and "Was there any problem today?" when the log simply had no such events.
+  it("says no events in a room or window is an answer, unlike something no rule watches", () => {
+    const p = askPrompt(log, "Was there anything in the nursery?", NOW, "UTC");
+    expect(p).toContain("nothing was detected");
+    expect(p).toMatch(/something the log never mentions/);
+  });
   it("cuts a long question", () => {
     const p = askPrompt(log, "x".repeat(1000), NOW, "UTC");
     expect(p).toContain(`<question>${"x".repeat(MAX_QUESTION_CHARS)}</question>`);

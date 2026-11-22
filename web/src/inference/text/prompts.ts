@@ -39,7 +39,8 @@ export function askPrompt(log: CompactLog, question: string, now: number, timeZo
     logBlock(log),
     `<question>${q}</question>`,
     "Answer the question in 1-3 plain sentences, using only the log. " +
-      "If the log does not answer it, start your reply with \"I don't know\" and say the log covers the last 24 hours. " +
+      "The log lists everything detected: if the question asks whether anything happened (in a room, or at all) and the log has no such events, answer that nothing was detected. " +
+      "If it asks about something the log never mentions and no rule watches for (a pet, a lock, the temperature), the log does not answer it: start your reply with \"I don't know\" and say the log covers the last 24 hours. " +
       "Only when you don't know, mention what the log covers. Do not greet or sign off. No markdown.",
   ].join("\n\n");
 }
