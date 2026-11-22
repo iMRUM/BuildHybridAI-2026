@@ -767,3 +767,16 @@ Dated entries, newest last. Grep, do not read whole.
 - **Deferred minors:** listed in P56's Log (trimmed-log "nothing detected", false-alarm wording).
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting so the grounded digest and Ask go live on `hearthguard-2026`.
 - **Verified live (2026-11-22):** master `cc43c92` (P56 merged with P50) deployed, hosting only, to `hearthguard-2026` with the owner's OK; the live bundle has the pick prompt and the "On-device · from the log" label. Owner owes nothing more for P56.
+
+## 2026-11-22: P58 clear messages at the cloud cap and when paused (done)
+
+- **What changed:**
+  - **Two stop kinds.** Cloud AI stops for two reasons, the daily limit or the owner's `cloud_enabled=false` pause, and every message now names which one (`cap.ts`: `cloudStop`, `STOP_REASON`, `CapReachedError(kind)`).
+  - **Text features.** Ask, the digest and the rule writer say "Daily cloud limit reached on this laptop. It resets at midnight." or "Cloud AI is paused by the owner." The "Try again tomorrow" text is gone.
+  - **Tiles.** "Cloud limit reached / Cloud AI paused, alert sent on-device" (or "…, sound/camera not checked").
+  - **Hub banner.** A new banner names the stop and when it ends, and covers the 300-frame cloud-vision limit.
+- **Blockers:** none. Not deployed: it reaches `hearthguard-2026` with the next hosting deploy of master.
+- **Possible follow-ups (not queued):**
+  - The timeline's "cloud didn't answer, alert sent anyway" still shows for a capped or paused confirm, because the event doc has no reason field and fixing it needs `firestore.rules`.
+  - The confirm badge label "Cloud didn't answer" sits beside the limit text.
+- **Owner owes:** a hosting deploy of master after merge, when convenient.
