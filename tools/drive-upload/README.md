@@ -2,7 +2,9 @@
 
 **Runs on the Pi only, never on the laptop** (owner, 2026-11-22).
 
-Every two hours a systemd user timer on the owner's always-on LAN Pi pulls `master` into the Pi's own clone of this repo, then copies `assets/generated/` (see its README) to the owner's Google Drive, into the folder "Hearthguard generated assets". It uses `rclone copy`, which adds and updates files and never deletes anything on Drive. If a pull fails (no network, GitHub down), it uploads what the clone already has. Only what is merged into `master` and pushed is uploaded.
+Every two hours a systemd user timer on the owner's always-on LAN Pi pulls `master` into the Pi's own clone of this repo, then copies `assets/generated/` (see its README) to the owner's Google Drive, into the folder "Hearthguard generated assets". It uses `rclone copy`, which adds and updates files and never deletes anything on Drive. If a pull fails (no network, GitHub down), it uploads what the clone already has.
+
+It also uploads **every raw file the Pi generates** (owner, 2026-11-22), reviewed or not: each `~/hearthguard-*/tools/<tool>/.out` folder (for example `~/hearthguard-gen/tools/clipgen/.out` from `tools/clipgen/review/sync.sh gen`, and `~/hearthguard-media/tools/mediagen/.out` from `tools/mediagen/pi.sh run`) goes to `raw/<folder>/<tool>/` inside the same Drive folder. The review page's copies (`~/hearthguard-review/clips`) are re-encodes of those files and are not uploaded. If one copy fails, the others still run and the service reports failure.
 
 ## One-time setup, on the Pi
 

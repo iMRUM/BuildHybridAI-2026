@@ -19,6 +19,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 Environment=DRIVE_PULL=1
+Environment=DRIVE_RAW=1
 ExecStart=/usr/bin/env bash $main/tools/drive-upload/upload.sh
 UNIT
 cat > "$units/hearthguard-drive-upload.timer" <<UNIT

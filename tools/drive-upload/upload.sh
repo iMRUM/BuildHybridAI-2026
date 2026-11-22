@@ -2,6 +2,7 @@
 # Copies assets/generated/ from the main checkout to the owner's Google Drive (never deletes anything there).
 #   upload.sh [--dry-run]       env: DRIVE_REMOTE (default hearthguard-drive), DRIVE_FOLDER, RCLONE and GIT (tests)
 #   DRIVE_PULL=1 (set by install.sh on the Pi): pull master into the Pi's clone first.
+#   DRIVE_RAW=1 (set by install.sh on the Pi): also upload every raw output in ~/hearthguard-*/tools/*/.out.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 main="$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)"   # the main checkout, even from a worktree
@@ -15,5 +16,17 @@ command -v "$RCLONE" >/dev/null || { echo "rclone is not installed (sudo apt ins
 if [ "${DRIVE_PULL:-}" = 1 ]; then
   "$GIT" -C "$main" pull --ff-only --quiet || echo "warning: git pull failed; uploading what is there" >&2
 fi
-[ -d "$src" ] || { echo "nothing to upload: $src is missing" >&2; exit 0; }
-exec "$RCLONE" copy "$src" "$remote:$folder" --exclude ".*" --log-level INFO "$@"
+rc=0
+copy() { "$RCLONE" copy "$1" "$remote:$2" --exclude ".*" --log-level INFO "${opts[@]}" || { echo "upload failed: $1" >&2; rc=1; }; }
+opts=("$@")
+if [ -d "$src" ]; then copy "$src" "$folder"; else echo "nothing in $src" >&2; fi
+# DRIVE_RAW=1 (set by install.sh on the Pi): every raw generation output on the Pi, reviewed or not,
+# from any ~/hearthguard-*/tools/<tool>/.out, goes to <folder>/raw/<dir>/<tool>.
+if [ "${DRIVE_RAW:-}" = 1 ]; then
+  for out in "$HOME"/hearthguard-*/tools/*/.out; do
+    [ -d "$out" ] || continue
+    tool="$(basename "$(dirname "$out")")"; dir="$(basename "$(dirname "$(dirname "$(dirname "$out")")")")"
+    copy "$out" "$folder/raw/$dir/$tool"
+  done
+fi
+exit $rc
