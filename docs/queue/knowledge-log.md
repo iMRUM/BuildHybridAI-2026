@@ -862,3 +862,11 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Rules and hosting deploy of master (P62 live)
 
 - **Verified live:** master `80468d5` deployed to `hearthguard-2026` with the owner's OK, Firestore rules first ("released rules firestore.rules"), then hosting. Live bundle `index-nPKUzrcr.js` matches the local build and carries P62 ("cloud limit reached"). `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P62.
+
+## 2026-11-22: P67 done (text-eval cases for partial reach)
+
+- **What changed:** texteval cases can set `escalationResult`/`escalationRecipients`; three partial-reach cases (d09 digest, d10 mixed digest, a16 Ask) with an offline guard that the app's own wording passes the ideal pick and fails a "none" or skip-the-partial-line pick. `compact.ts` computes reach once per event (`escalationReach`), wording unchanged.
+- **Tests:** web 1569 passed + 1 expected fail; build ok; texteval 69/69. Live quota run 12/12 (nano ×2, 3.5-flash-lite, 3.8-flash).
+- **Learned:** with grounded answers (P56) a digest's first sentence already names partial reach, so a mention check must use words only the picked line writes ("1 of 2") to test the model's pick.
+- **Blockers:** none. **Owner owes:** nothing (no deploy: eval and pure refactor only).
+- **Deferred minors (not queued):** derive texteval's `ESCALATION_RESULTS` from a shared constant; forwarding test with `escalated` omitted.
