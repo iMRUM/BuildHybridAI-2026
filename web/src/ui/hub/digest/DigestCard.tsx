@@ -166,7 +166,7 @@ export function DigestCard({
       {count === 0 && <p>Nothing happened while you were out.</p>}
       {count !== 0 && <Answer run={digest.state} retry={digest.retry} />}
       <form className="digest-ask" onSubmit={onAsk}>
-        <input
+        <input name="question" autoComplete="off"
           aria-label="Ask about your home"
           placeholder="Ask about your home, e.g. did anything happen in the kitchen today…"
           maxLength={MAX_QUESTION_CHARS}

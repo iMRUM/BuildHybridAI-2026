@@ -123,10 +123,10 @@ export function CustomEditor({
       {rule === null && writer && (
         <div className="field rule-describe">
           <label htmlFor="rule-describe">Describe it in your own words</label>
-          <textarea
+          <textarea name="describe" autoComplete="off"
             id="rule-describe"
             maxLength={MAX_SENTENCE_CHARS}
-            placeholder="Tell me if the dog gets on the sofa"
+            placeholder="Tell me if the dog gets on the sofa…"
             value={describe}
             onChange={(e) => setDescribe(e.target.value)}
           />
@@ -152,10 +152,10 @@ export function CustomEditor({
       )}
       <div className="field">
         <label htmlFor="rule-detect">What should Hearthguard watch for?</label>
-        <textarea
+        <textarea name="detect" autoComplete="off"
           id="rule-detect"
           maxLength={MAX_DETECT}
-          placeholder="A cat on the kitchen counter"
+          placeholder="A cat on the kitchen counter…"
           value={d.detect}
           aria-invalid={show("detect") ? true : undefined}
           onChange={(e) => setDetect(e.target.value)}
@@ -187,7 +187,7 @@ export function CustomEditor({
 
       <div className="field">
         <label htmlFor="rule-name">Name</label>
-        <input
+        <input name="ruleName" autoComplete="off"
           id="rule-name"
           value={d.name}
           aria-invalid={show("name") ? true : undefined}
@@ -213,7 +213,7 @@ export function CustomEditor({
       <div className="rule-form-more">
         <div className="field">
           <label htmlFor="rule-severity">Severity</label>
-          <select id="rule-severity" value={d.severity} onChange={(e) => set({ severity: e.target.value as Severity })}>
+          <select name="severity" autoComplete="off" id="rule-severity" value={d.severity} onChange={(e) => set({ severity: e.target.value as Severity })}>
             {SEVERITIES.map((s) => (
               <option key={s} value={s}>
                 {s[0].toUpperCase() + s.slice(1)}
@@ -223,7 +223,7 @@ export function CustomEditor({
         </div>
         <div className="field">
           <label htmlFor="rule-cooldown">Cooldown (seconds)</label>
-          <input
+          <input name="cooldownSec" inputMode="numeric" autoComplete="off"
             id="rule-cooldown"
             type="number"
             min={0}

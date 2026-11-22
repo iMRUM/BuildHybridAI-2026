@@ -102,7 +102,7 @@ export function TestActionsPanel({
       <div className="test-actions">
         <label>
           Sound{" "}
-          <select value={sound} onChange={(e) => setSound(e.target.value)}>
+          <select name="sound" autoComplete="off" value={sound} onChange={(e) => setSound(e.target.value)}>
             {BUILTIN_SOUNDS.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -120,7 +120,7 @@ export function TestActionsPanel({
         <button onClick={() => void create()} disabled={sound === CRITICAL_TEST}>Create test rule</button>
         <label>
           Source{" "}
-          <select value={source?.id ?? ""} onChange={(e) => setSourceId(e.target.value)}>
+          <select name="source" autoComplete="off" value={source?.id ?? ""} onChange={(e) => setSourceId(e.target.value)}>
             {sources.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} ({s.kind})
@@ -130,7 +130,7 @@ export function TestActionsPanel({
         </label>
         <label>
           Play on{" "}
-          <select value={on} onChange={(e) => setOn(e.target.value as SoundTarget)}>
+          <select name="playOn" autoComplete="off" value={on} onChange={(e) => setOn(e.target.value as SoundTarget)}>
             {SOUND_TARGETS.map((t) => (
               <option key={t} value={t}>
                 {t}

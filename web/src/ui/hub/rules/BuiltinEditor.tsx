@@ -77,7 +77,7 @@ export function BuiltinEditor({
       </fieldset>
       <div className="field">
         <label htmlFor="builtin-cooldown">Cooldown (seconds)</label>
-        <input
+        <input name="cooldownSec" inputMode="numeric" autoComplete="off"
           id="builtin-cooldown"
           type="number"
           min={0}
