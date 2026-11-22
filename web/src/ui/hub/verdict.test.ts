@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
-import { tileVerdict } from "./verdict";
+import { decisionRow, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -217,8 +217,44 @@ describe("tileVerdict at the cloud cap and when paused (P58)", () => {
     const v = tileVerdict(src, [d({ at: 200 }), vision("daily cloud cap")], [], rules);
     expect(v).toMatchObject({ text: "✓ Nothing to report", at: 200 });
   });
+  it("a newer verdict wins over an older capped confirm", () => {
+    const v = tileVerdict(src, [d({ at: 200 }), confirm("daily cloud cap")], [], rules);
+    expect(v).toMatchObject({ text: "✓ Nothing to report", at: 200, badge: "on-device" });
+  });
   it("skipped or capped with no stop reason stays ignored (the 10 s vision interval)", () => {
     const v = tileVerdict(src, [vision(), audio(), d({ at: 50 })], [], rules);
     expect(v).toMatchObject({ text: "✓ Nothing to report", at: 50 });
+  });
+});
+
+describe("decisionRow (P66)", () => {
+  const confirm = (reason?: string) => d({ kind: "confirm", where: "cloud", outcome: "undecided", latencyMs: null, ...(reason ? { reason } : {}) });
+  const audio = (reason?: string) => d({ kind: "audio", where: "cloud", outcome: "skipped", latencyMs: null, ...(reason ? { reason } : {}) });
+  const vision = (reason?: string) => d({ kind: "vision", where: "cloud", outcome: "capped", ruleIds: [], latencyMs: null, ...(reason ? { reason } : {}) });
+
+  it("capped confirm: decided on-device, names the limit", () => {
+    expect(decisionRow(confirm("daily cloud cap"))).toEqual({ where: "device", whereLabel: "on-device", outcome: "Cloud limit reached" });
+  });
+  it("paused confirm names the pause", () => {
+    expect(decisionRow(confirm("cloud paused"))).toEqual({ where: "device", whereLabel: "on-device", outcome: "Cloud AI paused" });
+  });
+  it("capped vision: not sent, names the limit", () => {
+    expect(decisionRow(vision("daily cloud cap"))).toEqual({ where: "none", whereLabel: "not sent", outcome: "Cloud limit reached" });
+  });
+  it("paused audio: not sent, names the pause", () => {
+    expect(decisionRow(audio("cloud paused"))).toEqual({ where: "none", whereLabel: "not sent", outcome: "Cloud AI paused" });
+  });
+  it("genuine failure keeps cloud / undecided", () => {
+    expect(decisionRow(confirm("timeout"))).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "undecided" });
+    expect(decisionRow(confirm())).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "undecided" });
+  });
+  it("interval cap (no reason) keeps cloud / capped", () => {
+    expect(decisionRow(vision())).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "capped" });
+  });
+  it("own sound playing is not a stop", () => {
+    expect(decisionRow(audio("own sound playing"))).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "skipped" });
+  });
+  it("plain on-device check is unchanged", () => {
+    expect(decisionRow(d({}))).toEqual({ where: "device", whereLabel: "on-device", outcome: "no-match" });
   });
 });
