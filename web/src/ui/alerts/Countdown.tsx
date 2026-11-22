@@ -40,7 +40,8 @@ export function Countdown({ event: ev, household, backups, viewerUid, clock = Da
     },
     now,
   );
-  const ticking = line.kind === "countdown" || line.kind === "sending" || line.kind === "to-you" || line.kind === "to-you-sending";
+  // Only a running countdown needs the 1 s clock; "Sending…" changes when the event does (P43).
+  const ticking = line.kind === "countdown" || line.kind === "to-you";
   useEffect(() => {
     if (!ticking) return;
     setNow(clock());

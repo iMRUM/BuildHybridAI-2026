@@ -74,16 +74,18 @@ function useBackups(
   anonymous: boolean,
   viewer: string,
   watch: typeof watchProfilesFn,
-): { uid: string; name: string }[] {
+): { uid: string; name: string }[] | null {
   const backups = Object.keys(household.members).filter((id) => household.members[id] === "secondary" && id !== viewer);
   const key = backups.join(",");
-  const [profiles, setProfiles] = useState<ProfileDoc[]>([]);
+  // null until the first answer, so the escalation box never shows a placeholder that then flips to a name (P43).
+  const [profiles, setProfiles] = useState<{ key: string; list: ProfileDoc[] } | null>(null);
   useEffect(() => {
     if (!hid || anonymous || !key) return;
-    return watch(db, hid, setProfiles, () => setProfiles([]));
+    return watch(db, hid, (list) => setProfiles({ key, list }), () => setProfiles({ key, list: [] }));
   }, [hid, anonymous, key, watch]);
-  if (anonymous) return [];
-  return backups.map((id) => ({ uid: id, name: profiles.find((p) => p.uid === id)?.displayName ?? "" }));
+  if (anonymous || !key) return [];
+  if (!hid || profiles?.key !== key) return null;
+  return backups.map((id) => ({ uid: id, name: profiles.list.find((p) => p.uid === id)?.displayName ?? "" }));
 }
 
 function DetailBody({ myHid, household, deps }: { myHid: string; household: DetailHousehold; deps: DetailDeps }) {
@@ -99,9 +101,8 @@ function DetailBody({ myHid, household, deps }: { myHid: string; household: Deta
   const loadClip = deps.loadClip ?? ((p: string) => loadClipFn(storage, p));
   const anonymous = !user || !!user.isAnonymous;
   const backups = useBackups(mine ? hid : "", household, anonymous, uid ?? "", deps.watchProfiles ?? watchProfilesFn);
-  const countdown = (ev: EventDoc) => (
-    <Countdown event={ev} household={household} backups={backups} viewerUid={uid ?? ""} clock={deps.now} />
-  );
+  const countdown = (ev: EventDoc) =>
+    backups && <Countdown event={ev} household={household} backups={backups} viewerUid={uid ?? ""} clock={deps.now} />;
 
   let body;
   if (!mine) body = <ErrorState message="This alert belongs to another household." />;
@@ -213,7 +214,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
       )}
       <CheckinLine ev={ev} now={now} />
       <div className="snapshot">
-        {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} />}
+        {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />}
         {snap.kind === "uploading" && <p className="muted">Snapshot uploading…</p>}
         {snap.kind === "stayed-home" && <p className="muted">No snapshot — this event's image stayed in the home.</p>}
         {snap.kind === "expired" && <p className="muted">Snapshot expired (deleted after 7 days).</p>}

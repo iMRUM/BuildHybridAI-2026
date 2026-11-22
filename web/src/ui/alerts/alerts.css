@@ -18,7 +18,8 @@
 .alert-row-tags { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
 .alert-row.open { border-left: 4px solid var(--crit-line); }
 .alert-row.open .alert-row-title { color: var(--crit-text); }
-.alert-row.sev-warning { border-left: 4px solid var(--warn); }
+/* Answered warnings drop the bar: it means "still wants attention" (P43). */
+.alert-row.sev-warning:not(.answered) { border-left: 4px solid var(--warn); }
 .alert-row:hover, .alert-row:focus-visible { border-color: var(--accent-line); }
 .alert-row.open:hover, .alert-row.open:focus-visible { border-left-color: var(--crit-line); }
 .alert-row.muted { opacity: 0.6; }

@@ -1,4 +1,4 @@
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore, onSnapshot } from "firebase/firestore";
 import { DEFAULT_SETTINGS, type HouseholdSettings, type Role } from "../rules/model";
 
 export type Household = {
@@ -54,6 +54,28 @@ export async function ensureHousehold(
     return fromData(user.uid, "primary", again.data());
   }
   return { id: user.uid, myRole: "primary", ...created, settings: { ...DEFAULT_SETTINGS } };
+}
+
+/**
+ * Follows households/{hid} live (P43): members, roles and settings change while a screen is open.
+ * Calls back with null when the doc is gone or `uid` is no longer a member.
+ */
+export function watchHousehold(
+  db: Firestore,
+  hid: string,
+  uid: string,
+  onChange: (h: Household | null) => void,
+): () => void {
+  return onSnapshot(
+    doc(db, `households/${hid}`),
+    (snap) => {
+      if (!snap.exists()) return onChange(null);
+      const h = fromData(hid, "primary", snap.data());
+      const role = Object.hasOwn(h.members, uid) ? h.members[uid] : undefined;
+      onChange(role ? { ...h, myRole: role } : null);
+    },
+    (e) => console.warn("watchHousehold failed", e),
+  );
 }
 
 /** Primaries only (rules). Writes just the given settings. */

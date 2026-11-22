@@ -20,6 +20,7 @@ import {
   type ProfileDoc,
 } from "../../household/members";
 import { retryHousehold, useHousehold } from "../../household/useHousehold";
+import { useDeferredAction } from "./useDeferredAction";
 import "./household.css";
 
 export type HouseholdDeps = {
@@ -34,6 +35,8 @@ export type HouseholdDeps = {
   navigate?: (to: string) => void;
   origin?: string;
   now?: () => number;
+  /** How long Remove and Revoke wait with an Undo (P43). */
+  undoMs?: number;
 };
 
 const ROLE_TEXT = { primary: "Primary", secondary: "Backup" } as const;
@@ -58,6 +61,8 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const [copied, setCopied] = useState(false);
   const [delay, setDelay] = useState<string | null>(null);
   const [delayError, setDelayError] = useState(false);
+  const undoable = useDeferredAction(deps.undoMs ?? 8000);
+  const hidden = undoable.pending?.id ?? null;
 
   const hid = state.status === "ready" ? state.household.id : null;
   const isPrimary = state.status === "ready" && state.household.myRole === "primary";
@@ -177,10 +182,18 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
     <section className="household">
       <h1>Household</h1>
       {error && <ErrorState message={error} />}
+      {undoable.pending && (
+        <p className="banner info undo-toast" role="status">
+          {undoable.pending.label}{" "}
+          <button type="button" className="compact" onClick={undoable.undo}>
+            Undo
+          </button>
+        </p>
+      )}
       <section className="panel" aria-labelledby="hh-members">
         <h2 id="hh-members">Members</h2>
         <ul className="members">
-          {memberIds.map((id) => {
+          {memberIds.filter((id) => id !== hidden).map((id) => {
             const role = household.members[id];
             return (
               <li key={id}>
@@ -202,7 +215,11 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => run(() => (deps.removeMember ?? removeMember)(household.id, id), retryHousehold)}
+                      onClick={() =>
+                        undoable.schedule(id, `Removed ${nameOf(id)}.`, () =>
+                          run(() => (deps.removeMember ?? removeMember)(household.id, id), retryHousehold),
+                        )
+                      }
                     >
                       Remove
                     </button>
@@ -248,7 +265,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
             {openInvites.length === 0 && <p className="muted">No open invites.</p>}
             {openInvites.length > 0 && (
               <ul className="invites">
-                {openInvites.map((i) => {
+                {openInvites.filter((i) => i.id !== hidden).map((i) => {
                   const hours = Math.max(1, Math.ceil((i.expiresAt!.toMillis() - now()) / 3_600_000));
                   return (
                     <li key={i.id}>
@@ -257,10 +274,12 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          run(
-                            () => (deps.revokeInvite ?? revokeInvite)(household.id, i.id),
-                            // A revoked invite's link and QR no longer work: take them off the screen.
-                            () => setLink((l) => (l?.inviteId === i.id ? null : l)),
+                          undoable.schedule(i.id, "Revoked the invite.", () =>
+                            run(
+                              () => (deps.revokeInvite ?? revokeInvite)(household.id, i.id),
+                              // A revoked invite's link and QR no longer work: take them off the screen.
+                              () => setLink((l) => (l?.inviteId === i.id ? null : l)),
+                            ),
                           )
                         }
                       >
@@ -278,6 +297,9 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
               Escalate after (seconds)
               <input
                 type="number"
+                name="escalateAfterSec"
+                inputMode="numeric"
+                autoComplete="off"
                 min={MIN_SEC}
                 max={MAX_SEC}
                 value={delay ?? String(household.settings.escalateAfterSec)}

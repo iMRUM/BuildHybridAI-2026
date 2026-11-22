@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
 import { MemoryRouter, Route, Routes } from "react-router";
+import { readFileSync } from "node:fs";
+const alertsCss = readFileSync(`${process.cwd()}/src/ui/alerts/alerts.css`, "utf8");
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
 import type { PushSupport } from "../../alerts/push";
@@ -762,3 +764,59 @@ describe("no phone got it (P61)", () => {
     expect(links[1].textContent).not.toContain("No phone alerted");
   });
 });
+
+describe("P43 polish", () => {
+  afterEach(() => vi.useRealTimers());
+  const escEvent = (p: Partial<EventDoc> = {}) => baseEvent({ actions: [{ type: "escalate" }], ...p });
+  const hh = { members: { u1: "primary" as const, u2: "secondary" as const }, settings: { unattendedWindowSec: 120, escalateAfterSec: 60 }, myRole: "primary" as const };
+
+  it("the snapshot reserves its space before it loads", async () => {
+    detail("/alerts/u1/e1", baseEvent({ snapshotPath: "households/u1/events/e1/snapshot.jpg" }), {
+      loadSnapshot: vi.fn(async () => ({ kind: "loaded" as const, url: "blob:x" })),
+    });
+    const img = await screen.findByRole("img", { name: /Snapshot/ });
+    expect(img.getAttribute("width")).toBe("1280");
+    expect(img.getAttribute("height")).toBe("720");
+  });
+
+  it("no clock ticks while the alert is being sent to the backup", () => {
+    vi.useFakeTimers();
+    const profiles = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u2", displayName: "Dana" }]);
+      return () => {};
+    });
+    detail("/alerts/u1/e1", escEvent({ createdAt: Timestamp.fromMillis(NOW - 120_000) }), { household: hh, watchProfiles: profiles });
+    expect(screen.getByText(/Sending to Dana/)).toBeTruthy();
+    // Only the detail screen's 5 s "ago" clock runs; the countdown's 1 s ticker is off.
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it("the backup's name never flips from a placeholder: the box waits for profiles", () => {
+    let push: (p: { uid: string; displayName: string }[]) => void = () => {};
+    const profiles = vi.fn((_db: unknown, _hid: string, cb: typeof push) => {
+      push = cb;
+      return () => {};
+    });
+    detail("/alerts/u1/e1", escEvent({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), { household: hh, watchProfiles: profiles });
+    expect(screen.queryByText(/your backup contact/)).toBeNull();
+    expect(screen.queryByText(/If nobody answers/)).toBeNull();
+    act(() => push([{ uid: "u2", displayName: "Dana" }]));
+    expect(screen.getByText(/Dana gets this alert/)).toBeTruthy();
+  });
+});
+
+describe("P43 answered rows", () => {
+  it("an answered warning row is marked answered, so it drops the warning bar", async () => {
+    feed([
+      event({ id: "w1", severity: "warning", ruleName: "Answered", ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }),
+      event({ id: "w2", severity: "warning", ruleName: "Open" }),
+    ]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].className).toContain("answered");
+    expect(links[1].className).not.toContain("answered");
+  });
+  it("the stylesheet draws the warning bar only on unanswered rows", () => {
+    expect(alertsCss).toMatch(/\.alert-row\.sev-warning:not\(\.answered\)\s*\{[^}]*border-left/);
+  });
+});
+

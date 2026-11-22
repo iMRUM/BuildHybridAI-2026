@@ -64,6 +64,10 @@ describe("Lamplight tokens", () => {
     expect(reduced).toMatch(/\.alarm-pulse::after[^{]*\{[^}]*animation:\s*none/);
   });
 
+  it("no all-caps labels anywhere (brief §1, P43)", () => {
+    for (const f of cssFiles) expect(f.src, f.name).not.toMatch(/text-transform:\s*uppercase/);
+  });
+
   it("never transitions all properties", () => {
     for (const f of cssFiles) expect(f.src, f.name).not.toMatch(/transition:\s*all/);
   });

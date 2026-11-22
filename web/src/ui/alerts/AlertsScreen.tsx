@@ -169,7 +169,7 @@ function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
   const at = e.createdAt ? e.createdAt.toMillis() : null;
   return (
     <li>
-      <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${open ? " open" : ""}${muted ? " muted" : ""}`}>
+      <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${open ? " open" : ""}${e.ack ? " answered" : ""}${muted ? " muted" : ""}`}>
         <span className="alert-row-head">
           <strong className="alert-row-title">{e.ruleName}</strong> <span className="muted">{e.room}</span>
         </span>
