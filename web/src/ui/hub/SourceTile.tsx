@@ -156,7 +156,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           <span className="tile-name muted">{s.name}</span>
           <span className="spacer" />
           {badge && (
-            <span className={`badge where-badge where-${badge.where}`} title={verdict.badge ?? undefined}>
+            <span className={`badge where-badge where-${badge.where}`} title={badge.title}>
               {badge.label}
             </span>
           )}

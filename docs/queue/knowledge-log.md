@@ -827,3 +827,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. **Owner owes:** OK for the rules deploy (and a later hosting deploy).
 - **Deferred minors (not queued):** no explicit rules test for `escalationRecipients: null`; name order follows the viewer's locale for accented names.
 - **Verified live (P64):** Firestore rules from master `df4ebe9` deployed to `hearthguard-2026` with the owner's OK ("Deploy complete!", rules compiled and released). The alphabetical name order goes live with the next hosting deploy.
+
+## 2026-11-22: P66 done (decisions table says why the cloud was skipped)
+
+- **What changed:** the hub's "Last 10 decisions" table now agrees with the tile: a fire confirm skipped at the daily cloud limit or while paused reads `on-device` + "Cloud limit reached" / "Cloud AI paused"; a capped vision or skipped sound check reads `not sent` + the same wording; real cloud failures still read `cloud · undecided`. Tile badge tooltips are plain sentences (`whereBadge().title`).
+- **Tests:** `npm --prefix web test` 1556 passed + 1 expected fail; build ok.
+- **Blockers:** none. Not deployed: hosting still serves `c57e64f`; P66 goes live with the next hosting deploy (owner's OK needed).
+- **Next / optional:** `useActionRunner.test.tsx` "mutes the hub's own sources through the router when the hub plays" flaked once under the full parallel suite (passes alone). Worth a look if it recurs; not queued.
+- **Owner owes:** OK for the next hosting deploy, whenever convenient.

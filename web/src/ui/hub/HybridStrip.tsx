@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ms } from "./format";
+import { decisionRow } from "./verdict";
 import type { HubModelStatus, HubRouterSnapshot } from "./routerPort";
 
 function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn" | "bad" } {
@@ -150,16 +151,19 @@ export function HybridStrip({ snap, text }: { snap: HubRouterSnapshot; fake?: bo
           <table className="hub-decisions">
             <caption>Last 10 decisions</caption>
             <tbody>
-              {snap.recent.slice(0, 10).map((d, i) => (
-                <tr key={`${d.at}-${i}`} data-testid="decision-row">
-                  <td className="tabular">{time(d.at)}</td>
-                  <td className={`where-${d.where}`}>{d.where === "device" ? "on-device" : "cloud"}</td>
-                  <td>{d.kind}</td>
-                  <td>{`${d.room} · ${d.sourceName}`}</td>
-                  <td>{d.outcome}</td>
-                  <td className="tabular">{ms(d.latencyMs)}</td>
-                </tr>
-              ))}
+              {snap.recent.slice(0, 10).map((d, i) => {
+                const row = decisionRow(d);
+                return (
+                  <tr key={`${d.at}-${i}`} data-testid="decision-row">
+                    <td className="tabular">{time(d.at)}</td>
+                    <td className={`where-${row.where}`}>{row.whereLabel}</td>
+                    <td>{d.kind}</td>
+                    <td>{`${d.room} · ${d.sourceName}`}</td>
+                    <td>{row.outcome}</td>
+                    <td className="tabular">{ms(d.latencyMs)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

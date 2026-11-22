@@ -159,6 +159,16 @@ describe("HybridStrip", () => {
     expect(screen.getAllByTestId("decision-row")).toHaveLength(10);
     expect(screen.getByText(/false alarms avoided/i)).toBeInTheDocument();
   });
+  it("a capped confirm row names the limit and says on-device (P66)", () => {
+    const s = connected();
+    const capped: HubDecision = { at: 2000, where: "cloud", kind: "confirm", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: ["r1"], outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 };
+    render(<HybridStrip snap={{ ...s, recent: [capped, ...s.recent] }} />);
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    const row = screen.getAllByTestId("decision-row")[0];
+    expect(row).toHaveTextContent("Cloud limit reached");
+    expect(row).toHaveTextContent("on-device");
+    expect(row).not.toHaveTextContent("undecided");
+  });
 });
 
 function view(status: LiveSourceStatus, p: Partial<HubSourceView> = {}, src: Partial<LiveSource> = {}): HubSourceView {
@@ -171,6 +181,10 @@ const tile = (v: HubSourceView, h: Partial<Parameters<typeof SourceTile>[0]> = {
   render(<SourceTile view={v} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} {...h} />);
 
 describe("SourceTile", () => {
+  it("badge tooltip is a readable sentence, not the raw code (P66)", () => {
+    tile(view("live"));
+    expect(screen.getByText("On this laptop")).toHaveAttribute("title", "Checked by Gemini Nano on this laptop.");
+  });
   it("live: name, room, verdict, badge", () => {
     tile(view("live"));
     expect(screen.getByText("Kitchen cam")).toBeInTheDocument();
