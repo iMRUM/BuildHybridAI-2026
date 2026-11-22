@@ -81,6 +81,8 @@ rules_version = '2';
 //   - alertText: string <= 500 | null; snapshotPath, clipPath: "households/{hid}/..." | null
 //   - ack: null at create; set once, by the caller, at request.time
 //   - notifiedAt, escalatedAt: null at create; Cloud Functions only (Admin SDK)
+//   - escalationResult (P52): absent at create; Cloud Functions only (Admin SDK):
+//     "sent" | "no-devices" | "failed"
 //   - checkin (P34): absent at create; then set once by a primary:
 //     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
 //   Primaries create and update; secondaries may only set ack. Never deleted.
@@ -319,7 +321,7 @@ service cloud.firestore {
                     "sourceName", "room", "device", "cloud", "status", "alertText", "actions",
                     "unattended", "snapshotPath", "clipPath", "createdAt", "ack",
                     "notifiedAt", "escalatedAt"];
-      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin"]))
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin", "escalationResult"]))
         && isText(d.ruleId, 1, 128)
         && isLabel(d.ruleName, 60)
         && d.ruleKind in ["builtin", "custom"]
@@ -340,7 +342,9 @@ service cloud.firestore {
         && isValidAck(d.ack)
         && isOptTimestamp(d.notifiedAt)
         && isOptTimestamp(d.escalatedAt)
-        && (!("checkin" in d) || d.checkin == null || isValidCheckin(d.checkin));
+        && (!("checkin" in d) || d.checkin == null || isValidCheckin(d.checkin))
+        && (!("escalationResult" in d) || d.escalationResult == null
+            || d.escalationResult in ["sent", "no-devices", "failed"]);
     }
 
     function isValidCheckin(c) {
@@ -356,7 +360,8 @@ service cloud.firestore {
         && d.createdAt == request.time
         && d.status in ["pending", "confirmed"]
         && d.ack == null && d.notifiedAt == null && d.escalatedAt == null
-        && !("checkin" in d);
+        && !("checkin" in d)
+        && !("escalationResult" in d);
     }
 
     // The caller's own acknowledgement, only while none exists.

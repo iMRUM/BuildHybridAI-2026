@@ -114,12 +114,17 @@ export type CheckinResult = { outcome: CheckinOutcome; transcript: string; reaso
 export type Checkin = { outcome: CheckinOutcome; transcript: string; at: Timestamp | null };
 export const MAX_CHECKIN_TRANSCRIPT = 200;
 
+/** P52: what an escalation achieved (functions/src/notify.ts EscalationResult). */
+export type EscalationResult = "sent" | "no-devices" | "failed";
+
 export type EventDoc = EventInput & {
   id: string;
   createdAt: Timestamp | null;
   ack: Ack | null;
   notifiedAt: Timestamp | null;
   escalatedAt: Timestamp | null;
+  /** Set by the backend with `escalatedAt` (or on giving up); absent on events from before P52. */
+  escalationResult?: EscalationResult | null;
   /** Absent on events from before P34 and on events that had no check-in. */
   checkin?: Checkin | null;
 };

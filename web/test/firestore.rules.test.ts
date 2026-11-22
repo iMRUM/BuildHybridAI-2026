@@ -466,6 +466,30 @@ describe("events", () => {
     await assertFails(updateDoc(ref(), { ruleId: "baby-crying" }));
   });
 
+  it("lets members acknowledge an event that carries escalationResult (P52)", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e1"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), escalatedAt: Timestamp.now(), escalationResult: "no-devices" }),
+      );
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e2"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), escalationResult: "failed" }),
+      );
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("rejects escalationResult from a client (P52)", async () => {
+    await assertFails(setDoc(ref(), event({ escalationResult: "sent" })));
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { escalationResult: "sent" }));
+    await assertFails(updateDoc(ref(sam()), { escalationResult: "sent" }));
+  });
+
   it("allows a snapshot path inside the household", async () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertSucceeds(updateDoc(ref(), { snapshotPath: "households/alice/snapshots/e1.jpg" }));
