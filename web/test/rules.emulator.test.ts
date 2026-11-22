@@ -213,4 +213,19 @@ describe("fail-open (emulators)", () => {
       recordCloudVerdict(db, hid, id, { match: false, confidence: 0.1, note: "late", latencyMs: 1 }, "dismissed"),
     ).rejects.toMatchObject({ code: "permission-denied" });
   });
+
+  it("records why the cloud was skipped with the fail-open write (P62)", async () => {
+    const id = await createEvent(db, hid, fire);
+    await failOpenEvent(db, hid, id, "Fire", "paused");
+    const seen = await new Promise<string | null | undefined>((resolve) => {
+      const off = watchEvents(db, hid, (evs) => {
+        const e = evs.find((x) => x.id === id);
+        if (e?.status === "confirmed") {
+          off();
+          resolve(e.cloudSkipped);
+        }
+      });
+    });
+    expect(seen).toBe("paused");
+  });
 });

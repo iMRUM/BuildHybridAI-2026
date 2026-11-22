@@ -32,6 +32,15 @@ describe("planJobs", () => {
     ]);
   });
 
+  it("numbers repeats and caps frames at the config's count (P46)", () => {
+    const jobs = planJobs([fireClip], all, 2, 2);
+    expect(jobs.map((j) => [j.repeat, j.frames])).toEqual([
+      [0, 2],
+      [1, 2],
+    ]);
+    expect(planJobs([fireClip], all, 1)[0].frames).toBe(4);
+  });
+
   it("adds a separate fall call when the clip is labelled for it", () => {
     const jobs = planJobs([kneel], all, 1);
     expect(jobs.map((j) => j.callRuleIds[0])).toEqual(["unattended-fire", "person-fallen"]);
@@ -69,18 +78,18 @@ describe("planJobs with custom rules (P53)", () => {
     const manifest = JSON.parse(readFileSync(join(repo, "tools/harness/clips/manifest.json"), "utf8"));
     const clips = validateManifest(manifest, [...BUILTIN_IDS, ...customIds]).clips.filter((c) => Object.keys(c.labels).every((k) => BUILTIN_IDS.includes(k)));
     const builtinSel = [...BUILTIN_IDS];
-    expect(planJobs(clips, [...builtinSel, ...customIds], 1, custom)).toEqual(planJobs(clips, builtinSel, 1));
+    expect(planJobs(clips, [...builtinSel, ...customIds], 1, 5, custom)).toEqual(planJobs(clips, builtinSel, 1));
   });
 
   it("asks a custom visual rule as its own question", () => {
-    expect(planJobs([turtle], customIds, 1, custom).map((j) => [j.kind, j.callRuleIds, j.score])).toEqual([
+    expect(planJobs([turtle], customIds, 1, 5, custom).map((j) => [j.kind, j.callRuleIds, j.score])).toEqual([
       ["visual", ["turtle-hatched"], { "turtle-hatched": true }],
     ]);
-    expect(planJobs([turtle], ["dangerous-waves"], 1, custom)).toEqual([]);
+    expect(planJobs([turtle], ["dangerous-waves"], 1, 5, custom)).toEqual([]);
   });
 
   it("asks custom audio rules in one call of their own, without the built-in audio rules", () => {
-    const jobs = planJobs([forest], [...all, ...customIds], 1, custom);
+    const jobs = planJobs([forest], [...all, ...customIds], 1, 5, custom);
     expect(jobs.map((j) => [j.kind, j.callRuleIds, j.score])).toEqual([
       ["audio", ["chainsaw-forest", "frogs-calling"], { "chainsaw-forest": true, "frogs-calling": false }],
     ]);
@@ -88,7 +97,7 @@ describe("planJobs with custom rules (P53)", () => {
 
   it("gives a clip with built-in and custom audio labels two separate calls", () => {
     const both: ClipEntry = { ...forest, labels: { "smoke-alarm": false, "chainsaw-forest": true } };
-    expect(planJobs([both], [...all, ...customIds], 1, custom).map((j) => j.callRuleIds)).toEqual([
+    expect(planJobs([both], [...all, ...customIds], 1, 5, custom).map((j) => j.callRuleIds)).toEqual([
       ["smoke-alarm", "baby-crying"],
       ["chainsaw-forest", "frogs-calling"],
     ]);

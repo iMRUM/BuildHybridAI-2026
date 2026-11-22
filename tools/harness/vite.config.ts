@@ -19,6 +19,32 @@ export default defineConfig({
     {
       name: "repo-files",
       configureServer(server) {
+        // POST /save/<name>.json writes a run export to docs/evidence/runs/ (P46): dev server only,
+        // localhost only, no other directory.
+        server.middlewares.use("/save", async (req, res, next) => {
+          if (req.method !== "POST") return next();
+          const { mkdirSync, writeFileSync } = await import("node:fs");
+          const { resolve } = await import("node:path");
+          const { safeRunName } = await import("./src/saveName");
+          const name = safeRunName(decodeURIComponent((req.url ?? "/").split("?")[0]).replace(/^\/+/, ""));
+          if (!name) {
+            res.statusCode = 400;
+            return res.end("bad name");
+          }
+          const chunks: Buffer[] = [];
+          for await (const c of req) chunks.push(c as Buffer);
+          const body = Buffer.concat(chunks).toString("utf8");
+          try {
+            JSON.parse(body);
+          } catch {
+            res.statusCode = 400;
+            return res.end("not JSON");
+          }
+          const dir = resolve(repoRoot, "docs/evidence/runs");
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(resolve(dir, name), body);
+          res.end(`saved docs/evidence/runs/${name}`);
+        });
         // GET /repo/<path> serves a file under the repo root (assets/ and tools/harness/clips/ only).
         server.middlewares.use("/repo", async (req, res, next) => {
           const { createReadStream, existsSync, statSync } = await import("node:fs");

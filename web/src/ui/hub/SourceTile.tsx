@@ -4,6 +4,7 @@ import { isWebRtcSource, type WebRtcSource } from "../../sources/webrtc";
 import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
 import { ago } from "./format";
 import { PairPhoneQr } from "./PairPhoneQr";
+import type { MintSignInCode } from "./useSignInCode";
 import type { HubSourceView } from "./useHubSources";
 import type { TileVerdict } from "./verdict";
 import { whereBadge } from "./where";
@@ -23,6 +24,8 @@ type Props = {
   hid?: string;
   origin?: string;
   toDataUrl?: (text: string) => Promise<string>;
+  /** P54: the QR's sign-in code minter (tests pass null). */
+  mintCode?: MintSignInCode | null;
 };
 
 const PHONE_RECONNECT_MS = 30_000;
@@ -139,7 +142,7 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl }: Props) {
+export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
@@ -156,7 +159,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           <span className="tile-name muted">{s.name}</span>
           <span className="spacer" />
           {badge && (
-            <span className={`badge where-badge where-${badge.where}`} title={verdict.badge ?? undefined}>
+            <span className={`badge where-badge where-${badge.where}`} title={badge.title}>
               {badge.label}
             </span>
           )}
@@ -172,7 +175,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
             <span className="error">{`Checks stopped: ${view.error}`}</span> <button onClick={onRetry}>Retry</button>
           </div>
         )}
-        {showQr && hid && <PairPhoneQr url={joinUrl(origin ?? joinOrigin(), { hid, sourceId: s.id })} toDataUrl={toDataUrl} />}
+        {showQr && hid && <PairPhoneQr url={joinUrl(origin ?? joinOrigin(), { hid, sourceId: s.id })} toDataUrl={toDataUrl} {...(mintCode !== undefined && { mintCode })} />}
         <div className="tile-actions">
           {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
           {isWebRtcSource(s) && hid && (

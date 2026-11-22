@@ -45,6 +45,7 @@ const firebaseConfig = {
 | Hosting | public dir `web/dist`, SPA rewrite, predeploy builds `web/` | `firebase.json` |
 | FCM | Web Push key pair generated | VAPID key above |
 | TURN relay (P27) | coturn VM `hearthguard-turn` (`us-central1-a`, e2-micro), IP `hearthguard-turn-ip`, firewall `allow-turn`; secrets `turn-shared-secret` and `turn-host`; callable `getIceServers` | `tools/turn/` |
+| Phone sign-in codes (P54) | callables `createSignInCode` / `redeemSignInCode` (App Check enforced); collection `signInCodes` (sha256 ids, client deny-all). `createCustomToken` needs **Service Account Token Creator** for `766983788223-compute@developer.gserviceaccount.com` on itself (granted 2026-11-22 with `gcloud iam service-accounts add-iam-policy-binding`; IAM Credentials API was already on) | `functions/src/signInCodes.ts` |
 | Emulators | auth 9099, firestore 8080, storage 9199, hosting 5000, UI 4000 | `firebase.json` `emulators` |
 
 All CLI commands: `npx -y firebase-tools@latest <command> --project hearthguard-2026`.
@@ -93,6 +94,15 @@ Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shap
 4. reCAPTCHA Enterprise key created; App Check registered for the web app; enforced for AI Logic; debug token `p01-dev` registered.
 5. FCM Web Push key pair generated.
 6. Storage default bucket created in `us-central1` (agent, in Chrome, with the owner's go-ahead).
+
+## Cost limits (P50, 2026-11-22)
+
+Measured and set with the owner's approval; details and read-backs in `docs/evidence/cost.md`.
+
+- Budget alert "hearthguard": now alerts at 25/50/90/100% of ₪30.
+- Firebase AI Logic API per-user rate limit ("Generate content requests per minute per project per user per region"): 50 in every region (was 100).
+- Gemini API "Request limit per model per day for a project", `gemini-3.5-flash-lite`: 10,000 (was 150,000; 2,000 briefly, raised so forgotten demo tabs cannot block judges).
+- Remote Config `cloud_daily_calls` 800, `cloud_daily_frames` 300 per browser, and `cloud_enabled` (set to `false` to stop every cloud model call in the app without a deploy; open tabs re-read it every 15 minutes, so allow up to about 15 minutes).
 7. Project imported into AI Studio; $5 Gemini prepay credits bought (owner).
 
 ## Verification (2026-11-17, `spikes/p01-ailogic-check`)

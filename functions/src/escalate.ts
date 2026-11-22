@@ -29,7 +29,14 @@ export function planSweep(
   return plan;
 }
 
-export type SweepCounts = { sent: number; skipped: number; abandoned: number; failed: number };
+/** `unreached`: escalated, but no backup device held a push token (P52). */
+export type SweepCounts = {
+  sent: number;
+  unreached: number;
+  skipped: number;
+  abandoned: number;
+  failed: number;
+};
 
 /**
  * One pass of the escalation sweep. Never throws on a single bad event; `notifyEvent`
@@ -43,7 +50,7 @@ export async function runSweep(
   const clock = opts.now ?? Date.now;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const runStart = clock();
-  const counts: SweepCounts = { sent: 0, skipped: 0, abandoned: 0, failed: 0 };
+  const counts: SweepCounts = { sent: 0, unreached: 0, skipped: 0, abandoned: 0, failed: 0 };
 
   const snap = await db
     .collectionGroup("events")
@@ -86,7 +93,8 @@ export async function runSweep(
         kind: "escalation",
         afterSec: c.afterSec,
       });
-      if (r === "sent" || r === "no-devices") counts.sent++;
+      if (r === "sent") counts.sent++;
+      else if (r === "no-devices") counts.unreached++;
       else counts.skipped++;
     } catch (err) {
       counts.failed++;

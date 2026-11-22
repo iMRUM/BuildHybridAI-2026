@@ -22,14 +22,14 @@ for (const source of await manager.load()) {
     // e.reason: "spike" | "sustained" | "alarm-pattern"; e.alarmPattern: "t3" | "t4" | null.
     // The hint never suppresses anything: P08 may use it to reject cloud smoke-alarm
     // matches that come without a T3 (microwave beeps, kettles).
-    const wav = await e.clip(); // audio/wav, 16 kHz mono, [at − 4 s, at + 1 s]
+    const wav = await e.clip(); // audio/wav, 16 kHz mono, [at − 2 s, at + 3 s]
     // classifyAudio({ clip: wav, ... }) — P06 verifier.
   });
   p.on("status", (s) => s.status === "ended" && /* camera unplugged or peer gone */ undefined);
 }
 ```
 
-- `clip()` resolves once the 1 s tail is captured. It rejects with `RangeError("clip expired")` if asked more than about 5 s after the event (the ring holds 10 s).
+- `clip()` resolves once the 3 s tail is captured. It rejects with `RangeError("clip expired")` if asked more than about 10 s after the event (the ring holds 12 s).
 - An `alarm-pattern` event that completes within 6 s of a level event carries that event's `at` (it is a follow-up hint for the same sound).
 
 ## Adding a source kind (P11 WebRTC, P17 RTSP)

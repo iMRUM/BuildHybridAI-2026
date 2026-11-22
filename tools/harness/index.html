@@ -15,6 +15,7 @@
       #thumbs img { height: 90px; margin-right: 4px; }
       textarea { width: 100%; height: 160px; font-family: ui-monospace, monospace; font-size: 12px; }
       button { margin-right: 8px; }
+      caption { text-align: left; font-weight: 600; }
     </style>
   </head>
   <body>
@@ -29,6 +30,11 @@
       <label>Prompt version <select id="prompt"></select></label>
       <label>Repeats <input id="repeats" type="number" min="1" max="3" value="1" /></label>
       <label>Max calls <input id="maxCalls" type="number" min="1" max="1000" value="60" /></label>
+      <label>Thinking <select id="thinking"><option>auto</option><option>minimal</option><option>low</option><option>off</option></select></label>
+      <label>Frames <input id="frames" type="number" min="1" max="5" value="5" /></label>
+      <label>JPEG side <input id="jpegMaxSide" type="number" min="128" max="1600" value="640" /></label>
+      <label>JPEG quality <input id="jpegQuality" type="number" min="0.3" max="1" step="0.05" value="0.8" /></label>
+      <label>Audio before trigger (ms) <input id="audioBeforeMs" type="number" min="1000" max="4000" step="500" value="2000" /></label>
       <div id="rules"></div>
       <div id="thresholds"></div>
     </fieldset>
@@ -45,6 +51,20 @@
     <div id="stats"></div>
     <p><button id="copy">Copy as markdown</button><button id="download">Download JSON</button></p>
     <textarea id="markdown" readonly></textarea>
+    <h2>Sweep (P46)</h2>
+    <p class="muted">A JSON list of configs; each entry overrides the live config (flash-lite, v5, auto thinking, 5 frames, 640 px, 0.8, audio 2 s before + 3 s after the trigger, all rules, 3 repeats). Keep this window visible while it runs.</p>
+    <p>
+      Presets: <button id="preset-baseline">baseline</button><button id="preset-price">price</button><button id="preset-accuracy">accuracy</button><button id="preset-final">final</button>
+    </p>
+    <textarea id="sweep" spellcheck="false"></textarea>
+    <p><button id="planSweep">Plan sweep</button><button id="runSweep">Run sweep</button></p>
+    <p id="sweepStatus"></p>
+    <p><button id="copyCompare">Copy comparison</button><button id="downloadSweep">Download sweep JSON</button><button id="saveSweep">Save sweep to repo</button><button id="clearSweep">Clear saved</button></p>
+    <textarea id="compare" readonly></textarea>
+    <p>Handoff (offline, no calls): cheap <select id="cheap"></select> better <select id="better"></select> <button id="simulate">Simulate handoff</button></p>
+    <textarea id="cascade" readonly></textarea>
+    <p><button id="report">Per-rule report (both columns)</button></p>
+    <textarea id="reportOut" readonly></textarea>
     <h2>Per clip</h2>
     <div id="clips"></div>
     <script type="module" src="./src/main.ts"></script>

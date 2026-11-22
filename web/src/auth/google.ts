@@ -1,7 +1,11 @@
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { auth } from "../firebase/app";
 
-/** The app's one Google sign-in: a popup, replacing any current (guest) session. */
+/**
+ * The app's one Google sign-in: a popup, replacing any current (guest) session. A redirect does
+ * not help when Chrome holds another Google account (P54 spike, 2026-11-22): the hub's
+ * sign-in QR covers that case.
+ */
 export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 
 const MESSAGES: Record<string, string> = {

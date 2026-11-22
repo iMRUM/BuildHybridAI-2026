@@ -12,6 +12,7 @@ import { ago } from "../hub/format";
 import { useEvents } from "../hub/useEvents";
 import { PushCard } from "./PushCard";
 import { clockTime } from "./escalation";
+import { reachedNoPhone } from "./noPhone";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import "./alerts.css";
 
@@ -176,6 +177,7 @@ function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
         <span className="alert-meta tabular">{at === null ? "just now" : `${clockTime(at)} · ${ago(at, now)}`}</span>
         <span className="alert-row-tags">
           <span className={`badge ${where.cls}`}>{where.text}</span>
+          {reachedNoPhone(e) && <span className="badge badge-warn">No phone alerted</span>}
           {e.ack && <span className="badge">{ackLabel[e.ack.kind]}</span>}
         </span>
       </Link>

@@ -22,6 +22,28 @@ describe("decisionPath", () => {
       text: "on-device → cloud didn't answer, alert sent anyway",
     });
   });
+  it("capped confirm names the daily limit (P62)", () => {
+    expect(decisionPath(event({ cloud: null, status: "confirmed", cloudSkipped: "limit" }), r)).toEqual({
+      kind: "skipped",
+      text: "on-device → cloud limit reached, alert sent anyway",
+    });
+  });
+  it("paused confirm names the owner's pause, even if the rule is gone (P62)", () => {
+    expect(decisionPath(event({ cloud: null, status: "confirmed", cloudSkipped: "paused" }), undefined)).toEqual({
+      kind: "skipped",
+      text: "on-device → cloud AI paused, alert sent anyway",
+    });
+  });
+  it("an unknown cloudSkipped value reads 'cloud skipped' (P68)", () => {
+    expect(decisionPath(event({ cloud: null, status: "confirmed", cloudSkipped: "later" as never }), r)).toEqual({
+      kind: "skipped",
+      text: "on-device → cloud skipped, alert sent anyway",
+    });
+  });
+
+  it("cloudSkipped null is a genuine fail open (P62)", () => {
+    expect(decisionPath(event({ cloud: null, status: "confirmed", cloudSkipped: null }), r).kind).toBe("fail-open");
+  });
   it("audio → cloud (audio)", () => {
     expect(decisionPath(event({ device: null, cloud: cv(true), modality: "audio" }), r).text).toBe("cloud (audio)");
   });

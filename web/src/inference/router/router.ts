@@ -20,10 +20,10 @@ import { PresenceTracker } from "../../rules/presence";
 import { StillnessTracker } from "../../rules/stillness";
 import type { LiveSource } from "../../sources/types";
 import type { FrameCandidate, Pipeline } from "../../triggers";
-import { decide, toCloudVerdict, type CloudVerifier } from "../cloud";
+import { cloudFramesFor, decide, toCloudVerdict, type CloudVerifier } from "../cloud";
 import { AudioCoordinator } from "./audio";
 import { blobToBase64 as defaultBlobToBase64, framesFromBlobs } from "./blob";
-import { CloudCaps, VisionConsent, type Consent, type KV } from "./cap";
+import { CloudCaps, cloudStop, STOP_REASON, VisionConsent, type CloudStop, type Consent, type KV } from "./cap";
 import type { ClipRecorder } from "./clipRecorder";
 import { VisualDecider, type VisualCandidate } from "./decisions";
 import { DEVICE_TIMEOUT_MS, TimeoutError, type FrameRunner, type NanoAvailability } from "./deviceModel";
@@ -37,7 +37,8 @@ export const AVAILABILITY_POLL_MS = 60_000;
 export type RouterRepos = {
   createEvent(input: EventInput): Promise<string>;
   recordCloudVerdict(id: string, cloud: CloudVerdict, status: "confirmed" | "dismissed", alertText?: string): Promise<void>;
-  failOpenEvent(id: string, alertText: string): Promise<void>;
+  /** `stop` (P62): the cap or the owner's pause kept the cloud from being asked. */
+  failOpenEvent(id: string, alertText: string, stop?: CloudStop): Promise<void>;
   savePresence(docs: PresenceDoc[]): Promise<void>;
   loadPresence(): Promise<PresenceDoc[]>;
 };
@@ -193,6 +194,7 @@ export function createRouter(deps: RouterDeps): Router {
   const audio = new AudioCoordinator({
     classify: (input) => verifier.classifyAudio(input),
     tryCall: (at) => caps.tryCall(at),
+    stop: (at) => cloudStop(caps, at),
     cooldown,
     now,
     setTimer: (fn, ms) => setTimer(fn, ms),
@@ -312,7 +314,8 @@ export function createRouter(deps: RouterDeps): Router {
       return;
     }
     if (vision && !caps.tryVisionFrame(a.source.id, c.at)) {
-      record({ ...base(c), where: "cloud", kind: "vision", ruleIds: [], outcome: "capped", latencyMs: null, framesSent: 0 });
+      const stop = caps.visionStop(c.at);
+      record({ ...base(c), where: "cloud", kind: "vision", ruleIds: [], outcome: "capped", latencyMs: null, framesSent: 0, ...(stop ? { reason: STOP_REASON[stop] } : {}) });
       return;
     }
     queue.push({ sourceId: a.source.id, reason: c.reason, at: c.at, payload: { a, c, mode: m, recent: c.recentFrames() } });
@@ -453,13 +456,15 @@ export function createRouter(deps: RouterDeps): Router {
     const { rule, device, unattended, localText } = cand;
     const d = { ...base(c), where: "cloud" as const, kind: "confirm" as const, ruleIds: [rule.id] };
     if (!caps.tryCall(now())) {
-      record({ ...d, outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 });
-      await repos.failOpenEvent(id, localText);
+      const stop = cloudStop(caps, now()) ?? "limit";
+      record({ ...d, outcome: "undecided", latencyMs: null, reason: STOP_REASON[stop], framesSent: 0 });
+      await repos.failOpenEvent(id, localText, stop);
       clip(id, rule, source, held);
       emitConfirmed(id, rule, source, localText);
       return;
     }
-    const frames = await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at);
+    // Send (and count as leaving the home) only the frames the cloud check uses.
+    const frames = (await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at)).slice(-cloudFramesFor(rule.id));
     const r = await verifier.verifyVisual({ rule, frames, device, room: source.room, sourceName: source.name, unattended });
     if (r.usage) stats.addTokens(r.usage.inputTokens + r.usage.outputTokens);
     const outcome = decide(r);

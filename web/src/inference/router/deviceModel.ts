@@ -2,6 +2,7 @@
 // consented cloud vision fallback (ONLY_IN_CLOUD), both with the same batched prompt.
 // Never PREFER_ON_DEVICE: it would send frames to the cloud without consent.
 import { getGenerativeModel, InferenceMode, type AI } from "firebase/ai";
+import { recordCost } from "../cost/ledger";
 import { withThinkingFallback } from "../cloud/verifier";
 import { blobToBase64 } from "./blob";
 import { DEVICE_JSON_SCHEMA, deviceCloudSchema } from "./devicePrompt";
@@ -103,6 +104,15 @@ export function cloudVisionRunner(ai: AI, modelName: () => string): FrameRunner 
         timeoutMs,
       ),
     );
-    return { text: res.response.text(), tokens: res.response.usageMetadata?.totalTokenCount ?? null };
+    const u = res.response.usageMetadata;
+    recordCost({
+      at: Date.now(),
+      kind: "vision",
+      model: name,
+      where: "cloud",
+      inputTokens: u?.promptTokenCount ?? 0,
+      outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0),
+    });
+    return { text: res.response.text(), tokens: u?.totalTokenCount ?? null };
   };
 }

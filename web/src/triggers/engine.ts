@@ -106,7 +106,7 @@ export class TriggerEngine {
     return this.last;
   }
 
-  /** WAV of [at − 4 s, at + 1 s]; resolves once the tail is in, rejects if it has left the ring. */
+  /** WAV of [at − clipBeforeMs, at + clipAfterMs] (2 s + 3 s); resolves once the tail is in, rejects if it has left the ring. */
   clip(at: number): Promise<Blob> {
     return new Promise((resolve, reject) => {
       this.pending.push({ at, resolve, reject });

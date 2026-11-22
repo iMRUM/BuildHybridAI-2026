@@ -20,22 +20,25 @@ export type Job = {
   /** Labels this call is scored against (rule id → expected match). */
   score: Record<string, boolean>;
   frames: number;
+  /** Which repeat this job is (0-based). */
+  repeat: number;
 };
 
 const pick = (labels: Record<string, boolean>, ids: string[]) =>
   Object.fromEntries(Object.entries(labels).filter(([k]) => ids.includes(k)));
 
 /**
+ * `maxFrames` (P46): the config's frame count; a clip sends at most its own spec's count.
  * Custom rules (P53): each custom visual rule is its own question; custom audio rules are asked together in a
  * call of their own, apart from the built-in audio call, so built-in prompts and scores stay as they are.
  */
-export function planJobs(clips: ClipEntry[], selected: string[], repeats: number, custom: CustomRule[] = []): Job[] {
+export function planJobs(clips: ClipEntry[], selected: string[], repeats: number, maxFrames = 5, custom: CustomRule[] = []): Job[] {
   const customVisual = custom.filter((r) => r.modality === "visual" && selected.includes(r.id)).map((r) => r.id);
   const customAudio = custom.filter((r) => r.modality === "audio" && selected.includes(r.id)).map((r) => r.id);
-  const once: Job[] = [];
+  const once: Omit<Job, "repeat">[] = [];
   for (const c of clips) {
     if (c.modality === "visual") {
-      const frames = c.frames?.count ?? 1;
+      const frames = Math.min(c.frames?.count ?? 1, Math.max(1, maxFrames));
       // Both fire rules share one question (FIRE_DETECT); the call uses the labelled one.
       const fire = pick(c.labels, FIRE_RULES.filter((r) => selected.includes(r)));
       const fireRule = Object.keys(fire)[0];
@@ -50,7 +53,7 @@ export function planJobs(clips: ClipEntry[], selected: string[], repeats: number
       }
     }
   }
-  return Array.from({ length: Math.max(1, repeats) }, () => once).flat();
+  return Array.from({ length: Math.max(1, repeats) }, (_, repeat) => once.map((j) => ({ ...j, repeat }))).flat();
 }
 
 export function estimateJobUsd(job: Job, model: string): number {

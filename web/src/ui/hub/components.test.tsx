@@ -7,8 +7,8 @@ import { AddSourcePanel } from "./AddSourcePanel";
 import { PairPhoneQr } from "./PairPhoneQr";
 import { WebRtcSource } from "../../sources/webrtc";
 import { EventTimeline } from "./EventTimeline";
-import { emptySnapshot, type HubRouterSnapshot } from "./routerPort";
-import type { TileVerdict } from "./verdict";
+import { emptySnapshot, type HubDecision, type HubRouterSnapshot } from "./routerPort";
+import { tileVerdict, type TileVerdict } from "./verdict";
 import type { HubSourceView } from "./useHubSources";
 import { cv, event, rule } from "./fixtures.test-util";
 
@@ -159,6 +159,16 @@ describe("HybridStrip", () => {
     expect(screen.getAllByTestId("decision-row")).toHaveLength(10);
     expect(screen.getByText(/false alarms avoided/i)).toBeInTheDocument();
   });
+  it("a capped confirm row names the limit and says on-device (P66)", () => {
+    const s = connected();
+    const capped: HubDecision = { at: 2000, where: "cloud", kind: "confirm", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: ["r1"], outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 };
+    render(<HybridStrip snap={{ ...s, recent: [capped, ...s.recent] }} />);
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    const row = screen.getAllByTestId("decision-row")[0];
+    expect(row).toHaveTextContent("Cloud limit reached");
+    expect(row).toHaveTextContent("on-device");
+    expect(row).not.toHaveTextContent("undecided");
+  });
 });
 
 function view(status: LiveSourceStatus, p: Partial<HubSourceView> = {}, src: Partial<LiveSource> = {}): HubSourceView {
@@ -171,6 +181,10 @@ const tile = (v: HubSourceView, h: Partial<Parameters<typeof SourceTile>[0]> = {
   render(<SourceTile view={v} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} {...h} />);
 
 describe("SourceTile", () => {
+  it("badge tooltip is a readable sentence, not the raw code (P66)", () => {
+    tile(view("live"));
+    expect(screen.getByText("On this laptop")).toHaveAttribute("title", "Checked by Gemini Nano on this laptop.");
+  });
   it("live: name, room, verdict, badge", () => {
     tile(view("live"));
     expect(screen.getByText("Kitchen cam")).toBeInTheDocument();
@@ -181,6 +195,17 @@ describe("SourceTile", () => {
   it("cloud badge reads 'Cloud confirmed' in cloud colours", () => {
     tile(view("live"), { verdict: { ...verdict, badge: "cloud ✓" } });
     expect(screen.getByText("Cloud confirmed")).toHaveClass("where-cloud");
+  });
+  it("a fire confirm skipped at the cloud limit reads 'On this laptop', never 'Cloud didn't answer' (P63)", () => {
+    const capped: HubDecision = {
+      at: 100, where: "cloud", kind: "confirm", sourceId: "s1", sourceName: "Kitchen cam", room: "Kitchen",
+      ruleIds: ["r1"], outcome: "undecided", latencyMs: null, framesSent: 0, reason: "daily cloud cap",
+    };
+    const v = tileVerdict({ id: "s1", name: "Kitchen cam", room: "Kitchen" }, [capped], [], new Map([["r1", rule()]]));
+    tile(view("live"), { verdict: v });
+    expect(screen.getByText("Cloud limit reached, alert sent on-device")).toBeInTheDocument();
+    expect(screen.getByText("On this laptop")).toHaveClass("where-device");
+    expect(screen.queryByText("Cloud didn't answer")).toBeNull();
   });
   it("awake adds .awake", () => {
     tile(view("live"), { awake: true });
@@ -319,14 +344,14 @@ describe("phone tile", () => {
     expect(await screen.findByText("Ping failed: phone not connected")).toBeInTheDocument();
   });
   it("Show QR opens the pairing code for this phone", async () => {
-    const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test", toDataUrl: async () => "data:image/png;base64,AAAA" });
+    const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
     fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
     expect(screen.getByText("https://hub.test/node?hid=h1&source=p1")).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
   });
   it("Show QR links to VITE_JOIN_ORIGIN when set (the hub itself stays on localhost)", () => {
     vi.stubEnv("VITE_JOIN_ORIGIN", "http://192.168.1.20:5173");
-    tile(phoneView("starting", phone()), { hid: "h1", toDataUrl: async () => "data:image/png;base64,AAAA" });
+    tile(phoneView("starting", phone()), { hid: "h1", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
     fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
     expect(screen.getByText("http://192.168.1.20:5173/node?hid=h1&source=p1")).toBeInTheDocument();
     vi.unstubAllEnvs();
@@ -343,6 +368,7 @@ describe("AddSourcePanel phone camera", () => {
       hid="h1"
       canPairPhone={p.canPairPhone ?? true}
       toDataUrl={async () => "data:image/png;base64,AAAA"}
+      mintCode={null}
       statusOf={p.statusOf}
       onAdded={noop}
       onError={noop}
@@ -439,6 +465,11 @@ describe("EventTimeline", () => {
     expect(container.querySelectorAll('.event-sev[aria-label="critical"]')).toHaveLength(3);
     expect(screen.queryByText("▲")).toBeNull();
   });
+  it("names a paused cloud check instead of 'didn't answer' (P62)", () => {
+    render(<EventTimeline state={{ status: "ready", events: [event({ id: "s", cloud: null, status: "confirmed", cloudSkipped: "paused" })] }} rules={rules} />);
+    expect(screen.getByText("on-device → cloud AI paused, alert sent anyway")).toBeInTheDocument();
+    expect(screen.queryByText(/didn't answer/i)).toBeNull();
+  });
   it("highlights only the newest unacknowledged warning/critical event", () => {
     const { container } = render(
       <EventTimeline
@@ -469,7 +500,7 @@ describe("PairPhoneQr copy", () => {
       else delete (navigator as { clipboard?: unknown }).clipboard;
     };
   };
-  const qr = () => render(<PairPhoneQr url={url} toDataUrl={async () => "data:image/png;base64,AAAA"} />);
+  const qr = () => render(<PairPhoneQr url={url} toDataUrl={async () => "data:image/png;base64,AAAA"} mintCode={null} />);
   it("copies the link", async () => {
     const writeText = vi.fn(async () => {});
     const restore = withClipboard({ writeText });

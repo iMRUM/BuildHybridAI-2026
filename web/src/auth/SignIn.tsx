@@ -4,6 +4,7 @@ import { signInAnonymously } from "firebase/auth";
 import { auth } from "../firebase/app";
 import { useAuth } from "./AuthProvider";
 import { describeSignInError, signInWithGoogle } from "./google";
+import { SignInHint, useSignInHint } from "./SignInHint";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
@@ -20,10 +21,11 @@ export function SignIn({
   signInGuest = () => signInAnonymously(auth),
   demo,
 }: Props) {
-  const { user, loading } = useAuth();
+  const { user, loading, codeError } = useAuth();
   const [params] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { hint, watch } = useSignInHint();
 
   if (!loading && user) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 
@@ -48,18 +50,19 @@ export function SignIn({
           A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.
         </p>
         <div className="stack">
-          <button className="primary block" disabled={busy} onClick={() => run(signInGoogle)}>
+          <button className="primary block" disabled={busy} onClick={() => run(() => watch(signInGoogle()))}>
             Sign in with Google
           </button>
           <button className="block" disabled={busy} onClick={() => run(signInGuest)}>
             Continue as guest
           </button>
         </div>
-        {error && (
+        {(error ?? codeError) && (
           <p role="alert" className="banner error">
-            {error}
+            {error ?? codeError}
           </p>
         )}
+        {hint && <SignInHint url={location.href} />}
         <FirstScreenFooter action={demo} />
       </section>
     </main>

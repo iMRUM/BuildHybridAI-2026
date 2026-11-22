@@ -1,15 +1,19 @@
 // Audio events go straight to the cloud (spec §5.3): one classifyAudio call per sound for
 // all active audio rules on that mic. A smoke-alarm match needs the T3/T4 beep pattern
-// (P06 harness: appliance beeps and kettles fool the model).
+// (P06 harness: appliance beeps and kettles fool the model). Rules cooling down on that
+// mic are left out of the call, and a sound whose rules all cool makes none (P57).
 import type { CooldownGate } from "../../rules/cooldown";
 import { rulesForSource } from "../../rules/merge";
 import type { Rule, Source } from "../../rules/model";
 import type { AudioTriggerEvent } from "../../triggers";
+import { TRIGGER_DEFAULTS } from "../../triggers/defaults";
 import { decide, type CloudResult, type CloudVerifier } from "../cloud";
+import { STOP_REASON, type CloudStop } from "./cap";
 import type { Decision } from "./stats";
 
 export const ALARM_HOLD_MS = 6_000;
-const CLIP_MS = 5_000;
+/** The engine's clip length (P55: 2 s before + 3 s after the trigger). */
+const CLIP_MS = TRIGGER_DEFAULTS.clipBeforeMs + TRIGGER_DEFAULTS.clipAfterMs;
 const KEY_TTL_MS = 60_000;
 const SMOKE_ALARM = "smoke-alarm";
 
@@ -19,6 +23,8 @@ export type AudioWrite = { rule: Rule; result: Extract<CloudResult, { ok: true }
 export type AudioDeps = {
   classify: CloudVerifier["classifyAudio"];
   tryCall: (at: number) => boolean;
+  /** Why the cloud is stopped (P58), for the decision log. */
+  stop: (at: number) => CloudStop | null;
   cooldown: CooldownGate;
   now: () => number;
   setTimer: (fn: () => void, ms: number) => unknown;
@@ -53,18 +59,28 @@ export class AudioCoordinator {
       return;
     }
 
-    const audioRules = rulesForSource(rules, source).filter((r) => r.modality === "audio");
-    if (audioRules.length === 0) return;
+    const mine = rulesForSource(rules, source).filter((r) => r.modality === "audio");
+    if (mine.length === 0) return;
+    // Kept even when nothing is asked, so a follow-up for this sound makes no call either.
     const entry: Entry = { at: e.at, pattern: e.alarmPattern, held: null };
     this.entries.set(key, entry);
 
     const base = { at: e.at, where: "cloud" as const, kind: "audio" as const, sourceId: source.id, sourceName: source.name, room: source.room, framesSent: 0 };
-    const ruleIds = audioRules.map((r) => r.id);
-    if (!this.deps.tryCall(now)) {
-      this.deps.log({ ...base, ruleIds, outcome: "skipped", latencyMs: null, reason: "daily cloud cap" });
+    // P57: a rule cooling down on this mic would drop its event anyway, so it is not asked about.
+    const audioRules = mine.filter((r) => !this.deps.cooldown.cooling(r, source.id, e.at));
+    if (audioRules.length === 0) {
+      this.deps.log({ ...base, ruleIds: mine.map((r) => r.id), outcome: "cooldown", latencyMs: null, reason: "cooling down" });
       return;
     }
-    void this.run(source, audioRules, e, entry, base);
+    const ruleIds = audioRules.map((r) => r.id);
+    const held = mine.filter((r) => !audioRules.includes(r)).map((r) => r.id);
+    // The tile keeps its last verdict rather than read "nothing" into a rule nobody asked.
+    const asked = held.length > 0 ? { ...base, heldRuleIds: held } : base;
+    if (!this.deps.tryCall(now)) {
+      this.deps.log({ ...asked, ruleIds, outcome: "skipped", latencyMs: null, reason: STOP_REASON[this.deps.stop(now) ?? "limit"] });
+      return;
+    }
+    void this.run(source, audioRules, e, entry, asked);
   }
 
   private async run(

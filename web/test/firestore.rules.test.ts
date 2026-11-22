@@ -466,6 +466,141 @@ describe("events", () => {
     await assertFails(updateDoc(ref(), { ruleId: "baby-crying" }));
   });
 
+  it("lets members acknowledge an event that carries escalationResult (P52)", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e1"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), escalatedAt: Timestamp.now(), escalationResult: "no-devices" }),
+      );
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e2"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), escalationResult: "failed" }),
+      );
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("rejects escalationResult from a client (P52)", async () => {
+    await assertFails(setDoc(ref(), event({ escalationResult: "sent" })));
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { escalationResult: "sent" }));
+    await assertFails(updateDoc(ref(sam()), { escalationResult: "sent" }));
+  });
+
+  it("lets members acknowledge an event that carries escalationRecipients (P60)", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e1"),
+        event({
+          status: "confirmed",
+          createdAt: Timestamp.now(),
+          escalatedAt: Timestamp.now(),
+          escalationResult: "sent",
+          escalationRecipients: { sam: "sent", bob: "no-devices" },
+        }),
+      );
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e2"),
+        event({
+          status: "confirmed",
+          createdAt: Timestamp.now(),
+          escalatedAt: Timestamp.now(),
+          escalationResult: "sent",
+          escalationRecipients: { sam: "sent" },
+        }),
+      );
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("lets members acknowledge an event whose escalationRecipients has more than 50 entries (P64)", async () => {
+    const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`u${i}`, "sent"]));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      for (const id of ["e1", "e2"]) {
+        await setDoc(
+          doc(ctx.firestore(), `households/alice/events/${id}`),
+          event({
+            status: "confirmed",
+            createdAt: Timestamp.now(),
+            escalatedAt: Timestamp.now(),
+            escalationResult: "sent",
+            escalationRecipients: many,
+          }),
+        );
+      }
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("rejects escalationRecipients from a client (P60)", async () => {
+    await assertFails(setDoc(ref(), event({ escalationRecipients: {} })));
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { escalationRecipients: { sam: "sent" } }));
+    await assertFails(updateDoc(ref(sam()), { escalationRecipients: { sam: "sent" } }));
+  });
+
+  it("lets members acknowledge an event that carries notifyResult (P61)", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e1"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), notifiedAt: Timestamp.now(), notifyResult: "no-devices" }),
+      );
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e2"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), notifiedAt: Timestamp.now(), notifyResult: "sent" }),
+      );
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("rejects notifyResult from a client (P61)", async () => {
+    await assertFails(setDoc(ref(), event({ notifyResult: "sent" })));
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { notifyResult: "no-devices" }));
+    await assertFails(updateDoc(ref(sam()), { notifyResult: "no-devices" }));
+  });
+
+  it("lets a primary record why the cloud was skipped, only with pending → confirmed (P62)", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertSucceeds(updateDoc(ref(), { status: "confirmed", alertText: "Fire", cloudSkipped: "limit" }));
+    await assertFails(updateDoc(ref(), { cloudSkipped: "paused" }));
+    const e2 = (db = alice()) => doc(db, "households/alice/events/e2");
+    await assertSucceeds(setDoc(e2(), event()));
+    await assertFails(updateDoc(e2(), { cloudSkipped: "limit" }));
+    await assertFails(updateDoc(e2(), { status: "confirmed", cloudSkipped: "later" }));
+    await assertFails(updateDoc(e2(), { status: "dismissed", cloudSkipped: "limit" }));
+    await assertFails(updateDoc(e2(sam()), { status: "confirmed", cloudSkipped: "paused" }));
+    await assertSucceeds(updateDoc(e2(), { status: "confirmed", cloudSkipped: null }));
+    await assertSucceeds(updateDoc(e2(sam()), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }));
+  });
+
+  it("refuses a cloud verdict and cloudSkipped in one write (P68)", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Fire", cloudSkipped: "limit" }));
+    await assertSucceeds(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Fire", cloudSkipped: null }));
+    const e2 = doc(alice(), "households/alice/events/e2");
+    await assertSucceeds(setDoc(e2, event()));
+    await assertSucceeds(updateDoc(e2, { status: "confirmed", alertText: "Fire", cloudSkipped: "limit" }));
+    await assertFails(updateDoc(e2, { cloud })); // nor a verdict after a skip
+  });
+
+  it("rejects cloudSkipped at create (P62)", async () => {
+    await assertFails(setDoc(ref(), event({ cloudSkipped: "limit" })));
+    await assertFails(setDoc(ref(), event({ status: "confirmed", cloudSkipped: "paused" })));
+  });
+
   it("allows a snapshot path inside the household", async () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertSucceeds(updateDoc(ref(), { snapshotPath: "households/alice/snapshots/e1.jpg" }));
@@ -891,5 +1026,13 @@ describe("sounds", () => {
     await assertSucceeds(setDoc(ref(alice()), sound()));
     await assertSucceeds(getDoc(ref(sam())));
     await assertFails(getDoc(ref(mallory())));
+  });
+});
+
+describe("signInCodes (P54)", () => {
+  it("is closed to every client", async () => {
+    await assertFails(getDoc(doc(google("u1"), "signInCodes/x")));
+    await assertFails(setDoc(doc(google("u1"), "signInCodes/x"), { uid: "u1", used: false }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "signInCodes/x")));
   });
 });

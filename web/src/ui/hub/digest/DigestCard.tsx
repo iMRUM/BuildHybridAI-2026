@@ -1,44 +1,49 @@
 // "While you were away" digest and Ask-your-home (P36). Event text only, PREFER_ON_DEVICE;
 // each answer is labelled with where the SDK ran it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { askPrompt, compactLog, digestPrompt, MAX_QUESTION_CHARS, type TextAnswer, type TextAssistant } from "../../../inference/text";
+import { answerAsk, answerDigest, compactLog, MAX_QUESTION_CHARS, type TextAnswer, type TextAssistant } from "../../../inference/text";
 import type { EventDoc } from "../../../rules/model";
 import { ms } from "../format";
 import { DAY_MS, DIGEST_EVENT_LIMIT, firestoreListEvents, useWindowEvents, type ListEvents } from "./window";
 
 export const PRIVACY_NOTE =
-  "Uses event text only, never camera frames. Without on-device AI, the text is sent to Gemini in the cloud.";
+  "Uses event text only, never camera frames. Without on-device AI, or if its answer can't be read, the text is sent to Gemini in the cloud.";
 
 const LABEL: Record<TextAnswer["source"], string> = {
   device: "On-device · Gemini Nano",
   cloud: "Cloud · Gemini",
   unknown: "Unknown source",
+  log: "On-device · from the log",
 };
+// A "log" answer never left the device, so it wears the on-device badge.
+const badgeOf = (s: TextAnswer["source"]) => (s === "log" ? "device" : s);
 
 type Run = { status: "idle" } | { status: "busy" } | { status: "done"; answer: TextAnswer } | { status: "error"; message: string };
 
-type Prompt = string | (() => Promise<string>);
+type Job = () => Promise<TextAnswer>;
 
 /**
- * Runs one prompt at a time; `retry` re-runs the last one. Results of superseded runs are
- * dropped. A prompt may be built asynchronously (Ask re-fetches events first); a failure while
- * building it shows as an error with Retry, like a failed model call.
+ * Runs one job at a time; `retry` re-runs the last one. Results of superseded runs are
+ * dropped. A job may fetch first (Ask re-fetches events); any failure shows as an error with
+ * Retry, like a failed model call.
  */
-function useRun(assistant: TextAssistant) {
+function useRun() {
   const [state, setState] = useState<Run>({ status: "idle" });
-  const last = useRef<Prompt | null>(null);
+  const last = useRef<Job | null>(null);
   const seq = useRef(0);
   const run = useCallback(
-    (prompt: Prompt) => {
-      last.current = prompt;
+    (job: Job) => {
+      last.current = job;
       const id = ++seq.current;
       setState({ status: "busy" });
-      Promise.resolve(typeof prompt === "string" ? prompt : prompt()).then((p) => assistant.ask(p)).then(
-        (answer) => id === seq.current && setState({ status: "done", answer }),
-        (e: unknown) => id === seq.current && setState({ status: "error", message: e instanceof Error ? e.message : String(e) }),
-      );
+      Promise.resolve()
+        .then(job)
+        .then(
+          (answer) => id === seq.current && setState({ status: "done", answer }),
+          (e: unknown) => id === seq.current && setState({ status: "error", message: e instanceof Error ? e.message : String(e) }),
+        );
     },
-    [assistant],
+    [],
   );
   const retry = useCallback(() => last.current !== null && run(last.current), [run]);
   const set = useCallback((s: Run) => {
@@ -61,7 +66,7 @@ function Answer({ run, retry }: { run: Run; retry: () => void }) {
   return (
     <div className="digest-answer">
       <p>{answer.text}</p>
-      <span className={`badge where-badge where-${answer.source} digest-source`}>{LABEL[answer.source]}</span>{" "}
+      <span className={`badge where-badge where-${badgeOf(answer.source)} digest-source`}>{LABEL[answer.source]}</span>{" "}
       <span className="muted">{ms(answer.latencyMs)}</span>
     </div>
   );
@@ -95,8 +100,8 @@ export function DigestCard({
   // One query serves both: Ask covers the last 24 h, the digest the part since last seen.
   const [askFrom, setAskFrom] = useState(() => now() - DAY_MS);
   const events = useWindowEvents(hid, askFrom, refreshKey, list);
-  const digest = useRun(assistant);
-  const ask = useRun(assistant);
+  const digest = useRun();
+  const ask = useRun();
   const [question, setQuestion] = useState("");
 
   const digestEvents = useMemo(() => {
@@ -111,8 +116,8 @@ export function DigestCard({
     const t = nowRef.current();
     const log = compactLog(digestEvents, { now: t });
     if (log.total === 0) setDigest({ status: "idle" });
-    else runDigest(digestPrompt(log, { from: since, now: t }));
-  }, [digestEvents, since, runDigest, setDigest]);
+    else runDigest(() => answerDigest(assistant, log, { from: since, now: t }));
+  }, [digestEvents, since, runDigest, setDigest, assistant]);
 
   const refresh = useCallback(() => {
     setAskFrom(nowRef.current() - DAY_MS);
@@ -136,7 +141,7 @@ export function DigestCard({
     ask.run(async () => {
       const t = nowRef.current();
       const fresh = await list(hid, t - DAY_MS, DIGEST_EVENT_LIMIT);
-      return askPrompt(compactLog(fresh, { now: t }), q, t);
+      return answerAsk(assistant, compactLog(fresh, { now: t }), q, { now: t });
     });
   };
 

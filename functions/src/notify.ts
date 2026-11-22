@@ -130,6 +130,34 @@ type Claim = { state?: string; leaseUntil?: Timestamp };
 
 export type NotifyKind = "primary" | "escalation";
 
+/** P52: what an escalation achieved, stored next to `escalatedAt` so the phone never claims a send that did not happen. */
+export type EscalationResult = "sent" | "no-devices" | "failed";
+
+/** P61: what the primary push achieved, stored next to `notifiedAt` so the hub and phones can say when no phone got it. */
+export type PrimaryResult = "sent" | "no-devices";
+
+/** P60: each backup contact's escalation outcome, keyed by uid, written with `escalationResult`. */
+export type RecipientResults = Record<string, EscalationResult>;
+
+/**
+ * P60: one result per recipient uid. `devices[i]` was sent `responses[i]`. A uid is `sent`
+ * when any of its phones got the push, `failed` when all its sends failed, and
+ * `no-devices` when it had no phone with alerts on.
+ */
+export function recipientResults(
+  uids: string[],
+  devices: { uid: string }[],
+  responses: { success: boolean }[],
+): RecipientResults {
+  const out: RecipientResults = {};
+  for (const uid of uids) out[uid] = "no-devices";
+  devices.forEach((d, i) => {
+    if (responses[i]?.success) out[d.uid] = "sent";
+    else if (out[d.uid] !== "sent") out[d.uid] = "failed";
+  });
+  return out;
+}
+
 export type NotifyResult =
   | "skipped"
   | "already-sent"
@@ -143,6 +171,8 @@ const KINDS = {
   primary: {
     claimId: (eventId: string) => eventId,
     stampField: "notifiedAt",
+    resultField: "notifyResult",
+    recipientsField: null,
     recipients: primaryUids,
     eligible: (ev: unknown) => shouldNotify(ev as EventLike | undefined),
     message: (ev: EventLike, hid: string, eventId: string, tokens: string[], _afterSec: number) =>
@@ -151,6 +181,8 @@ const KINDS = {
   escalation: {
     claimId: (eventId: string) => `${eventId}__escalation`,
     stampField: "escalatedAt",
+    resultField: "escalationResult",
+    recipientsField: "escalationRecipients",
     recipients: secondaryUids,
     eligible: (ev: unknown) => shouldEscalate(ev as EscalationLike | undefined),
     message: (ev: EventLike, hid: string, eventId: string, tokens: string[], afterSec: number) =>
@@ -193,7 +225,10 @@ export async function releaseLease(
  *
  * A transaction claims `pushClaims/{eventId}` with a 60 s lease, so concurrent or
  * redelivered invocations do not double-send. Dead tokens are pruned. Success (or no
- * devices at all) stamps `notifiedAt` and marks the claim `sent`. If every send fails,
+ * devices at all) stamps the kind's fields and marks the claim `sent`:
+ * - primary: `notifiedAt` plus `notifyResult`;
+ * - escalation: `escalatedAt` plus `escalationResult` plus `escalationRecipients` (P60).
+ * If every send fails,
  * this invocation's lease is released and the error is thrown so the trigger retries.
  *
  * Returns `already-sent` when the claim is `sent` or `notifiedAt` is set, and
@@ -232,24 +267,28 @@ export async function notifyEvent(
   const ev = claimed.ev;
   const release = () => releaseLease(db, claimRef, myLease);
 
-  const markSent = async () => {
+  const markSent = async (result: PrimaryResult, recipients: RecipientResults) => {
     const batch = db.batch();
-    batch.update(eventRef, { [kind.stampField]: FieldValue.serverTimestamp() });
+    batch.update(eventRef, {
+      [kind.stampField]: FieldValue.serverTimestamp(),
+      [kind.resultField]: result,
+      ...(kind.recipientsField ? { [kind.recipientsField]: recipients } : {}),
+    });
     batch.set(claimRef, { state: "sent" }, { merge: true });
     await batch.commit();
   };
 
-  let devices: { ref: DocumentReference; token: string }[];
+  let devices: { ref: DocumentReference; token: string; uid: string }[];
+  let uids: string[];
   try {
     const hh = await household.get();
-    const uids = kind.recipients(hh.get("members") as Record<string, string> | undefined);
+    uids = kind.recipients(hh.get("members") as Record<string, string> | undefined);
     const snaps = await Promise.all(
       uids.map((uid) => household.collection(`members/${uid}/devices`).get()),
     );
     devices = snaps
-      .flatMap((s) => s.docs)
-      .map((d) => ({ ref: d.ref, token: d.get("token") as unknown }))
-      .filter((d): d is { ref: DocumentReference; token: string } =>
+      .flatMap((s, i) => s.docs.map((d) => ({ ref: d.ref, token: d.get("token") as unknown, uid: uids[i] })))
+      .filter((d): d is { ref: DocumentReference; token: string; uid: string } =>
         typeof d.token === "string" && d.token.length > 0,
       );
   } catch (err) {
@@ -258,7 +297,7 @@ export async function notifyEvent(
   }
 
   if (devices.length === 0) {
-    await markSent();
+    await markSent("no-devices", recipientResults(uids, [], []));
     logger.info("push", { hid, eventId, tokens: 0, success: 0, failure: 0 });
     return "no-devices";
   }
@@ -288,7 +327,7 @@ export async function notifyEvent(
   });
 
   if (res.successCount > 0) {
-    await markSent();
+    await markSent("sent", recipientResults(uids, devices, res.responses));
     return "sent";
   }
   // Release the lease so the trigger's retry (which may come sooner than 60 s) can re-claim.
@@ -297,7 +336,9 @@ export async function notifyEvent(
 }
 
 /**
- * Gives up on an escalation (e.g. after repeated failures) so the sweep stops retrying it.
+ * Gives up on an escalation (e.g. after repeated failures) so the sweep stops retrying it,
+ * and records `escalationResult: "failed"` on the event unless it already has an outcome or
+ * was acknowledged. It writes no `escalationRecipients`.
  * A claim that is already `sent` or `abandoned` is left alone. Returns whether it changed anything.
  */
 export async function abandonEscalation(
@@ -305,15 +346,23 @@ export async function abandonEscalation(
   hid: string,
   eventId: string,
 ): Promise<boolean> {
-  const claimRef = db
-    .doc(`households/${hid}`)
-    .collection("pushClaims")
-    .doc(KINDS.escalation.claimId(eventId));
+  const household = db.doc(`households/${hid}`);
+  const claimRef = household.collection("pushClaims").doc(KINDS.escalation.claimId(eventId));
+  const eventRef = household.collection("events").doc(eventId);
   const changed = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(claimRef);
+    const [snap, evSnap] = await Promise.all([tx.get(claimRef), tx.get(eventRef)]);
     const state = (snap.data() as Claim | undefined)?.state;
     if (state === "sent" || state === "abandoned") return false;
     tx.set(claimRef, { state: "abandoned" });
+    // Not on an event acked meanwhile: nobody needs to hear it failed (P52 minor).
+    if (
+      evSnap.exists &&
+      evSnap.get("ack") == null &&
+      evSnap.get("escalatedAt") == null &&
+      evSnap.get("escalationResult") == null
+    ) {
+      tx.update(eventRef, { escalationResult: "failed" satisfies EscalationResult });
+    }
     return true;
   });
   if (changed) logger.error("escalation-abandoned", { hid, eventId });

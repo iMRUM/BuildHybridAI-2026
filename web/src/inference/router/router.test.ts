@@ -4,7 +4,7 @@ import type { CloudVerdict, EventInput, PresenceDoc, Rule } from "../../rules/mo
 import type { LiveSource } from "../../sources/types";
 import type { AudioTriggerEvent, FrameCandidate, Pipeline } from "../../triggers";
 import type { CloudResult, CloudVerifier, VisualInput } from "../cloud";
-import type { KV } from "./cap";
+import { DEFAULT_CAP_LIMITS, setCapLimits, type KV } from "./cap";
 import { DEVICE_TIMEOUT_MS, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import type { ClipRecorder } from "./clipRecorder";
 import { createRouter, type RouterRepos } from "./router";
@@ -117,7 +117,7 @@ function setup(
   let tid = 0;
   const events: (EventInput & { id: string })[] = [];
   const verdicts: { id: string; cloud: CloudVerdict; status: string; alertText?: string }[] = [];
-  const failOpen: { id: string; alertText: string }[] = [];
+  const failOpen: { id: string; alertText: string; stop?: string }[] = [];
   const presenceSaves: PresenceDoc[][] = [];
   const repos: RouterRepos = {
     createEvent: vi.fn(async (input: EventInput) => {
@@ -126,7 +126,7 @@ function setup(
       return id;
     }),
     recordCloudVerdict: vi.fn(async (id, cloud, status, alertText) => void verdicts.push({ id, cloud, status, alertText })),
-    failOpenEvent: vi.fn(async (id, alertText) => void failOpen.push({ id, alertText })),
+    failOpenEvent: vi.fn(async (id, alertText, stop) => void failOpen.push({ id, alertText, ...(stop ? { stop } : {}) })),
     savePresence: vi.fn(async (docs) => void presenceSaves.push(docs)),
     loadPresence: vi.fn(async () => []),
   };
@@ -223,7 +223,8 @@ describe("createRouter: on-device path", () => {
     expect(t.events[0].device).toMatchObject({ match: true, personPresent: false });
     expect(t.verifier.verifyVisual).toHaveBeenCalledTimes(1);
     const vin = t.verifier.verifyVisual.mock.calls[0][0] as VisualInput;
-    expect(vin.frames).toHaveLength(3);
+    // P46: the fire question is confirmed on the newest frame only (cloudFramesFor).
+    expect(vin.frames).toHaveLength(1);
     expect(vin.unattended).toBe(true);
     expect(t.verdicts).toEqual([
       expect.objectContaining({ id: "e1", status: "confirmed", alertText: expect.stringContaining("Kitchen") }),
@@ -231,7 +232,7 @@ describe("createRouter: on-device path", () => {
     const s = t.router.stats.snapshot();
     expect(s.device.checks).toBe(1);
     expect(s.cloud.confirmed).toBe(1);
-    expect(s.framesUploaded.confirm).toBe(3);
+    expect(s.framesUploaded.confirm).toBe(1); // counts what left the home, not the ring
     expect(s.cloud.tokens).toBe(1030);
     expect(s.log.every((d) => d.sourceId === "cam1")).toBe(true);
   });
@@ -251,7 +252,8 @@ describe("createRouter: on-device path", () => {
     t.pipe.emit("frame-candidate", c);
     await t.flush();
     const vin = t.verifier.verifyVisual.mock.calls[0][0] as VisualInput;
-    expect(vin.frames).toHaveLength(4);
+    expect(vin.frames).toHaveLength(1);
+    expect(vin.frames[0].data).toBe(btoa("r4")); // the newest frame of the ring as captured
   });
 
   it("person present in the frame → fire-attended event", async () => {
@@ -307,7 +309,49 @@ describe("createRouter: on-device path", () => {
     await t.flush();
     expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
     expect(t.failOpen).toHaveLength(1);
+    expect(t.failOpen[0]).toMatchObject({ stop: "limit" }); // P62
     expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ reason: "daily cloud cap" });
+  });
+
+  it("a refused capped write is retried without the stop and still alerts once (P68)", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 0, calls: 500 }));
+    const t = setup({ kv });
+    const failOpen = t.repos.failOpenEvent as ReturnType<typeof vi.fn>;
+    failOpen.mockRejectedValueOnce(new Error("permission-denied")); // e.g. rules older than P62
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+    expect(failOpen).toHaveBeenCalledTimes(2);
+    expect(failOpen.mock.calls[0]![2]).toBe("limit");
+    expect(failOpen.mock.calls[1]![2]).toBeUndefined();
+    expect(failOpen.mock.calls[1]![1]).toBe(failOpen.mock.calls[0]![1]);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
+  it("cloud paused by the owner → fail open, logged as paused (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const t = setup();
+      await t.router.start();
+      t.attach();
+      t.setReply(reply(true, false));
+      t.setNow(t.getNow() + WINDOW_MS);
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+      await t.flush();
+      expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+      expect(t.failOpen).toHaveLength(1);
+      expect(t.failOpen[0]).toMatchObject({ stop: "paused" }); // P62
+      expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ outcome: "undecided", reason: "cloud paused" });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
   });
 
   it("a motion candidate overtakes a queued heartbeat while the worker is busy", async () => {
@@ -483,6 +527,39 @@ describe("createRouter: without Nano", () => {
     expect(s.cloud.vision).toBe(2);
     expect(s.cloud.capped).toBe(1);
     expect(s.framesUploaded.vision).toBe(1);
+    // P58: waiting out the 10 s interval is not a stop, so it carries no stop reason.
+    expect(s.log.find((d) => d.outcome === "capped")?.reason).toBeUndefined();
+  });
+
+  it("cloud vision at the daily frame limit is logged as the cap (P58)", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 300, calls: 10 }));
+    const t = setup({ avail: "unavailable", kv });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.cloudVision).not.toHaveBeenCalled();
+    expect(t.router.stats.snapshot().log.find((d) => d.outcome === "capped")).toMatchObject({ reason: "daily cloud cap" });
+  });
+
+  it("cloud vision while the cloud is paused is logged as paused (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const t = setup({ avail: "unavailable" });
+      await t.router.start();
+      t.attach();
+      t.router.consent.give();
+      t.setNow(t.getNow() + 2 * WINDOW_MS);
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+      await t.flush();
+      expect(t.cloudVision).not.toHaveBeenCalled();
+      expect(t.router.stats.snapshot().log.find((d) => d.outcome === "capped")).toMatchObject({ reason: "cloud paused" });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
   });
 
   it("Nano returning ends cloud vision and clears consent", async () => {
@@ -536,6 +613,34 @@ describe("createRouter: audio", () => {
       expect.objectContaining({ ruleId: "baby-crying", status: "confirmed", device: null, modality: "audio", room: "Nursery" }),
     ]);
     expect(t.router.stats.snapshot().cloud.audio).toBe(1);
+  });
+
+  it("a looping sound on one mic stops reaching the cloud while its rule cools (P57)", async () => {
+    const t = setup({ rules: BUILTINS.filter((b) => b.id === "baby-crying") });
+    await t.router.start();
+    const mic = fakeSource("mic1", "Nursery", ["audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: mic, pipeline: pipe.p });
+    const cry = (): AudioTriggerEvent => ({
+      sourceId: "mic1", sourceName: "mic1 cam", room: "Nursery", reason: "sustained", at: t.getNow(),
+      levelDbfs: -20, floorDbfs: -50, alarmPattern: null, frame: null, clip: async () => new Blob(["wav"], { type: "audio/wav" }),
+    });
+    const start = t.getNow();
+    pipe.emit("audio-event", cry());
+    await t.flush();
+    for (const dt of [10_000, 20_000, 30_000]) {
+      await t.advance(start + dt);
+      pipe.emit("audio-event", cry());
+      await t.flush();
+    }
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(1);
+    expect(t.events).toHaveLength(1);
+    expect(t.router.stats.snapshot().cloud.audio).toBe(1);
+    const baby = BUILTINS.find((b) => b.id === "baby-crying")!;
+    await t.advance(start + baby.cooldownSec * 1000);
+    pipe.emit("audio-event", cry());
+    await t.flush();
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(2);
   });
 });
 
