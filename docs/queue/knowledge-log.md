@@ -689,3 +689,18 @@ Dated entries, newest last. Grep, do not read whole.
   - Gemini TTS blocks some "(sobbing)" stage text (SAFETY); a style line like "Say while crying" works instead.
 - **Next (optional, not queued):** speak the check-in question with Gemini TTS instead of `speechSynthesis`; real recorded replies (the owner's voice, a real TV) to confirm the synthetic numbers.
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting so the v2 check-in prompt goes live on `hearthguard-2026`.
+
+## 2026-11-22: P50 judge-session cost model and caps done
+
+- **What changed:** a cost ledger for every cloud model call (`web/src/inference/cost/`, `hearthguardCost.summary()` in the console, `?costlog=1`). One daily cap per browser now covers every cloud call (router, text assistants, check-in, TTS), with limits and a `cloud_enabled` kill switch in Remote Config, re-read every 15 minutes. Evidence: `docs/evidence/cost.md`.
+- **Key numbers (quota build):** judge session $0.016 with Nano, $0.020 without (1.5 min); a forgotten demo tab is stopped by the browser cap (about $0.65/day); a Nano home with no events costs $0.
+- **Set on `hearthguard-2026`:** Remote Config 800 calls / 300 frames per browser; AI Logic 50 requests/min per user (all regions); Gemini API flash-lite 10,000 requests/day; budget alert at 25/50/90/100% of ₪30. All read back.
+- **Lessons:**
+  - Looping demo audio is the main cost: every trigger is a cloud call, even while the rule's cooldown will drop the event.
+  - One spoken alert (TTS) costs about as much as four audio checks; phrases are cached per text.
+  - Cloud vision has its own call path (`cloudVisionRunner` in `deviceModel.ts`), separate from the verifier.
+  - The Cloud console lists the AI Logic per-user limit once per region (43 rows); the `(default)` row does not apply.
+- **Blockers:** none.
+- **Next:** deploy master's hosting to `hearthguard-2026` so the new caps and kill switch go live; queue the new work below.
+- **New work:** skip the audio cloud check while every matching rule is in cooldown (P55's area: `web/src/inference/router/audio.ts`); camera tiles at the cap say "Cloud didn't answer" instead of naming the limit; a separate "Cloud AI is paused" message for `cloud_enabled=false`.
+- **Owner owes:** OK to deploy hosting to `hearthguard-2026` (P50 itself did not deploy the judged app).
