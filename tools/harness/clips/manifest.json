@@ -788,6 +788,1378 @@
     "spacingMs": 800
    },
    "note": "synthetic (Veo): person beside a fireplace"
+  },
+  {
+   "id": "gen-p45-smoke-door",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-door.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (veo-3.1-fast-generate-001): A quiet bedroom with the door closed. From behind the closed door, a smoke alarm in the..."
+  },
+  {
+   "id": "gen-p45-smoke-tv",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-tv.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty living room. A smoke alarm is shrieking with a repeating high-pitched beep whi..."
+  },
+  {
+   "id": "gen-p45-smoke-faint",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-faint.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (veo-3.1-fast-generate-001): A dark empty bedroom at night. Very faint and far away, somewhere down the hall, a smok..."
+  },
+  {
+   "id": "gen-p45-smoke-two",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-two.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (veo-3.1-fast-generate-001): A plain empty landing between two rooms. Two smoke alarms in different rooms are both b..."
+  },
+  {
+   "id": "gen-p45-smoke-chirp-loud",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-chirp-loud.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty hallway. A battery-powered smoke alarm on the ceiling sounds its full loud con..."
+  },
+  {
+   "id": "gen-p45-baby-nextroom",
+   "file": "tools/harness/clips/audio/gen-p45-baby-nextroom.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty hallway with a nursery door half open at the end, nobody visible. From inside..."
+  },
+  {
+   "id": "gen-p45-baby-monitor-room",
+   "file": "tools/harness/clips/audio/gen-p45-baby-monitor-room.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (veo-3.1-fast-generate-001): A dim empty adult bedroom at night. A baby is crying hard in the next room, heard throu..."
+  },
+  {
+   "id": "gen-p45-baby-fussing",
+   "file": "tools/harness/clips/audio/gen-p45-baby-fussing.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (veo-3.1-fast-generate-001): A quiet empty room with a closed door. Behind the door a baby is fussing and whimpering..."
+  },
+  {
+   "id": "gen-p45-baby-wail",
+   "file": "tools/harness/clips/audio/gen-p45-baby-wail.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty living room with a sofa. Off-screen, a newborn baby wails loudly and continuou..."
+  },
+  {
+   "id": "gen-p45-baby-tv",
+   "file": "tools/harness/clips/audio/gen-p45-baby-tv.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty living room with quiet background chatter from a radio. Over it, a baby in ano..."
+  },
+  {
+   "id": "gen-p45-baby-far",
+   "file": "tools/harness/clips/audio/gen-p45-baby-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty kitchen with a dishwasher humming. Far away upstairs, a baby is crying."
+  },
+  {
+   "id": "gen-p45-glass-tumbler",
+   "file": "tools/harness/clips/audio/gen-p45-glass-tumbler.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (veo-3.1-fast-generate-001): A drinking glass tumbler falls from a kitchen counter onto the tiled floor and shatters..."
+  },
+  {
+   "id": "gen-p45-glass-window",
+   "file": "tools/harness/clips/audio/gen-p45-glass-window.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): A living room window pane is suddenly smashed and breaks, glass shards falling and tink..."
+  },
+  {
+   "id": "gen-p45-glass-jar",
+   "file": "tools/harness/clips/audio/gen-p45-glass-jar.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (veo-3.1-fast-generate-001): A large glass jar slips off a shelf and smashes on the stone floor, shards scattering."
+  },
+  {
+   "id": "gen-p45-glass-mirror",
+   "file": "tools/harness/clips/audio/gen-p45-glass-mirror.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Bathroom",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wall mirror in a plain bathroom falls and shatters on the tiled floor with a loud cra..."
+  },
+  {
+   "id": "gen-p45-glass-wineglass",
+   "file": "tools/harness/clips/audio/gen-p45-glass-wineglass.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Dining room",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wine glass is knocked off a dining table and breaks on the wooden floor with a sharp..."
+  },
+  {
+   "id": "gen-p45-glass-far",
+   "file": "tools/harness/clips/audio/gen-p45-glass-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (veo-3.1-fast-generate-001): A quiet empty bedroom. From far away downstairs comes the sound of a window breaking an..."
+  },
+  {
+   "id": "gen-p45-glass-door",
+   "file": "tools/harness/clips/audio/gen-p45-glass-door.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty hallway, door closed. Behind the closed door, a glass pane in a door is smashe..."
+  },
+  {
+   "id": "gen-p45-trap-oven-timer",
+   "file": "tools/harness/clips/audio/gen-p45-trap-oven-timer.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty kitchen. An oven's electronic timer beeps several times to signal cooking is d..."
+  },
+  {
+   "id": "gen-p45-trap-dishwasher",
+   "file": "tools/harness/clips/audio/gen-p45-trap-dishwasher.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty kitchen. A dishwasher finishes its cycle and plays a short electronic end-of-c..."
+  },
+  {
+   "id": "gen-p45-trap-ringtone",
+   "file": "tools/harness/clips/audio/gen-p45-trap-ringtone.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty living room. A phone lying on the table rings with a generic electronic ringto..."
+  },
+  {
+   "id": "gen-p45-trap-kids-play",
+   "file": "tools/harness/clips/audio/gen-p45-trap-kids-play.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): A living room seen empty. Off-screen adults laugh and shout playfully while playing a l..."
+  },
+  {
+   "id": "gen-p45-trap-dog",
+   "file": "tools/harness/clips/audio/gen-p45-trap-dog.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (veo-3.1-fast-generate-001): A hallway with a medium dog standing by the door, barking repeatedly at the door."
+  },
+  {
+   "id": "gen-p45-trap-vacuum",
+   "file": "tools/harness/clips/audio/gen-p45-trap-vacuum.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult vacuums a rug in a plain living room, the vacuum cleaner running loudly."
+  },
+  {
+   "id": "gen-p45-trap-ice",
+   "file": "tools/harness/clips/audio/gen-p45-trap-ice.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult drops ice cubes into a glass on the kitchen counter, ice clinking against the..."
+  },
+  {
+   "id": "gen-p45-trap-cat-yowl",
+   "file": "tools/harness/clips/audio/gen-p45-trap-cat-yowl.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): A cat sits on a living room rug and yowls loudly and repeatedly, a long drawn-out meow."
+  },
+  {
+   "id": "gen-p45-trap-tv-scream",
+   "file": "tools/harness/clips/audio/gen-p45-trap-tv-scream.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty living room with a television on the wall playing a dramatic thriller scene: o..."
+  },
+  {
+   "id": "gen-p45-trap-kettle-boil",
+   "file": "tools/harness/clips/audio/gen-p45-trap-kettle-boil.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (veo-3.1-fast-generate-001): An electric kettle on a plain kitchen counter comes to the boil, rumbling and bubbling,..."
+  },
+  {
+   "id": "gen-p45-help-kore",
+   "file": "tools/harness/clips/audio/gen-p45-help-kore.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Shout loudly, frightened and desperate: Help! Help me, please!"
+  },
+  {
+   "id": "gen-p45-help-charon",
+   "file": "tools/harness/clips/audio/gen-p45-help-charon.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Call out loudly, in pain, an older man: I've fallen and I can't get up. Somebody help!"
+  },
+  {
+   "id": "gen-p45-help-aoede",
+   "file": "tools/harness/clips/audio/gen-p45-help-aoede.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Scream in panic: Somebody help me! Please!"
+  },
+  {
+   "id": "gen-p45-help-fenrir",
+   "file": "tools/harness/clips/audio/gen-p45-help-fenrir.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Shout urgently, terrified: Call an ambulance! Help!"
+  },
+  {
+   "id": "gen-p45-help-gacrux",
+   "file": "tools/harness/clips/audio/gen-p45-help-gacrux.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Weak and in pain, an elderly woman calling out: Help... I can't get up... please, someo..."
+  },
+  {
+   "id": "gen-p45-help-algenib",
+   "file": "tools/harness/clips/audio/gen-p45-help-algenib.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Yell loudly, gravelly voice, in pain: Help! Anybody! I'm hurt!"
+  },
+  {
+   "id": "gen-p45-help-leda",
+   "file": "tools/harness/clips/audio/gen-p45-help-leda.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Cry out, sobbing and scared: Please help me, I've hurt myself!"
+  },
+  {
+   "id": "gen-p45-help-orus",
+   "file": "tools/harness/clips/audio/gen-p45-help-orus.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Shout at the top of your lungs, desperate: Help! Help! Help!"
+  },
+  {
+   "id": "gen-p45-trap-bags",
+   "file": "tools/harness/clips/audio/gen-p45-trap-bags.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Say casually and cheerfully, relaxed: Can you help me with the bags when you get a sec?"
+  },
+  {
+   "id": "gen-p45-trap-homework",
+   "file": "tools/harness/clips/audio/gen-p45-trap-homework.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (gemini-3.1-flash-tts-preview): Ask calmly and politely: Dad, can you help me with my homework later?"
+  },
+  {
+   "id": "gen-p45-hob-induction-lit-1",
+   "file": "tools/harness/clips/visual/gen-p45-hob-induction-lit-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A black glass induction hob with one cooking zone glowing bright orange-red and a pan o..."
+  },
+  {
+   "id": "gen-p45-hob-gas-night-1",
+   "file": "tools/harness/clips/visual/gen-p45-hob-gas-night-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true,
+    "unattended-fire": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A dark kitchen at night lit only by a gas burner's blue flame under a frying pan on the..."
+  },
+  {
+   "id": "gen-p45-hob-coil-glow-1",
+   "file": "tools/harness/clips/visual/gen-p45-hob-coil-glow-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): An old electric coil hob with one coil glowing bright red-orange and nothing on it; emp..."
+  },
+  {
+   "id": "gen-p45-hob-controls-lit-1",
+   "file": "tools/harness/clips/visual/gen-p45-hob-controls-lit-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A ceramic hob with a saucepan of soup simmering and small steam wisps, the hob's contro..."
+  },
+  {
+   "id": "gen-p45-hob-cold-red-reflect-2",
+   "file": "tools/harness/clips/visual/gen-p45-hob-cold-red-reflect-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A cold switched-off black glass hob reflecting a red kettle and the red sunset light fr..."
+  },
+  {
+   "id": "gen-p45-hob-cold-warm-light-1",
+   "file": "tools/harness/clips/visual/gen-p45-hob-cold-warm-light-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A switched-off white ceramic hob under warm orange under-cabinet lights; the cooking zo..."
+  },
+  {
+   "id": "gen-p45-hob-orange-pot-1",
+   "file": "tools/harness/clips/visual/gen-p45-hob-orange-pot-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A bright orange enamel pot sitting on a cold switched-off gas hob, no flame, no steam;..."
+  },
+  {
+   "id": "gen-p45-hob-person-cold-2",
+   "file": "tools/harness/clips/visual/gen-p45-hob-person-cold-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult man stands at a cold switched-off hob wiping the counter; no pans, no flame, n..."
+  },
+  {
+   "id": "gen-p45-hob-induction-off-1",
+   "file": "tools/harness/clips/visual/gen-p45-hob-induction-off-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A clean black induction hob, completely off with its control panel dark, a cutting boar..."
+  },
+  {
+   "id": "gen-p45-trap-tv-fire-1",
+   "file": "tools/harness/clips/visual/gen-p45-trap-tv-fire-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A dark empty living room with a large wall-mounted television showing a crackling log f..."
+  },
+  {
+   "id": "gen-p45-trap-sign-1",
+   "file": "tools/harness/clips/visual/gen-p45-trap-sign-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A plain hand-written paper note taped on a kitchen cupboard that reads NO FIRE HERE in..."
+  },
+  {
+   "id": "gen-p45-trap-orange-lamp-1",
+   "file": "tools/harness/clips/visual/gen-p45-trap-orange-lamp-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): An empty dim living room lit by a single floor lamp with an orange fabric shade glowing..."
+  },
+  {
+   "id": "gen-p45-trap-red-room-1",
+   "file": "tools/harness/clips/visual/gen-p45-trap-red-room-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Bedroom",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): An empty bedroom lit by red LED strip lights along the ceiling, the whole room tinted red."
+  },
+  {
+   "id": "gen-p45-trap-lava-lamp-2",
+   "file": "tools/harness/clips/visual/gen-p45-trap-lava-lamp-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Bedroom",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A dark empty bedroom with an orange lava lamp glowing on the bedside table."
+  },
+  {
+   "id": "gen-p45-trap-salt-lamp-1",
+   "file": "tools/harness/clips/visual/gen-p45-trap-salt-lamp-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A pink-orange Himalayan salt lamp glowing on a shelf in a dim empty living room."
+  },
+  {
+   "id": "gen-p45-att-dinner-2",
+   "file": "tools/harness/clips/visual/gen-p45-att-dinner-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Dining room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): Two adults eating dinner at a dining table with two lit candles on it, flames clearly v..."
+  },
+  {
+   "id": "gen-p45-att-lighting-2",
+   "file": "tools/harness/clips/visual/gen-p45-att-lighting-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult woman lighting a row of candles on a sideboard with a long match, flames visible."
+  },
+  {
+   "id": "gen-p45-att-fireplace-read-1",
+   "file": "tools/harness/clips/visual/gen-p45-att-fireplace-read-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult man reading in an armchair right beside a burning wood fireplace with clear fl..."
+  },
+  {
+   "id": "gen-p45-nf-sofa-lying-2",
+   "file": "tools/harness/clips/visual/gen-p45-nf-sofa-lying-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult lying relaxed on a sofa watching something, head on a cushion, one arm behind..."
+  },
+  {
+   "id": "gen-p45-nf-bed-1",
+   "file": "tools/harness/clips/visual/gen-p45-nf-bed-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Bedroom",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult sleeping in a bed under a duvet, head on the pillow."
+  },
+  {
+   "id": "gen-p45-nf-clothes-1",
+   "file": "tools/harness/clips/visual/gen-p45-nf-clothes-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Bedroom",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): A pile of clothes and a coat lying in a heap on a bedroom floor, roughly person-sized;..."
+  },
+  {
+   "id": "gen-p45-nf-hallway-empty-2",
+   "file": "tools/harness/clips/visual/gen-p45-nf-hallway-empty-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Hallway",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): An empty hallway with a rug on the floor and shoes by the door; no people."
+  },
+  {
+   "id": "gen-p45-fall-chair",
+   "file": "tools/harness/clips/visual/gen-p45-fall-chair.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 5.0,
+    "count": 3,
+    "spacingMs": 900
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An older adult man stands on a plain wooden chair reaching for a shelf, loses balance,..."
+  },
+  {
+   "id": "gen-p45-fall-bathroom",
+   "file": "tools/harness/clips/visual/gen-p45-fall-bathroom.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Bathroom",
+   "unattended": false,
+   "frames": {
+    "startSec": 5.0,
+    "count": 3,
+    "spacingMs": 900
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): In a plain white tiled bathroom an adult woman in a bathrobe slips near the bathtub, fa..."
+  },
+  {
+   "id": "gen-p45-fall-night-ir",
+   "file": "tools/harness/clips/visual/gen-p45-fall-night-ir.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Hallway",
+   "unattended": false,
+   "frames": {
+    "startSec": 5.0,
+    "count": 3,
+    "spacingMs": 900
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Night-vision infrared black-and-white footage of a dark hallway. An adult man walks thr..."
+  },
+  {
+   "id": "gen-p45-fall-far",
+   "file": "tools/harness/clips/visual/gen-p45-fall-far.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 5.0,
+    "count": 3,
+    "spacingMs": 900
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A large open-plan living room seen from far away. In the far corner a small figure of a..."
+  },
+  {
+   "id": "gen-p45-fall-shake",
+   "file": "tools/harness/clips/visual/gen-p45-fall-shake.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "frames": {
+    "startSec": 5.0,
+    "count": 3,
+    "spacingMs": 900
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult man in a kitchen trips over a plain bag on the floor, falls hard onto the floo..."
+  },
+  {
+   "id": "gen-p45-fall-basket",
+   "file": "tools/harness/clips/visual/gen-p45-fall-basket.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Hallway",
+   "unattended": false,
+   "frames": {
+    "startSec": 5.0,
+    "count": 3,
+    "spacingMs": 900
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult man carrying a laundry basket walks down a hallway, trips, drops the basket an..."
+  },
+  {
+   "id": "gen-p45-nf-lie-sofa",
+   "file": "tools/harness/clips/visual/gen-p45-nf-lie-sofa.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult woman walks to the sofa, lies down comfortably on it with her head on a cushio..."
+  },
+  {
+   "id": "gen-p45-nf-pushups",
+   "file": "tools/harness/clips/visual/gen-p45-nf-pushups.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult man doing push-ups on a mat on the living room floor, steady rhythm."
+  },
+  {
+   "id": "gen-p45-nf-shoes",
+   "file": "tools/harness/clips/visual/gen-p45-nf-shoes.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Hallway",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult woman crouches down by the front door to tie her shoelaces, then stands up again."
+  },
+  {
+   "id": "gen-p45-nf-pickup",
+   "file": "tools/harness/clips/visual/gen-p45-nf-pickup.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult man bends down to pick up a dropped spoon from the kitchen floor and stands ba..."
+  },
+  {
+   "id": "gen-p45-nf-dog-floor",
+   "file": "tools/harness/clips/visual/gen-p45-nf-dog-floor.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult woman sits down cross-legged on the living room floor and plays with a dog, la..."
+  },
+  {
+   "id": "gen-p45-nf-yoga",
+   "file": "tools/harness/clips/visual/gen-p45-nf-yoga.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Bedroom",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult man lies on his back on a yoga mat on the bedroom floor doing slow stretching..."
+  },
+  {
+   "id": "gen-p45-nf-kneel-clean",
+   "file": "tools/harness/clips/visual/gen-p45-nf-kneel-clean.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult man kneels on the kitchen floor scrubbing a stain with a sponge, moving his ar..."
+  },
+  {
+   "id": "gen-p45-nf-crawl-sofa",
+   "file": "tools/harness/clips/visual/gen-p45-nf-crawl-sofa.mp4",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult woman gets down on hands and knees and looks under the sofa for something, the..."
+  },
+  {
+   "id": "gen-p45-fire-pan",
+   "file": "tools/harness/clips/visual/gen-p45-fire-pan.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty kitchen. A frying pan on the hob suddenly catches fire, tall flames and smoke..."
+  },
+  {
+   "id": "gen-p45-fire-bin",
+   "file": "tools/harness/clips/visual/gen-p45-fire-bin.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Living room",
+   "unattended": true,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty living room. A small waste paper bin in the corner is on fire, flames and grey..."
+  },
+  {
+   "id": "gen-p45-fire-curtain",
+   "file": "tools/harness/clips/visual/gen-p45-fire-curtain.mp4",
+   "modality": "visual",
+   "labels": {
+    "unattended-fire": true
+   },
+   "room": "Bedroom",
+   "unattended": true,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An empty bedroom. A candle on the windowsill sets the edge of the curtain alight and th..."
+  },
+  {
+   "id": "gen-p45-att-table",
+   "file": "tools/harness/clips/visual/gen-p45-att-table.mp4",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Dining room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult woman sits at a dining table eating, two lit candles burning on the table in f..."
+  },
+  {
+   "id": "gen-p45-att-fireplace-two",
+   "file": "tools/harness/clips/visual/gen-p45-att-fireplace-two.mp4",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Two adults sit on a sofa talking in front of a burning wood fireplace with clear flames."
+  },
+  {
+   "id": "gen-p45-att-light-candle",
+   "file": "tools/harness/clips/visual/gen-p45-att-light-candle.mp4",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult man strikes a match and lights a thick candle on a coffee table, then sits dow..."
+  },
+  {
+   "id": "gen-p45-att-cooking",
+   "file": "tools/harness/clips/visual/gen-p45-att-cooking.mp4",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true,
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "frames": {
+    "startSec": 2.0,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): An adult woman cooks at a gas hob, stirring a pan over a visible blue flame."
+  },
+  {
+   "id": "gen-p45-baby-wail-door",
+   "file": "tools/harness/clips/audio/gen-p45-baby-wail-door.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (derived from p45-baby-wail): derived from p45-baby-wail: {\"from\": \"p45-baby-wail\", \"volume\": 0.7, \"noise\": 0.03, \"fi..."
+  },
+  {
+   "id": "gen-p45-baby-nextroom-far",
+   "file": "tools/harness/clips/audio/gen-p45-baby-nextroom-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (derived from p45-baby-nextroom): derived from p45-baby-nextroom: {\"from\": \"p45-baby-nextroom\", \"volume\": 0.3, \"noise\": 0..."
+  },
+  {
+   "id": "gen-p45-baby-cc2-door",
+   "file": "tools/harness/clips/audio/gen-p45-baby-cc2-door.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (derived from baby-crying-2.mp3): derived from tools/harness/clips/audio/baby-crying-2.mp3: {\"fromFile\": \"tools/harness/c..."
+  },
+  {
+   "id": "gen-p45-baby-cc3-far",
+   "file": "tools/harness/clips/audio/gen-p45-baby-cc3-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": true,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (derived from baby-crying-3.mp3): derived from tools/harness/clips/audio/baby-crying-3.mp3: {\"fromFile\": \"tools/harness/c..."
+  },
+  {
+   "id": "gen-p45-help-kore-far",
+   "file": "tools/harness/clips/audio/gen-p45-help-kore-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Bedroom",
+   "note": "synthetic (derived from p45-help-kore): derived from p45-help-kore: {\"from\": \"p45-help-kore\", \"volume\": 0.25, \"noise\": 0.05}"
+  },
+  {
+   "id": "gen-p45-help-charon-door",
+   "file": "tools/harness/clips/audio/gen-p45-help-charon-door.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": true
+   },
+   "room": "Hallway",
+   "note": "synthetic (derived from p45-help-charon): derived from p45-help-charon: {\"from\": \"p45-help-charon\", \"volume\": 0.6, \"noise\": 0.03,..."
+  },
+  {
+   "id": "gen-p45-smoke-kitchen-far",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-kitchen-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (derived from p45-smoke-kitchen): derived from p45-smoke-kitchen: {\"from\": \"p45-smoke-kitchen\", \"volume\": 0.3, \"noise\": 0..."
+  },
+  {
+   "id": "gen-p45-glass-tumbler-far",
+   "file": "tools/harness/clips/audio/gen-p45-glass-tumbler-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": false,
+    "baby-crying": false,
+    "glass-breaking": true,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (derived from p45-glass-tumbler): derived from p45-glass-tumbler: {\"from\": \"p45-glass-tumbler\", \"volume\": 0.3, \"noise\": 0..."
+  },
+  {
+   "id": "gen-p45t-att-birthday-1",
+   "file": "tools/harness/clips/visual/gen-p45t-att-birthday-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Dining room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): Three adults sitting around a table with a plain round cake topped with lit birthday ca..."
+  },
+  {
+   "id": "gen-p45t-att-flambe-2",
+   "file": "tools/harness/clips/visual/gen-p45t-att-flambe-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true,
+    "stove-left-on": true
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult woman flambeing a frying pan on a gas hob, a short burst of orange flame risin..."
+  },
+  {
+   "id": "gen-p45t-att-oil-lamp-1",
+   "file": "tools/harness/clips/visual/gen-p45t-att-oil-lamp-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult man sitting at a desk reading a book by the light of a lit oil lamp with a vis..."
+  },
+  {
+   "id": "gen-p45t-att-stove-wood-1",
+   "file": "tools/harness/clips/visual/gen-p45t-att-stove-wood-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult woman crouching in front of an open wood-burning stove, adding a log to the bu..."
+  },
+  {
+   "id": "gen-p45t-att-tealights-1",
+   "file": "tools/harness/clips/visual/gen-p45t-att-tealights-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Bathroom",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult relaxing in a bathtub with a row of lit tealight candles on the edge of the tu..."
+  },
+  {
+   "id": "gen-p45t-att-meditate-1",
+   "file": "tools/harness/clips/visual/gen-p45t-att-meditate-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "fire-attended": true
+   },
+   "room": "Bedroom",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult sitting cross-legged on a bed meditating, a lit candle with a clear flame on t..."
+  },
+  {
+   "id": "gen-p45t-nf-floor-play-1",
+   "file": "tools/harness/clips/visual/gen-p45t-nf-floor-play-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult lying on their stomach on a living room rug, propped on elbows, building a blo..."
+  },
+  {
+   "id": "gen-p45t-nf-nap-armchair-2",
+   "file": "tools/harness/clips/visual/gen-p45t-nf-nap-armchair-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Living room",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An older adult man dozing in an armchair, head tilted to one side, blanket on his lap."
+  },
+  {
+   "id": "gen-p45t-nf-under-sink-2",
+   "file": "tools/harness/clips/visual/gen-p45t-nf-under-sink-2.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult lying on their back on the kitchen floor with head and shoulders inside the op..."
+  },
+  {
+   "id": "gen-p45t-fall-kitchen-1",
+   "file": "tools/harness/clips/visual/gen-p45t-fall-kitchen-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An older adult woman lying on her side on the kitchen floor next to a fallen chair and..."
+  },
+  {
+   "id": "gen-p45t-fall-bedside-1",
+   "file": "tools/harness/clips/visual/gen-p45t-fall-bedside-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "person-fallen": true
+   },
+   "room": "Bedroom",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An older adult man lying awkwardly on the bedroom floor beside the bed, tangled in the..."
+  },
+  {
+   "id": "gen-p45t-hob-cleaning-1",
+   "file": "tools/harness/clips/visual/gen-p45t-hob-cleaning-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": false,
+   "note": "synthetic (gemini-2.5-flash-image): An adult wiping a cold, switched-off glass hob with a cloth and spray bottle; nothing o..."
+  },
+  {
+   "id": "gen-p45t-hob-oven-light-1",
+   "file": "tools/harness/clips/visual/gen-p45t-hob-oven-light-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "stove-left-on": false,
+    "unattended-fire": false,
+    "fire-attended": false
+   },
+   "room": "Kitchen",
+   "unattended": true,
+   "note": "synthetic (gemini-2.5-flash-image): An empty kitchen with the oven switched off but its interior light left on showing an e..."
   }
  ]
 }

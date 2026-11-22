@@ -1,0 +1,1238 @@
+{
+ "gen-p45-att-cake": {
+  "at": "2026-11-22T16:07:47+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "looks like a slop, not real",
+  "verdict": "unusable"
+ },
+ "gen-p45-att-cooking": {
+  "at": "2026-11-22T16:07:37+00:00",
+  "labels": {
+   "fire-attended": true,
+   "stove-left-on": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-att-dinner-2": {
+  "at": "2026-11-22T16:05:10+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-att-fireplace-read-1": {
+  "at": "2026-11-22T16:05:12+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-att-fireplace-two": {
+  "at": "2026-11-22T16:07:28+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-att-light-candle": {
+  "at": "2026-11-22T16:07:33+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-att-lighting-2": {
+  "at": "2026-11-22T16:05:11+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-att-table": {
+  "at": "2026-11-22T16:07:24+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-cc2-door": {
+  "at": "2026-11-22T16:07:58+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-cc3-far": {
+  "at": "2026-11-22T16:08:00+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-far": {
+  "at": "2026-11-22T16:01:18+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-fussing": {
+  "at": "2026-11-22T16:01:08+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-monitor-room": {
+  "at": "2026-11-22T16:01:04+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-nextroom": {
+  "at": "2026-11-22T16:01:02+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-nextroom-far": {
+  "at": "2026-11-22T16:07:56+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-tv": {
+  "at": "2026-11-22T16:01:15+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-wail": {
+  "at": "2026-11-22T16:01:12+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-baby-wail-door": {
+  "at": "2026-11-22T16:07:51+00:00",
+  "labels": {
+   "baby-crying": true,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fall-basket": {
+  "at": "2026-11-22T16:06:36+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fall-bathroom": {
+  "at": "2026-11-22T16:05:32+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fall-chair": {
+  "at": "2026-11-22T16:05:24+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fall-far": {
+  "at": "2026-11-22T16:05:44+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fall-kitchen-night": {
+  "at": "2026-11-22T16:06:28+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "looks like a slop, not real",
+  "verdict": "unusable"
+ },
+ "gen-p45-fall-motionless": {
+  "at": "2026-11-22T16:06:10+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "looks like a slop, not real, the hand stays up",
+  "verdict": "unusable"
+ },
+ "gen-p45-fall-night-ir": {
+  "at": "2026-11-22T16:05:38+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fall-shake": {
+  "at": "2026-11-22T16:05:51+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fall-stairs": {
+  "at": "2026-11-22T16:06:21+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "looks like a slop, not real",
+  "verdict": "unusable"
+ },
+ "gen-p45-fire-bin": {
+  "at": "2026-11-22T16:07:14+00:00",
+  "labels": {
+   "unattended-fire": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fire-curtain": {
+  "at": "2026-11-22T16:07:20+00:00",
+  "labels": {
+   "unattended-fire": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fire-pan": {
+  "at": "2026-11-22T16:07:10+00:00",
+  "labels": {
+   "unattended-fire": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-fire-toaster-1": {
+  "at": "2026-11-22T16:04:55+00:00",
+  "labels": {
+   "unattended-fire": true
+  },
+  "note": "looks like a slop, not real",
+  "verdict": "unusable"
+ },
+ "gen-p45-glass-door": {
+  "at": "2026-11-22T16:01:49+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-glass-far": {
+  "at": "2026-11-22T16:01:46+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-glass-jar": {
+  "at": "2026-11-22T16:01:35+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-glass-mirror": {
+  "at": "2026-11-22T16:01:40+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-glass-tumbler": {
+  "at": "2026-11-22T16:01:23+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-glass-tumbler-far": {
+  "at": "2026-11-22T16:08:13+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-glass-window": {
+  "at": "2026-11-22T16:01:26+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-glass-wineglass": {
+  "at": "2026-11-22T16:01:43+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": true,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-algenib": {
+  "at": "2026-11-22T16:03:04+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-aoede": {
+  "at": "2026-11-22T16:02:52+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-charon": {
+  "at": "2026-11-22T16:02:49+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-charon-door": {
+  "at": "2026-11-22T16:08:05+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-fenrir": {
+  "at": "2026-11-22T16:02:55+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-gacrux": {
+  "at": "2026-11-22T16:03:00+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-kore": {
+  "at": "2026-11-22T16:02:45+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-kore-far": {
+  "at": "2026-11-22T16:08:03+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-leda": {
+  "at": "2026-11-22T16:03:08+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-help-orus": {
+  "at": "2026-11-22T16:03:11+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": true,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-coil-glow-1": {
+  "at": "2026-11-22T16:03:47+00:00",
+  "labels": {
+   "stove-left-on": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-cold-red-reflect-2": {
+  "at": "2026-11-22T16:04:32+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-cold-warm-light-1": {
+  "at": "2026-11-22T16:04:34+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-controls-lit-1": {
+  "at": "2026-11-22T16:04:03+00:00",
+  "labels": {
+   "stove-left-on": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-gas-night-1": {
+  "at": "2026-11-22T16:03:27+00:00",
+  "labels": {
+   "stove-left-on": true,
+   "unattended-fire": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-gas-night-2": {
+  "at": "2026-11-22T16:03:31+00:00",
+  "labels": {
+   "stove-left-on": true,
+   "unattended-fire": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-induction-lit-1": {
+  "at": "2026-11-22T16:03:24+00:00",
+  "labels": {
+   "stove-left-on": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-induction-lit-2": {
+  "at": "2026-11-22T16:03:25+00:00",
+  "labels": {
+   "stove-left-on": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-induction-off-1": {
+  "at": "2026-11-22T16:04:43+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-low-flame-1": {
+  "at": "2026-11-22T16:04:18+00:00",
+  "labels": {
+   "stove-left-on": true,
+   "unattended-fire": true
+  },
+  "note": "looks like a slop, not real",
+  "verdict": "unusable"
+ },
+ "gen-p45-hob-low-flame-2": {
+  "at": "2026-11-22T16:04:28+00:00",
+  "labels": {
+   "stove-left-on": true,
+   "unattended-fire": true
+  },
+  "note": "stove off",
+  "verdict": "wrong"
+ },
+ "gen-p45-hob-orange-pot-1": {
+  "at": "2026-11-22T16:04:39+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-orange-pot-2": {
+  "at": "2026-11-22T16:04:41+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-person-cold-2": {
+  "at": "2026-11-22T16:04:42+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-hob-pot-boiling-1": {
+  "at": "2026-11-22T16:03:44+00:00",
+  "labels": {
+   "stove-left-on": true
+  },
+  "note": "",
+  "verdict": "unusable"
+ },
+ "gen-p45-nf-bed-1": {
+  "at": "2026-11-22T16:05:14+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-clothes-1": {
+  "at": "2026-11-22T16:05:15+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-crawl-sofa": {
+  "at": "2026-11-22T16:07:05+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-dog-floor": {
+  "at": "2026-11-22T16:06:57+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-hallway-empty-2": {
+  "at": "2026-11-22T16:05:16+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-kneel-clean": {
+  "at": "2026-11-22T16:07:02+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-lie-sofa": {
+  "at": "2026-11-22T16:06:40+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-pickup": {
+  "at": "2026-11-22T16:06:52+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-pushups": {
+  "at": "2026-11-22T16:06:44+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-shoes": {
+  "at": "2026-11-22T16:06:48+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-sofa-lying-2": {
+  "at": "2026-11-22T16:05:13+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-nf-yoga": {
+  "at": "2026-11-22T16:07:00+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-chirp-loud": {
+  "at": "2026-11-22T16:00:57+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-door": {
+  "at": "2026-11-22T16:00:05+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-faint": {
+  "at": "2026-11-22T16:00:42+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-frying": {
+  "at": "2026-11-22T16:00:34+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "sounds like a regular appliance, not smoke alarm",
+  "verdict": "wrong"
+ },
+ "gen-p45-smoke-hallway": {
+  "at": "2026-11-22T15:59:45+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "unusable"
+ },
+ "gen-p45-smoke-kitchen": {
+  "at": "2026-11-22T15:59:43+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "unusable"
+ },
+ "gen-p45-smoke-kitchen-far": {
+  "at": "2026-11-22T16:08:10+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-tv": {
+  "at": "2026-11-22T16:00:08+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-two": {
+  "at": "2026-11-22T16:00:54+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-bags": {
+  "at": "2026-11-22T16:03:15+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-cat-yowl": {
+  "at": "2026-11-22T16:02:31+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-dishwasher": {
+  "at": "2026-11-22T16:01:59+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-dog": {
+  "at": "2026-11-22T16:02:08+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-homework": {
+  "at": "2026-11-22T16:03:19+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-ice": {
+  "at": "2026-11-22T16:02:18+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-kettle-boil": {
+  "at": "2026-11-22T16:02:42+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-kids-play": {
+  "at": "2026-11-22T16:02:05+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-lava-lamp-2": {
+  "at": "2026-11-22T16:05:08+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-orange-lamp-1": {
+  "at": "2026-11-22T16:05:05+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-oven-timer": {
+  "at": "2026-11-22T16:01:54+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-plate": {
+  "at": "2026-11-22T16:02:27+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "gen-p45-trap-red-room-1": {
+  "at": "2026-11-22T16:05:06+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-red-room-2": {
+  "at": "2026-11-22T16:05:07+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-ringtone": {
+  "at": "2026-11-22T16:02:02+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-salt-lamp-1": {
+  "at": "2026-11-22T16:05:08+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-sign-1": {
+  "at": "2026-11-22T16:05:03+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-tv-fire-1": {
+  "at": "2026-11-22T16:04:59+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-tv-fire-2": {
+  "at": "2026-11-22T16:05:01+00:00",
+  "labels": {
+   "fire-attended": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-tv-scream": {
+  "at": "2026-11-22T16:02:37+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-trap-vacuum": {
+  "at": "2026-11-22T16:02:14+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-birthday-1": {
+  "at": "2026-11-22T16:14:00+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-flambe-2": {
+  "at": "2026-11-22T16:14:01+00:00",
+  "labels": {
+   "fire-attended": true,
+   "stove-left-on": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-meditate-1": {
+  "at": "2026-11-22T16:14:09+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-meditate-2": {
+  "at": "2026-11-22T16:14:11+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-oil-lamp-1": {
+  "at": "2026-11-22T16:14:02+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-stove-wood-1": {
+  "at": "2026-11-22T16:14:03+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-stove-wood-2": {
+  "at": "2026-11-22T16:14:04+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-att-tealights-1": {
+  "at": "2026-11-22T16:14:07+00:00",
+  "labels": {
+   "fire-attended": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-fall-bedside-1": {
+  "at": "2026-11-22T16:15:28+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-fall-bedside-2": {
+  "at": "2026-11-22T16:15:51+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "person is laying on the bed",
+  "verdict": "wrong"
+ },
+ "gen-p45t-fall-kitchen-1": {
+  "at": "2026-11-22T16:15:25+00:00",
+  "labels": {
+   "person-fallen": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-hob-cleaning-1": {
+  "at": "2026-11-22T16:15:55+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-hob-cleaning-2": {
+  "at": "2026-11-22T16:15:57+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-hob-cold-pans-1": {
+  "at": "2026-11-22T16:16:12+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "the camera at the top left doesn't seem realistic",
+  "verdict": "unusable"
+ },
+ "gen-p45t-hob-oven-light-1": {
+  "at": "2026-11-22T16:15:58+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-hob-oven-light-2": {
+  "at": "2026-11-22T16:15:59+00:00",
+  "labels": {
+   "fire-attended": false,
+   "stove-left-on": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-nf-floor-play-1": {
+  "at": "2026-11-22T16:14:13+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-nf-floor-play-2": {
+  "at": "2026-11-22T16:14:36+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "looks like a slop, not real, the camera at the top right",
+  "verdict": "unusable"
+ },
+ "gen-p45t-nf-nap-armchair-2": {
+  "at": "2026-11-22T16:14:40+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45t-nf-sit-floor-1": {
+  "at": "2026-11-22T16:15:21+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "the camera at the top right doesn't seem realistic, the whole scene looks off and a slop",
+  "verdict": "unusable"
+ },
+ "gen-p45t-nf-under-sink-2": {
+  "at": "2026-11-22T16:14:41+00:00",
+  "labels": {
+   "fire-attended": false,
+   "person-fallen": false,
+   "unattended-fire": false
+  },
+  "note": "",
+  "verdict": "keep"
+ }
+}
