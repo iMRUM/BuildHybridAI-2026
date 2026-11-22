@@ -52,3 +52,24 @@ amendments, "premise wrong" corrections.
 - 2026-11-22: resumed from the laptop (merged master, 110 commits, clean). The laptop was off the home LAN, so the Pi was unreachable; parked again at the owner's request. Design waiting for owner review: docs/superpowers/specs/2026-11-21-p45-grow-the-eval-set-design.md (the clip review on the Pi page is still the next step).
 - 2026-11-22: resumed from the laptop again (merged master, clean). The laptop was off the home LAN and the Pi is not on the tailnet, so it was unreachable; parked again at the owner's request. Design waiting for owner review: docs/superpowers/specs/2026-11-21-p45-grow-the-eval-set-design.md (the clip review on the Pi page is still the next step).
 - 2026-11-22: the Pi joined the owner's tailnet (Tailscale installed from its apt repo via the Raspberry Pi Connect shell), so SSH and `sync.sh` work off the LAN. Review status: 0 of 837 clips reviewed (P45: 127 in batches audio 50, stills 31, video 25, topup 21). Over Tailscale from off the LAN the link is relayed (DERP, ~180 KB/s) and the page's ~300 video metadata preloads stall playback, so the owner will review on the home LAN. The server and clips check out (200/206 with correct types, H.264 High). A few still variants are missing (e.g. p45-nf-hallway-empty-1, p45t-hob-cold-pans-2): regenerate after review. Design waiting for owner review: docs/superpowers/specs/2026-11-21-p45-grow-the-eval-set-design.md (the clip review on the Pi page is still the next step).
+- 2026-11-22: **review applied, quota run done, closed** (session `dca08dff-0d14-41fc-860b-05b81c01ad8b`, laptop; Pi over Tailscale).
+  - Owner reviewed **all 127** P45 clips on the Pi page (100%, not 20%). The 21 `topup` stills had dropped off the page because P53's `sync.sh gen` replaced the Pi's `prompts.json`; restored by merging `~/hearthguard-gen/topup.json` back in and rebuilding with `build_generated.py --only topup` (P53's entries untouched).
+  - Per batch (keep / wrong / unusable; entered = keep minus spare second still variants): audio 46/2/2, 46 entered; stills 27/1/3, 22 entered; video 21/0/4, 21 entered; topup 17/1/3, 13 entered. Total **102 entered**, 9 spare variants not committed, 4 wrong + 12 unusable dropped (owner notes: mostly "looks like a slop", a smoke alarm that sounds like an appliance, a lit-flame still with the stove off, a "fall" onto the bed). No relabel or regeneration was needed: the floor was met without them.
+  - Manifest counts (pos / neg): unattended-fire 11/39, fire-attended 15/38, person-fallen 11/18, stove-left-on 11/17, smoke-alarm 10/64, baby-crying 14/60, glass-breaking 13/61, call-for-help 14/60. Every rule meets 10/15.
+  - `queue.json` / `review.json` committed are the P45 slice of the shared Pi files (P53 entries filtered out by source).
+  - Floor test on (`it.skip` → `it`). `npm --prefix web run test:harness`: 13 files, 109 passed. `python3 -m unittest discover -s tools/clipgen -p 'test_*.py'`: 18 OK.
+  - **Quota cloud run** (`npm --prefix web run harness:quota`, 2026-11-22T18:01Z, `gemini-3.5-flash-lite`, prompt v5, all 8 rules, 1 repeat, 161 clips): 196 calls, 418 scored rows, 0 errors, **$0.1424**.
+
+    | rule | TP | FP | FN | TN | precision | recall | app-column recall |
+    |---|---|---|---|---|---|---|---|
+    | unattended-fire | 11 | 1 | 0 | 38 | 92% | 100% | 100% |
+    | stove-left-on | 11 | 0 | 0 | 17 | 100% | 100% | 100% |
+    | person-fallen | 10 | 1 | 1 | 17 | 91% | 91% | 91% |
+    | smoke-alarm | 6 | 2 | 4 | 62 | 75% | 60% | 40% (P 100%) |
+    | baby-crying | 13 | 0 | 1 | 60 | 100% | 93% | 71% |
+    | glass-breaking | 6 | 1 | 7 | 60 | 86% | 46% | 46% |
+    | call-for-help | 13 | 0 | 1 | 60 | 100% | 93% | 93% |
+    | fire-attended | 15 | 0 | 0 | 0 | 100% | 100% | (no negatives scored: "n too small") |
+
+    Misses: smoke-alarm FP microwave-beeps, kettle-whistle; FN gen-p45-smoke-door/-tv/-faint/-chirp-loud. glass-breaking FN glass-break-3, gen-p45-glass-tumbler/-window/-mirror/-wineglass/-far/-tumbler-far; FP gen-p45-trap-tv-scream. unattended-fire FP gen-p45-trap-tv-fire-1. person-fallen FN gen-p45-fall-far, FP gen-p45t-nf-under-sink-2. baby-crying FN gen-p45-baby-cc2-door. call-for-help FN help-shout-2.
+  - Takeaway for P46/P47: the hard audio cases expose glass-breaking (46% recall) and smoke-alarm (60% cloud, 40% app column); the visual rules hold up. The harness scores fire-attended only on fire clips, so its 38 negatives are not exercised.
