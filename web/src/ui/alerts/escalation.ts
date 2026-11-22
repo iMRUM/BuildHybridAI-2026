@@ -107,6 +107,8 @@ export function escalationLine(i: EscalationInput, now: number): EscalationLine 
       // P60: the viewer's own outcome when the backend recorded one.
       const mine = map?.[i.viewerUid];
       if (mine) return mine === "sent" ? { kind: "came-to-you" } : { kind: "missed-you", why: mine };
+      // Not tried (became a backup after it was sent): never claim it came to them.
+      if (map) return { kind: "none" };
       return why ? { kind: "missed-you", why } : { kind: "came-to-you" };
     }
     if (map && i.escalatedAtMs !== null) return fromRecipients(i, map);

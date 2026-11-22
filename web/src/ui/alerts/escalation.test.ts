@@ -177,6 +177,11 @@ describe("escalationLine per recipient (P60)", () => {
     expect(line({ ...sec, recipients: { u2: "no-devices", u3: "sent" } })).toEqual({ kind: "missed-you", why: "no-devices" });
   });
 
+  it("never tells a backup who was not tried that it came to them", () => {
+    const sec = { ...at, viewerRole: "secondary" as const, viewerUid: "late", nameOf: { u2: "Dana" } };
+    expect(line({ ...sec, recipients: { u2: "sent" } })).toEqual({ kind: "none" });
+  });
+
   it("an empty map reads as before", () => {
     expect(line({ ...at, recipients: {} })).toMatchObject({ kind: "sent", who: "your backup contacts" });
   });
