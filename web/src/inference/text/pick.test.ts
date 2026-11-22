@@ -121,6 +121,21 @@ describe("renderDigest", () => {
     expect(d).toContain("Hallway");
     expect(sentences(d)).toBeLessThanOrEqual(4);
   });
+  it("P59: counts alerts whose escalation reached nobody", () => {
+    const [, , fire] = demoEvents(NOW);
+    const one = compactLog([{ ...fire, escalationResult: "no-devices" }], opts);
+    expect(renderDigest({ answer: "none", lines: [] }, one, opts)).toContain("; 1 not acknowledged; 1 alert couldn't reach your backup contacts.");
+    const seen = { by: "owner", at: Timestamp.fromMillis(NOW), kind: "seen" as const };
+    const two = compactLog(
+      [
+        { ...fire, id: "a", ack: seen, escalationResult: "no-devices" },
+        { ...fire, id: "b", ack: seen, escalatedAt: null, escalationResult: "failed" },
+      ],
+      opts,
+    );
+    expect(renderDigest({ answer: "none", lines: [] }, two, opts)).toContain("; all acknowledged; 2 alerts couldn't reach your backup contacts.");
+    expect(renderDigest({ answer: "none", lines: [] }, log, opts)).not.toContain("couldn't reach");
+  });
   it("only false alarms gets a fixed sentence", () => {
     const fa = compactLog([demoEvents(NOW).find((e) => e.status === "dismissed")!], opts);
     const d = renderDigest({ answer: "none", lines: [] }, fa, opts);
