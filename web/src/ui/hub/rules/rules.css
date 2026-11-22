@@ -53,3 +53,7 @@
   align-self: flex-start; color: var(--device); background: var(--device-bg); font-size: 0.8rem; font-weight: 700;
   padding: 0.15rem 0.55rem; border-radius: var(--r-pill);
 }
+
+/* Leaving an editor with unsaved changes (P43) */
+.rules-leave { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0 var(--s4); }
+.rules-leave span { flex: 1; font-weight: 600; }

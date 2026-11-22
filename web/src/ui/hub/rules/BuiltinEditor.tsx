@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import type { BuiltinOverride, BuiltinRule, Source } from "../../../rules/model";
 import { ActionsPicker } from "./ActionsPicker";
@@ -18,6 +18,7 @@ export function BuiltinEditor({
   onPreview,
   onPreviewSpeak,
   onDone,
+  onDirty,
 }: {
   rule: BuiltinRule;
   repo: RulesRepo;
@@ -26,6 +27,8 @@ export function BuiltinEditor({
   onPreview?: (sound: string) => void;
   onPreviewSpeak?: (text: string) => void;
   onDone: () => void;
+  /** Tells the drawer whether leaving now would lose changes (P43). */
+  onDirty?: (dirty: boolean) => void;
 }) {
   const [sel, setSel] = useState(rule.sources);
   const [actions, setActions] = useState(rule.actions);
@@ -39,6 +42,8 @@ export function BuiltinEditor({
   if (!same(actions, rule.actions)) patch.actions = actions;
   if (!cdError && Number(cooldown) !== rule.cooldownSec) patch.cooldownSec = Number(cooldown);
   const dirty = Object.keys(patch).length > 0;
+  const unsaved = dirty || cooldown !== String(rule.cooldownSec);
+  useEffect(() => onDirty?.(unsaved), [unsaved, onDirty]);
 
   const run = async (op: () => Promise<void>) => {
     setBusy(true);

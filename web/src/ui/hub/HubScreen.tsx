@@ -182,6 +182,7 @@ function HubBody({
   );
   const repo = useMemo(() => rulesRepo ?? firebaseRulesRepo(hid), [rulesRepo, hid]);
   const [showRules, setShowRules] = useState(false);
+  const [closeRules, setCloseRules] = useState(0);
   const awakeHold = useRef<AwakeHold | null>(null);
   const hidden = useHidden();
   const now = useNow();
@@ -248,7 +249,7 @@ function HubBody({
         <span className="spacer" />
         <SoundIndicator player={player} />
         <ReadAloudToggle />
-        <button onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
+        <button onClick={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} aria-expanded={showRules}>
           Rules
         </button>
         <button onClick={() => setShowSounds((v) => !v)} aria-expanded={showSounds}>
@@ -276,6 +277,7 @@ function HubBody({
             })
           }
           onClose={() => setShowRules(false)}
+          closeRequest={closeRules}
         />
       )}
       <div className="hub-banners">

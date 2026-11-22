@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import {
   MAX_DETECT,
@@ -41,6 +41,7 @@ export function CustomEditor({
   writer,
   onPreviewSpeak,
   onDone,
+  onDirty,
 }: {
   rule: CustomRule | null;
   repo: RulesRepo;
@@ -52,6 +53,8 @@ export function CustomEditor({
   writer?: (sentence: string) => Promise<WriteResult>;
   onPreviewSpeak?: (text: string) => void;
   onDone: () => void;
+  /** Tells the drawer whether leaving now would lose changes (P43). */
+  onDirty?: (dirty: boolean) => void;
 }) {
   const initial = rule ? toInput(rule) : newDraft();
   const [d, setD] = useState<CustomRuleInput>(initial);
@@ -72,6 +75,8 @@ export function CustomEditor({
   const patch: Partial<CustomRuleInput> = {};
   if (rule) for (const k of KEYS) if (!same(draft[k], initial[k])) (patch as Record<string, unknown>)[k] = draft[k];
   const canSave = valid && !busy && (rule === null || Object.keys(patch).length > 0);
+  const dirty = KEYS.some((k) => !same(draft[k], initial[k])) || cooldown !== String(initial.cooldownSec) || describe.trim() !== "";
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
 
   const set = (p: Partial<CustomRuleInput>) => setD((x) => ({ ...x, ...p }));
   const setDetect = (detect: string) => set(nameTouched ? { detect } : { detect, name: nameFromDetect(detect) });

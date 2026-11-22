@@ -150,3 +150,82 @@ describe("BuiltinEditor", () => {
     expect(r.setBuiltinOverride).not.toHaveBeenCalled();
   });
 });
+
+describe("unsaved changes (P43)", () => {
+  const edit = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Edit Cat on the counter" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Cat on the table" } });
+  };
+
+  it("closing with unsaved changes asks first, inline", () => {
+    const { onClose } = renderDrawer(ready([...BUILTINS, cat]));
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("Discard your changes?");
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Cat on the table");
+    fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Back with unsaved changes asks too; discarding returns to the list", () => {
+    renderDrawer(ready([...BUILTINS, cat]));
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Back to rules" }));
+    expect(screen.getByRole("alert").textContent).toContain("Discard your changes?");
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(screen.getByRole("region", { name: "Your rules" })).toBeInTheDocument();
+  });
+
+  it("Escape with unsaved changes asks instead of closing", () => {
+    const { onClose } = renderDrawer(ready([...BUILTINS, cat]));
+    edit();
+    fireEvent.keyDown(screen.getByLabelText("Name"), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
+  it("an untouched editor closes at once", () => {
+    const { onClose } = renderDrawer(ready([...BUILTINS, cat]));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Cat on the counter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("a changed built-in also asks", () => {
+    const { onClose } = renderDrawer(ready([...BUILTINS, cat]));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Baby crying" }));
+    fireEvent.change(screen.getByLabelText(/Cooldown/), { target: { value: "45" } });
+    fireEvent.click(screen.getByRole("button", { name: "Close rules" }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("Discard your changes?");
+  });
+});
+
+describe("close requests from the hub bar (P43)", () => {
+  const props = (onClose: () => void, closeRequest: number) => ({
+    state: ready([...BUILTINS, cat]), repo: repo(), sources: [cam], liveSources: [], uploads: [],
+    nano: { state: "available" as const }, onClose, closeRequest,
+  });
+  it("a close request with unsaved changes asks; without changes it closes", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<RulesDrawer {...props(onClose, 0)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Cat on the counter" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Cat on the table" } });
+    rerender(<RulesDrawer {...props(onClose, 1)} />);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("Discard your changes?");
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it("a close request on the list closes at once", () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<RulesDrawer {...props(onClose, 0)} />);
+    rerender(<RulesDrawer {...props(onClose, 1)} />);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
