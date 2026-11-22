@@ -696,3 +696,14 @@ Dated entries, newest last. Grep, do not read whole.
 - The UI gets no generated images: brief §1 has empty states use drawn SVG. There's no voiceover: P19 has no script yet.
 - Next: P19 cuts the video with these as b-roll and music. The real friend's-house opening and the real cat footage stay real.
 - Owner still owes: the author email in commit history before the repo goes public (existing note). Optional: a listen-through of the 6 music beds to choose the one used in the edit.
+
+## 2026-11-22: P55 audio clip window 2 s + 3 s done
+
+- **What changed:** the hub's audio clip is now [trigger − 2 s, trigger + 3 s] (was − 4 s / + 1 s). `web/src/triggers/defaults.ts` holds the window; `web/src/inference/router/audio.ts` and the harness `LIVE_CONFIG` derive from it. Audio alerts reach the cloud ~2 s later, at the same price.
+- **Smoke-alarm hold:** unchanged acceptance (pattern within 6 s of the trigger). The cloud verdict now lands ~trigger + 5 s.
+- **Verified:** quota run (3 repeats): app smoke 100/83, baby 100/100, glass 83/67, help 78/58. Remaining misses: `smoke-alarm-t3-noisy` (pattern heard; model says "microwave timer" in 2 of 3), `glass-break-3`, `help-shout-2`, `distress-scream`; false glass alarm on `children-playing` (2 of 3).
+- **Deferred minors (from the final review):** the router always says the clip is ~5 s, even when `dispose()` or an event in the first 2 s gives a shorter one; `accuracy.md`'s opening line still says "Measured 2026-11-21 (P46)" (a footnote explains the P55 audio rows); `tools/harness/src/audioWindow.ts` overrides only `clipBeforeMs` on its engine (harmless).
+- **Gotcha:** editing `tools/harness/index.html` while a sweep runs makes Vite reload the page and kills the sweep.
+- **Blockers:** none. **Next:** the remaining audio misses are model misses on shouted help, screams and one bottle smash; P45's larger eval set would show whether they hold.
+- **Owner owes:** nothing for P55.
+- **Verified live (2026-11-22):** P55 merged into master (`96a0054`, web 1358 passed and harness 108 passed on master). Hosting only was deployed to `hearthguard-2026` (owner approved; it also took P49's v2 check-in prompt live, as P49 asked). The live bundle `assets/index-YiMP5xqN.js` is byte-identical to the merged build and contains `clipBeforeMs:2e3,clipAfterMs:3e3`; P49's prompt text is in the live assets. The hosted hub loads (Nano ready). Not exercised: a live audio trigger on the hosted hub (would need a sound played at the laptop mic). Remote Config not touched.

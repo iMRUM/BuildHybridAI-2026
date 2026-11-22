@@ -28,7 +28,7 @@ export type AudioTriggerEvent = {
   levelDbfs: number;
   floorDbfs: number;
   alarmPattern: AlarmPattern;
-  /** WAV of [at − 4 s, at + 1 s]; resolves once the tail is captured, rejects after ~5 s ("clip expired"). */
+  /** WAV of [at − 2 s, at + 3 s]; resolves once the tail is captured, rejects ("clip expired") if asked for more than ~10 s after the trigger. */
   clip(): Promise<Blob>;
   /** The camera frame nearest the sound, captured at emit time; null for a source without video (P24). */
   frame: Blob | null;

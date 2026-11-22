@@ -34,7 +34,7 @@
       <label>Frames <input id="frames" type="number" min="1" max="5" value="5" /></label>
       <label>JPEG side <input id="jpegMaxSide" type="number" min="128" max="1600" value="640" /></label>
       <label>JPEG quality <input id="jpegQuality" type="number" min="0.3" max="1" step="0.05" value="0.8" /></label>
-      <label>Audio before trigger (ms) <input id="audioBeforeMs" type="number" min="1000" max="4000" step="500" value="4000" /></label>
+      <label>Audio before trigger (ms) <input id="audioBeforeMs" type="number" min="1000" max="4000" step="500" value="2000" /></label>
       <div id="rules"></div>
       <div id="thresholds"></div>
     </fieldset>
@@ -52,7 +52,7 @@
     <p><button id="copy">Copy as markdown</button><button id="download">Download JSON</button></p>
     <textarea id="markdown" readonly></textarea>
     <h2>Sweep (P46)</h2>
-    <p class="muted">A JSON list of configs; each entry overrides the live config (flash-lite, v5, auto thinking, 5 frames, 640 px, 0.8, 4 s before the trigger, all rules, 3 repeats). Keep this window visible while it runs.</p>
+    <p class="muted">A JSON list of configs; each entry overrides the live config (flash-lite, v5, auto thinking, 5 frames, 640 px, 0.8, audio 2 s before + 3 s after the trigger, all rules, 3 repeats). Keep this window visible while it runs.</p>
     <p>
       Presets: <button id="preset-baseline">baseline</button><button id="preset-price">price</button><button id="preset-accuracy">accuracy</button><button id="preset-final">final</button>
     </p>

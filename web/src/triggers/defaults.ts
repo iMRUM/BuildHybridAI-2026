@@ -19,6 +19,10 @@
  *   (beeps.ts): noise narrows the gap to the echo tail, so beep 3 of real-1 ran to 950 ms.
  *   Every negative clip and synthetic appliance beep still shows no pattern. Known limit:
  *   real-1 with echo (see KNOWN_LIMITS), and a timer copying T3 exactly.
+ * - P55 (2026-11-22): clip window 4 s before + 1 s after → 2 s before + 3 s after the
+ *   trigger (P46 sweep, owner's decision): the old clip held only ~1 s of the event.
+ *   Same 5 s and price; the cloud verdict comes ~2 s later. The smoke-alarm hold
+ *   (ALARM_HOLD_MS) still accepts a pattern heard within 6 s of the trigger.
  */
 export const TRIGGER_DEFAULTS = {
   // video
@@ -48,10 +52,10 @@ export const TRIGGER_DEFAULTS = {
   warmupSec: 3,
   beepBandRatio: 0.5,
   pcmRate: 16000,
-  pcmRingSec: 12, // a 6 s-late alarm-pattern follow-up still finds [at − 4 s, at + 1 s]
+  pcmRingSec: 12, // a 6 s-late alarm-pattern follow-up still finds [at − 2 s, at + 3 s] (8 s back)
   analysisWindowMs: 50,
-  clipBeforeMs: 4000,
-  clipAfterMs: 1000,
+  clipBeforeMs: 2000,
+  clipAfterMs: 3000,
 } as const;
 
 export type TriggerConfig = { -readonly [K in keyof typeof TRIGGER_DEFAULTS]: number };

@@ -27,8 +27,8 @@ The page also exposes `window.__harness` (config, clips, `lastRun`) for automati
 
 Runs a list of configs back to back and prints one comparison table. Design: `docs/superpowers/specs/2026-11-21-p46-cost-quality-sweep-design.md`.
 
-- Each entry in the **Sweep** JSON overrides the live config (`LIVE_CONFIG` in `src/sweep.ts`): `model`, `promptVersion`, `thinking` (`auto` | `minimal` | `low` | `off`), `frames` (last N of each clip), `jpegMaxSide`, `jpegQuality`, `audioBeforeMs` (audio before the trigger; 1 s after is always added), `references`, `rules`, `repeats`, and a unique `label`. The preset buttons fill in spec §5.4's batches.
-- Audio is sent as the app records it: 16 kHz mono WAV, the app's `TriggerEngine` run over a room-tone warm-up plus the clip, window `[trigger − audioBeforeMs, trigger + 1 s]` (`src/audioWindow.ts`).
+- Each entry in the **Sweep** JSON overrides the live config (`LIVE_CONFIG` in `src/sweep.ts`): `model`, `promptVersion`, `thinking` (`auto` | `minimal` | `low` | `off`), `frames` (last N of each clip), `jpegMaxSide`, `jpegQuality`, `audioBeforeMs` / `audioAfterMs` (audio before / after the trigger; live: 2000 / 3000, the app's `clipBeforeMs` / `clipAfterMs`), `references`, `rules`, `repeats`, and a unique `label`. The preset buttons fill in spec §5.4's batches.
+- Audio is sent as the app records it: 16 kHz mono WAV, the app's `TriggerEngine` run over a room-tone warm-up plus the clip, window `[trigger − audioBeforeMs, trigger + audioAfterMs]` (`src/audioWindow.ts`).
 - Two columns: **cloud alone**, and **app**: an audio clip that raises no trigger is a "no" (the app never calls the cloud), and a cloud smoke-alarm match needs the T3/T4 beep pattern (as `router/audio.ts`).
 - Cost: real token counts; an audio call's cost and tokens are split evenly over its rules. The table shows $ per visual call, $ per audio call and $ per correct verdict (app column).
 - **vs base** applies the owner's keep rule against the first saved record, on the (rule, clip) pairs both scored: `keep`, `ask` (gain with a loss, or a gain over 2x cost), `drop`, or `n/a` (nothing shared).
