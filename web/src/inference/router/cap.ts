@@ -120,6 +120,16 @@ export class CloudCaps {
     return true;
   }
 
+  /**
+   * Why cloud vision is refused today (P58): paused, or a daily frame/call limit reached.
+   * Null when only the per-camera interval held a frame back, which is not a stop.
+   */
+  visionStop(atMs: number): CloudStop | null {
+    if (!limits.enabled) return "paused";
+    const c = this.load(atMs);
+    return c.frames >= limits.dailyFrames || c.calls >= limits.dailyCalls ? "limit" : null;
+  }
+
   tryCall(atMs: number): boolean {
     if (!this.canCall(atMs)) return false;
     this.countCall(atMs);

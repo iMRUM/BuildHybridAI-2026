@@ -4,7 +4,7 @@ import type { CloudVerdict, EventInput, PresenceDoc, Rule } from "../../rules/mo
 import type { LiveSource } from "../../sources/types";
 import type { AudioTriggerEvent, FrameCandidate, Pipeline } from "../../triggers";
 import type { CloudResult, CloudVerifier, VisualInput } from "../cloud";
-import type { KV } from "./cap";
+import { DEFAULT_CAP_LIMITS, setCapLimits, type KV } from "./cap";
 import { DEVICE_TIMEOUT_MS, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import type { ClipRecorder } from "./clipRecorder";
 import { createRouter, type RouterRepos } from "./router";
@@ -312,6 +312,24 @@ describe("createRouter: on-device path", () => {
     expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ reason: "daily cloud cap" });
   });
 
+  it("cloud paused by the owner → fail open, logged as paused (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const t = setup();
+      await t.router.start();
+      t.attach();
+      t.setReply(reply(true, false));
+      t.setNow(t.getNow() + WINDOW_MS);
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+      await t.flush();
+      expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+      expect(t.failOpen).toHaveLength(1);
+      expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ outcome: "undecided", reason: "cloud paused" });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
+  });
+
   it("a motion candidate overtakes a queued heartbeat while the worker is busy", async () => {
     const t = setup();
     await t.router.start();
@@ -485,6 +503,39 @@ describe("createRouter: without Nano", () => {
     expect(s.cloud.vision).toBe(2);
     expect(s.cloud.capped).toBe(1);
     expect(s.framesUploaded.vision).toBe(1);
+    // P58: waiting out the 10 s interval is not a stop, so it carries no stop reason.
+    expect(s.log.find((d) => d.outcome === "capped")?.reason).toBeUndefined();
+  });
+
+  it("cloud vision at the daily frame limit is logged as the cap (P58)", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 300, calls: 10 }));
+    const t = setup({ avail: "unavailable", kv });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.cloudVision).not.toHaveBeenCalled();
+    expect(t.router.stats.snapshot().log.find((d) => d.outcome === "capped")).toMatchObject({ reason: "daily cloud cap" });
+  });
+
+  it("cloud vision while the cloud is paused is logged as paused (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const t = setup({ avail: "unavailable" });
+      await t.router.start();
+      t.attach();
+      t.router.consent.give();
+      t.setNow(t.getNow() + 2 * WINDOW_MS);
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+      await t.flush();
+      expect(t.cloudVision).not.toHaveBeenCalled();
+      expect(t.router.stats.snapshot().log.find((d) => d.outcome === "capped")).toMatchObject({ reason: "cloud paused" });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
   });
 
   it("Nano returning ends cloud vision and clears consent", async () => {

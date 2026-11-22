@@ -8,6 +8,7 @@ import type { Rule, Source } from "../../rules/model";
 import type { AudioTriggerEvent } from "../../triggers";
 import { TRIGGER_DEFAULTS } from "../../triggers/defaults";
 import { decide, type CloudResult, type CloudVerifier } from "../cloud";
+import { STOP_REASON, type CloudStop } from "./cap";
 import type { Decision } from "./stats";
 
 export const ALARM_HOLD_MS = 6_000;
@@ -22,6 +23,8 @@ export type AudioWrite = { rule: Rule; result: Extract<CloudResult, { ok: true }
 export type AudioDeps = {
   classify: CloudVerifier["classifyAudio"];
   tryCall: (at: number) => boolean;
+  /** Why the cloud is stopped (P58), for the decision log. */
+  stop: (at: number) => CloudStop | null;
   cooldown: CooldownGate;
   now: () => number;
   setTimer: (fn: () => void, ms: number) => unknown;
@@ -74,7 +77,7 @@ export class AudioCoordinator {
     // The tile keeps its last verdict rather than read "nothing" into a rule nobody asked.
     const asked = held.length > 0 ? { ...base, heldRuleIds: held } : base;
     if (!this.deps.tryCall(now)) {
-      this.deps.log({ ...asked, ruleIds, outcome: "skipped", latencyMs: null, reason: "daily cloud cap" });
+      this.deps.log({ ...asked, ruleIds, outcome: "skipped", latencyMs: null, reason: STOP_REASON[this.deps.stop(now) ?? "limit"] });
       return;
     }
     void this.run(source, audioRules, e, entry, asked);

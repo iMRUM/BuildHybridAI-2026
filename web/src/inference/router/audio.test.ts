@@ -46,6 +46,7 @@ function setup(matches: string[], over: Partial<AudioDeps> = {}) {
   const deps: AudioDeps = {
     classify: classify as unknown as AudioDeps["classify"],
     tryCall: () => true,
+    stop: () => null,
     cooldown: new CooldownGate(),
     now: () => now,
     setTimer: (fn, ms) => timers.push({ fn, at: now + ms }),
@@ -250,12 +251,19 @@ describe("AudioCoordinator", () => {
 
   it("skips the upload when the daily cap is reached", async () => {
     const clip = vi.fn(() => Promise.resolve(new Blob()));
-    const { a, classify, log, flush } = setup([], { tryCall: () => false });
+    const { a, classify, log, flush } = setup([], { tryCall: () => false, stop: () => "limit" });
     a.handle(mic, rules, ev({ clip }));
     await flush();
     expect(clip).not.toHaveBeenCalled();
     expect(classify).not.toHaveBeenCalled();
     expect(log[0]).toMatchObject({ outcome: "skipped", reason: "daily cloud cap", sourceId: "mic1" });
+  });
+
+  it("a cloud paused by the owner is logged as paused, not the cap (P58)", async () => {
+    const { a, log, flush } = setup([], { tryCall: () => false, stop: () => "paused" });
+    a.handle(mic, rules, ev());
+    await flush();
+    expect(log[0]).toMatchObject({ outcome: "skipped", reason: "cloud paused", sourceId: "mic1" });
   });
 
   it("ignores a mic with no active audio rules", async () => {
