@@ -4,4 +4,4 @@ Every AI-generated asset in this project (Veo, Lyria, Gemini image or TTS, from 
 
 Not included: tones and noise built with ffmpeg (siren, chime, smoke-alarm beep, room tone). They are not AI-generated.
 
-This folder, as merged on `master` in the main checkout, is uploaded to the owner's Google Drive every two hours by a systemd user timer (`tools/drive-upload/`).
+This folder, as merged on `master`, is uploaded to the owner's Google Drive every two hours by a timer on the Pi that pulls the repo first (`tools/drive-upload/`; never run on the laptop).

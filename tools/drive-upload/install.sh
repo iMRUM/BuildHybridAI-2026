@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs a systemd user timer that runs upload.sh every two hours (and catches up after the laptop was off).
+# Installs, ON THE PI ONLY, a systemd user timer that pulls master and runs upload.sh every two hours.
 #   install.sh            install and start      install.sh --remove   stop and uninstall
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -18,6 +18,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+Environment=DRIVE_PULL=1
 ExecStart=/usr/bin/env bash $main/tools/drive-upload/upload.sh
 UNIT
 cat > "$units/hearthguard-drive-upload.timer" <<UNIT

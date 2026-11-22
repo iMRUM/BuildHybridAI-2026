@@ -11,4 +11,12 @@ grep -qx "$main/assets/generated" <<<"$args" && echo "ok   source is the main ch
 grep -qx "hearthguard-drive:Hearthguard generated assets" <<<"$args" && echo "ok   destination folder" || { echo "FAIL dest"; fail=1; }
 grep -qx -- "--dry-run" <<<"$args" && echo "ok   passes --dry-run through" || { echo "FAIL dry-run"; fail=1; }
 FAKE_REMOTES="other:" RCLONE="$tmp/rclone" bash "$here/upload.sh" >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok   missing remote exits 2" || { echo "FAIL missing remote"; fail=1; }
+# On the Pi (DRIVE_PULL=1) it pulls master first; a failed pull still uploads what is there.
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "%s/gitcalls"\n[ "${FAKE_PULL_FAIL:-}" = 1 ] && [[ "$*" == *pull* ]] && exit 1\nexec git "$@"\n' "$tmp" > "$tmp/git"; chmod +x "$tmp/git"
+rm -f "$tmp/args"; DRIVE_PULL=1 GIT="$tmp/git" RCLONE="$tmp/rclone" bash "$here/upload.sh" >/dev/null 2>&1
+grep -q -- "pull --ff-only" "$tmp/gitcalls" 2>/dev/null && echo "ok   DRIVE_PULL=1 pulls before uploading" || { echo "FAIL pull"; fail=1; }
+rm -f "$tmp/args"; out="$(FAKE_PULL_FAIL=1 DRIVE_PULL=1 GIT="$tmp/git" RCLONE="$tmp/rclone" bash "$here/upload.sh" 2>&1)"
+[ -s "$tmp/args" ] && grep -q "pull failed" <<<"$out" && echo "ok   a failed pull warns and still uploads" || { echo "FAIL pull failure: $out"; fail=1; }
+rm -f "$tmp/gitcalls"; RCLONE="$tmp/rclone" GIT="$tmp/git" bash "$here/upload.sh" >/dev/null 2>&1
+[ ! -s "$tmp/gitcalls" ] || ! grep -q pull "$tmp/gitcalls" && echo "ok   no pull without DRIVE_PULL" || { echo "FAIL pulled without DRIVE_PULL"; fail=1; }
 exit $fail
