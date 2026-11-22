@@ -89,19 +89,50 @@ function mapRooms(raw: unknown, visual: boolean, sources: Source[], notes: strin
 }
 
 const SOUND_WORDS = BUILTIN_SOUNDS.filter((s) => s !== "siren").join("|");
-// A command ("bark if…", "chime when…", "play a chime"), not a noun phrase ("Chime from the front door").
-const SOUND_ASK = new RegExp(`^\\s*(${SOUND_WORDS})\\s+(?:if|when|whenever)\\b|\\bplay (?:a |the )?(${BUILTIN_SOUNDS.join("|")})\\b`, "i");
+// A command ("bark if…", "chime everywhere when…", "clap to scare the cat if…", "play a chime"),
+// not a noun phrase ("Chime from the front door", "Clap of thunder at night").
+const SOUND_ASK = new RegExp(
+  `^\\s*(${SOUND_WORDS})(\\s+everywhere)?(?:\\s+to\\s+[^,.?!]*?)?\\s+(?:if|when|whenever)\\b|\\bplay (?:a |the )?(${BUILTIN_SOUNDS.join("|")})\\b(\\s+everywhere)?`,
+  "i",
+);
 const TELL_ME = /\b(tell|let me know|alert|notify|warn|ping|message)\b/i;
 
 /** Nano often misses "bark if…": add the sound from the owner's own words when the model chose none. */
 function soundFromSentence(sentence: string, actions: Action[]): Action[] {
   const m = sentence.match(SOUND_ASK);
   if (!m || actions.some((a) => a.type === "sound")) return actions;
-  const sound = (m[1] ?? m[2]).toLowerCase();
+  const sound = (m[1] ?? m[3]).toLowerCase();
+  const on: SoundTarget = m[2] || m[4] ? "all" : "detecting";
   const rest = actions.filter((a) => a.type !== "push" || TELL_ME.test(sentence));
-  const bark: Action = { type: "sound", sound, on: "detecting" };
-  return [...rest, bark];
+  return [...rest, { type: "sound", sound, on }];
 }
+
+// "call my backup contacts", "text the backups", "escalate": the model sometimes leaves escalate out.
+const BACKUPS = /\b(?:call|text|phone|ring|tell|notify|alert|contact|page|message)\b[^.?!]*\bbackups?\b|\bescalate\b/i;
+
+function escalateFromSentence(sentence: string, actions: Action[]): Action[] {
+  return BACKUPS.test(sentence) && !actions.some((a) => a.type === "escalate") ? [...actions, { type: "escalate" }] : actions;
+}
+
+const UNIT_SEC: Record<string, number> = { second: 1, sec: 1, minute: 60, min: 60, hour: 3600, hr: 3600, day: 86_400 };
+// "once an hour", "once every 2 hours", "no more than once a day", "not more than every 10 minutes".
+const STATED_COOLDOWN =
+  /\bonce\s+(?:an?|per|every)\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(\d+)\s*(second|sec|minute|min|hour|hr|day)s?\b/i;
+
+/** A cooldown the owner stated replaces the default; a value the model chose itself is kept. */
+function cooldownFromSentence(sentence: string, cooldown: number): number {
+  if (cooldown !== DEFAULT_COOLDOWN) return cooldown;
+  const m = sentence.match(STATED_COOLDOWN);
+  if (!m) return cooldown;
+  const n = Number(m[1] ?? m[3] ?? 1);
+  const unit = UNIT_SEC[(m[2] ?? m[4]).toLowerCase()];
+  return Math.min(MAX_COOLDOWN_SEC, Math.max(0, n * unit));
+}
+
+// Questions, greetings and reminders are not rules, whatever the model says. "Can you tell me if…"
+// and "will you let me know when…" are requests, so they stay rules.
+const NOT_A_RULE =
+  /^\s*(?:remind me\b|(?:hello|hi|hey)\b|(?:what|what's|whats|how|who|why|which)\b|(?:do|does|did|is|are|am|was|were)\s+(?:i|you|we|there|it)\b.*\?\s*$)/is;
 
 export function parseRuleDraft(text: string, sources: Source[], sentence = ""): Parsed {
   let raw: unknown;
@@ -111,7 +142,7 @@ export function parseRuleDraft(text: string, sources: Source[], sentence = ""): 
     return { ok: false, reason: "the reply wasn't valid JSON" };
   }
   if (!isObj(raw)) return { ok: false, reason: "the reply wasn't a rule" };
-  if (raw.understood === false) return { ok: false, reason: "it didn't read as something to watch or listen for" };
+  if (raw.understood === false || NOT_A_RULE.test(sentence)) return { ok: false, reason: "it didn't read as something to watch or listen for" };
   if (typeof raw.detect !== "string" || !raw.detect.trim()) return { ok: false, reason: "it didn't say what to watch for" };
   if (raw.modality !== "visual" && raw.modality !== "audio") return { ok: false, reason: "it didn't say whether to look or listen" };
 
@@ -132,8 +163,8 @@ export function parseRuleDraft(text: string, sources: Source[], sentence = ""): 
     modality: raw.modality,
     sources: mapRooms(raw.rooms, raw.modality === "visual", sources, notes),
     severity,
-    actions: pushBeforeEscalate(soundFromSentence(sentence, parseActions(raw.actions, notes))),
-    cooldownSec: parseCooldown(raw.cooldownSec, notes),
+    actions: pushBeforeEscalate(escalateFromSentence(sentence, soundFromSentence(sentence, parseActions(raw.actions, notes)))),
+    cooldownSec: cooldownFromSentence(sentence, parseCooldown(raw.cooldownSec, notes)),
     confirmInCloud: false,
     enabled: true,
   };

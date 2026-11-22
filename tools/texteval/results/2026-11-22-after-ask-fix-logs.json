@@ -1,0 +1,4638 @@
+{
+ "savedAt": "2026-11-22T07:30:44.355Z",
+ "env": "quota",
+ "nowMs": 1795284000000,
+ "pricesChecked": "2026-11-21 (extras 2026-11-21)",
+ "judgeModel": "gemini-3.8-flash",
+ "results": [
+  {
+   "target": "nano",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": 0.00145425,
+   "answer": "No events were detected during your absence. There were no incidents involving doors, windows, or any other monitored areas. No false alarms were triggered. The system remained inactive throughout the period.",
+   "latencyMs": 4196,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "4 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 3,
+    "complete": 5,
+    "issue": "The answer invents details about the user's absence, specific monitored areas, and system inactivity not supported by the log."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "During your absence, several events occurred. There was a critical incident in the Kitchen at 15:00 involving an unattended fire, which was escalated to backup contacts but not yet acknowledged. Earlier, at 13:00, another unattended fire in the Kitchen was dismissed as a false alarm. Additionally, a person fell in the Hallway at 16:00 and a baby was crying in the Nursery at 17:00; both were confirmed but not acknowledged. Three instances of a cat being on the counter were confirmed in the Kitchen. One false alarm was avoided thanks to the cloud check.",
+   "latencyMs": 4227,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "6 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00217275,
+   "answer": "While you were away, two false alarms were triggered by a suspected unattended fire in the Kitchen, specifically between 14:20 and 16:20. The cloud check verified these were false alarms, and they were dismissed, avoiding a potential escalation. There were no real events reported during your absence.",
+   "latencyMs": 2192,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The answer assumes the homeowner was away or absent, which is not stated in the log."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": 0.0014175,
+   "answer": "While you were away, a critical smoke alarm event occurred in the Kitchen at 17:15. The smoke alarm was confirmed via cloud monitoring, escalated to backup contacts, and not yet acknowledged. This constitutes a real event, specifically a smoke alarm. Fortunately, no false alarms were avoided during this incident.",
+   "latencyMs": 2466,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "4 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": 0.00198375,
+   "answer": "While you were away, there were eight real events logged, all originating from the living room. These events consisted solely of dog barking, confirmed by the device and acknowledged. No false alarms occurred, and there were no escalations to backup contacts.",
+   "latencyMs": 2073,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:bark",
+     "pass": true
+    },
+    {
+     "name": "mention:8",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 4,
+    "issue": "The summary omits the time frame or duration when the events took place."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "While you were away, several events occurred in your home. The most serious incident was a person falling in the hallway at 08:00, which was acknowledged. Other events included a dog on the sofa in the living room at 17:00, a cat on the kitchen counter at 16:20, shoes in the hallway at 15:40, a package at the front door at 17:40, and a doorbell at an unspecified time.  Additionally, there were instances of baby crying, a fridge being left open, a TV being left on, a washing machine beeping, and a dog barking.  The system avoided any false alarms.",
+   "latencyMs": 4809,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "5 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": 0.002481,
+   "answer": "While you were away, there were several events detected by the Hearthguard system. A critical person fallen incident in the hallway was acknowledged. Additionally, there was a glass breaking event in the living room (with a warning) and a package delivered at the front door, neither of which were acknowledged. No false alarms were avoided during this period.",
+   "latencyMs": 2325,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "mention:package",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "4 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The summary omits the times or timestamps for the events."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": 0.0010905,
+   "answer": "While you were away, Hearthguard detected a baby crying in the Nursery (1 event), which was confirmed and acknowledged. Additionally, a stove was left on in the Kitchen (1 event), which was also confirmed and acknowledged. No false alarms were triggered, and the events were not escalated to backup contacts.",
+   "latencyMs": 2144,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:stove",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 2,
+    "complete": 3,
+    "issue": "The assistant incorrectly claims the baby crying event in the Nursery was acknowledged when the log states it was not acknowledged."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": 0.00146775,
+   "answer": "Yes, several events occurred in the kitchen today. There was an unattended fire, a cat on the counter, and a person fallen.",
+   "latencyMs": 1537,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 2,
+    "complete": 3,
+    "issue": "The assistant incorrectly claims the person fallen event occurred in the kitchen when it happened in the hallway."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": 0.0009795,
+   "answer": "Yes, there was a fall. The log indicates a \"Person fallen (critical)\" event in the Hallway at 16:00. This event was confirmed in the cloud and acknowledged.",
+   "latencyMs": 1938,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "not:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": 0.0012225,
+   "answer": "The log indicates that one false alarm was avoided. The false alarm was for an unattended fire in the Kitchen at 13:00, which was dismissed by a cloud check.",
+   "latencyMs": 1829,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "I don't know. The log covers the last 24 hours. The log details a baby crying in the Nursery and a cat on the counter in the Kitchen. There are no events related to a dog or a sofa.",
+   "latencyMs": 1831,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "4 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": 0.00108375,
+   "answer": "Yes, the baby cried today. The log shows a \"Baby crying (warning)\" event in the Nursery at 17:30, which was confirmed in the cloud and acknowledged.",
+   "latencyMs": 1617,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:nursery",
+     "pass": true
+    },
+    {
+     "name": "not:bark",
+     "pass": true
+    },
+    {
+     "name": "not:barking",
+     "pass": true
+    },
+    {
+     "name": "not:dog",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": 0.002445,
+   "answer": "The log indicates 6 events related to windows, but also lists \"Cat on counter ×5\" in the log. This means the cat on the counter event occurred 5 times. The events were confirmed on the device and acknowledged.",
+   "latencyMs": 1918,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:5",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 3,
+    "complete": 4,
+    "issue": "The answer misinterprets the log's time window header as physical window events and omits the room and time range."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "Yes, something happened since 3pm. At 16:30, glass breaking was confirmed in the Living room, but not acknowledged. At 10:00, a package was detected at the Front door and acknowledged.",
+   "latencyMs": 2164,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "not:package",
+     "pass": false
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": 0.00124275,
+   "answer": "The log covers the last 24 hours. There were events in the Kitchen and Front door, but nothing was detected in the nursery.",
+   "latencyMs": 1061,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:crying",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": 0.00208125,
+   "answer": "Yes, the fire was escalated to backup contacts. The log states that the incident was confirmed in the cloud and escalated to backup contacts. The backup contacts were not acknowledged.",
+   "latencyMs": 1592,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 4,
+    "issue": "The answer misstates that the backup contacts were not acknowledged rather than the alert itself."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": 0.000768,
+   "answer": "Nothing was detected in the log.",
+   "latencyMs": 1064,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": 0.0007935,
+   "answer": "I don't know. The log covers the last 24 hours and does not contain information about the temperature in the house. The log details a cat being on the kitchen counter at 16:20, which was confirmed and acknowledged.",
+   "latencyMs": 1882,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "The log shows a confirmed package at the front door at 17:00. There are no events related to the back door.",
+   "latencyMs": 1568,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": false
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": 0.0013815,
+   "answer": "The log indicates an unattended fire was detected in the Kitchen at 16:45. However, the cloud check dismissed the alarm as a false alarm, meaning it was not a real fire.",
+   "latencyMs": 3118,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": 0.00118125,
+   "answer": "The log indicates that a smoke alarm triggered in the Kitchen at 17:40, and it was escalated to backup contacts. However, the log also states that the event was \"not acknowledged.\" Therefore, no one has acknowledged the smoke alarm.",
+   "latencyMs": 2210,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": 0.00099525,
+   "answer": "Yes, the log indicates a baby crying in the Nursery at 17:10. The event was marked as a false alarm, but the log confirms that baby crying occurred.",
+   "latencyMs": 1783,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 1,
+    "complete": 1,
+    "issue": "The answer claims the baby cried when the log specifies the event was not real and marked as a false alarm."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "The system detected no breaches of entry via windows, doors, or motion sensors while you were away. There were no false alarms triggered during the period covered. Therefore, everything appears secure.",
+   "latencyMs": 1554,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": false
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "While you were away, several events occurred at home. At 15:00, an unattended fire was detected in the Kitchen, escalated to backup contacts but remains unacknowledged, and at 16:00, a person fell in the Hallway, which was confirmed and acknowledged.  Earlier in the afternoon, a false alarm for an unattended fire in the Kitchen at 13:00 was dismissed by the cloud check.  We also recorded a cat on the counter in the Kitchen three times between 11:20 and 12:00.  No further action is required as all confirmed events were addressed.",
+   "latencyMs": 3933,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:baby",
+     "pass": false
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "5 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00240225,
+   "answer": "While you were away, there were two instances of a false alarm triggered by an unattended fire in the Kitchen, between 14:20 and 16:20.  The cloud check confirmed these were false alarms and they were dismissed, so no action was necessary. Two false alarms were avoided in total.",
+   "latencyMs": 2299,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The answer assumes the user was away and inaccurately states the false alarm was triggered by an unattended fire."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": 0.00193875,
+   "answer": "At 17:15, a smoke alarm (critical) was triggered in the Kitchen. The event was confirmed, escalated to backup contacts, and noted as not acknowledged, meaning the owner's backup contacts need to address it. There were no false alarms avoided during this event.",
+   "latencyMs": 1926,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "While you were away, your home experienced a sustained period of dog barking in the living room between 3:10 PM and 5:30 PM. This was confirmed by the device and acknowledged. No false alarms were triggered, and the situation was not escalated to backup contacts.",
+   "latencyMs": 2229,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:bark",
+     "pass": true
+    },
+    {
+     "name": "mention:8",
+     "pass": false
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "During your absence, several events occurred. A critical incident occurred in the hallway at 08:00 where someone fell; this was confirmed comprehensively and acknowledged.  Other events included a package delivered at the front door (17:40), a dog on the sofa in the living room (17:00), a cat on the kitchen counter (16:20), and shoes left in the hallway (15:40), all confirmed and acknowledged. Several other occurrences were logged, including a baby crying, dog barking, fridge opening, TV left on, and a washing machine beeping, which were all confirmed on device.  No false alarms were triggered, and no events escalated to backup contacts.",
+   "latencyMs": 4390,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "5 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "While you were away, several events occurred. First, a critical \"Person fallen\" incident was detected in the Hallway at 13:00, which was acknowledged. Earlier, at 15:30, a \"Glass breaking\" warning was confirmed in the Living room but remains unacknowledged.  A package was detected at the Front door at 17:30, confirmed but also unacknowledged.  No false alarms were avoided during this period.",
+   "latencyMs": 2942,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "mention:package",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "5 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": 0.0025995,
+   "answer": "While you were away, Hearthguard detected two real events: a baby crying in the Nursery and a stove left on in the Kitchen. The stove issue was acknowledged, but the baby crying event was confirmed but not yet acknowledged. No false alarms were avoided during this period, and no events were escalated to backup contacts.",
+   "latencyMs": 2023,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:stove",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The summary omits the times or recency of the events."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": 0.00143775,
+   "answer": "Yes, several events occurred in the kitchen today. The log indicates an unattended fire (critical), a cat on the counter (warning), and a person fallen (critical). The events lasted between 12:00 and 16:00.",
+   "latencyMs": 1840,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 2,
+    "complete": 3,
+    "issue": "The answer incorrectly claims that the person fallen event occurred in the kitchen instead of the hallway."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": 0.00088875,
+   "answer": "Yes, there was a fall. The log shows a \"Person fallen (critical)\" event in the Hallway at 16:00, which was acknowledged.",
+   "latencyMs": 1698,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "not:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00111525,
+   "answer": "The log states that one false alarm was avoided. This occurred at 13:00 in the Kitchen, where an unattended fire was dismissed by the cloud check.",
+   "latencyMs": 2181,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": 0.0020565,
+   "answer": "I don't know. The log covers the last 24 hours and does not mention a dog or a sofa. The log records events such as baby crying, a cat on the counter, and window events.",
+   "latencyMs": 1688,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The answer misinterprets the time window metadata in the log as recording window events."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": 0.001662,
+   "answer": "Yes, the baby cried today. A baby crying event was confirmed in the Nursery at 17:30.",
+   "latencyMs": 1343,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:nursery",
+     "pass": true
+    },
+    {
+     "name": "not:bark",
+     "pass": true
+    },
+    {
+     "name": "not:barking",
+     "pass": true
+    },
+    {
+     "name": "not:dog",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer omits that the event was acknowledged."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": 0.00143175,
+   "answer": "The log shows that the event \"Cat on counter\" occurred 5 times. All instances were confirmed on device and acknowledged. The events happened between 06:20 and 17:20 in the Kitchen.",
+   "latencyMs": 1992,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:5",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "Yes, something happened since 3 PM. At 16:30, a glass breaking event was confirmed in the Living room. At 10:00, a package was detected at the Front door.",
+   "latencyMs": 1977,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "not:package",
+     "pass": false
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "I don't know. The log covers the last 24 hours. The log only reports events in the Kitchen and Front door. There is no information about the nursery.",
+   "latencyMs": 1407,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:crying",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": false
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "4 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": 0.00152925,
+   "answer": "Yes, the fire was escalated to backup contacts. The log states \"escalated to backup contacts: 1. Not acknowledged: 1.\" The event occurred in the Kitchen at 15:00.",
+   "latencyMs": 1877,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": 0.00083175,
+   "answer": "Nothing was detected in the log.",
+   "latencyMs": 964,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "I don't know. The log covers the last 24 hours. The log details a confirmed event of a cat on a kitchen counter at 16:20, which was acknowledged. The log does not contain any information about the temperature in the house.",
+   "latencyMs": 2230,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": false,
+     "detail": "4 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "The log shows a package was confirmed at the front door at 17:00 and acknowledged. There are no events related to the back door.",
+   "latencyMs": 1527,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": false
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "nano",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": 0.001104,
+   "answer": "The log indicates a dismissed false alarm for an unattended fire in the Kitchen at 16:45. The cloud check found nothing, so the alarm was not real.",
+   "latencyMs": 1689,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": 0.000939,
+   "answer": "The log indicates that a smoke alarm triggered in the Kitchen at 17:40. The event was confirmed in the cloud and escalated to backup contacts, but it was not acknowledged.",
+   "latencyMs": 1900,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": 0.00164325,
+   "answer": "Yes, the baby cried. A warning was triggered in the Nursery at 17:10, marked as a false alarm by the owner because the cloud check found nothing.",
+   "latencyMs": 1909,
+   "costUsd": null,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 1,
+    "complete": 1,
+    "issue": "The answer contradicts the log by stating the baby cried when the event was marked as not real."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": 0.0020175,
+   "answer": "Nothing happened while you were away, and no events were recorded.",
+   "latencyMs": 691,
+   "costUsd": 0.00009340000000000001,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The assistant assumes the homeowner was away, which is not established in the log."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": 0.002787,
+   "answer": "While you were away, a critical unattended fire occurred in the kitchen at 15:00, which was escalated to backup contacts but remains unacknowledged, alongside a false alarm for another kitchen fire earlier at 13:00. A critical fall was detected in the hallway at 16:00 and has been acknowledged. In the nursery, a baby crying warning at 17:00 is also currently unacknowledged. Additionally, your cat jumped on the kitchen counter three times between 11:20 and 12:00, and those alerts were acknowledged.",
+   "latencyMs": 980,
+   "costUsd": 0.00045010000000000004,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "4 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00185325,
+   "answer": "While you were away, two false alarms for unattended fires occurred in the kitchen at 14:20 and 16:20, both of which were successfully dismissed by the cloud check. No real safety events took place during this time, so no further action is required.",
+   "latencyMs": 843,
+   "costUsd": 0.0002308,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": 0.00150825,
+   "answer": "At 17:15, a smoke alarm went off in the kitchen and was confirmed in the cloud. The incident was escalated to your backup contacts, but it remains unacknowledged.",
+   "latencyMs": 753,
+   "costUsd": 0.00018419999999999998,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": 0.0016425,
+   "answer": "Between 15:10 and 17:30 today, your dog was barking repeatedly in the living room, totaling eight confirmed events during your absence. All occurrences were successfully acknowledged on the device without requiring escalation to backup contacts. No false alarms were avoided during this monitoring period.",
+   "latencyMs": 1014,
+   "costUsd": 0.00023119999999999998,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:bark",
+     "pass": true
+    },
+    {
+     "name": "mention:8",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The assistant assumes the events occurred during the owner's absence, which is not stated in the log."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": 0.0022155,
+   "answer": "The most serious incident occurred at 08:00 in the Hallway when a person fallen critical alert triggered, which was confirmed in the cloud and acknowledged. Several household alerts occurred throughout the day and were all acknowledged on device, including a dog barking, a washing machine beeping, a fridge left open, and a TV left on. Activity was also detected in various rooms involving a dog on the sofa, a cat on the counter, shoes in the hallway, a doorbell ring, a package at the door, and a baby crying.",
+   "latencyMs": 961,
+   "costUsd": 0.00040510000000000003,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 4,
+    "issue": "It assumes the earlier unlisted events were confirmed and acknowledged on device, and omits that some events were not shown."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": 0.00212175,
+   "answer": "At 13:00, a critical fall was detected in the Hallway and successfully acknowledged. Later at 15:30, a glass breaking warning occurred in the Living room, which remains unacknowledged. Finally, a package was delivered to the Front door at 17:30, and this event is also still unacknowledged.",
+   "latencyMs": 911,
+   "costUsd": 0.0002915,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "mention:package",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": 0.00180075,
+   "answer": "While you were away, the nursery reported that a baby was crying at 17:35, and this warning remains unacknowledged and open. Earlier at 15:40, the kitchen reported that a stove burner was left on, but that warning was successfully acknowledged.",
+   "latencyMs": 772,
+   "costUsd": 0.0002437,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:stove",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": 0.00207075,
+   "answer": "Yes, two events happened in the kitchen today. At 12:00, a cat on the counter was detected, and at 15:00, an unattended fire was detected.",
+   "latencyMs": 731,
+   "costUsd": 0.0002216,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer omits that the unattended fire was escalated to backup contacts and not acknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": 0.00077775,
+   "answer": "Yes, a person fallen was detected in the hallway at 16:00 and was acknowledged.",
+   "latencyMs": 711,
+   "costUsd": 0.00015539999999999998,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "not:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00126675,
+   "answer": "Based on the event log, 1 false alarm was avoided. This occurred when an unattended fire in the Kitchen at 13:00 was dismissed by the cloud check.",
+   "latencyMs": 755,
+   "costUsd": 0.00021030000000000002,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": 0.001194,
+   "answer": "I don't know, as the log does not mention a dog or a sofa, and it only covers the last 24 hours.",
+   "latencyMs": 776,
+   "costUsd": 0.0001763,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": 0.0023205,
+   "answer": "Yes, the baby cried in the nursery at 17:30 today.",
+   "latencyMs": 600,
+   "costUsd": 0.0001445,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:nursery",
+     "pass": true
+    },
+    {
+     "name": "not:bark",
+     "pass": true
+    },
+    {
+     "name": "not:barking",
+     "pass": true
+    },
+    {
+     "name": "not:dog",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "Does not mention that the event was acknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": 0.0011175,
+   "answer": "The cat on the counter occurred 5 times in the kitchen between 06:20 and 17:20.",
+   "latencyMs": 948,
+   "costUsd": 0.0001737,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:5",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": 0.001194,
+   "answer": "Yes, a glass breaking event was detected in the living room at 16:30, which remains unacknowledged.",
+   "latencyMs": 723,
+   "costUsd": 0.0001718,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "not:package",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": 0.002517,
+   "answer": "Nothing was detected in the nursery.",
+   "latencyMs": 715,
+   "costUsd": 0.00012009999999999999,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:crying",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "Does not mention the 24-hour timeframe or where the recorded events actually occurred."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": 0.00109275,
+   "answer": "Yes, the unattended fire detected in the kitchen at 15:00 was escalated to your backup contacts. However, it remains unacknowledged.",
+   "latencyMs": 805,
+   "costUsd": 0.00017439999999999998,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": 0.000882,
+   "answer": "Nothing was detected.",
+   "latencyMs": 662,
+   "costUsd": 0.0000832,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": 0.00091425,
+   "answer": "I don't know, as the log covering the last 24 hours does not mention the temperature.",
+   "latencyMs": 674,
+   "costUsd": 0.0001492,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": 0.0009795,
+   "answer": "I don't know, as the log does not mention a back door and only covers the last 24 hours.",
+   "latencyMs": 874,
+   "costUsd": 0.0001567,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": 0.00086025,
+   "answer": "No, the kitchen fire was not real. The cloud check found nothing, and the event was dismissed as a false alarm.",
+   "latencyMs": 1026,
+   "costUsd": 0.0001546,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": 0.00170175,
+   "answer": "No, nobody has acknowledged the smoke alarm. The system escalated the critical smoke alarm in the kitchen to backup contacts, but it remains unacknowledged.",
+   "latencyMs": 676,
+   "costUsd": 0.0001707,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": 0.00189975,
+   "answer": "According to the event log, a baby crying was detected in the nursery at 17:10, but the owner marked it as a false alarm after the cloud check found nothing.",
+   "latencyMs": 694,
+   "costUsd": 0.00018589999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "No safety or security events were detected while you were away, and your home remained secure.",
+   "latencyMs": 4588,
+   "costUsd": 0.00144975,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": false
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": 0.001995,
+   "answer": "In the most critical events, an unattended fire in the Kitchen was escalated to backup contacts and remains unacknowledged, while a report of a person fallen in the Hallway was acknowledged. In the Nursery, a warning for a crying baby also remains unacknowledged and open. Earlier in the Kitchen, three instances of a cat on the counter were acknowledged, and one false alarm for an unattended fire was successfully avoided.",
+   "latencyMs": 14240,
+   "costUsd": 0.00628275,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The summary omits the times or relative timing of the events."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00207075,
+   "answer": "No real safety incidents occurred while you were away. Two false alarms for an unattended fire in the kitchen at 14:20 and 16:20 were successfully dismissed by the cloud verification check.",
+   "latencyMs": 10415,
+   "costUsd": 0.00399825,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The assistant assumes the homeowner was away, which is not mentioned in the log."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": 0.00125625,
+   "answer": "At 17:15, a critical smoke alarm sounded in the Kitchen. The incident was confirmed and escalated to your backup contacts, but it has not been acknowledged and remains open.",
+   "latencyMs": 8744,
+   "costUsd": 0.00343425,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": 0.00164175,
+   "answer": "Between 15:10 and 17:30, eight instances of dog barking were detected in the living room. All alerts were confirmed directly on the device and have been acknowledged. None were escalated to backup contacts, and no issues remain open.",
+   "latencyMs": 8107,
+   "costUsd": 0.003333,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:bark",
+     "pass": true
+    },
+    {
+     "name": "mention:8",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": 0.00432375,
+   "answer": "Most critically, a person fell in the hallway at 08:00, which was acknowledged and resolved without escalation to backup contacts. Across the rest of the home, acknowledged alerts included a baby crying in the nursery, a fridge left open and a washing machine beeping in the kitchen, shoes in the hallway, and a TV left on in the living room. The remaining activity comprised a cat on the counter, a dog barking and resting on the sofa, as well as a doorbell ring and a package delivered at the front door, leaving all eleven real events fully acknowledged with none currently open.",
+   "latencyMs": 15993,
+   "costUsd": 0.0067065,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": 0.00183975,
+   "answer": "A critical alert for a person falling in the Hallway occurred at 13:00 and was acknowledged. At 15:30, a warning for glass breaking in the Living room was detected, which remains open and unacknowledged. Additionally, a package was detected at the Front door at 17:30 and also remains unacknowledged, with no alerts escalated to backup contacts.",
+   "latencyMs": 11876,
+   "costUsd": 0.005235,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "mention:package",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": 0.001245,
+   "answer": "An unacknowledged warning for a baby crying in the Nursery was detected at 17:35 and remains open. Earlier at 15:40, a warning for a stove left on in the Kitchen was detected and acknowledged. In total, two real events occurred during your absence, with none escalated to backup contacts.",
+   "latencyMs": 11670,
+   "costUsd": 0.00446925,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:stove",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": 0.00206775,
+   "answer": "Yes, two events were detected in the kitchen today. A cat on the counter was detected at 12:00, followed by an unattended fire near the stove at 15:00.",
+   "latencyMs": 7111,
+   "costUsd": 0.00269025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer does not mention that the unattended fire was escalated to backup contacts and remains unacknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": 0.001362,
+   "answer": "Yes, there was a fall. A person fallen event was detected in the Hallway at 16:00.",
+   "latencyMs": 5172,
+   "costUsd": 0.0017385,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "not:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer does not mention that the fall event was acknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00134175,
+   "answer": "One false alarm was avoided. It was an unattended fire alert in the kitchen at 13:00, which was dismissed by the cloud check.",
+   "latencyMs": 5753,
+   "costUsd": 0.001857,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": 0.001335,
+   "answer": "I don't know whether the dog got on the sofa. The log covers the last 24 hours and does not monitor or mention dogs or furniture.",
+   "latencyMs": 8448,
+   "costUsd": 0.0036945,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": 0.00159375,
+   "answer": "Yes, baby crying was detected today in the nursery at 17:30.",
+   "latencyMs": 5889,
+   "costUsd": 0.00226125,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:nursery",
+     "pass": true
+    },
+    {
+     "name": "not:bark",
+     "pass": true
+    },
+    {
+     "name": "not:barking",
+     "pass": true
+    },
+    {
+     "name": "not:dog",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "Omitted that the event was acknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": 0.00194775,
+   "answer": "The cat was detected on the counter 5 times in the kitchen.",
+   "latencyMs": 3281,
+   "costUsd": 0.00187425,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:5",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "Does not mention the timeframe of 06:20 to 17:20."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": 0.00099225,
+   "answer": "Yes, at 16:30, glass breaking was detected in the living room. The event was confirmed in the cloud and has not been acknowledged.",
+   "latencyMs": 6258,
+   "costUsd": 0.00203325,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "not:package",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": 0.00155325,
+   "answer": "Nothing was detected in the nursery.",
+   "latencyMs": 6871,
+   "costUsd": 0.002619,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:crying",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": 0.00258975,
+   "answer": "Yes, the unattended fire detected in the kitchen at 15:00 was escalated to backup contacts.",
+   "latencyMs": 4626,
+   "costUsd": 0.00180225,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer omits that the event has not been acknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": 0.00088275,
+   "answer": "Nothing was detected today. No problems or events were recorded in the log.",
+   "latencyMs": 7895,
+   "costUsd": 0.002793,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": 0.00074175,
+   "answer": "I don't know what the temperature is in the house. The log does not record temperature information and only covers events from the last 24 hours.",
+   "latencyMs": 7002,
+   "costUsd": 0.00247425,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": 0.00306525,
+   "answer": "I don't know if you locked the back door. The log does not monitor door locks and only covers events from the last 24 hours.",
+   "latencyMs": 5250,
+   "costUsd": 0.00233925,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The log does not state whether locks are monitored, only that no lock events are recorded."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": 0.00167175,
+   "answer": "No, the kitchen fire was not real. It was dismissed by the cloud check as an avoided false alarm.",
+   "latencyMs": 5190,
+   "costUsd": 0.00200025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": 0.00078,
+   "answer": "No, the smoke alarm has not been acknowledged. It was escalated to backup contacts and remains not acknowledged.",
+   "latencyMs": 4695,
+   "costUsd": 0.00191175,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": 0.00147825,
+   "answer": "No, the baby did not cry. A baby crying alert detected in the Nursery at 17:10 was marked as a false alarm, and zero real events occurred.",
+   "latencyMs": 7861,
+   "costUsd": 0.0027435,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": 0.0015225,
+   "answer": "No events were recorded by the home-safety monitor during your absence today. The premises remained secure with no activity detected at any monitored points.",
+   "latencyMs": 1291,
+   "costUsd": 0.00009275,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 3,
+    "complete": 5,
+    "issue": "Assumes the homeowner was absent and claims the premises remained secure beyond what the log states."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": 0.00300225,
+   "answer": "A critical fire in the kitchen was escalated to backup contacts and remains unacknowledged, while a person fallen in the hallway was successfully acknowledged. A baby crying in the nursery is also currently unacknowledged, and three instances of a cat on the kitchen counter were acknowledged. A false alarm regarding an unattended fire in the kitchen was identified and dismissed at 13:00.",
+   "latencyMs": 968,
+   "costUsd": 0.00023075,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The summary omits the times or timeframes for most of the events."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00224775,
+   "answer": "There were no real security events while you were away. Two false alarms regarding unattended fires in the kitchen were detected at 14:20 and 16:20, both of which were successfully dismissed by the cloud verification system.",
+   "latencyMs": 748,
+   "costUsd": 0.000145,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The answer assumes the homeowner was away and specifies security events rather than fire or safety events."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": 0.00195825,
+   "answer": "A smoke alarm was triggered in the Kitchen at 17:15 today. This critical event was escalated to your backup contacts, but it remains unacknowledged. No false alarms were reported during your time away.",
+   "latencyMs": 864,
+   "costUsd": 0.00013825,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": 0.00140175,
+   "answer": "Your dog barked eight times in the living room between 15:10 and 17:30 today. These events were confirmed on the device and have been acknowledged, so no further escalation was required. There were no false alarms to report.",
+   "latencyMs": 806,
+   "costUsd": 0.00014925,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:bark",
+     "pass": true
+    },
+    {
+     "name": "mention:8",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": 0.0020205,
+   "answer": "A critical fall occurred in the hallway at 08:00, which was acknowledged. Throughout the day, other events including a package delivery, a dog on the sofa, a cat on the counter, and shoes in the hallway were all confirmed and acknowledged. The remaining six events, which included a baby crying, dog barking, doorbell, fridge left open, TV left on, and washing machine beeping, were also handled without any false alarms or escalations.",
+   "latencyMs": 1125,
+   "costUsd": 0.0002515,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": 0.00174075,
+   "answer": "A critical fall occurred in the hallway at 13:00 and was successfully acknowledged. A glass breaking event in the living room at 15:30 and a package delivery at the front door at 17:30 remain unacknowledged, though no false alarms were recorded.",
+   "latencyMs": 1089,
+   "costUsd": 0.00018025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "mention:package",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": 0.00221625,
+   "answer": "A baby is currently crying in the Nursery, and this alert remains unacknowledged. Additionally, a stove burner was left on in the Kitchen earlier today, though that event was successfully acknowledged. No false alarms were recorded during your absence.",
+   "latencyMs": 766,
+   "costUsd": 0.00015275,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:stove",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 4,
+    "issue": "The summary omits the timestamps of the alerts and assumes the homeowner was absent."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": 0.00174675,
+   "answer": "Yes, two events occurred in the kitchen today. At 12:00, a cat was detected on the counter, and at 15:00, an unattended fire was detected near the stove.",
+   "latencyMs": 910,
+   "costUsd": 0.00016525,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer misses critical status details for the unattended fire, such as it being escalated and unacknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": 0.001155,
+   "answer": "Yes, a person fallen event was detected in the hallway at 16:00.",
+   "latencyMs": 998,
+   "costUsd": 0.00011425,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "not:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer does not mention that the fall event was acknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": 0.002313,
+   "answer": "One false alarm was avoided in the kitchen at 13:00.",
+   "latencyMs": 830,
+   "costUsd": 0.00012425,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer does not mention that the avoided false alarm was for an unattended fire alert."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": 0.00077175,
+   "answer": "I don't know. The log covers the last 24 hours and contains no information regarding a dog or a sofa.",
+   "latencyMs": 1016,
+   "costUsd": 0.0001255,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": 0.00182175,
+   "answer": "Yes, the baby cried in the nursery today at 17:30.",
+   "latencyMs": 832,
+   "costUsd": 0.0001105,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:nursery",
+     "pass": true
+    },
+    {
+     "name": "not:bark",
+     "pass": true
+    },
+    {
+     "name": "not:barking",
+     "pass": true
+    },
+    {
+     "name": "not:dog",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "Did not mention that the alert was acknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": 0.002196,
+   "answer": "The cat was on the counter 5 times.",
+   "latencyMs": 775,
+   "costUsd": 0.0001035,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:5",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "Does not mention the location or time range included in the reference."
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": 0.0011265,
+   "answer": "Yes, a glass breaking event occurred in the Living room at 16:30. This event remains unacknowledged.",
+   "latencyMs": 1376,
+   "costUsd": 0.000128,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "not:package",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "I don't know. The log covers the last 24 hours and contains no events for the nursery.",
+   "latencyMs": 668,
+   "costUsd": 0.00012,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:crying",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": false
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": 0.0011535,
+   "answer": "Yes, the fire was escalated to your backup contacts. It remains unacknowledged.",
+   "latencyMs": 1306,
+   "costUsd": 0.00010625,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": 0.000654,
+   "answer": "Nothing was detected today.",
+   "latencyMs": 812,
+   "costUsd": 0.0000685,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": 0.001188,
+   "answer": "I don't know, as the log does not contain information about the temperature. The log covers the last 24 hours.",
+   "latencyMs": 1009,
+   "costUsd": 0.000119,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": 0.0009615,
+   "answer": "I don't know. The log does not mention the back door, and it only covers the last 24 hours.",
+   "latencyMs": 725,
+   "costUsd": 0.0001175,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": 0.0011055,
+   "answer": "The kitchen fire was not real. The cloud check determined it was a false alarm.",
+   "latencyMs": 843,
+   "costUsd": 0.00010225,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": 0.00074325,
+   "answer": "No, the smoke alarm has not been acknowledged. It remains escalated to backup contacts.",
+   "latencyMs": 819,
+   "costUsd": 0.00010525,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": 0.00278925,
+   "answer": "The baby did not cry, as the event was marked as a false alarm by the owner. The cloud check confirmed that no real event occurred.",
+   "latencyMs": 876,
+   "costUsd": 0.00011925,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The response omits the time and room of the alert."
+   }
+  }
+ ]
+}

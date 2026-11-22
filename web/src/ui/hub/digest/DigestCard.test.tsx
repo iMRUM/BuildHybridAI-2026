@@ -36,6 +36,11 @@ describe("DigestCard", () => {
     expect(a.ask.mock.calls[0][0]).toContain("Kitchen 4");
   });
 
+  it("shows the answer without a greeting or a trailing log-window sentence (P48)", async () => {
+    renderCard(assistant(ok("Good evening. A fire in the Kitchen was escalated. The log covers the last 24 hours.")));
+    expect(await screen.findByText("A fire in the Kitchen was escalated.")).toBeInTheDocument();
+  });
+
   it("cloud label", async () => {
     renderCard(assistant(ok("All quiet.", "cloud")));
     expect(await screen.findByText("Cloud · Gemini")).toHaveClass("where-badge", "where-cloud");

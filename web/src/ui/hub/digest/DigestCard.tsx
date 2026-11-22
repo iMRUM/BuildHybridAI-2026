@@ -1,7 +1,7 @@
 // "While you were away" digest and Ask-your-home (P36). Event text only, PREFER_ON_DEVICE;
 // each answer is labelled with where the SDK ran it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { askPrompt, compactLog, digestPrompt, MAX_QUESTION_CHARS, type TextAnswer, type TextAssistant } from "../../../inference/text";
+import { askPrompt, compactLog, digestPrompt, MAX_QUESTION_CHARS, tidyAnswer, type TextAnswer, type TextAssistant } from "../../../inference/text";
 import type { EventDoc } from "../../../rules/model";
 import { ms } from "../format";
 import { DAY_MS, DIGEST_EVENT_LIMIT, firestoreListEvents, useWindowEvents, type ListEvents } from "./window";
@@ -34,7 +34,7 @@ function useRun(assistant: TextAssistant) {
       const id = ++seq.current;
       setState({ status: "busy" });
       Promise.resolve(typeof prompt === "string" ? prompt : prompt()).then((p) => assistant.ask(p)).then(
-        (answer) => id === seq.current && setState({ status: "done", answer }),
+        (answer) => id === seq.current && setState({ status: "done", answer: { ...answer, text: tidyAnswer(answer.text) } }),
         (e: unknown) => id === seq.current && setState({ status: "error", message: e instanceof Error ? e.message : String(e) }),
       );
     },

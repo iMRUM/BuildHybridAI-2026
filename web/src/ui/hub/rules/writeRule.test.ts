@@ -165,6 +165,52 @@ describe("parseRuleDraft", () => {
     expect(r.ok && r.notes).toEqual(['No camera in "Garage", so it was left out.']);
   });
 
+  // P48 eval: Nano missed these on every repeat.
+  it('the sound check reads "clap to scare the cat if…" and "chime everywhere when…"', () => {
+    const c = parseRuleDraft(j(sofa), sources, "clap to scare the cat if it jumps on the dining table");
+    expect(c.ok && c.draft.actions).toEqual([{ type: "sound", sound: "clap", on: "detecting" }]);
+    const e = parseRuleDraft(j(sofa), sources, "chime everywhere when the baby wakes up crying");
+    expect(e.ok && e.draft.actions).toEqual([{ type: "sound", sound: "chime", on: "all" }]);
+    const n = parseRuleDraft(j(sofa), sources, "Clap of thunder at night");
+    expect(n.ok && n.draft.actions).toEqual([{ type: "push" }]);
+  });
+
+  it("a cooldown the owner states replaces the default", () => {
+    const cool = (s: string, sec = 30) => {
+      const r = parseRuleDraft(j({ ...sofa, cooldownSec: sec }), sources, s);
+      return r.ok ? r.draft.cooldownSec : null;
+    };
+    expect(cool("tell me if the cat is on the counter, at most once an hour")).toBe(3600);
+    expect(cool("let me know when the dog barks but not more than every 10 minutes")).toBe(600);
+    expect(cool("tell me if the TV is on, once every 2 hours")).toBe(7200);
+    expect(cool("tell me if the dog barks, no more than once a day")).toBe(86_400);
+    expect(cool("tell me if the dog is on the sofa every 30 seconds")).toBe(30);
+    expect(cool("tell me if the dog gets on the sofa")).toBe(30);
+    // A value the model chose itself is kept.
+    expect(cool("tell me if the cat is on the counter, at most once an hour", 1800)).toBe(1800);
+  });
+
+  it('"call my backup contacts" adds escalate (with its push) when the model left it out', () => {
+    const r = parseRuleDraft(
+      j({ ...sofa, actions: [{ type: "siren" }] }),
+      sources,
+      "if there's a fire in the kitchen sound the siren and call my backup contacts",
+    );
+    expect(r.ok && r.draft.actions).toEqual([{ type: "push" }, { type: "siren" }, { type: "escalate" }]);
+    const n = parseRuleDraft(j(sofa), sources, "tell me if the dog gets on the sofa");
+    expect(n.ok && n.draft.actions).toEqual([{ type: "push" }]);
+  });
+
+  it("a question or a reminder is not a rule, whatever the model says", () => {
+    for (const s of ["what's the weather like today?", "hello, how are you?", "how many rules do I have?", "remind me to buy milk tomorrow"]) {
+      const r = parseRuleDraft(j(sofa), sources, s);
+      expect(r.ok, s).toBe(false);
+    }
+    for (const s of ["can you tell me if the dog gets on the sofa?", "will you let me know when the baby cries?"]) {
+      expect(parseRuleDraft(j(sofa), sources, s).ok, s).toBe(true);
+    }
+  });
+
   it("trims an over-long sentence to the rule limit", () => {
     const r = parseRuleDraft(j({ ...sofa, detect: "x".repeat(400) }), sources);
     expect(r.ok && r.draft.detect.length).toBe(300);

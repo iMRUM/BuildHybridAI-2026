@@ -8,12 +8,23 @@ import { nanoForcedOff } from "../router/deviceModel";
 import { textTally, type TextTally } from "./tally";
 
 export type AnswerSource = "device" | "cloud" | "unknown";
-export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number };
+export type TextUsage = { inputTokens: number; outputTokens: number };
+export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number; usage?: TextUsage };
 /** JSON mode: a JSON Schema for Nano's response constraint and the same shape for the cloud model. */
 export type AskOptions = { json?: { device: object; cloud: ObjectSchema } };
 export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer> };
 
-type Generate = (model: GenerativeModel, prompt: string) => Promise<{ response: { text(): string; inferenceSource?: string } }>;
+type UsageMetadata = { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+type Generate = (
+  model: GenerativeModel,
+  prompt: string,
+) => Promise<{ response: { text(): string; inferenceSource?: string; usageMetadata?: UsageMetadata } }>;
+
+/** Billed tokens; thinking tokens are billed as output. */
+export function usageOf(u: UsageMetadata | undefined): TextUsage | undefined {
+  if (!u) return undefined;
+  return { inputTokens: u.promptTokenCount ?? 0, outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) };
+}
 
 export function sourceOf(inferenceSource: string | undefined, forcedCloud: boolean): AnswerSource {
   if (inferenceSource === "on_device") return "device";
@@ -30,14 +41,23 @@ export function createTextAssistant(deps: {
   generate?: Generate;
   clock?: () => number;
   tally?: TextTally;
+  /** Eval only (P48): force Nano ("device") or the cloud ("cloud"); absent = the app's behaviour. */
+  mode?: "device" | "cloud";
+  temperature?: number;
 }): TextAssistant {
-  const { ai, cloudModel, forcedCloud, generate = defaultGenerate, clock = () => performance.now(), tally = textTally } = deps;
+  const { ai, cloudModel, forcedCloud, generate = defaultGenerate, clock = () => performance.now(), tally = textTally, temperature = 0.2 } = deps;
+  const mode =
+    deps.mode === "device"
+      ? InferenceMode.ONLY_ON_DEVICE
+      : deps.mode === "cloud" || forcedCloud
+        ? InferenceMode.ONLY_IN_CLOUD
+        : InferenceMode.PREFER_ON_DEVICE;
   return {
     async ask(prompt, opts) {
       const json = opts?.json;
       // Built per call: the cloud model name can change once Remote Config loads.
       const model = getGenerativeModel(ai, {
-        mode: forcedCloud ? InferenceMode.ONLY_IN_CLOUD : InferenceMode.PREFER_ON_DEVICE,
+        mode,
         onDeviceParams: {
           createOptions: { expectedInputs: [{ type: "text" }] },
           ...(json ? { promptOptions: { responseConstraint: json.device } } : {}),
@@ -45,7 +65,7 @@ export function createTextAssistant(deps: {
         inCloudParams: {
           model: cloudModel(),
           generationConfig: {
-            temperature: 0.2,
+            temperature,
             ...(json ? { responseMimeType: "application/json", responseSchema: json.cloud } : {}),
           },
         },
@@ -54,9 +74,11 @@ export function createTextAssistant(deps: {
       const res = await generate(model, prompt);
       const answer: TextAnswer = {
         text: res.response.text().trim(),
-        source: sourceOf(res.response.inferenceSource, forcedCloud),
+        source: deps.mode && !res.response.inferenceSource ? deps.mode : sourceOf(res.response.inferenceSource, forcedCloud),
         latencyMs: Math.round(clock() - t0),
       };
+      const usage = usageOf(res.response.usageMetadata);
+      if (usage) answer.usage = usage;
       tally.record(answer.source);
       return answer;
     },
