@@ -183,7 +183,7 @@ const tile = (v: HubSourceView, h: Partial<Parameters<typeof SourceTile>[0]> = {
 describe("SourceTile", () => {
   it("badge tooltip is a readable sentence, not the raw code (P66)", () => {
     tile(view("live"));
-    expect(screen.getByText("On this laptop")).toHaveAttribute("title", "Decided by Gemini Nano on this laptop.");
+    expect(screen.getByText("On this laptop")).toHaveAttribute("title", "Checked by Gemini Nano on this laptop.");
   });
   it("live: name, room, verdict, badge", () => {
     tile(view("live"));

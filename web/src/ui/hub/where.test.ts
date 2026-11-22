@@ -18,4 +18,8 @@ describe("whereBadge", () => {
     expect(title).not.toBe(badge);
     expect(title).not.toBe(label);
   });
+  it("on-device title stays true for a pending cloud check (never 'decided')", () => {
+    // The pending path ("Checking in the cloud…") also shows the on-device badge.
+    expect(whereBadge("on-device").title).not.toMatch(/decided/i);
+  });
 });

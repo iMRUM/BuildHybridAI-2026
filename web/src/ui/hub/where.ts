@@ -13,7 +13,7 @@ const LABEL: Record<TileBadge, string> = {
 
 /** The badge's tooltip (P66): one plain sentence, never the raw badge code. */
 const TITLE: Record<TileBadge, string> = {
-  "on-device": "Decided by Gemini Nano on this laptop.",
+  "on-device": "Checked by Gemini Nano on this laptop.",
   "cloud ✓": "The cloud confirmed what the laptop saw.",
   "cloud ✗": "The cloud checked and found no problem.",
   "cloud ?": "The cloud didn't answer, so the laptop's alert went out.",
