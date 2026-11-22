@@ -5,7 +5,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type AI, typ
 import { app } from "../../firebase/app";
 import { DEFAULT_MODEL, loadCloudConfig } from "../cloud/config";
 import { recordCost, type CostKind } from "../cost/ledger";
-import { browserKV, CapReachedError, CloudCaps } from "../router/cap";
+import { browserKV, CapReachedError, CloudCaps, cloudStop } from "../router/cap";
 import { nanoForcedOff } from "../router/deviceModel";
 import { textTally, type TextTally } from "./tally";
 
@@ -66,7 +66,7 @@ export function createTextAssistant(deps: {
       // At the cap the cloud is off: Nano may still answer; a forced-cloud hub, or a forced cloud
       // retry (P56), cannot.
       const cloudAllowed = evalMode ? true : caps.canCall(now());
-      if (!cloudAllowed && (forcedCloud || forceCloud)) throw new CapReachedError();
+      if (!cloudAllowed && (forcedCloud || forceCloud)) throw new CapReachedError(cloudStop(caps, now()) ?? "limit");
       const mode =
         evalMode === "device"
           ? InferenceMode.ONLY_ON_DEVICE
@@ -98,7 +98,7 @@ export function createTextAssistant(deps: {
         res = await generate(model, prompt);
       } catch (err) {
         // At the cap only Nano may answer; without Nano the SDK's error means nothing to the user.
-        if (!cloudAllowed) throw new CapReachedError();
+        if (!cloudAllowed) throw new CapReachedError(cloudStop(caps, now()) ?? "limit");
         throw err;
       }
       const answer: TextAnswer = {

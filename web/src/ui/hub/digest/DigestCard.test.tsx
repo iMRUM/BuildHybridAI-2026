@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { demoEvents } from "../../../inference/text/fixtures";
 import type { AskOptions, TextAnswer, TextAssistant } from "../../../inference/text";
+import { CapReachedError } from "../../../inference/router/cap";
 import { DigestCard, PRIVACY_NOTE } from "./DigestCard";
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0);
@@ -171,6 +172,13 @@ describe("DigestCard", () => {
     rerender(<DigestCard hid="h1" since={NOW - 3_600_000} assistant={a} list={l} now={() => NOW} />);
     expect(await screen.findByText(/Baby crying in the Nursery/)).toBeInTheDocument();
     expect(l).toHaveBeenCalledTimes(2);
+  });
+
+  it("a cloud paused by the owner says so in the digest, not 'tomorrow' (P58)", async () => {
+    renderCard(assistant(new CapReachedError("paused")));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't get an answer: Cloud AI is paused by the owner.");
+    expect(alert.textContent).not.toMatch(/tomorrow/);
   });
 
   it("privacy note", async () => {

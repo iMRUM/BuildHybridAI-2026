@@ -114,7 +114,7 @@ describe("createTextAssistant", () => {
 });
 
 const { resetCost, costEntries } = await import("../cost/ledger");
-const { CapReachedError } = await import("../router/cap");
+const { CapReachedError, DEFAULT_CAP_LIMITS, setCapLimits } = await import("../router/cap");
 
 describe("daily cloud cap and cost ledger (P50)", () => {
   function fakeCaps(allowed: boolean) {
@@ -155,6 +155,34 @@ describe("daily cloud cap and cost ledger (P50)", () => {
     });
     const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate, tally: createTextTally(), caps: fakeCaps(false) });
     await expect(a.ask("p")).rejects.toBeInstanceOf(CapReachedError);
+  });
+
+  it("at the cap the error is the limit kind (P58)", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate: vi.fn(reply("x")), tally: createTextTally(), caps: fakeCaps(false) });
+    await expect(a.ask("p")).rejects.toMatchObject({ kind: "limit" });
+  });
+
+  it("with cloud_enabled=false a forced-cloud hub throws CapReachedError kind paused (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate: vi.fn(reply("x")), tally: createTextTally(), caps: fakeCaps(false) });
+      await expect(a.ask("p")).rejects.toMatchObject({ kind: "paused", message: "Cloud AI is paused by the owner." });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
+  });
+
+  it("with cloud_enabled=false and no Nano the SDK error becomes the paused message (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const generate = vi.fn(async () => {
+        throw new Error("Inference mode is ONLY_ON_DEVICE, but an on-device model is not available.");
+      });
+      const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate, tally: createTextTally(), caps: fakeCaps(false) });
+      await expect(a.ask("p")).rejects.toMatchObject({ kind: "paused" });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
   });
 
   it("under the cap a model error is passed on unchanged", async () => {
