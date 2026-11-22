@@ -25,7 +25,7 @@ npm --prefix web run test:texteval    # type check + unit tests (no live calls)
 ## Grading
 
 - **Rule writer:** the reply goes through the app's `parseRuleDraft`; a case passes when every expected property holds.
-- **Digest / Ask:** fixed checks (mentions, forbidden words, "I don't know", ≤4 / ≤3 sentences, no markdown), then, only if they pass, the judge (`gemini-3.8-flash`, temperature 0) scores faithfulness and completeness against the log and the reference. Pass = faithful ≥ 4 and complete ≥ 3. The judge also grades its own model's answers, a possible bias noted in the report.
+- **Digest / Ask (P56):** each case runs through the app's own `answerDigest` / `answerAsk` (`web/src/inference/text/answer.ts`): the model picks numbered log lines and the app writes the answer, retrying once in the cloud when the pick can't be read (counted as "cloud retries" in the report). Then fixed checks (mentions, forbidden words, "I don't know", ≤4 / ≤3 sentences, no markdown), then, only if they pass, the judge (`gemini-3.8-flash`, temperature 0) scores faithfulness and completeness against the log and the reference. Pass = faithful ≥ 4 and complete ≥ 3. The judge also grades its own model's answers, a possible bias noted in the report.
 - Errors and 60 s timeouts are fails, counted apart.
 - Cost per answer uses the real token counts and `src/pricing.ts` (the harness's table plus extras). The judge's cost is shown apart.
 
