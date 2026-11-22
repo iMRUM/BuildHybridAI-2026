@@ -45,7 +45,7 @@ describe("generated art (P43)", () => {
     expect(src("alerts/AlertsScreen.tsx")).toMatch(/art=\{<EmptyAlertsArt \/>\}/);
     expect(src("hub/EventTimeline.tsx")).toMatch(/art=\{<EmptyEventsArt \/>\}/);
     expect(src("household/JoinScreen.tsx")).toMatch(/<JoinArt \/>/);
-    expect(src("shell/ModePicker.tsx")).toMatch(/<FirstScreenPicture \/>/);
+    expect(src("shell/ModePicker.tsx")).toMatch(/<FirstScreenPicture className="modes-picture" \/>/);
     expect(src("../auth/SignIn.tsx")).toMatch(/<FirstScreenPicture \/>/);
     expect(src("hub/HubScreen.tsx")).toMatch(/art=\{<EmptyHubPicture \/>\}/);
   });
@@ -59,4 +59,18 @@ describe("generated art (P43)", () => {
       expect(() => readFileSync(`${process.cwd()}/public/${f}`)).not.toThrow();
     }
   });
+
+  it("hand critique: the mode picker's picture stays off phones, the art lines up with its text", () => {
+    const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    expect(css).toMatch(/\.modes-picture\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/@media \(min-width: 700px\)\s*\{\s*\.modes-picture\s*\{[^}]*display:\s*block/);
+    expect(css).toMatch(/\.state-art\s*\{[^}]*justify-content:\s*flex-start/);
+    expect(src("shell/ModePicker.tsx")).toMatch(/<FirstScreenPicture className="modes-picture" \/>/);
+  });
+
+  it("hand critique: the UI sounds switch sits at the foot of the alerts screen, not above the feed", () => {
+    const a = src("alerts/AlertsScreen.tsx");
+    expect(a.indexOf("<UiSoundsSwitch />")).toBeGreaterThan(a.indexOf('art={<EmptyAlertsArt />}'));
+  });
 });
+

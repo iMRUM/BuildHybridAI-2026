@@ -135,7 +135,6 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
   return (
     <div className="alerts">
       <h1>Alerts</h1>
-      <UiSoundsSwitch />
       {banner && (
         <p className="banner warn" role="status">
           {banner} <button className="link" onClick={() => setBanner(null)}>Dismiss</button>
@@ -154,6 +153,9 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
           ))}
         </ul>
       )}
+      <footer className="alerts-foot">
+        <UiSoundsSwitch />
+      </footer>
     </div>
   );
 }

@@ -190,7 +190,7 @@ describe("DigestCard", () => {
   it("Ask placeholder ends with an ellipsis (P43)", async () => {
     renderCard(assistant(none()));
     const box = await screen.findByRole("textbox");
-    expect(box.getAttribute("placeholder")).toBe("Ask about your home, e.g. did anything happen in the kitchen today…");
+    expect(box.getAttribute("placeholder")).toBe("Did anything happen in the kitchen today…");
   });
   it("keeps the model name untranslated (P43)", async () => {
     const { container } = renderCard(assistant(none()));

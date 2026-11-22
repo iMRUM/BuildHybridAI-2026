@@ -229,3 +229,14 @@ describe("close requests from the hub bar (P43)", () => {
   });
 });
 
+describe("severity in sentence case (P43 hand critique)", () => {
+  it("rule rows and the built-in editor say Critical / Warning, never lowercase codes", () => {
+    renderDrawer(ready([...BUILTINS, cat]));
+    const fire = screen.getByText("Unattended fire").closest("li")!;
+    expect(within(fire).getByText("Critical")).toBeInTheDocument();
+    expect(screen.queryByText("critical")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Baby crying" }));
+    expect(screen.getByText("Warning")).toBeInTheDocument();
+  });
+});
+

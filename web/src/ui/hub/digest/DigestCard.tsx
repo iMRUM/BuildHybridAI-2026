@@ -168,7 +168,7 @@ export function DigestCard({
       <form className="digest-ask" onSubmit={onAsk}>
         <input name="question" autoComplete="off"
           aria-label="Ask about your home"
-          placeholder="Ask about your home, e.g. did anything happen in the kitchen today…"
+          placeholder="Did anything happen in the kitchen today…"
           maxLength={MAX_QUESTION_CHARS}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}

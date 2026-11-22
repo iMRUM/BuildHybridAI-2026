@@ -3,8 +3,8 @@
 // Above the fold, so not lazy; decorative, so alt="". 16:9 at 1600×900 reserves the space (no layout shift).
 
 /** A lamplit hallway: the house in the evening, a lamp left on. First screen (sign-in, mode picker). */
-export function FirstScreenPicture() {
-  return <img className="picture first-picture" src="/art/first-screen.webp" alt="" width={1600} height={900} decoding="async" />;
+export function FirstScreenPicture({ className = "" }: { className?: string }) {
+  return <img className={`picture first-picture ${className}`.trim()} src="/art/first-screen.webp" alt="" width={1600} height={900} decoding="async" />;
 }
 
 /** A lantern by a window: the empty hub before any camera is added. */

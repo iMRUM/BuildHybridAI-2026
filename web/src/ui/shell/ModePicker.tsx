@@ -11,7 +11,7 @@ export function ModePicker({ demo }: { demo?: FirstScreenFooterAction }) {
   const last = getLastMode();
   return (
     <section className="first-screen">
-      <FirstScreenPicture />
+      <FirstScreenPicture className="modes-picture" />
       <Mark size={64} className="first-mark" />
       <h1>What is this device?</h1>
       <p className="muted">Pick once per device. You can switch any time from the header.</p>

@@ -3,6 +3,7 @@ import type { SoundDoc } from "../../../actions/soundsRepo";
 import type { Rule, Source } from "../../../rules/model";
 import { EyeIcon, MicIcon } from "../../shell/icons";
 import { describeActions, describeSources } from "./describe";
+import { SEVERITY_LABEL } from "./severity";
 
 /** One rule: on/off switch (saved immediately, reverted on failure), summary, Edit. */
 export function RuleRow({
@@ -48,7 +49,7 @@ export function RuleRow({
       />
       <div className="rule-name">
         <span>{rule.name}</span>
-        <span className="sev">{rule.severity}</span>
+        <span className="sev">{SEVERITY_LABEL[rule.severity]}</span>
       </div>
       <button className="compact" aria-label={`Edit ${rule.name}`} onClick={onEdit}>
         Edit
