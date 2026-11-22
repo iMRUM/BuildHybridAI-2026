@@ -519,6 +519,28 @@ describe("events", () => {
     );
   });
 
+  it("lets members acknowledge an event whose escalationRecipients has more than 50 entries (P64)", async () => {
+    const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`u${i}`, "sent"]));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      for (const id of ["e1", "e2"]) {
+        await setDoc(
+          doc(ctx.firestore(), `households/alice/events/${id}`),
+          event({
+            status: "confirmed",
+            createdAt: Timestamp.now(),
+            escalatedAt: Timestamp.now(),
+            escalationResult: "sent",
+            escalationRecipients: many,
+          }),
+        );
+      }
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
   it("rejects escalationRecipients from a client (P60)", async () => {
     await assertFails(setDoc(ref(), event({ escalationRecipients: {} })));
     await assertSucceeds(setDoc(ref(), event()));

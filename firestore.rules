@@ -84,7 +84,8 @@ rules_version = '2';
 //   - escalationResult (P52): absent at create; Cloud Functions only (Admin SDK):
 //     "sent" | "no-devices" | "failed"
 //   - escalationRecipients (P60): absent at create; Cloud Functions only (Admin SDK):
-//     { <uid>: "sent" | "no-devices" | "failed" }, at most 50 entries
+//     { <uid>: "sent" | "no-devices" | "failed" }. No size cap: only the backend writes it,
+//     and a cap could only block acks (P64)
 //   - notifyResult (P61): absent at create; Cloud Functions only (Admin SDK): "sent" | "no-devices"
 //   - checkin (P34): absent at create; then set once by a primary:
 //     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
@@ -349,7 +350,7 @@ service cloud.firestore {
         && (!("escalationResult" in d) || d.escalationResult == null
             || d.escalationResult in ["sent", "no-devices", "failed"])
         && (!("escalationRecipients" in d) || d.escalationRecipients == null
-            || (d.escalationRecipients is map && d.escalationRecipients.size() <= 50))
+            || d.escalationRecipients is map)
         && (!("notifyResult" in d) || d.notifyResult == null
             || d.notifyResult in ["sent", "no-devices"]);
     }
