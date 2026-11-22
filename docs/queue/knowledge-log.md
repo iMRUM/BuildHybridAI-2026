@@ -766,3 +766,4 @@ Dated entries, newest last. Grep, do not read whole.
 - **Lessons:** when a small model gets facts wrong, make it choose, not write; a check every model fails is a wording problem in the app or prompt, not a model one.
 - **Deferred minors:** listed in P56's Log (trimmed-log "nothing detected", false-alarm wording).
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting so the grounded digest and Ask go live on `hearthguard-2026`.
+- **Verified live (2026-11-22):** master `cc43c92` (P56 merged with P50) deployed, hosting only, to `hearthguard-2026` with the owner's OK; the live bundle has the pick prompt and the "On-device · from the log" label. Owner owes nothing more for P56.

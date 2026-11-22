@@ -34,3 +34,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-22: added by `/superbrainstorming` extend mode from P52's final review. Owner approved queueing it.
+- 2026-11-22: note from P56 (merged): the digest and Ask now print `eventStatusWords` (compact.ts) and `LogHeader` counts verbatim (`web/src/inference/text/pick.ts` `lineSentence`/`renderDigest`), so fixing the status words and the escalated count in `compact.ts` fixes what the owner reads; no prompt change needed. Re-measure with `tools/texteval` only if the quota is still open.
