@@ -11,6 +11,7 @@ vi.mock("firebase/remote-config", () => mocks);
 
 import { DEFAULT_MODEL, loadCloudConfig } from "./config";
 import { LATEST_PROMPT_VERSION } from "./prompts";
+import { capLimits, DEFAULT_CAP_LIMITS, setCapLimits } from "../router/cap";
 
 const app = {} as FirebaseApp;
 const value = (v: string, source = "default") => ({ asString: () => v, getSource: () => source });
@@ -30,6 +31,18 @@ describe("loadCloudConfig", () => {
     expect(rc.settings.fetchTimeoutMillis).toBe(5000);
     expect(rc.defaultConfig.builtin_prompts).toBe("{}");
     expect(rc.defaultConfig.cloud_model_name).toBe(DEFAULT_MODEL);
+  });
+
+  it("applies the cap limits and kill switch from Remote Config (P50)", async () => {
+    mocks.getRemoteConfig.mockReturnValue(rc);
+    mocks.fetchAndActivate.mockResolvedValue(true);
+    const remote: Record<string, string> = { cloud_daily_calls: "40", cloud_daily_frames: "25", cloud_enabled: "false" };
+    mocks.getValue.mockImplementation((_rc: unknown, key: string) => value(remote[key] ?? "", "remote"));
+    await loadCloudConfig(app);
+    expect(capLimits()).toEqual({ dailyCalls: 40, dailyFrames: 25, enabled: false });
+    expect(rc.defaultConfig.cloud_daily_calls).toBe("500");
+    expect(rc.defaultConfig.cloud_enabled).toBe("true");
+    setCapLimits(DEFAULT_CAP_LIMITS);
   });
 
   it("falls back to defaults when Remote Config cannot start", async () => {

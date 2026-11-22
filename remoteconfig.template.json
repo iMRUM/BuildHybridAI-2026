@@ -9,6 +9,21 @@
       "defaultValue": { "value": "5" },
       "description": "Cloud verifier prompt version (web/src/inference/cloud/prompts.ts)",
       "valueType": "NUMBER"
+    },
+    "cloud_daily_calls": {
+      "defaultValue": { "value": "500" },
+      "description": "Daily cloud model calls per browser, all kinds (P50; web/src/inference/router/cap.ts)",
+      "valueType": "NUMBER"
+    },
+    "cloud_daily_frames": {
+      "defaultValue": { "value": "300" },
+      "description": "Daily cloud-vision frames per browser when Nano is missing (P50)",
+      "valueType": "NUMBER"
+    },
+    "cloud_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Kill switch: false stops every cloud model call in the app (P50)",
+      "valueType": "BOOLEAN"
     }
   }
 }

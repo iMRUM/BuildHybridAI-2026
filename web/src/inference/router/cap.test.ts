@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   browserKV,
+  capLimits,
   CloudCaps,
+  DEFAULT_CAP_LIMITS,
+  setCapLimits,
   DAILY_CLOUD_CALLS,
   DAILY_CLOUD_FRAMES,
   localDay,
@@ -91,5 +94,60 @@ describe("browserKV", () => {
     expect(kv.get("x")).toBeNull();
     expect(() => kv.set("x", "1")).not.toThrow();
     expect(() => kv.remove("x")).not.toThrow();
+  });
+});
+
+describe("configurable limits (P50)", () => {
+  afterEach(() => setCapLimits(DEFAULT_CAP_LIMITS));
+
+  it("starts at today's limits", () => {
+    expect(capLimits()).toEqual({ dailyCalls: DAILY_CLOUD_CALLS, dailyFrames: DAILY_CLOUD_FRAMES, enabled: true });
+  });
+
+  it("takes the daily call limit from setCapLimits", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, dailyCalls: 2 });
+    const c = new CloudCaps(memKV());
+    expect(c.tryCall(DAY)).toBe(true);
+    expect(c.tryCall(DAY)).toBe(true);
+    expect(c.tryCall(DAY)).toBe(false);
+  });
+
+  it("takes the daily frame limit from setCapLimits", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, dailyFrames: 1 });
+    const c = new CloudCaps(memKV());
+    expect(c.tryVisionFrame("A", DAY)).toBe(true);
+    expect(c.tryVisionFrame("B", DAY)).toBe(false);
+  });
+
+  it("refuses everything when disabled", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    const c = new CloudCaps(memKV());
+    expect(c.tryCall(DAY)).toBe(false);
+    expect(c.tryVisionFrame("A", DAY)).toBe(false);
+    expect(c.canCall(DAY)).toBe(false);
+  });
+
+  it("canCall does not count", () => {
+    const c = new CloudCaps(memKV());
+    expect(c.canCall(DAY)).toBe(true);
+    expect(c.canCall(DAY)).toBe(true);
+    expect(c.counts(DAY).calls).toBe(0);
+  });
+
+  it("countCall counts even past the limit", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, dailyCalls: 1 });
+    const c = new CloudCaps(memKV());
+    c.countCall(DAY);
+    expect(c.canCall(DAY)).toBe(false);
+    expect(() => c.countCall(DAY)).not.toThrow();
+    expect(c.counts(DAY).calls).toBe(2);
+  });
+
+  it("the next day starts fresh under a custom limit", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, dailyCalls: 1 });
+    const c = new CloudCaps(memKV());
+    expect(c.tryCall(DAY)).toBe(true);
+    expect(c.tryCall(DAY)).toBe(false);
+    expect(c.tryCall(DAY + 24 * 3600_000)).toBe(true);
   });
 });
