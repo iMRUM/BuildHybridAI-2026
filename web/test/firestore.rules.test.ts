@@ -490,6 +490,30 @@ describe("events", () => {
     await assertFails(updateDoc(ref(sam()), { escalationResult: "sent" }));
   });
 
+  it("lets members acknowledge an event that carries notifyResult (P61)", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e1"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), notifiedAt: Timestamp.now(), notifyResult: "no-devices" }),
+      );
+      await setDoc(
+        doc(ctx.firestore(), "households/alice/events/e2"),
+        event({ status: "confirmed", createdAt: Timestamp.now(), notifiedAt: Timestamp.now(), notifyResult: "sent" }),
+      );
+    });
+    await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+    await assertSucceeds(
+      updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }),
+    );
+  });
+
+  it("rejects notifyResult from a client (P61)", async () => {
+    await assertFails(setDoc(ref(), event({ notifyResult: "sent" })));
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { notifyResult: "no-devices" }));
+    await assertFails(updateDoc(ref(sam()), { notifyResult: "no-devices" }));
+  });
+
   it("allows a snapshot path inside the household", async () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertSucceeds(updateDoc(ref(), { snapshotPath: "households/alice/snapshots/e1.jpg" }));

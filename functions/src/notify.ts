@@ -133,6 +133,9 @@ export type NotifyKind = "primary" | "escalation";
 /** P52: what an escalation achieved, stored next to `escalatedAt` so the phone never claims a send that did not happen. */
 export type EscalationResult = "sent" | "no-devices" | "failed";
 
+/** P61: what the primary push achieved, stored next to `notifiedAt` so the hub and phones can say when no phone got it. */
+export type PrimaryResult = "sent" | "no-devices";
+
 export type NotifyResult =
   | "skipped"
   | "already-sent"
@@ -146,7 +149,7 @@ const KINDS = {
   primary: {
     claimId: (eventId: string) => eventId,
     stampField: "notifiedAt",
-    resultField: null,
+    resultField: "notifyResult",
     recipients: primaryUids,
     eligible: (ev: unknown) => shouldNotify(ev as EventLike | undefined),
     message: (ev: EventLike, hid: string, eventId: string, tokens: string[], _afterSec: number) =>
@@ -198,7 +201,7 @@ export async function releaseLease(
  *
  * A transaction claims `pushClaims/{eventId}` with a 60 s lease, so concurrent or
  * redelivered invocations do not double-send. Dead tokens are pruned. Success (or no
- * devices at all) stamps `notifiedAt` (or `escalatedAt` plus `escalationResult`) and marks the claim `sent`. If every send fails,
+ * devices at all) stamps `notifiedAt` plus `notifyResult` (or `escalatedAt` plus `escalationResult`) and marks the claim `sent`. If every send fails,
  * this invocation's lease is released and the error is thrown so the trigger retries.
  *
  * Returns `already-sent` when the claim is `sent` or `notifiedAt` is set, and
@@ -237,7 +240,7 @@ export async function notifyEvent(
   const ev = claimed.ev;
   const release = () => releaseLease(db, claimRef, myLease);
 
-  const markSent = async (result: EscalationResult) => {
+  const markSent = async (result: PrimaryResult) => {
     const batch = db.batch();
     batch.update(eventRef, {
       [kind.stampField]: FieldValue.serverTimestamp(),

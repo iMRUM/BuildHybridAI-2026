@@ -12,6 +12,7 @@ import type { Household } from "../../household/household";
 import { watchProfiles as watchProfilesFn, type ProfileDoc } from "../../household/members";
 import { Countdown } from "./Countdown";
 import { clockTime } from "./escalation";
+import { reachedNoPhone } from "./noPhone";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import { HouseholdError } from "../../household/HouseholdError";
 import { useHousehold } from "../../household/useHousehold";
@@ -197,6 +198,11 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
         <h1>{ev.ruleName}</h1>
         {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
       </header>
+      {reachedNoPhone(ev) && (
+        <p className="banner warn no-phone" role="status">
+          No phone got this alert. Alerts aren't turned on on a main contact's phone.
+        </p>
+      )}
       <CheckinLine ev={ev} now={now} />
       <div className="snapshot">
         {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} />}

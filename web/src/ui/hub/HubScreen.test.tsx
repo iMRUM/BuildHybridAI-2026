@@ -84,6 +84,34 @@ describe("HubScreen", () => {
     router.stop();
   });
 
+  it("warns on the hub when the last alert reached no phone (P61)", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      cb([event({ notifyResult: "no-devices" })]);
+      return () => {};
+    });
+    const watchRules = vi.fn((_db: unknown, _hid: string, cb: (r: Rule[]) => void) => {
+      cb([rule()]);
+      return () => {};
+    });
+    render(
+      <HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: watchRules as never }} />,
+    );
+    expect(await screen.findByText(/No phone got the last alert: Unattended fire — Kitchen/)).toBeInTheDocument();
+    router.stop();
+  });
+
   it("opens the rules drawer from the hub while the tiles stay rendered", async () => {
     const cam = src("s1", "Kitchen cam", "idle");
     const manager: HubSourceManager = {

@@ -787,3 +787,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Tests:** web 1477 passed (1 expected fail), build OK, texteval 62 passed (offline).
 - **Next:** P60 (results for each backup contact) would let the digest say who was reached. A small follow-up could tell "no backup contacts at all" apart from "backups had alerts off" (the backend writes `no-devices` for both).
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting when convenient, so the new digest wording goes live on `hearthguard-2026`.
+
+## 2026-11-22: P61 Say when the first alert reached no phone (done)
+
+- **What changed:** the primary push now records `notifyResult: "sent" | "no-devices"` next to `notifiedAt` (P52's pattern). The alert detail, the alert feed and a new hub banner say when no phone got an alert. Rules and functions deployed to `hearthguard-2026`.
+- **For P19 / P18 (video, README):** honest claim: "if no phone has alerts on, the hub and the alert say so; Hearthguard never pretends someone was told".
+- **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new messages go live; whether "No phone got the last alert" should change when a later alert did reach a phone (deferred minor).
+- **Next:** P60 (per-recipient escalation) touches the same `notify.ts` and alerts UI; reuse `reachedNoPhone` and the result-field pattern. P58 will merge next to `NoPhoneBanner` in `HubScreen`'s banner list: keep both.
+
