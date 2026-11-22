@@ -11,7 +11,8 @@ export type AnswerSource = "device" | "cloud" | "unknown";
 export type TextUsage = { inputTokens: number; outputTokens: number };
 export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number; usage?: TextUsage };
 /** JSON mode: a JSON Schema for Nano's response constraint and the same shape for the cloud model. */
-export type AskOptions = { json?: { device: object; cloud: ObjectSchema } };
+/** `forceCloud` (P56): run this one call in the cloud, e.g. to retry an on-device answer the app could not read. */
+export type AskOptions = { json?: { device: object; cloud: ObjectSchema }; forceCloud?: boolean };
 export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer> };
 
 type UsageMetadata = { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
@@ -55,9 +56,10 @@ export function createTextAssistant(deps: {
   return {
     async ask(prompt, opts) {
       const json = opts?.json;
+      const forceCloud = opts?.forceCloud === true;
       // Built per call: the cloud model name can change once Remote Config loads.
       const model = getGenerativeModel(ai, {
-        mode,
+        mode: forceCloud ? InferenceMode.ONLY_IN_CLOUD : mode,
         onDeviceParams: {
           createOptions: { expectedInputs: [{ type: "text" }] },
           ...(json ? { promptOptions: { responseConstraint: json.device } } : {}),
@@ -74,7 +76,7 @@ export function createTextAssistant(deps: {
       const res = await generate(model, prompt);
       const answer: TextAnswer = {
         text: res.response.text().trim(),
-        source: deps.mode && !res.response.inferenceSource ? deps.mode : sourceOf(res.response.inferenceSource, forcedCloud),
+        source: forceCloud ? "cloud" : deps.mode && !res.response.inferenceSource ? deps.mode : sourceOf(res.response.inferenceSource, forcedCloud),
         latencyMs: Math.round(clock() - t0),
       };
       const usage = usageOf(res.response.usageMetadata);

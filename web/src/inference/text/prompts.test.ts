@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compactLog } from "./compact";
 import { demoEvents } from "./fixtures";
-import { askPrompt, digestPrompt, MAX_QUESTION_CHARS } from "./prompts";
+import { askPickPrompt, askPrompt, digestPickPrompt, digestPrompt, MAX_QUESTION_CHARS } from "./prompts";
 
 const NOW = Date.UTC(2026, 10, 21, 18, 0);
 const log = compactLog(demoEvents(NOW), { now: NOW, timeZone: "UTC" });
@@ -19,6 +19,22 @@ describe("digestPrompt", () => {
   });
   it("never mentions images", () => {
     expect(p).not.toMatch(/image|frame|photo/i);
+  });
+});
+
+describe("pick prompts (P56)", () => {
+  it("both explain line numbers, the three answers and the limit", () => {
+    for (const p of [digestPickPrompt(log, { from: NOW - 6 * 3_600_000, now: NOW, timeZone: "UTC" }), askPickPrompt(log, "  Was there a fall?  ", NOW, "UTC")]) {
+      expect(p).toContain(log.text);
+      for (const s of ["line numbers", '"events"', '"none"', '"unknown"', "at most 3"]) expect(p).toContain(s);
+      expect(p).not.toMatch(/image|frame|photo/i);
+    }
+  });
+  it("Ask keeps the question and P48's none/unknown rule", () => {
+    const p = askPickPrompt(log, "  Was there a fall?  ", NOW, "UTC");
+    expect(p).toContain("<question>Was there a fall?</question>");
+    expect(p).toMatch(/no such events[^.]*"none"/);
+    expect(p).toMatch(/a pet, a lock, the temperature[^.]*"unknown"/);
   });
 });
 

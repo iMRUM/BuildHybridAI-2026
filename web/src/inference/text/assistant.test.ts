@@ -57,6 +57,15 @@ describe("createTextAssistant", () => {
     expect(raw.inCloudParams.generationConfig.responseMimeType).toBeUndefined();
   });
 
+  it("forceCloud runs that one call in the cloud and labels it cloud (P56)", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x"), tally: createTextTally() });
+    const r = await a.ask("p", { forceCloud: true });
+    expect((getGenerativeModel.mock.calls[0][1] as { mode: string }).mode).toBe("only_in_cloud");
+    expect(r.source).toBe("cloud");
+    await a.ask("p");
+    expect((getGenerativeModel.mock.calls[1][1] as { mode: string }).mode).toBe("prefer_on_device");
+  });
+
   it("JSON mode sets the on-device response constraint and the cloud schema", async () => {
     const { Schema } = await import("firebase/ai");
     const cloud = Schema.object({ properties: { x: Schema.string() } });
