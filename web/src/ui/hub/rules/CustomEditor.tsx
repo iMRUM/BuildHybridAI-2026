@@ -17,7 +17,8 @@ import { SourcesPicker } from "./SourcesPicker";
 import { failMessage, type WriteResult } from "./writeRule";
 import { MAX_SENTENCE_CHARS } from "../../../inference/text/rulePrompt";
 
-const DRAFTED = { device: "Drafted on this laptop.", cloud: "Drafted in the cloud.", unknown: "Drafted." } as const;
+// The rule writer always asks a model; "log" (digest only) is listed for completeness.
+const DRAFTED = { device: "Drafted on this laptop.", cloud: "Drafted in the cloud.", unknown: "Drafted.", log: "Drafted." } as const;
 
 const KEYS = ["name", "detect", "modality", "sources", "severity", "actions", "cooldownSec", "confirmInCloud", "enabled"] as const;
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));

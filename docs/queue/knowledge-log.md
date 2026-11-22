@@ -757,3 +757,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work (queued as P59, P60, P61):** (1) the away digest (`web/src/inference/text/compact.ts`) still says "escalated to backup contacts" when nobody was reached. Fix it after P56, which holds that area. (2) Partial success (one of several backups reached) still reads as sent to all of them; needs per-recipient results.
 - **Owner owes:** a hosting deploy of master after merge (or copy `web/.env*.local` into the worktree to deploy from there).
+
+## 2026-11-22: P56 grounded digest and Ask (Nano picks, the app writes) done
+
+- **What changed:** the digest and Ask-your-home keep `PREFER_ON_DEVICE`, but the model only picks numbered log lines (JSON); the app writes every count, room, time and status from the event data. An unreadable pick is retried once in the cloud and labelled Cloud. No real events → written from the log, no model call. The hybrid strip counts one answer per shown answer.
+- **Key numbers:** Nano 22 and 23 of 23 per repeat (was 25/46 with prose prompts), 1 cloud retry in 46, p50 1.1 s; gemini-3.5-flash-lite 23/23. No wrong facts after the change.
+- **For P19 / P18 (video, README):** pitch line: *the on-device model never states a fact, it points at the record.* Honest claim: "on Gemini Nano, 45 of 46 graded digest and Ask answers pass; counts, rooms and statuses are always written from the event log".
+- **Lessons:** when a small model gets facts wrong, make it choose, not write; a check every model fails is a wording problem in the app or prompt, not a model one.
+- **Deferred minors:** listed in P56's Log (trimmed-log "nothing detected", false-alarm wording).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the grounded digest and Ask go live on `hearthguard-2026`.

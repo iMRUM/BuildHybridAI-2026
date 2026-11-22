@@ -9,12 +9,16 @@ import { browserKV, CapReachedError, CloudCaps } from "../router/cap";
 import { nanoForcedOff } from "../router/deviceModel";
 import { textTally, type TextTally } from "./tally";
 
-export type AnswerSource = "device" | "cloud" | "unknown";
+/** "log" (P56): the app wrote the answer from the event log alone; no model ran. */
+export type AnswerSource = "device" | "cloud" | "unknown" | "log";
 export type TextUsage = { inputTokens: number; outputTokens: number };
 export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number; usage?: TextUsage };
 /** JSON mode: a JSON Schema for Nano's response constraint and the same shape for the cloud model. */
-export type AskOptions = { json?: { device: object; cloud: ObjectSchema }; kind?: CostKind };
-export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer> };
+/** `kind` (P50): the cost ledger's label. */
+/** `forceCloud` (P56): run this one call in the cloud, e.g. to retry an on-device answer the app could not read. */
+/** `uncounted` (P56): leave the hybrid tally alone; the caller calls `count` if it uses the answer. */
+export type AskOptions = { json?: { device: object; cloud: ObjectSchema }; kind?: CostKind; forceCloud?: boolean; uncounted?: boolean };
+export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer>; count?(source: AnswerSource): void };
 type Caps = Pick<CloudCaps, "canCall" | "countCall">;
 
 type UsageMetadata = { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
@@ -58,9 +62,11 @@ export function createTextAssistant(deps: {
   return {
     async ask(prompt, opts) {
       const json = opts?.json;
-      // At the cap the cloud is off: Nano may still answer; a forced-cloud hub cannot.
+      const forceCloud = opts?.forceCloud === true;
+      // At the cap the cloud is off: Nano may still answer; a forced-cloud hub, or a forced cloud
+      // retry (P56), cannot.
       const cloudAllowed = evalMode ? true : caps.canCall(now());
-      if (!cloudAllowed && forcedCloud) throw new CapReachedError();
+      if (!cloudAllowed && (forcedCloud || forceCloud)) throw new CapReachedError();
       const mode =
         evalMode === "device"
           ? InferenceMode.ONLY_ON_DEVICE
@@ -73,7 +79,7 @@ export function createTextAssistant(deps: {
                 : InferenceMode.PREFER_ON_DEVICE;
       // Built per call: the cloud model name can change once Remote Config loads.
       const model = getGenerativeModel(ai, {
-        mode,
+        mode: forceCloud ? InferenceMode.ONLY_IN_CLOUD : mode,
         onDeviceParams: {
           createOptions: { expectedInputs: [{ type: "text" }] },
           ...(json ? { promptOptions: { responseConstraint: json.device } } : {}),
@@ -97,12 +103,13 @@ export function createTextAssistant(deps: {
       }
       const answer: TextAnswer = {
         text: res.response.text().trim(),
-        source: deps.mode && !res.response.inferenceSource ? deps.mode : sourceOf(res.response.inferenceSource, forcedCloud),
+        source: forceCloud ? "cloud" : deps.mode && !res.response.inferenceSource ? deps.mode : sourceOf(res.response.inferenceSource, forcedCloud),
         latencyMs: Math.round(clock() - t0),
       };
       const usage = usageOf(res.response.usageMetadata);
       if (usage) answer.usage = usage;
-      tally.record(answer.source);
+      if (!opts?.uncounted) tally.record(answer.source);
+      // Every call is a real call: the cap and the cost ledger count it even when the tally waits.
       const onDevice = answer.source === "device";
       if (!onDevice && !evalMode) caps.countCall(now());
       recordCost({
@@ -115,6 +122,7 @@ export function createTextAssistant(deps: {
       });
       return answer;
     },
+    count: (source) => tally.record(source),
   };
 }
 

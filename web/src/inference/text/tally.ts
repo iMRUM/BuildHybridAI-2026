@@ -10,7 +10,8 @@ export function createTextTally(): TextTally {
   const subs = new Set<() => void>();
   return {
     record(s) {
-      if (s === "unknown") return;
+      // Only model answers count; "log" answers had no model.
+      if (s !== "device" && s !== "cloud") return;
       counts = { ...counts, [s]: counts[s] + 1 };
       subs.forEach((cb) => cb());
     },

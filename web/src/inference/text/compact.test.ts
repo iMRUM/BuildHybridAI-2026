@@ -63,6 +63,48 @@ describe("compactLog", () => {
   });
 });
 
+describe("compactLog lines (P56)", () => {
+  it("numbers shown lines and returns them as data", () => {
+    const log = compactLog(demoEvents(NOW), opts);
+    const numbered = log.text.split("\n").filter((l) => /^\[\d+\] /.test(l));
+    expect(numbered.length).toBe(log.lines.length);
+    expect(log.lines.map((l) => l.n)).toEqual(log.lines.map((_, i) => i + 1));
+    expect(numbered[0]).toMatch(/^\[1\] 17:00 · Nursery · Baby crying/);
+    const cat = log.lines.find((l) => l.count > 1)!;
+    expect(cat).toMatchObject({ ruleName: "Cat on counter", room: "Kitchen", count: 3, falseAlarm: false });
+    expect(cat.firstAt).toBeLessThan(cat.lastAt);
+    const fa = log.lines.find((l) => l.falseAlarm)!;
+    expect(fa).toMatchObject({ dismissed: true, room: "Kitchen" });
+  });
+
+  it("a trimmed log only lists shown lines", () => {
+    const events: EventDoc[] = Array.from({ length: 200 }, (_, i) => ({
+      ...demoEvents(NOW)[0],
+      id: `g${i}`,
+      room: `Room ${i}`,
+      createdAt: Timestamp.fromMillis(NOW - i * 60_000),
+    }));
+    const log = compactLog(events, { ...opts, budget: 600 });
+    expect(log.omitted).toBeGreaterThan(0);
+    expect(log.lines.length).toBe(log.text.split("\n").filter((l) => /^\[\d+\] /.test(l)).length);
+    expect(log.lines.length).toBeLessThan(200);
+  });
+
+  it("header counts", () => {
+    const log = compactLog(demoEvents(NOW), opts);
+    expect(log.header).toEqual({
+      total: 7,
+      real: 6,
+      falseAlarms: 1,
+      unacked: 2,
+      escalated: 1,
+      byType: [["Cat on counter", 3], ["Baby crying", 1], ["Person fallen", 1], ["Unattended fire", 1]],
+      falseAlarmList: ["Unattended fire in the Kitchen at 13:00"],
+    });
+    expect(compactLog([], opts).header).toEqual({ total: 0, real: 0, falseAlarms: 0, unacked: 0, escalated: 0, byType: [], falseAlarmList: [] });
+  });
+});
+
 describe("eventStatusWords", () => {
   const [, fall, fire, dismissed] = demoEvents(NOW);
   it("dismissed is a false alarm avoided", () => {

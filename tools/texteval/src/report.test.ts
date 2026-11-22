@@ -53,6 +53,14 @@ describe("disagreements", () => {
   });
 });
 
+describe("cloud retries (P56)", () => {
+  it("counts them per target and shows them in the markdown", () => {
+    const s = summarize([r({ suite: "logs", retried: true }), r({ suite: "logs", caseId: "b" })]);
+    expect(s[0].retried).toBe(1);
+    expect(toMarkdown(s, { date: "d", pricesChecked: "p", judgeModel: "j" })).toContain("1 cloud retry");
+  });
+});
+
 describe("toMarkdown", () => {
   it("renders a row per target and suite with the meta line", () => {
     const md = toMarkdown(summarize([r({ costUsd: 0.0012 })]), { date: "2026-11-22", pricesChecked: "2026-11-18", judgeModel: "gemini-3.8-flash" });
