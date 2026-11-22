@@ -818,3 +818,10 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Hosting deploy of master (P60, P63 live)
 
 - **Verified live:** master `c57e64f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-B9spjN-y.js` matches the local build of `c57e64f` and carries P60 ("Couldn't reach …", `escalationRecipients`) and P63 (capped or paused fire confirm badged "On this laptop"). `/`, `/node`, `/alerts` return 200. P60's functions and rules were already deployed. Owner owes nothing more for P60 or P63 deploys.
+
+## 2026-11-22: P65 done (digest says which backups were reached)
+
+- **What changed:** the away digest and Ask-your-home now read P60's per-recipient map. A partly reached escalation says "reached 1 of 2 backup contacts", is tallied as "Partly reached backup contacts", and the digest's first sentence adds "N alert(s) reached only some of your backup contacts". Count only: no names enter the Nano or cloud prompt (owner's choice). Pre-P60 events read as before.
+- **Blockers:** none.
+- **Next:** reaches phones with the next hosting deploy of master. Optional: a texteval Ask case on a 1-of-2 event if quota allows.
+- **Owner owes:** nothing for P65.
