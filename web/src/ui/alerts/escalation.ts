@@ -1,4 +1,4 @@
-import type { EventDoc } from "../../rules/model";
+import type { EscalationResult, EventDoc } from "../../rules/model";
 
 /** What the alert detail says about escalation to the household's backup contacts. */
 export type EscalationInput = {
@@ -12,7 +12,12 @@ export type EscalationInput = {
   viewerRole: "primary" | "secondary";
   /** The backend will escalate this event: it is confirmed and its rule has an escalate action. */
   escalates: boolean;
+  /** What the backend's escalation achieved (P52); null on events from before it, or not yet escalated. */
+  result: EscalationResult | null;
 };
+
+/** Why an escalation reached nobody: no backup device had alerts on, or every send failed. */
+export type UnreachedWhy = "no-devices" | "failed";
 
 export type EscalationLine =
   | { kind: "none" }
@@ -22,6 +27,8 @@ export type EscalationLine =
   | { kind: "to-you"; remaining: string }
   | { kind: "to-you-sending" }
   | { kind: "came-to-you" }
+  | { kind: "unreached"; who: string; why: UnreachedWhy }
+  | { kind: "missed-you"; why: UnreachedWhy }
   | { kind: "no-backup" };
 
 /** The escalation function ignores events older than this (functions/src/escalate.ts MAX_AGE_MS). */
@@ -51,11 +58,14 @@ function whoOf(names: string[]): string {
 export function escalationLine(i: EscalationInput, now: number): EscalationLine {
   if (i.severity !== "critical" || i.ack !== null || !i.escalates) return { kind: "none" };
   const secondary = i.viewerRole === "secondary";
-  if (i.escalatedAtMs !== null) {
-    if (secondary) return { kind: "came-to-you" };
-    // The backend also stamps escalatedAt when nobody could be reached: never claim a send then.
+  const why: UnreachedWhy | null = i.result === "no-devices" || i.result === "failed" ? i.result : null;
+  // "failed" comes without escalatedAt: the backend gave up, so it is settled too.
+  if (i.escalatedAtMs !== null || why === "failed") {
+    if (secondary) return why ? { kind: "missed-you", why } : { kind: "came-to-you" };
     if (i.backupNames.length === 0) return { kind: "no-backup" };
-    return { kind: "sent", who: whoOf(i.backupNames), at: clockTime(i.escalatedAtMs) };
+    // Never claim a send that reached no device.
+    if (why) return { kind: "unreached", who: whoOf(i.backupNames), why };
+    return { kind: "sent", who: whoOf(i.backupNames), at: clockTime(i.escalatedAtMs!) };
   }
   const created = i.createdAtMs ?? now;
   if (now - created > MAX_AGE_MS) return { kind: "none" }; // too old: the backend will not send it

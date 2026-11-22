@@ -10,6 +10,7 @@ const base: EscalationInput = {
   backupNames: ["Dana"],
   viewerRole: "primary",
   escalates: true,
+  result: null,
 };
 const line = (over: Partial<EscalationInput>, now = 18_000) => escalationLine({ ...base, ...over }, now);
 
@@ -69,6 +70,38 @@ describe("escalationLine", () => {
   it("falls back for an unnamed backup and for several", () => {
     expect(line({ backupNames: [""] })).toMatchObject({ who: "your backup contact" });
     expect(line({ backupNames: ["Dana", "Sam"] })).toMatchObject({ who: "your backup contacts" });
+  });
+});
+
+describe("escalationLine when nobody was reached (P52)", () => {
+  it("says it couldn't reach the backup when no device had alerts on", () => {
+    expect(line({ escalatedAtMs: 61_000, result: "no-devices" })).toEqual({ kind: "unreached", who: "Dana", why: "no-devices" });
+  });
+
+  it("stops saying sending once the backend gave up", () => {
+    expect(line({ result: "failed" }, 700_000)).toEqual({ kind: "unreached", who: "Dana", why: "failed" });
+    expect(line({ result: "failed" })).toEqual({ kind: "unreached", who: "Dana", why: "failed" });
+  });
+
+  it("tells a backup contact the alert did not reach their phone", () => {
+    expect(line({ escalatedAtMs: 61_000, result: "no-devices", viewerRole: "secondary" })).toEqual({ kind: "missed-you", why: "no-devices" });
+    expect(line({ result: "failed", viewerRole: "secondary" })).toEqual({ kind: "missed-you", why: "failed" });
+  });
+
+  it("still says sent for a sent result and for legacy events without one", () => {
+    expect(line({ escalatedAtMs: 61_000, result: "sent" })).toMatchObject({ kind: "sent", who: "Dana" });
+    expect(line({ escalatedAtMs: 61_000, result: null })).toMatchObject({ kind: "sent", who: "Dana" });
+  });
+
+  it("says no backup when there is none, whatever the result", () => {
+    expect(line({ escalatedAtMs: 61_000, result: "no-devices", backupNames: [] })).toEqual({ kind: "no-backup" });
+  });
+
+  it("names several backups together", () => {
+    expect(line({ escalatedAtMs: 61_000, result: "no-devices", backupNames: ["Dana", "Sam"] })).toMatchObject({
+      kind: "unreached",
+      who: "your backup contacts",
+    });
   });
 });
 

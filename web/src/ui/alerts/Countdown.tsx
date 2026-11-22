@@ -12,7 +12,7 @@ type Props = {
   clock?: () => number;
 };
 
-/** The escalation box on a critical alert: countdown, sending, sent, or no backup contact. */
+/** The escalation box on a critical alert: countdown, sending, sent, couldn't reach, or no backup contact. */
 export function Countdown({ event: ev, household, names, clock = Date.now }: Props) {
   const [now, setNow] = useState(clock);
   const line = escalationLine(
@@ -25,6 +25,7 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
       backupNames: names,
       viewerRole: household.myRole,
       escalates: willEscalate(ev),
+      result: ev.escalationResult ?? null,
     },
     now,
   );
@@ -61,6 +62,18 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
       break;
     case "sent":
       body = `Sent to ${line.who} at ${line.at}.`;
+      break;
+    case "unreached":
+      body =
+        line.why === "no-devices"
+          ? `Couldn't reach ${line.who}. Alerts aren't turned on on their phone.`
+          : `Couldn't reach ${line.who}.`;
+      break;
+    case "missed-you":
+      body =
+        line.why === "no-devices"
+          ? "Nobody answered in time, but this didn't reach your phone. Alerts are off on it."
+          : "Nobody answered in time, but this didn't reach your phone.";
       break;
     case "came-to-you":
       body = "Nobody answered in time, so this came to you.";

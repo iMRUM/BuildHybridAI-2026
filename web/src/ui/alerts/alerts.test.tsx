@@ -517,6 +517,31 @@ describe("escalation countdown", () => {
     expect(document.querySelector(".escalation")?.textContent).toBe(`Sent to Dana at ${time}.`);
   });
 
+  it("says it couldn't reach the backup when no device had alerts on (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: household(),
+      watchProfiles: profiles,
+    });
+    const text = document.querySelector(".escalation")?.textContent;
+    expect(text).toBe("Couldn't reach Dana. Alerts aren't turned on on their phone.");
+    expect(text).not.toContain("Sent to");
+  });
+
+  it("says it couldn't reach the backup once the backend gave up (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalationResult: "failed" }), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")?.textContent).toBe("Couldn't reach Dana.");
+  });
+
+  it("tells a backup contact the alert did not reach their phone (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: household("secondary"),
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      "Nobody answered in time, but this didn't reach your phone. Alerts are off on it.",
+    );
+  });
+
   it("tells a backup contact it came to them", () => {
     detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000) }), {
       household: household("secondary"),
