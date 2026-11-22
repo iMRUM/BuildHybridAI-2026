@@ -674,3 +674,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **Known limits (kept as tests):** a timer that copies T3 exactly passes. `smoke-alarm-real-1` with echo gives only one cycle in 6 s.
 - **Blockers:** none. **Next:** P55 (audio window 2 s + 3 s) is unblocked. When P45 merges, its new clips are picked up by `alarmStress.test.ts` automatically (it reads the manifest).
 - **Owner owes:** nothing.
+
+## 2026-11-22: P55 audio clip window 2 s + 3 s done
+
+- **What changed:** the hub's audio clip is now [trigger − 2 s, trigger + 3 s] (was − 4 s / + 1 s). `web/src/triggers/defaults.ts` holds the window; `web/src/inference/router/audio.ts` and the harness `LIVE_CONFIG` derive from it. Audio alerts reach the cloud ~2 s later, at the same price.
+- **Smoke-alarm hold:** unchanged acceptance (pattern within 6 s of the trigger). The cloud verdict now lands ~trigger + 5 s.
+- **Verified:** quota run (3 repeats): app smoke 100/83, baby 100/100, glass 83/67, help 78/58. Remaining misses: `smoke-alarm-t3-noisy` (pattern heard; model says "microwave timer" in 2 of 3), `glass-break-3`, `help-shout-2`, `distress-scream`; false glass alarm on `children-playing` (2 of 3).
+- **Deferred minors (from the final review):** the router always says the clip is ~5 s, even when `dispose()` or an event in the first 2 s gives a shorter one; `accuracy.md`'s opening line still says "Measured 2026-11-21 (P46)" (a footnote explains the P55 audio rows); `tools/harness/src/audioWindow.ts` overrides only `clipBeforeMs` on its engine (harmless).
+- **Gotcha:** editing `tools/harness/index.html` while a sweep runs makes Vite reload the page and kills the sweep.
+- **Blockers:** none. **Next:** the remaining audio misses are model misses on shouted help, screams and one bottle smash; P45's larger eval set would show whether they hold.
+- **Owner owes:** nothing for P55.
