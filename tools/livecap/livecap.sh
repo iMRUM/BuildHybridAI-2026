@@ -22,7 +22,8 @@ case "${1:-}" in
     "${SSH[@]}" "$dest" "mkdir -p $L/app/livecap $L/app/review $L/review .config/systemd/user"
     rs --delete "$here/livecap/" "$dest:$L/app/livecap/"
     rs "$here/streams.json" "$repo/tools/harness/liveclips/custom-rules.json" "$dest:$L/app/"
-    rs "$repo/tools/clipgen/review/server.py" "$here/review/index.html" "$dest:$L/app/review/" 2>/dev/null || true
+    rs "$repo/tools/clipgen/review/server.py" "$dest:$L/app/review/"
+    rs "$here/review/index.html" "$dest:$L/review/"
     rs "$here"/pi/*.service "$dest:.config/systemd/user/"
     "${SSH[@]}" "$dest" "systemctl --user daemon-reload; for u in $UNITS; do [ -f .config/systemd/user/\$u.service ] && { systemctl --user enable \$u >/dev/null 2>&1; systemctl --user restart \$u; echo \$u \$(systemctl --user is-active \$u); }; done"
     ;;
