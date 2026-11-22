@@ -53,8 +53,9 @@ export function AuthProvider({
       (err) => {
         if (!live) return;
         if (err) setCodeError(err);
-        // The listener may not have reported the new user yet: take it from Auth directly.
-        else setUser((u) => u ?? currentUser());
+        // The listener may not have reported the new user yet (and may still hold a guest):
+        // take it from Auth directly.
+        else setUser((u) => currentUser() ?? u);
         setRedeeming(false);
       },
       () => live && setRedeeming(false),

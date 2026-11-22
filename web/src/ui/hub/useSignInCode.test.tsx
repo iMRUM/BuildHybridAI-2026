@@ -42,11 +42,24 @@ describe("PairPhoneQr sign-in code", () => {
     vi.useFakeTimers();
     const t0 = Date.now();
     let n = 0;
-    const mintCode = vi.fn(async () => ({ code: `c${++n}`, expiresAt: t0 + 600_000 * n }));
+    const mintCode = vi.fn(async () => ({ code: `c${++n}`, expiresAt: t0 + 90_000 * n }));
     render(<PairPhoneQr url={URL_} toDataUrl={async () => "data:,"} mintCode={mintCode} />);
     await act(async () => {});
     expect(screen.getByText(`${URL_}#signin=c1`)).toBeTruthy();
-    await act(async () => vi.advanceTimersByTime(600_000 - 30_000 - 1));
+    await act(async () => vi.advanceTimersByTime(90_000 - 30_000 - 1));
+    expect(mintCode).toHaveBeenCalledTimes(1);
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(mintCode).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(`${URL_}#signin=c2`)).toBeTruthy();
+  });
+
+  it("renews at least every 2 minutes, so a used code doesn't stay on screen", async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const mintCode = vi.fn(async () => ({ code: `c${++n}`, expiresAt: Date.now() + 600_000 }));
+    render(<PairPhoneQr url={URL_} toDataUrl={async () => "data:,"} mintCode={mintCode} />);
+    await act(async () => {});
+    await act(async () => vi.advanceTimersByTime(120_000 - 1));
     expect(mintCode).toHaveBeenCalledTimes(1);
     await act(async () => vi.advanceTimersByTime(1));
     expect(mintCode).toHaveBeenCalledTimes(2);

@@ -93,13 +93,16 @@ export async function redeemSignInCode(
   if (typeof code !== "string" || !CODE_RE.test(code)) throw new SignInCodeError("bad-request");
 
   const ref = db.collection(COLLECTION).doc(hashCode(code));
-  const uid = await db.runTransaction(async (tx) => {
+  // Mint inside the transaction, before marking the code used: a failed mint (IAM, a blip)
+  // leaves the code usable. A retried transaction only mints a spare token nobody receives.
+  const token = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new SignInCodeError("code-invalid");
     if (snap.get("used") === true) throw new SignInCodeError("code-used");
     if ((snap.get("expiresAt") as Timestamp).toMillis() <= now) throw new SignInCodeError("code-expired");
+    const t = await mintToken(snap.get("uid") as string);
     tx.update(ref, { used: true });
-    return snap.get("uid") as string;
+    return t;
   });
-  return { token: await mintToken(uid) };
+  return { token };
 }

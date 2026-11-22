@@ -4,6 +4,8 @@ export type MintSignInCode = () => Promise<{ code: string; expiresAt: number }>;
 
 /** Mint again this long before a code expires, so a scan never meets an expired code. */
 const RENEW_BEFORE_MS = 30_000;
+/** Renew at least this often, so a code already used doesn't stay on screen. */
+const ROTATE_MS = 120_000;
 /** After a failed mint, try again this much later. */
 const RETRY_MS = 60_000;
 
@@ -28,7 +30,7 @@ export function useSignInCode(active: boolean, mint: MintSignInCode | null): str
         ({ code: c, expiresAt }) => {
           if (!live) return;
           setCode(c);
-          timer = setTimeout(run, Math.max(0, expiresAt - RENEW_BEFORE_MS - Date.now()));
+          timer = setTimeout(run, Math.max(0, Math.min(ROTATE_MS, expiresAt - RENEW_BEFORE_MS - Date.now())));
         },
         () => {
           if (!live) return;

@@ -45,6 +45,21 @@ describe("AuthProvider sign-in code", () => {
     expect(state()).toBe("ready|u1|");
   });
 
+  it("replaces a guest session with the redeemed user at once", async () => {
+    const l = fakeListen();
+    const r = deferred<string | null>();
+    let current: User | null = userOf("guest");
+    render(
+      <AuthProvider listen={l.listen} redeem={() => r.promise} currentUser={() => current}>
+        <Probe />
+      </AuthProvider>,
+    );
+    l.emit(userOf("guest"));
+    current = userOf("owner");
+    await act(async () => r.resolve(null));
+    expect(state()).toBe("ready|owner|");
+  });
+
   it("finishes loading and exposes the reason when the code fails", async () => {
     const l = fakeListen();
     render(

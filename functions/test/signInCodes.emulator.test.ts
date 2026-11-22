@@ -68,6 +68,15 @@ describe("sign-in codes", () => {
     expect(results.sort()).toEqual(["code-used", "fulfilled"]);
   });
 
+  it("keeps the code usable when minting the token fails", async () => {
+    const { code } = await createSignInCode(db, U1, T0);
+    const failing = async () => {
+      throw new Error("iam: signBlob denied");
+    };
+    await expect(redeemSignInCode(db, { code }, failing, T0)).rejects.toThrow("signBlob");
+    expect(await redeemSignInCode(db, { code }, mint, T0)).toEqual({ token: "tok-u1" });
+  });
+
   it("refuses an expired code", async () => {
     const { code } = await createSignInCode(db, U1, T0);
     expect(await codeOf(redeemSignInCode(db, { code }, mint, T0 + SIGN_IN_CODE_TTL_MS))).toBe("code-expired");
