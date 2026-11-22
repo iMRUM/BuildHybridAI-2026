@@ -136,6 +136,17 @@ describe("renderDigest", () => {
     expect(renderDigest({ answer: "none", lines: [] }, two, opts)).toContain("; all acknowledged; 2 alerts couldn't reach your backup contacts.");
     expect(renderDigest({ answer: "none", lines: [] }, log, opts)).not.toContain("couldn't reach");
   });
+  it("P65: counts alerts that reached only some backup contacts", () => {
+    const [, , fire] = demoEvents(NOW);
+    const partial = { ...fire, id: "p", escalationResult: "sent" as const, escalationRecipients: { u1: "sent" as const, u2: "no-devices" as const } };
+    const one = compactLog([partial], opts);
+    expect(renderDigest({ answer: "none", lines: [] }, one, opts)).toContain("; 1 not acknowledged; 1 alert reached only some of your backup contacts.");
+    const both = compactLog([partial, { ...fire, id: "u", escalationResult: "no-devices" }], opts);
+    const d = renderDigest({ answer: "none", lines: [] }, both, opts);
+    expect(d).toContain("; 1 alert couldn't reach your backup contacts; 1 alert reached only some of your backup contacts.");
+    expect(d).not.toContain("..");
+    expect(renderDigest({ answer: "none", lines: [] }, log, opts)).not.toContain("reached only some");
+  });
   it("only false alarms gets a fixed sentence", () => {
     const fa = compactLog([demoEvents(NOW).find((e) => e.status === "dismissed")!], opts);
     const d = renderDigest({ answer: "none", lines: [] }, fa, opts);

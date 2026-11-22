@@ -34,3 +34,12 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-22: added by `/superbrainstorming` extend mode from P60's final review. Owner approved.
+- 2026-11-22: done. Spec `docs/superpowers/specs/2026-11-22-p65-digest-partial-reach-design.md`, plan `docs/superpowers/plans/2026-11-22-p65-digest-partial-reach.md`. Owner's choice on the open question: count only, no names in any model prompt.
+  - **compact.ts:** new `reachCounts(e)` reads P60's `escalationRecipients`. When the map is non-empty it decides `escalationOutcome`: all sent → "escalated", none → "unreached", some → new "partial". Without a map (pre-P60, give-up, `{}`), P59 logic unchanged. Partial status words: "reached N of M backup contacts". `LogHeader.partial` is new (real events only); `escalated` counts full reach only. Model tally adds "Partly reached backup contacts: P." when > 0.
+  - **pick.ts `renderDigest`:** first sentence adds "; N alert(s) reached only some of your backup contacts" after the P59 unreached clause, one trailing period.
+  - **fixtures.ts:** `EventSpec.escalationRecipients?`.
+  - **Tests:** `npm --prefix web test` → 130 files, 1544 passed, 1 expected fail; `npm --prefix web run build` → built; `npm --prefix web run test:texteval` → 6 files, 62 passed (offline).
+  - **Execution:** native (executing-plans), 2 tasks, TDD red→green each. Final whole-branch review by a fresh reviewer (Opus): no Critical or Important; all five Review Focus cases confirmed; classification agrees with P60 `fromRecipients`.
+  - **Rulings:** digest stays viewer-agnostic (count-only per spec); the map wins over a contradicting `escalationResult` (matches P60).
+  - **Deferred minors:** `reachCounts` recomputed after `escalationOutcome`; header can read "Escalated: 0. Partly reached: 1." which a small model might shorten in free-form Ask; no texteval case for partial reach.
+  - Not deployed (no `hosted:firebase`); reaches the live app with the next hosting deploy of master. Session `3f912960-cec0-48c9-9187-d187a1e6d325` (`claude --resume 3f912960-cec0-48c9-9187-d187a1e6d325`).
