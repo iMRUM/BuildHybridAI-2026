@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import { tileVerdict } from "./verdict";
+import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
 
@@ -167,15 +168,30 @@ describe("tileVerdict at the cloud cap and when paused (P58)", () => {
     expect(tileVerdict(src, [confirm("daily cloud cap")], [], rules)).toMatchObject({
       text: "Cloud limit reached, alert sent on-device",
       tone: "warning",
-      badge: "cloud ?",
+      badge: "on-device",
     });
   });
   it("a confirm skipped while paused says paused", () => {
     expect(tileVerdict(src, [confirm("cloud paused")], [], rules)).toMatchObject({
       text: "Cloud AI paused, alert sent on-device",
       tone: "warning",
-      badge: "cloud ?",
+      badge: "on-device",
     });
+  });
+  it("a capped or paused confirm never shows the cloud-didn't-answer badge (P63)", () => {
+    for (const reason of ["daily cloud cap", "cloud paused"]) {
+      const v = tileVerdict(src, [confirm(reason)], [], rules);
+      expect(v.badge).toBe("on-device");
+      expect(whereBadge(v.badge!).label).toBe("On this laptop");
+    }
+  });
+  it("an undecided confirm with an unrelated reason keeps cloud ? (P63)", () => {
+    expect(tileVerdict(src, [confirm("timeout")], [], rules)).toMatchObject({ text: "Cloud didn't answer", badge: "cloud ?" });
+  });
+  it("a dismissed or confirmed confirm with a stop reason keeps its cloud badge (P63)", () => {
+    const c = (outcome: HubOutcome) => d({ kind: "confirm", where: "cloud", outcome, reason: "daily cloud cap" });
+    expect(tileVerdict(src, [c("dismissed")], [], rules)).toMatchObject({ badge: "cloud ✗" });
+    expect(tileVerdict(src, [c("confirmed")], [], rules)).toMatchObject({ badge: "cloud ✓" });
   });
   it("an undecided confirm with no reason still says the cloud didn't answer, badge cloud ?", () => {
     expect(tileVerdict(src, [confirm()], [], rules)).toMatchObject({ text: "Cloud didn't answer", tone: "warning", badge: "cloud ?" });

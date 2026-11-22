@@ -7,8 +7,8 @@ import { AddSourcePanel } from "./AddSourcePanel";
 import { PairPhoneQr } from "./PairPhoneQr";
 import { WebRtcSource } from "../../sources/webrtc";
 import { EventTimeline } from "./EventTimeline";
-import { emptySnapshot, type HubRouterSnapshot } from "./routerPort";
-import type { TileVerdict } from "./verdict";
+import { emptySnapshot, type HubDecision, type HubRouterSnapshot } from "./routerPort";
+import { tileVerdict, type TileVerdict } from "./verdict";
 import type { HubSourceView } from "./useHubSources";
 import { cv, event, rule } from "./fixtures.test-util";
 
@@ -181,6 +181,17 @@ describe("SourceTile", () => {
   it("cloud badge reads 'Cloud confirmed' in cloud colours", () => {
     tile(view("live"), { verdict: { ...verdict, badge: "cloud ✓" } });
     expect(screen.getByText("Cloud confirmed")).toHaveClass("where-cloud");
+  });
+  it("a fire confirm skipped at the cloud limit reads 'On this laptop', never 'Cloud didn't answer' (P63)", () => {
+    const capped: HubDecision = {
+      at: 100, where: "cloud", kind: "confirm", sourceId: "s1", sourceName: "Kitchen cam", room: "Kitchen",
+      ruleIds: ["r1"], outcome: "undecided", latencyMs: null, framesSent: 0, reason: "daily cloud cap",
+    };
+    const v = tileVerdict({ id: "s1", name: "Kitchen cam", room: "Kitchen" }, [capped], [], new Map([["r1", rule()]]));
+    tile(view("live"), { verdict: v });
+    expect(screen.getByText("Cloud limit reached, alert sent on-device")).toBeInTheDocument();
+    expect(screen.getByText("On this laptop")).toHaveClass("where-device");
+    expect(screen.queryByText("Cloud didn't answer")).toBeNull();
   });
   it("awake adds .awake", () => {
     tile(view("live"), { awake: true });

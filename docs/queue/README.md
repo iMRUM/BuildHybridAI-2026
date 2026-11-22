@@ -106,7 +106,7 @@ short label for grouping.
 | P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | done | P47 | web/src/triggers, web/src/inference/router | D |
 | P57 | [Audio cloud check respects cooldown](items/P57-audio-cloud-check-respects-cooldown.md) | done | P55 | web/src/inference/router | D |
 | P58 | [Clear messages at the cloud cap and when paused](items/P58-clear-messages-at-the-cloud-cap-and-when.md) | done | P50 | web/src/inference/router, web/src/ui/hub | D |
-| P63 | [Own badge label for a capped or paused fire check](items/P63-own-badge-label-for-a-capped-or-paused.md) | todo | P58 | web/src/ui/hub | D |
+| P63 | [Own badge label for a capped or paused fire check](items/P63-own-badge-label-for-a-capped-or-paused.md) | done | P58 | web/src/ui/hub | D |
 | P62 | [Timeline names why the cloud was skipped](items/P62-timeline-names-why-the-cloud-was-skipped.md) | todo | P58 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | done |  | web/src/inference/text, tools/texteval | D |
 | P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |

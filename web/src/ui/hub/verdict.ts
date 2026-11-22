@@ -26,7 +26,12 @@ function forSource(d: HubDecision, s: SourceRef): boolean {
 function decisionBadge(d: HubDecision): TileBadge {
   if (d.kind === "audio") return "audio · cloud";
   if (d.kind === "vision") return "cloud vision";
-  if (d.kind === "confirm") return d.outcome === "dismissed" ? "cloud ✗" : d.outcome === "undecided" ? "cloud ?" : "cloud ✓";
+  if (d.kind === "confirm") {
+    if (d.outcome === "dismissed") return "cloud ✗";
+    // P63: the cap or pause skipped the cloud, so the laptop's check decided (never "didn't answer").
+    if (d.outcome === "undecided") return stopOf(d) ? "on-device" : "cloud ?";
+    return "cloud ✓";
+  }
   return "on-device";
 }
 

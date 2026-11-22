@@ -806,3 +806,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **For P19 / P18 (video, README):** honest claim: "when only some backups get the alert, Hearthguard names who was reached and who wasn't".
 - **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new wording goes live.
 - **Next:** the away digest (`web/src/inference/text/compact.ts`) could use `escalationRecipients` to say who was reached (not queued). Deferred minors: the 50-entry rules cap with no member cap; names ordered by uid.
+
+## 2026-11-22: P63 done (capped or paused fire check badge)
+
+- **Changed:** a hub tile for a fire confirmation that the daily cloud cap or the owner's pause skipped now shows the "On this laptop" badge beside "Cloud limit reached / Cloud AI paused, alert sent on-device", instead of "Cloud didn't answer". A real cloud failure still shows "Cloud didn't answer". One branch in `decisionBadge` (`web/src/ui/hub/verdict.ts`).
+- **Tests:** `npm --prefix web test` → 1526 passed, 1 expected fail; `tsc --noEmit` clean. Fresh reviewer: no critical or important findings.
+- **Not live yet:** hub UI only; reaches `hearthguard-2026` with the next hosting deploy.
+- **Next:** P62 makes the event timeline (and the no-router tile fallback) name the skip; until then the timeline row for the same alert still reads "Cloud didn't answer".
+- **Owner owes:** nothing for P63. Optional polish (not queued): show the decision reason in HybridStrip's "Last 10 decisions" row.
