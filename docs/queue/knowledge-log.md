@@ -741,3 +741,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **New work:** skip the audio cloud check while every matching rule is in cooldown (P55's area: `web/src/inference/router/audio.ts`); camera tiles at the cap say "Cloud didn't answer" instead of naming the limit; a separate "Cloud AI is paused" message for `cloud_enabled=false`.
 - **Owner owes:** nothing (the hosting deploy below was approved on 2026-11-22).
 - **Verified live (2026-11-22):** master `cd98c86` (includes P50) built and deployed, hosting only, to `hearthguard-2026`. The live page serves `assets/index-CUWkJ76b.js`, byte-identical to the build, which contains the cost ledger and the `cloud_daily_calls` / `cloud_enabled` Remote Config keys (published earlier: 800 / 300 / true). The App Check debug token is not in the production bundle (set only under `import.meta.env.DEV`).
+
+## 2026-11-22 — P57 Audio cloud check respects cooldown (done)
+
+- **What changed:** a looping sound on a mic no longer calls the cloud while its audio rule is cooling down there: cooling rules are left out of `classifyAudio`, and if all cool there is no call and no cap slot used. Rules not cooling are still asked; the smoke-alarm pattern hold is unchanged. The hub tile keeps its last verdict when an audio check left a cooling rule out and matched nothing (`heldRuleIds` on audio decisions, `web/src/ui/hub/verdict.ts`).
+- **Effect on cost (P50):** a looping demo sound costs one audio call per rule per cooldown window (300 s for smoke/baby builtins) instead of about 6 a minute.
+- **Blockers:** none. Live `hearthguardCost.summary()` hub check not run (owner chose to close on tests).
+- **Next:** none required; the change reaches judges with the next hosting deploy of master.
+- **Owner owes:** nothing.
