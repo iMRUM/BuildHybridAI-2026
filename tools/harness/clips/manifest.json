@@ -2945,21 +2945,6 @@
    "note": "synthetic (veo-3.1-fast-generate-001): A lake shore with small waves lapping and a distant dog barking. Late night, very quiet..."
   },
   {
-   "id": "gen-p53-turtle-hatched-p1-0",
-   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p1-0.mp4",
-   "modality": "visual",
-   "labels": {
-    "turtle-hatched": true
-   },
-   "room": "Beach",
-   "frames": {
-    "startSec": 1,
-    "count": 4,
-    "spacingMs": 1500
-   },
-   "note": "synthetic (veo-3.1-fast-generate-001): A handful of sea-turtle hatchlings scramble out of a small crater in the sand beside a..."
-  },
-  {
    "id": "gen-p53-turtle-hatched-p2-0-1",
    "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p2-0-1.jpg",
    "modality": "visual",
@@ -3100,16 +3085,6 @@
    "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
   },
   {
-   "id": "gen-p53-turtle-hatched-p4-1-1",
-   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p4-1-1.jpg",
-   "modality": "visual",
-   "labels": {
-    "turtle-hatched": true
-   },
-   "room": "Beach",
-   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
-  },
-  {
    "id": "gen-p53-turtle-hatched-p5-1-1",
    "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p5-1-1.jpg",
    "modality": "visual",
@@ -3170,21 +3145,6 @@
    "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
   },
   {
-   "id": "gen-p53-turtle-hatched-p0-2",
-   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p0-2.mp4",
-   "modality": "visual",
-   "labels": {
-    "turtle-hatched": true
-   },
-   "room": "Beach",
-   "frames": {
-    "startSec": 1,
-    "count": 4,
-    "spacingMs": 1500
-   },
-   "note": "synthetic (veo-3.1-fast-generate-001): Dozens of tiny dark sea-turtle hatchlings push up out of a sandy nest hollow and crawl..."
-  },
-  {
    "id": "gen-p53-turtle-hatched-n0-2-1",
    "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n0-2-1.jpg",
    "modality": "visual",
@@ -3240,21 +3200,6 @@
    "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
   },
   {
-   "id": "gen-p53-dangerous-waves-p1-0",
-   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p1-0.mp4",
-   "modality": "visual",
-   "labels": {
-    "dangerous-waves": true
-   },
-   "room": "Beach",
-   "frames": {
-    "startSec": 1,
-    "count": 4,
-    "spacingMs": 1500
-   },
-   "note": "synthetic (veo-3.1-fast-generate-001): Powerful surf surges far up the beach, reaching the foot of the dunes. Midday, clear sky."
-  },
-  {
    "id": "gen-p53-dangerous-waves-p2-0",
    "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p2-0.mp4",
    "modality": "visual",
@@ -3272,16 +3217,6 @@
   {
    "id": "gen-p53-dangerous-waves-p4-0-1",
    "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p4-0-1.jpg",
-   "modality": "visual",
-   "labels": {
-    "dangerous-waves": true
-   },
-   "room": "Beach",
-   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
-  },
-  {
-   "id": "gen-p53-dangerous-waves-p5-0-1",
-   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p5-0-1.jpg",
    "modality": "visual",
    "labels": {
     "dangerous-waves": true
@@ -5003,21 +4938,6 @@
    },
    "room": "River road",
    "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
-  },
-  {
-   "id": "gen-p53-flooding-p4-1",
-   "file": "tools/harness/clips/visual/gen-p53-flooding-p4-1.mp4",
-   "modality": "visual",
-   "labels": {
-    "flooding": true
-   },
-   "room": "River road",
-   "frames": {
-    "startSec": 1,
-    "count": 4,
-    "spacingMs": 1500
-   },
-   "note": "synthetic (veo-3.1-fast-generate-001): Fast brown water pouring over a low bridge across a river. After the rain, bright sky."
   },
   {
    "id": "gen-p53-flooding-p5-1-1",
