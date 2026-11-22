@@ -6,6 +6,7 @@ import { fakePlayer, fakeSoundsRepo, resolveBuiltin } from "./soundFakes.test-ut
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import type { EventDoc, Rule } from "../../rules/model";
 import { MemoryRouter } from "react-router";
+import { DEFAULT_CAP_LIMITS, setCapLimits } from "../../inference/router/cap";
 import { HubScreen } from "./HubScreen";
 import { disconnectedRouter } from "./disconnectedRouter";
 import { emptySnapshot, type HubRouter } from "./routerPort";
@@ -212,6 +213,32 @@ describe("HubScreen", () => {
     expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
     expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
     router.stop();
+  });
+
+  it("shows the cloud-paused banner when the owner switches cloud AI off (P58)", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const deps = { manager, router: disconnectedRouter({ probe: async () => ({ state: "available" as const }) }), hid: "h1", watchEvents: none as never, watchRules: none as never };
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      render(<HubScreen deps={deps} />);
+      await screen.findByText("Gemini Nano ready");
+      expect(screen.getByText("Cloud AI is paused by the owner. On-device checks keep running.")).toBeInTheDocument();
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
   });
 
   it("warns when the hub page is not a secure context", async () => {

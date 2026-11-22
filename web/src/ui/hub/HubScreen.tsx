@@ -14,6 +14,7 @@ import { sharedPlayer, type SoundPlayer, type SoundRef } from "../../actions/pla
 import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
+import { CloudStopBanner } from "./CloudStopBanner";
 import { ReadAloudToggle, SoundBanners, SoundIndicator } from "./SoundBanners";
 import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
@@ -285,6 +286,7 @@ function HubBody({
         )}
         {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
         {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
+        <CloudStopBanner tick={snap.recent} />
         {snap.error && <p className="banner error">Couldn't start the hub: {snap.error}</p>}
         {hub.loadError && <p className="banner error">Couldn't load sources: {hub.loadError}</p>}
         {error && (
