@@ -50,7 +50,13 @@ describe("validateManifest", () => {
 describe("repo manifest", () => {
   const repo = fileURLToPath(new URL("../../..", import.meta.url));
   const json = JSON.parse(readFileSync(join(repo, "tools/harness/clips/manifest.json"), "utf8"));
-  const r = validateManifest(json, BUILTIN_IDS as string[]);
+  const custom = JSON.parse(readFileSync(join(repo, "tools/harness/clips/custom-rules.json"), "utf8")).rules as { id: string }[];
+  const r = validateManifest(json, [...(BUILTIN_IDS as string[]), ...custom.map((c) => c.id)]);
+  const counts = (id: string) => {
+    const labels = r.clips.flatMap((c) => (id in c.labels ? [c.labels[id]] : []));
+    const pos = labels.filter(Boolean).length;
+    return { pos, neg: labels.length - pos };
+  };
 
   it("is valid and every file exists", () => {
     expect(r.errors).toEqual([]);
@@ -71,6 +77,13 @@ describe("repo manifest", () => {
       if (pos < 10 || neg < 15) short.push(`${id} ${pos}/${neg}`);
     }
     expect(short, "rules below 10 positives / 15 negatives").toEqual([]);
+  });
+
+  // P53: at least 6 custom rules beyond the home, each with at least 10 positives and 15 negatives.
+  it("has at least 6 custom rules, each with 10 positives and 15 negatives", () => {
+    expect(custom.length).toBeGreaterThanOrEqual(6);
+    const short = custom.map((c) => ({ id: c.id, ...counts(c.id) })).filter((c) => c.pos < 10 || c.neg < 15);
+    expect(short, "custom rules below 10 positives / 15 negatives").toEqual([]);
   });
 
   it("lists every clip file in LICENSES.md", () => {

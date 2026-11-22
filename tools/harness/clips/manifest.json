@@ -788,6 +788,5361 @@
     "spacingMs": 800
    },
    "note": "synthetic (Veo): person beside a fireplace"
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n2-0",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n2-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small pale ghost crabs scurrying over the sand near a nest marker stake. Moonlit night,..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p0-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Dozens of tiny dark sea-turtle hatchlings push up out of a sandy nest hollow and crawl..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n0-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n0-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n2-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small pale ghost crabs scurrying over the sand near a nest marker stake. Early morning..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n7-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n7-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small shorebirds running along the wet sand at the waterline. Early morning light, soft..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p2-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p2-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p3-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p3-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n8-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n8-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p3-3-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p3-3-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n1-3-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n1-3-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n8-3-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n8-3-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p2-4-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p2-4-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p3-4-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p3-4-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n3-4-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n3-4-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n6-4-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n6-4-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p3-5-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p3-5-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p5-5-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p5-5-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n6-5-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n6-5-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p2-6-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p2-6-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p5-6-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p5-6-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n1-6-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n1-6-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n4-6-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n4-6-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p2-7-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p2-7-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p3-7-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p3-7-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n3-7-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n3-7-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n6-7-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n6-7-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p0-0",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p0-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Huge waves break heavily close to the shore, throwing white spray high into the air. Mi..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n0-0",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n0-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A calm flat sea with tiny ripples lapping gently on the sand. Midday, clear sky."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n8-0",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n8-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A gentle swell lifting slowly under a wooden pier with no breaking waves. Midday, clear..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p3-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p3-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Big waves crash over the end of a stone breakwater with spray flying over it. Grey over..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p4-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p4-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n0-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A calm flat sea with tiny ripples lapping gently on the sand. Grey overcast day."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n1-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small gentle waves of moderate size rolling in and breaking softly on the beach. Grey o..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n4-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n4-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Moderate surf with knee-high waves and a little whitewater, nothing reaching the dunes...."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n7-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n7-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p2-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p2-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A stormy sea with rows of tall breaking waves and thick whitewater covering the whole b..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p0-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p0-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Huge waves break heavily close to the shore, throwing white spray high into the air. Li..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p3-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p3-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Big waves crash over the end of a stone breakwater with spray flying over it. Light rai..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n8-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n8-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A gentle swell lifting slowly under a wooden pier with no breaking waves. Light rain an..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n0-4",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n0-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A calm flat sea with tiny ripples lapping gently on the sand. Seen from a high cliff-to..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p3-5",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p3-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Big waves crash over the end of a stone breakwater with spray flying over it. Seen from..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n4-5",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n4-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Moderate surf with knee-high waves and a little whitewater, nothing reaching the dunes...."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p6-6",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p6-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rough surf with strong backwash dragging water and foam back down a steep beach. Early..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n0-6",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n0-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A calm flat sea with tiny ripples lapping gently on the sand. Early morning haze."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n0-7",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n0-7.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A calm flat sea with tiny ripples lapping gently on the sand. Windy day, clouds moving..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n8-7",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n8-7.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A gentle swell lifting slowly under a wooden pier with no breaking waves. Windy day, cl..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p0-0",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p0-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A column of grey-brown smoke rises from the trees on a distant forested hillside and dr..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n0-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n0-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n7-0",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n7-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Steam rising from a hot spring pool at the foot of a hill. Midday, bright."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n9-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n9-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p1-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Thick white and brown smoke billows up from a burning patch of dry brush on a slope. La..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n1-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Low white clouds drifting slowly across the tops of forested hills. Late afternoon light."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n9-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n9-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p1-2",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p1-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Thick white and brown smoke billows up from a burning patch of dry brush on a slope. Se..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n1-5",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n1-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Low white clouds drifting slowly across the tops of forested hills. Evening, dimming li..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n7-5",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n7-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Steam rising from a hot spring pool at the foot of a hill. Evening, dimming light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n0-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n0-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n4-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n4-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n7-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n7-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p1-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A wild boar roots through rows of maize at the edge of a field. Midday sun."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n1-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n1-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n3-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n3-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Wheat in a field swaying in the wind, no animals. Midday sun."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n5-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n5-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Crows pecking at the soil in a freshly sown field. Midday sun."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n7-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n7-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n9-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n9-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A pheasant walking along the edge of a wheat field. Midday sun."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n9-2",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n9-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A pheasant walking along the edge of a wheat field. Dusk, low light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n3-3",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n3-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Wheat in a field swaying in the wind, no animals. Night, infrared trail-camera look."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n3-4",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n3-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Wheat in a field swaying in the wind, no animals. Overcast day."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p0-5",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p0-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A deer walks slowly through a field of young green wheat, stopping to graze. Seen from..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n3-5",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n3-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Wheat in a field swaying in the wind, no animals. Seen from far away across the field."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p4-6",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p4-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small group of deer cross a ploughed field with seedlings, heading to the woods. Ligh..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n3-6",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n3-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Wheat in a field swaying in the wind, no animals. Light rain."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n9-6",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n9-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A pheasant walking along the edge of a wheat field. Light rain."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n9-7",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n9-7.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A pheasant walking along the edge of a wheat field. Late summer evening."
+  },
+  {
+   "id": "gen-p53-flooding-p0-0",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p0-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Brown floodwater flows across a country road, covering it completely between the fences..."
+  },
+  {
+   "id": "gen-p53-flooding-p3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n7-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n7-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n8-0",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n8-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small stream flowing under a road through a culvert, the road dry. Grey rainy day."
+  },
+  {
+   "id": "gen-p53-flooding-p1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p1-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A swollen river overflows its banks and spreads into the fields beside it. After the ra..."
+  },
+  {
+   "id": "gen-p53-flooding-p2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n8-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n8-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small stream flowing under a road through a culvert, the road dry. After the rain, br..."
+  },
+  {
+   "id": "gen-p53-flooding-n9-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n9-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n4-4",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n4-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rain falling on a road with water running in the gutter only. Seen from a low camera at..."
+  },
+  {
+   "id": "gen-p53-flooding-n2-5",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. Early morning mist."
+  },
+  {
+   "id": "gen-p53-flooding-p0-6",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p0-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Brown floodwater flows across a country road, covering it completely between the fences..."
+  },
+  {
+   "id": "gen-p53-flooding-p4-6",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p4-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Fast brown water pouring over a low bridge across a river. Overcast, flat light."
+  },
+  {
+   "id": "gen-p53-flooding-p1-7",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p1-7.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A swollen river overflows its banks and spreads into the fields beside it. Night, infra..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p0-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p0-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p1-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p1-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p4-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p4-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n0-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n0-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n4-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n4-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n0-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n0-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n1-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n1-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n4-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n4-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p0-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p0-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A quiet pine forest. A chainsaw starts nearby and runs, revving up and down while cutti..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p1-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p1-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A dense forest. A chainsaw buzzes loudly and steadily, cutting through a log. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p3-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p3-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest with birds. A chainsaw roars into life and cuts, drowning out the birds. D..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n1-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n1-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in steady rain, raindrops pattering on leaves. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n3-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n3-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in the morning with many birds singing. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n5-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n5-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest stream babbling over stones. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p0-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p0-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A quiet pine forest. A chainsaw starts nearby and runs, revving up and down while cutti..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p1-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p1-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A dense forest. A chainsaw buzzes loudly and steadily, cutting through a log. Early mor..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p3-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p3-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest with birds. A chainsaw roars into life and cuts, drowning out the birds. E..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p4-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p4-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in light wind. A chainsaw idles, then revs hard as it cuts a branch. Early mor..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n1-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n1-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in steady rain, raindrops pattering on leaves. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n2-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n2-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest road. A small motorbike passes by in the distance and fades away. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n5-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n5-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest stream babbling over stones. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n6-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n6-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest edge. A light aircraft drones overhead far away. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n9-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n9-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest near a farm. A tractor engine rumbles steadily in the distance. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p0-2",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p0-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A quiet pine forest. A chainsaw starts nearby and runs, revving up and down while cutti..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n5-2",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n5-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest stream babbling over stones. Evening."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p3-3",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p3-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest with birds. A chainsaw roars into life and cuts, drowning out the birds. L..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p4-3",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p4-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in light wind. A chainsaw idles, then revs hard as it cuts a branch. Light bre..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n1-3",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n1-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in steady rain, raindrops pattering on leaves. Light breeze."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n2-3",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n2-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest road. A small motorbike passes by in the distance and fades away. Light breeze."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n4-3",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n4-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest. A woodpecker drums on a tree trunk now and then. Light breeze."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n0-4",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n0-4.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest with strong wind rushing through the tree tops and branches creaking. Seen fro..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n6-4",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n6-4.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest edge. A light aircraft drones overhead far away. Seen from a camera high on a..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n7-4",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n7-4.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in summer with loud cicadas buzzing in the trees. Seen from a camera high on a..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n9-4",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n9-4.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest near a farm. A tractor engine rumbles steadily in the distance. Seen from a ca..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p0-5",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p0-5.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A quiet pine forest. A chainsaw starts nearby and runs, revving up and down while cutti..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p1-5",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p1-5.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A dense forest. A chainsaw buzzes loudly and steadily, cutting through a log. Seen from..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n2-5",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n2-5.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest road. A small motorbike passes by in the distance and fades away. Seen from a..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p6-6",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p6-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest valley. A chainsaw cuts in the distance, its sound echoing between the trees...."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n0-6",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n0-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest with strong wind rushing through the tree tops and branches creaking. Damp mis..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n2-6",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n2-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest road. A small motorbike passes by in the distance and fades away. Damp misty day."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n6-6",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n6-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest edge. A light aircraft drones overhead far away. Damp misty day."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p4-7",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p4-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in light wind. A chainsaw idles, then revs hard as it cuts a branch. Hot dry a..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n1-7",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n1-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in steady rain, raindrops pattering on leaves. Hot dry afternoon."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n5-7",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n5-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest stream babbling over stones. Hot dry afternoon."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n6-7",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n6-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest edge. A light aircraft drones overhead far away. Hot dry afternoon."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n9-7",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n9-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest near a farm. A tractor engine rumbles steadily in the distance. Hot dry aftern..."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p0-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p0-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond at night. Many frogs croak loudly together in a steady chorus. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p2-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p2-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond edge. A single large frog gives deep, slow croaks. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p3-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p3-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest stream at night. Frogs call with short clicking and peeping calls. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p5-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p5-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A garden pond. A few frogs croak on and off, with quiet gaps. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n0-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n0-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A meadow at night with crickets chirping steadily. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n1-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n1-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond in the morning with birds singing in the reeds. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n3-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n3-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond. Ducks quack and splash in the water. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n5-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n5-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A stream running over rocks, water burbling. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p0-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p0-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond at night. Many frogs croak loudly together in a steady chorus. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p3-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p3-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest stream at night. Frogs call with short clicking and peeping calls. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p4-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p4-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland after rain. A frog chorus rises and falls in waves. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p5-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p5-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A garden pond. A few frogs croak on and off, with quiet gaps. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n5-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n5-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A stream running over rocks, water burbling. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n8-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n8-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A summer marsh with grasshoppers buzzing in the grass. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p2-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p2-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond edge. A single large frog gives deep, slow croaks. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p4-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p4-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland after rain. A frog chorus rises and falls in waves. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p5-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p5-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A garden pond. A few frogs croak on and off, with quiet gaps. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n3-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n3-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond. Ducks quack and splash in the water. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p6-4",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p6-4.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rice paddy at dusk. Loud, rhythmic frog calls fill the air. Close to the water."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n8-4",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n8-4.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A summer marsh with grasshoppers buzzing in the grass. Close to the water."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n9-4",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n9-4.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A lake shore with small waves lapping and a distant dog barking. Close to the water."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n0-5",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n0-5.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A meadow at night with crickets chirping steadily. Further back from the water."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n3-5",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n3-5.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond. Ducks quack and splash in the water. Further back from the water."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n6-5",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n6-5.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland at dusk with mosquitoes whining close by. Further back from the water."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n9-5",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n9-5.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A lake shore with small waves lapping and a distant dog barking. Further back from the..."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p5-6",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p5-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A garden pond. A few frogs croak on and off, with quiet gaps. After rain."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n3-6",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n3-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond. Ducks quack and splash in the water. After rain."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n5-6",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n5-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A stream running over rocks, water burbling. After rain."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n9-6",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n9-6.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A lake shore with small waves lapping and a distant dog barking. After rain."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p0-7",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p0-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond at night. Many frogs croak loudly together in a steady chorus. Late night, very..."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n2-7",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n2-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland in rain, raindrops falling on leaves and water. Late night, very quiet otherw..."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n3-7",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n3-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond. Ducks quack and splash in the water. Late night, very quiet otherwise."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n9-7",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n9-7.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A lake shore with small waves lapping and a distant dog barking. Late night, very quiet..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p1-0",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p1-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A handful of sea-turtle hatchlings scramble out of a small crater in the sand beside a..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p4-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p4-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n0-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n0-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n1-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n1-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n4-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n4-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n7-0",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n7-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small shorebirds running along the wet sand at the waterline. Moonlit night, grey monoc..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n8-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n8-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n9-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n9-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p1-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A handful of sea-turtle hatchlings scramble out of a small crater in the sand beside a..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p4-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p4-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n1-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n1-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n4-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n4-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n8-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n8-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n9-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n9-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-p0-2",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-p0-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Dozens of tiny dark sea-turtle hatchlings push up out of a sandy nest hollow and crawl..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n0-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n0-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n1-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n1-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n2-2",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n2-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small pale ghost crabs scurrying over the sand near a nest marker stake. Dusk, warm low..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n3-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n3-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-turtle-hatched-n6-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-turtle-hatched-n6-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "turtle-hatched": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p1-0",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p1-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Powerful surf surges far up the beach, reaching the foot of the dunes. Midday, clear sky."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p2-0",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p2-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A stormy sea with rows of tall breaking waves and thick whitewater covering the whole b..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p4-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p4-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n1-0",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n1-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small gentle waves of moderate size rolling in and breaking softly on the beach. Midday..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n4-0",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n4-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Moderate surf with knee-high waves and a little whitewater, nothing reaching the dunes...."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n7-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n7-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n9-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n9-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p0-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p0-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Huge waves break heavily close to the shore, throwing white spray high into the air. Gr..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p1-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Powerful surf surges far up the beach, reaching the foot of the dunes. Grey overcast day."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p2-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p2-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A stormy sea with rows of tall breaking waves and thick whitewater covering the whole b..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p6-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p6-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rough surf with strong backwash dragging water and foam back down a steep beach. Grey o..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n8-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n8-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A gentle swell lifting slowly under a wooden pier with no breaking waves. Grey overcast..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n9-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n9-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p0-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p0-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Huge waves break heavily close to the shore, throwing white spray high into the air. Ev..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p1-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p1-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Powerful surf surges far up the beach, reaching the foot of the dunes. Evening, low gol..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p3-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p3-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Big waves crash over the end of a stone breakwater with spray flying over it. Evening,..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p4-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p4-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p5-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p5-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p6-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p6-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rough surf with strong backwash dragging water and foam back down a steep beach. Evenin..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n0-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n0-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A calm flat sea with tiny ripples lapping gently on the sand. Evening, low golden light."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n1-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n1-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small gentle waves of moderate size rolling in and breaking softly on the beach. Evenin..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n4-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n4-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Moderate surf with knee-high waves and a little whitewater, nothing reaching the dunes...."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n5-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n5-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n8-2",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n8-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A gentle swell lifting slowly under a wooden pier with no breaking waves. Evening, low..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n9-2-1",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n9-2-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p1-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p1-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Powerful surf surges far up the beach, reaching the foot of the dunes. Light rain and m..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-p2-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-p2-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": true
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A stormy sea with rows of tall breaking waves and thick whitewater covering the whole b..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n0-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n0-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A calm flat sea with tiny ripples lapping gently on the sand. Light rain and mist."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n1-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n1-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Small gentle waves of moderate size rolling in and breaking softly on the beach. Light..."
+  },
+  {
+   "id": "gen-p53-dangerous-waves-n4-3",
+   "file": "tools/harness/clips/visual/gen-p53-dangerous-waves-n4-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "dangerous-waves": false
+   },
+   "room": "Beach",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Moderate surf with knee-high waves and a little whitewater, nothing reaching the dunes...."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p1-0",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p1-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Thick white and brown smoke billows up from a burning patch of dry brush on a slope. Mi..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p4-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p4-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p5-0",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p5-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Smoke rising steadily from the treeline on a hill, thickening as it climbs. Midday, bri..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n8-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n8-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p0-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p0-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A column of grey-brown smoke rises from the trees on a distant forested hillside and dr..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p4-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p4-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p5-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p5-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Smoke rising steadily from the treeline on a hill, thickening as it climbs. Late aftern..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n0-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n0-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n4-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n4-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Mist rising gently from a wet forest after rain. Late afternoon light."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n7-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n7-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Steam rising from a hot spring pool at the foot of a hill. Late afternoon light."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n8-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n8-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p0-2",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p0-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A column of grey-brown smoke rises from the trees on a distant forested hillside and dr..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p5-2",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p5-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Smoke rising steadily from the treeline on a hill, thickening as it climbs. Seen from f..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n1-2",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n1-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Low white clouds drifting slowly across the tops of forested hills. Seen from far away..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n4-2",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n4-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Mist rising gently from a wet forest after rain. Seen from far away across a valley."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n7-2",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n7-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Steam rising from a hot spring pool at the foot of a hill. Seen from far away across a..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p0-3",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p0-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A column of grey-brown smoke rises from the trees on a distant forested hillside and dr..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p1-3",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p1-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Thick white and brown smoke billows up from a burning patch of dry brush on a slope. Se..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p5-3",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p5-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Smoke rising steadily from the treeline on a hill, thickening as it climbs. Seen from a..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n1-3",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n1-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Low white clouds drifting slowly across the tops of forested hills. Seen from a closer..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n4-3",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n4-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Mist rising gently from a wet forest after rain. Seen from a closer camera on a facing..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n7-3",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n7-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Steam rising from a hot spring pool at the foot of a hill. Seen from a closer camera on..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p0-4",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p0-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A column of grey-brown smoke rises from the trees on a distant forested hillside and dr..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p1-4",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p1-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Thick white and brown smoke billows up from a burning patch of dry brush on a slope. Ha..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p5-4",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p5-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Smoke rising steadily from the treeline on a hill, thickening as it climbs. Hazy summer..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n1-4",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n1-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Low white clouds drifting slowly across the tops of forested hills. Hazy summer day."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n4-4",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n4-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Mist rising gently from a wet forest after rain. Hazy summer day."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n7-4",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n7-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Steam rising from a hot spring pool at the foot of a hill. Hazy summer day."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p0-5",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p0-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A column of grey-brown smoke rises from the trees on a distant forested hillside and dr..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-p1-5",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-p1-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": true
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Thick white and brown smoke billows up from a burning patch of dry brush on a slope. Ev..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n4-5",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n4-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Mist rising gently from a wet forest after rain. Evening, dimming light."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n1-6",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n1-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Low white clouds drifting slowly across the tops of forested hills. Early morning, low..."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n4-6",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n4-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Mist rising gently from a wet forest after rain. Early morning, low sun."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n7-6",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n7-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Steam rising from a hot spring pool at the foot of a hill. Early morning, low sun."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n1-7",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n1-7.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Low white clouds drifting slowly across the tops of forested hills. Overcast sky."
+  },
+  {
+   "id": "gen-p53-wildfire-smoke-n4-7",
+   "file": "tools/harness/clips/visual/gen-p53-wildfire-smoke-n4-7.mp4",
+   "modality": "visual",
+   "labels": {
+    "wildfire-smoke": false
+   },
+   "room": "Hillside",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Mist rising gently from a wet forest after rain. Overcast sky."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p0-0",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p0-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A deer walks slowly through a field of young green wheat, stopping to graze. Dawn, mist..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p1-0",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p1-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A wild boar roots through rows of maize at the edge of a field. Dawn, misty light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n1-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n1-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n3-0",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n3-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Wheat in a field swaying in the wind, no animals. Dawn, misty light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n5-0",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n5-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Crows pecking at the soil in a freshly sown field. Dawn, misty light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n8-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n8-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p0-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p0-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A deer walks slowly through a field of young green wheat, stopping to graze. Midday sun."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p4-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p4-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small group of deer cross a ploughed field with seedlings, heading to the woods. Midd..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n0-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n0-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n4-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n4-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n8-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n8-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p0-2",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p0-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A deer walks slowly through a field of young green wheat, stopping to graze. Dusk, low..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p1-2",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p1-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A wild boar roots through rows of maize at the edge of a field. Dusk, low light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p4-2",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p4-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small group of deer cross a ploughed field with seedlings, heading to the woods. Dusk..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n3-2",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n3-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Wheat in a field swaying in the wind, no animals. Dusk, low light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n5-2",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n5-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Crows pecking at the soil in a freshly sown field. Dusk, low light."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p0-3",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p0-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A deer walks slowly through a field of young green wheat, stopping to graze. Night, inf..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p1-3",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p1-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A wild boar roots through rows of maize at the edge of a field. Night, infrared trail-c..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p4-3",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p4-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small group of deer cross a ploughed field with seedlings, heading to the woods. Nigh..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n5-3",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n5-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Crows pecking at the soil in a freshly sown field. Night, infrared trail-camera look."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n9-3",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n9-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A pheasant walking along the edge of a wheat field. Night, infrared trail-camera look."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p0-4",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p0-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A deer walks slowly through a field of young green wheat, stopping to graze. Overcast day."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p1-4",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p1-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A wild boar roots through rows of maize at the edge of a field. Overcast day."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p4-4",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p4-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small group of deer cross a ploughed field with seedlings, heading to the woods. Over..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n5-4",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n5-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Crows pecking at the soil in a freshly sown field. Overcast day."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n9-4",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n9-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A pheasant walking along the edge of a wheat field. Overcast day."
+  },
+  {
+   "id": "gen-p53-animal-in-field-p1-5",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-p1-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": true
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A wild boar roots through rows of maize at the edge of a field. Seen from far away acro..."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n5-5",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n5-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Crows pecking at the soil in a freshly sown field. Seen from far away across the field."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n9-5",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n9-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A pheasant walking along the edge of a wheat field. Seen from far away across the field."
+  },
+  {
+   "id": "gen-p53-animal-in-field-n5-6",
+   "file": "tools/harness/clips/visual/gen-p53-animal-in-field-n5-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "animal-in-field": false
+   },
+   "room": "Crop field",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Crows pecking at the soil in a freshly sown field. Light rain."
+  },
+  {
+   "id": "gen-p53-flooding-p1-0",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p1-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A swollen river overflows its banks and spreads into the fields beside it. Grey rainy day."
+  },
+  {
+   "id": "gen-p53-flooding-p2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-p4-0",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p4-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Fast brown water pouring over a low bridge across a river. Grey rainy day."
+  },
+  {
+   "id": "gen-p53-flooding-p5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-p6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n0-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n0-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n1-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n1-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n2-0",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. Grey rainy day."
+  },
+  {
+   "id": "gen-p53-flooding-n4-0",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n4-0.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rain falling on a road with water running in the gutter only. Grey rainy day."
+  },
+  {
+   "id": "gen-p53-flooding-n6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n9-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n9-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-p0-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p0-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Brown floodwater flows across a country road, covering it completely between the fences..."
+  },
+  {
+   "id": "gen-p53-flooding-p3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-p4-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p4-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Fast brown water pouring over a low bridge across a river. After the rain, bright sky."
+  },
+  {
+   "id": "gen-p53-flooding-p5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-p6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n0-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n0-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n1-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n1-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n2-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-1.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. After the rain, br..."
+  },
+  {
+   "id": "gen-p53-flooding-n5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-n7-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n7-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-flooding-p0-2",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p0-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Brown floodwater flows across a country road, covering it completely between the fences..."
+  },
+  {
+   "id": "gen-p53-flooding-p1-2",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p1-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A swollen river overflows its banks and spreads into the fields beside it. Evening, str..."
+  },
+  {
+   "id": "gen-p53-flooding-n2-2",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. Evening, street li..."
+  },
+  {
+   "id": "gen-p53-flooding-n4-2",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n4-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rain falling on a road with water running in the gutter only. Evening, street lights on."
+  },
+  {
+   "id": "gen-p53-flooding-n8-2",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n8-2.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small stream flowing under a road through a culvert, the road dry. Evening, street li..."
+  },
+  {
+   "id": "gen-p53-flooding-p0-3",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p0-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Brown floodwater flows across a country road, covering it completely between the fences..."
+  },
+  {
+   "id": "gen-p53-flooding-p1-3",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p1-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A swollen river overflows its banks and spreads into the fields beside it. Seen from a..."
+  },
+  {
+   "id": "gen-p53-flooding-p4-3",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p4-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Fast brown water pouring over a low bridge across a river. Seen from a high pole camera."
+  },
+  {
+   "id": "gen-p53-flooding-n2-3",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. Seen from a high p..."
+  },
+  {
+   "id": "gen-p53-flooding-n4-3",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n4-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rain falling on a road with water running in the gutter only. Seen from a high pole cam..."
+  },
+  {
+   "id": "gen-p53-flooding-n8-3",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n8-3.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small stream flowing under a road through a culvert, the road dry. Seen from a high p..."
+  },
+  {
+   "id": "gen-p53-flooding-p0-4",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p0-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Brown floodwater flows across a country road, covering it completely between the fences..."
+  },
+  {
+   "id": "gen-p53-flooding-p1-4",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p1-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A swollen river overflows its banks and spreads into the fields beside it. Seen from a..."
+  },
+  {
+   "id": "gen-p53-flooding-p4-4",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-p4-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": true
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Fast brown water pouring over a low bridge across a river. Seen from a low camera at th..."
+  },
+  {
+   "id": "gen-p53-flooding-n2-4",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. Seen from a low ca..."
+  },
+  {
+   "id": "gen-p53-flooding-n8-4",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n8-4.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small stream flowing under a road through a culvert, the road dry. Seen from a low ca..."
+  },
+  {
+   "id": "gen-p53-flooding-n4-5",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n4-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rain falling on a road with water running in the gutter only. Early morning mist."
+  },
+  {
+   "id": "gen-p53-flooding-n8-5",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n8-5.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small stream flowing under a road through a culvert, the road dry. Early morning mist."
+  },
+  {
+   "id": "gen-p53-flooding-n2-6",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. Overcast, flat light."
+  },
+  {
+   "id": "gen-p53-flooding-n4-6",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n4-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): Rain falling on a road with water running in the gutter only. Overcast, flat light."
+  },
+  {
+   "id": "gen-p53-flooding-n8-6",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n8-6.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A small stream flowing under a road through a culvert, the road dry. Overcast, flat light."
+  },
+  {
+   "id": "gen-p53-flooding-n2-7",
+   "file": "tools/harness/clips/visual/gen-p53-flooding-n2-7.mp4",
+   "modality": "visual",
+   "labels": {
+    "flooding": false
+   },
+   "room": "River road",
+   "frames": {
+    "startSec": 1,
+    "count": 4,
+    "spacingMs": 1500
+   },
+   "note": "synthetic (veo-3.1-fast-generate-001): A full, fast river running high but inside its banks under a bridge. Night, infrared look."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n1-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n1-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n2-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n2-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n3-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n3-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n5-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n5-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n6-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n6-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n7-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n7-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n8-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n8-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n9-0-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n9-0-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p0-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p0-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p1-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p1-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p2-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p2-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p4-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p4-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-p6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-p6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": true
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n3-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n3-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n5-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n5-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n6-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n6-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n7-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n7-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n8-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n8-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-plants-wilting-n9-1-1",
+   "file": "tools/harness/clips/visual/gen-p53-plants-wilting-n9-1-1.jpg",
+   "modality": "visual",
+   "labels": {
+    "plants-wilting": false
+   },
+   "room": "Greenhouse",
+   "note": "synthetic (gemini-2.5-flash-image): Realistic photo from a fixed outdoor monitoring camera, slightly wide angle, natural co..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p2-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p2-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest clearing. A distant chainsaw whines on and off, faint but clear. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p4-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p4-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in light wind. A chainsaw idles, then revs hard as it cuts a branch. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p5-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p5-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest at dusk. Two short bursts of chainsaw cutting, with pauses between. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p6-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p6-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest valley. A chainsaw cuts in the distance, its sound echoing between the trees...."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n0-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n0-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest with strong wind rushing through the tree tops and branches creaking. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n2-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n2-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest road. A small motorbike passes by in the distance and fades away. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n4-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n4-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest. A woodpecker drums on a tree trunk now and then. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n6-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n6-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest edge. A light aircraft drones overhead far away. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n7-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n7-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in summer with loud cicadas buzzing in the trees. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n8-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n8-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest. A person chops wood with an axe, single sharp knocks. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n9-0",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n9-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest near a farm. A tractor engine rumbles steadily in the distance. Daytime."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p2-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p2-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest clearing. A distant chainsaw whines on and off, faint but clear. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p5-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p5-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest at dusk. Two short bursts of chainsaw cutting, with pauses between. Early morn..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p6-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p6-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest valley. A chainsaw cuts in the distance, its sound echoing between the trees...."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n0-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n0-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest with strong wind rushing through the tree tops and branches creaking. Early mo..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n3-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n3-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in the morning with many birds singing. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n4-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n4-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest. A woodpecker drums on a tree trunk now and then. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-n7-1",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-n7-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": false
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in summer with loud cicadas buzzing in the trees. Early morning."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p1-2",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p1-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A dense forest. A chainsaw buzzes loudly and steadily, cutting through a log. Evening."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p2-2",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p2-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest clearing. A distant chainsaw whines on and off, faint but clear. Evening."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p3-2",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p3-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest with birds. A chainsaw roars into life and cuts, drowning out the birds. E..."
+  },
+  {
+   "id": "gen-p53-chainsaw-forest-p4-2",
+   "file": "tools/harness/clips/audio/gen-p53-chainsaw-forest-p4-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "chainsaw-forest": true
+   },
+   "room": "Forest",
+   "note": "synthetic (veo-3.1-fast-generate-001): A forest in light wind. A chainsaw idles, then revs hard as it cuts a branch. Evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p1-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p1-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A marsh. Tree frogs give high repeated chirping calls from the reeds. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p4-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p4-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland after rain. A frog chorus rises and falls in waves. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p6-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p6-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rice paddy at dusk. Loud, rhythmic frog calls fill the air. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n2-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n2-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland in rain, raindrops falling on leaves and water. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n4-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n4-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A marsh with wind blowing through tall reeds. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n6-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n6-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland at dusk with mosquitoes whining close by. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n7-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n7-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond at night with an owl hooting from the trees. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n8-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n8-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A summer marsh with grasshoppers buzzing in the grass. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n9-0",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n9-0.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A lake shore with small waves lapping and a distant dog barking. Night."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p1-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p1-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A marsh. Tree frogs give high repeated chirping calls from the reeds. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p2-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p2-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond edge. A single large frog gives deep, slow croaks. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p6-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p6-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rice paddy at dusk. Loud, rhythmic frog calls fill the air. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n0-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n0-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A meadow at night with crickets chirping steadily. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n1-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n1-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond in the morning with birds singing in the reeds. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n2-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n2-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland in rain, raindrops falling on leaves and water. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n3-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n3-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond. Ducks quack and splash in the water. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n4-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n4-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A marsh with wind blowing through tall reeds. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n6-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n6-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A wetland at dusk with mosquitoes whining close by. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n7-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n7-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond at night with an owl hooting from the trees. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n9-1",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n9-1.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A lake shore with small waves lapping and a distant dog barking. Dusk."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p0-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p0-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond at night. Many frogs croak loudly together in a steady chorus. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p1-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p1-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A marsh. Tree frogs give high repeated chirping calls from the reeds. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p3-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p3-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest stream at night. Frogs call with short clicking and peeping calls. Warm hu..."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p6-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p6-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A rice paddy at dusk. Loud, rhythmic frog calls fill the air. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n0-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n0-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A meadow at night with crickets chirping steadily. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-n1-2",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n1-2.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": false
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond in the morning with birds singing in the reeds. Warm humid evening."
+  },
+  {
+   "id": "gen-p53-frogs-calling-p0-3",
+   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p0-3.mp3",
+   "modality": "audio",
+   "labels": {
+    "frogs-calling": true
+   },
+   "room": "Wetland",
+   "note": "synthetic (veo-3.1-fast-generate-001): A pond at night. Many frogs croak loudly together in a steady chorus. Light breeze."
   }
  ]
 }
