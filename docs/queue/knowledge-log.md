@@ -32,3 +32,881 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** P05 (rules and events model) and P07 (sources and triggers) are unblocked.
 - **Owner owes:** nothing new.
+
+## 2026-11-18: P05 rules and events model done
+
+- **Changed:** the shared data layer is in `web/src/rules/`: types, 7 built-ins with first-draft prompts, merge, cooldown, stillness, presence/unattended logic and Firestore repos. Household roles are now `primary`/`secondary` (P03's `"owner"` is read as primary by code and rules). `firestore.rules` covers `households/{hid}/{members,sources,rules,events,presence}`. Spec: `docs/superpowers/specs/2026-11-18-p05-rules-and-events-model-design.md`.
+- **For later items:**
+  - **P08:** call `rulesForSource`, `resolveFireRule` (fire is one Nano question, `FIRE_DETECT`), `PresenceTracker` (`dirtyRooms` → `savePresence`), `StillnessTracker` and `CooldownGate`.
+  - **P06/P08:** write events through `createEvent` / `recordCloudVerdict`. The spec calls the second one `updateEventVerdict`, but the code name wins. Both bound model output to the rules' limits. A verdict and a pending→final status change are allowed once only.
+  - **P10/P13:** `notifiedAt`/`escalatedAt` are Admin-SDK-only, and secondaries can only set `ack`. Membership changes are still denied to clients: P13 owns invites and where invite emails live (member profiles hold no email).
+  - **P15:** built-in overrides are partial (`setBuiltinOverride` merges).
+- **Deferred minors (for the owning items):**
+  - P15: add a `resetBuiltinOverride` (deleteField) helper.
+  - P08: `StillnessTracker` ignores long gaps between frames; reset the run after about 2 missed heartbeats.
+  - P09/P10: `watchRules`/`watchEvents` have no `onError` callback.
+  - P09/P15: `updateSettings`/`saveSource` don't validate client-side.
+  - Rules accept duplicate `modalities`.
+  - A `cloud` verdict may be added to an event created as `confirmed`.
+  - P13 or later: remove the legacy `{uid:"owner"}` household-create path from the rules.
+- **Blockers:** none. The new rules are not deployed yet; the next `hosted:firebase` deploy carries them.
+- **Next:** P06 (needs P02 and P05) and P09 (needs P05 and P07) move closer; P10 (needs only P05) is unblocked now.
+- **Owner owes:** nothing new. Optional: review the 7 first-draft prompts in `web/src/rules/builtins.ts`.
+
+## 2026-11-18: P06 cloud verifier and audio rules done
+
+- **Changed:** `web/src/inference/cloud/` is the cloud half of hybrid. It confirms visual candidates from 1–5 frames, classifies a ~5 s audio clip against all active audio rules in one call, writes the alert sentence, and never reads a failure as "no" (failures come back as `ok:false` → `decide` = `undecided`). `tools/harness/` scores it in Chrome (`npm --prefix web run harness`).
+- **Harness result:** `gemini-3.5-flash-lite` with prompt v2.
+  - unattended-fire: 100% precision / 100% recall.
+  - smoke-alarm: 67% / 100%. Microwave beeps and a kettle whistle are false alarms at 0.99.
+  - baby-crying: 100% / 88%.
+  - `gemini-3.8-flash` missed half the real smoke alarms and is 2.5× slower. Spend so far: $0.10 of $5.
+- **Blocker found and fixed:** `gemini-3.8-flash`, the model in the *deployed* Remote Config, rejects `thinkingLevel MINIMAL` with HTTP 400. The verifier now picks a level per model and retries without one.
+- **For later items:**
+  - **P08:**
+    - Follow `web/src/inference/cloud/README.md`.
+    - On `undecided`, **fail open** for critical rules.
+    - Pass `MediaRecorder` blobs as-is; the codec suffix is stripped.
+    - `usage` gives token counts for the per-household cap.
+  - **P07:** the cloud cannot tell an appliance beep or a kettle whistle from a smoke alarm. The audio trigger should pre-filter: a ~3 kHz band, separate beeps rather than a continuous tone, and the T3/T4 timing.
+  - **P14/P19:** rerun the harness once the owner's cat, fall and attended-fire footage lands (P04). Fall and attended fire are unmeasured so far.
+  - **Next hosted deploy (P10 or P13):** `remoteconfig.template.json` now defaults to flash-lite / v2. Deploying it switches the live model; remember that `--only remoteconfig` overwrites console edits.
+- **Gotchas:**
+  - The agent cannot type debug tokens into the Firebase console; the owner pastes them. App Check debug tokens are per origin, so the harness (`localhost:5180`) has its own token, `p06-harness`.
+  - Harness clips are served via a `/repo/` dev middleware limited to `assets/` and `tools/harness/clips/`.
+- **Owner owes:** (optional) revoke `p06-harness` when tuning ends; decide when to deploy the new Remote Config defaults.
+
+## 2026-11-18: P07 sources and triggers done
+
+- **Changed:** `web/src/sources/` (live sources, bindings, `SourceManager`) and `web/src/triggers/` (pure detectors, `TriggerEngine`, `startPipeline`, the `/debug/triggers` page). The usage guide is `web/src/triggers/README.md`.
+- **For later items:**
+  - **P08:**
+    - `frame-candidate` gives you `jpeg` (640 px), plus `recentFrames()` with up to 5 frames for the cloud confirm. Call `p.boost()` after a match.
+    - `audio-event` has `clip()`, which returns WAV covering 4 s before to 1 s after the sound, and `alarmPattern`, which is `"t3"`, `"t4"` or null. The hint never suppresses anything. Use it to reject cloud smoke-alarm matches that have no T3.
+    - An `alarm-pattern` event can follow a spike for the same sound and carry the spike's `at`.
+  - **P11/P17:** extend `StreamSource` (implement `open()`), then `manager.registerKind("webrtc" | "rtsp", factory)`. Nothing in `triggers/` changes.
+  - **P09:**
+    - The manager does not restart an ended source, so P09 owns the restart experience.
+    - A picked-file source is `needs-input` after a reload; a URL source comes back by itself.
+    - The hub tab must stay visible, because video sampling slows to about 1 per second when hidden.
+- **Gotchas:**
+  - Vite will not serve files outside `web/`. To use `assets/demo` as a URL source in dev, serve it with CORS headers. Otherwise the canvas is tainted.
+  - `fire-unattended.mp4` has no audio track.
+  - Chrome needs camera and mic permission for `localhost:5177`, and the owner clicks Allow.
+- **Deferred minors (from the final review):**
+  - The samplers' `Date.now()` is not the injectable clock.
+  - Removing a file source does not revoke its object URL.
+  - A forced heartbeat before the first frame encodes a black JPEG.
+  - A listener that throws breaks a sampler tick.
+  - Nothing restarts an ended source.
+  - The debug log shows "motion motion".
+- **Owner owes:**
+  - (a) Register an App Check debug token for the dev origin, or run the harness, and send one WAV clip through `classifyAudio` to confirm `audio/wav` is accepted. If it isn't, P08 falls back to MediaRecorder WebM.
+  - (b) Optionally, play a smoke-alarm clip near the laptop in an empty room and check for the T3 badge.
+- **Next:** P08 (router) is now unblocked: P02, P05, P06 and P07 are all done. P09, P11 and P17 are also unblocked.
+
+
+## 2026-11-18: P09 hub dashboard done
+
+- **Changed:** `/hub` is the real dashboard in `web/src/ui/hub/`:
+  - a hybrid strip with Nano status, counts and decision details;
+  - source tiles with a live preview, verdict, badge, and per-source Retry / Reconnect / Pick file;
+  - a live event timeline that shows each event's decision path.
+  - The screen depends on a typed `HubRouter` interface (`routerPort.ts`). Until it is wired, `disconnectedRouter` shows no counts and reports the real Nano status. `watchEvents` gained `onError`. Spec: `docs/superpowers/specs/2026-11-18-p09-hub-dashboard-design.md`.
+- **For later items:**
+  - **P08 / follow-up (not done here, P08 not merged yet):**
+    - Add `web/src/ui/hub/routerAdapter.ts`, which maps P08's router onto `HubRouter`: `recent` = `log`, `audioClipsUploaded` = `cloud.audio`, `state` as is, `model` from `deviceModel`, and `Banner` = `NanoPauseBanner` + `CloudVisionConsent`.
+    - The hub owns the pipelines and calls `router.attach(sourceId, pipeline, source)` / `detach`.
+    - Please add `sourceId` to P08's `Decision`. Until then, tiles match decisions by name + room.
+    - The adapter must tolerate attach/detach of ended sources.
+  - **P15:** visual polish starts from `hub.css`; the rules editor has no entry point on the hub yet.
+  - **P14:** `?fakeRouter=1` is dev-only. The demo must run the real router.
+- **Gotchas:**
+  - `npx vitest run` without `--exclude 'test/**'` runs the emulator suites, which **clear the shared emulators** and wipe other sessions' data. Use `npm test`.
+  - `track.stop()` does not fire `ended`. To simulate an unplug, dispatch `new Event("ended")` on the track.
+  - React StrictMode runs effect cleanup on mount, so own long-lived objects (routers) in an effect, not in `useMemo`.
+- **Deferred minors (final review):**
+  - A late sampler rejection from an old run can stop a reconnected source.
+  - Dismissed cloud-only events read as alarms. P08 doesn't write them today.
+  - Fail-open detection needs the rule to be loaded.
+  - The model pill flashes "unavailable" before the first probe returns.
+  - When the router is disconnected but Nano is ready, only muted text says cameras aren't being checked.
+  - `disconnectedRouter` has no `.catch` for an injected probe.
+  - The ack copy says "Seen", where the spec says "Seen by you".
+  - Ended sources stay attached to the router.
+  - A failed remove brings the tile back on the next refresh.
+- **Blockers:** none.
+- **Next:** wire the router adapter as soon as P08 merges. P15 is closer: it still needs P12.
+- **Owner owes:** nothing (the webcam check was done on 2026-11-18, see the P09 Log).
+
+## 2026-11-18: P08 on-device router and hybrid loop done
+
+- **Changed:** `web/src/inference/router/` is the hybrid core: one batched Nano check per frame, cloud confirmation for `confirmInCloud` rules (fail open on `undecided`), audio straight to `classifyAudio`, and a pause plus consented, capped cloud vision when Nano is missing. Every decision is attributed and counted. Usage: `web/src/inference/router/README.md`. Debug page: `/debug/router`.
+- **Verified live:** all four Done-when on the emulators with real Nano and cloud calls. See the P08 item Log.
+- **For later items:**
+  - **P09:**
+    - Mount `createFirebaseRouter(hid)` behind `acquireHubLock(hid)`, attach every pipeline, and use `NanoPauseBanner` and `HybridCounter` (`useRouterStats` for everything else).
+    - Fix the debug page's minors in the real hub page: release the lock if router creation throws, and check `cancelled` after each await so cameras stop on unmount.
+    - `router.stop()` does not cancel in-flight checks or confirmations.
+  - **P12:** events carry `actions`; act on `confirmed` events (and `pending` → `confirmed` updates).
+  - **P14/P19:** rooms count as *attended* for the first unattended window after the hub starts (P05 start floor). In the demo, start the hub at least 2 minutes before the fire scene, or the first fire is the "people present" warning. A live fire clip keeps the fire camera busy; presence cameras still get a turn via aging (6 s).
+  - **P16:** on-device prompts live in code (`DEVICE_PROMPT_VERSION = 2`); Nano's yes/no "person present" was unreliable, and a strict people count works. Nano's `confidence` on "no" answers is confidence in "no", so only `match && confidence ≥ 0.5` counts.
+- **Gotchas:**
+  - Each new worktree's dev tab generates a new App Check debug token; register it, or copy the root `web/.env.local` with a registered token.
+  - Another session's emulator tests can wipe the shared Firestore emulator mid-test.
+- **Deferred minors (final review):**
+  - The cooldown is consumed before `createEvent`, so a failed write suppresses the next detection.
+  - The Nano timeout does not cancel the underlying prompt.
+  - A cloud-vision frame counts against the daily cap at enqueue.
+  - `framesUploadedWithoutCause` is 0 by construction, not measured.
+- **Blockers:** none.
+- **Next:** P12 (needs P11), P14 (needs P04) and P16 are now unblocked on P08's side. P09, P10, P11 and P21 remain open.
+- **Owner owes:**
+  - (optional) Play `assets/demo/smoke-alarm.mp3` near the hub mic and check that a T3 is detected. The router drops cloud smoke-alarm matches that have no T3/T4.
+  - (optional) Revoke `p08-dev` when done.
+
+## 2026-11-18: P22 router wired into the hub done
+
+- **Changed:** `/hub` runs P08's real router through `web/src/ui/hub/routerAdapter.tsx`, so the hybrid strip, decision log, Nano status and pause/consent banner are live. P08's `Decision` now carries `sourceId`, and tiles match decisions by id.
+- **Verified live:** all Done-when in the owner's Chrome on the emulators with a real Nano check and a real cloud confirmation. See the P22 Log.
+- **Gotchas:**
+  - `p08-dev` is revoked (App Check 403). The owner registered a new debug token; it lives in the git-ignored `.worktrees/P22/web/.env.local`. Copy it to the root `web/.env.local` for later sessions.
+  - After the emulators restart, a stale guest sign-in shows "Household error: … client is offline". Sign out, then continue as guest.
+- **Deferred minors (final review):**
+  - No retry after "Running in another tab" or a failed start; a reload is needed.
+  - `watchRules` has no error callback, so a denied rules read leaves the hub "running" with zero rules (a P05 gap).
+  - A second hub tab still opens its cameras and pipelines.
+- **New work (owner to decide):**
+  - In the first 2 minutes after the hub starts (P05 start floor), the tile said "Unattended fire" while the written event was "Fire or smoke (people present)". The tile verdict (`ui/hub/verdict.ts`) reads the shared FIRE_DETECT match, not the event outcome. P15 or a small item could align them.
+- **Blockers:** none.
+- **Next:** P10 (in progress elsewhere), P21, P11. P14 still waits on P04.
+- **Owner owes:**
+  - (optional) Revoke the debug token in the App Check console when the hackathon ends.
+
+## 2026-11-18: P10 push alerts and alerts view done
+
+- **Changed:** this is the caregiver side.
+  - The Cloud Function `onEventWritten` pushes text-only FCM notifications to primaries when an event is `confirmed` and has a `push` action.
+  - `/alerts` is an installable feed, and `/alerts/<hid>/<eventId>` is the detail screen: snapshot, verdict line, Seen it / False alarm.
+  - Snapshots are server-gated: Storage rules refuse an upload unless the event has push or escalate. They are deleted after 7 days.
+  - Verified on the Pixel 7a: the lock-screen push arrives within seconds; the function sends 1.4–2.2 s after the write.
+- **Deployed:** functions, hosting, Firestore and Storage rules to hearthguard-2026. This includes the P05–P09 rules and the P08/P22 hub that were pending. Remote Config was not deployed.
+- **For later items:**
+  - **Hub (new work):** nothing calls `uploadEventSnapshot` yet. The hub must call `createEvent` → `uploadEventSnapshot(deps, hid, eventId, rule.actions, jpegBlob)`, which sets `snapshotPath` itself. Until then, real events show "No snapshot".
+  - **P13:**
+    - Escalation reuses `functions/src/notify.ts` (`buildMessage`, `primaryUids` → add secondaries, plus a claims pattern).
+    - Widen `storage.rules` for `clip.webm`.
+    - `escalatedAt` is still untouched.
+  - **P21:** a signed-out tap on a notification lands on the mode picker. The sign-in return should honour the `/alerts/<hid>/<eventId>` deep link.
+  - **P15:** the alerts UI uses plain styles (`web/src/ui/alerts/alerts.css`).
+  - **Emulator tests now run on isolated ports through `firebase.test.json`** (auth 9189, firestore 8180, storage 9289), so they no longer collide with a dev emulator in another worktree. New emulator tests should read hosts via `web/test/emulatorHosts.ts`.
+- **Gotchas:**
+  - **Storage cross-service rules** need the Storage service agent to hold `roles/firebaserules.firestoreServiceAgent`. A non-interactive deploy did not grant it, so it was granted by hand.
+  - **The bucket needs `storage.cors.json`**, or `getBlob` is CORS-blocked.
+  - **`gcloud` and ADC logins expire.** Re-run `gcloud auth login` and `gcloud auth application-default login`, then set the quota project to hearthguard-2026.
+  - **The first 2nd-gen deploy** hits an Eventarc service-agent delay; retry after about 4 minutes.
+  - **The service worker pins firebase 13.4.0.** Update `web/public/firebase-messaging-sw.js` when the SDK is bumped.
+- **Deferred minors:**
+  - Refresh-on-mount writes once per Alerts mount (no per-session guard).
+  - `claimed-elsewhere` logs at error level.
+  - Ack buttons re-enable before the live ack arrives.
+  - `push-test --hid` is not validated.
+- **Blockers:** none.
+- **Next:** P13 (unblocked by P10), P21, P11. Plus the new hub snapshot-wiring item.
+- **Owner owes:** nothing required. Optional: decide on App Check enforcement for Storage and Firestore, and when to deploy the Remote Config defaults.
+
+## 2026-11-18: P23 tile shows the decided rule done
+
+- **Changed:** router decisions for frame and vision checks now carry `decidedRuleIds` and `heldRuleIds` (`inference/router/stats.ts`), and the hub tile (`ui/hub/verdict.ts`) names the decided rule. "Watching…" appears when a match decided nothing yet. Cooldown-held matches keep the earlier verdict. The tile and the timeline agree live, in the start floor and after it.
+- **For later items:** P15 / the debug page can show `decidedRuleIds` next to `ruleIds` (deferred minor). Anything else reading `HubDecision.ruleIds` should know it lists every rule the check *asked about*, not the one decided.
+- **Live-check tip:** Vite won't serve `assets/demo/` (403 outside `web/`). Serve the folder with a small CORS-enabled local HTTP server and add the clip as a URL source.
+- **Blockers:** none.
+- **Next:** P24, P21, P11, P13.
+- **Owner owes:** nothing.
+
+## 2026-11-18: P24 hub uploads event snapshots done
+
+- **Changed:** real push alerts now carry the picture.
+  - After each event whose rule pushes or escalates, the hub router uploads the triggering frame through P10's `uploadEventSnapshot`. The upload is fire-and-forget, so the alert never waits.
+  - Audio alerts (baby crying, smoke alarm) send the camera frame nearest the sound, from the same device.
+  - Uploads count in "frames that left the home" (`framesUploaded.snapshot`).
+  - Failures are logged as `snapshot` decisions and never retried.
+- **Verified:** on the Pixel 7a, the alert detail showed the frame of a lit lighter (on-device 98%, cloud confirmed 99%). Tests: 499 unit, 92 emulator.
+- **Deployed:** hosting only, from the P24 branch, to hearthguard-2026, for the live check. Master gets the same code when P24 merges.
+- **Gotchas:**
+  - A new worktree has no `web/.env.local`, so a hosting build from it lacks the production config. Copy it from the root checkout before deploying from a worktree.
+  - `getBlob` does not run in Node emulator tests. Use `getMetadata` there.
+- **For later items:**
+  - **P13:** escalated events already upload their snapshot (the `escalate` action). Only the clip remains.
+  - **P14:** the demo household's bundled clips go through the same router. Demo push rules will upload snapshots, so the demo hid needs Storage access under the rules.
+- **Deferred minor:** an injected `uploadSnapshot` that throws synchronously would skip the cloud confirm. The real helper is async.
+- **Blockers:** none.
+- **Next:** P21, P11, P13.
+
+## 2026-11-18: P21 sign-in return and shell polish done
+
+- **Changed:**
+  - Signed-out deep links survive sign-in: `/signin?next=<path+query>`, checked by `safeReturnTo` in `web/src/auth/returnTo.ts`, which allows same-app paths only. P11's QR `/node?…` links and P10's `/alerts/<hid>/<eventId>` notification links now land where they point.
+  - Household errors show plain text (denied, offline or other) with Retry, in the header, the hub and the debug screens. `retryHousehold()` re-runs them all, and coming back online runs it too.
+  - A failed sign-out is reported.
+- **For later items:**
+  - **P11:** build join links as a normal same-app path with a query. `RequireAuth` keeps both. Use `signInPath(target)` if you send someone to sign-in yourself.
+  - **P15:** the sign-out error and Retry button use plain classes in the header flex row.
+  - **Anything that shows household errors:** render `<HouseholdError state={…} />`, never `household.message`.
+- **Deferred minors:**
+  - After sign-out, `next` keeps the previous user's page for the next person on a shared device.
+  - Retry also reloads screens that were already fine.
+- **Blockers:** none.
+- **Next:** P11, P13, then P24's follow-ups.
+- **Owner owes:** nothing.
+
+## 2026-11-19: P13 escalation and second contact done
+
+- **Changed:**
+  - **Backup contacts.** A primary invites one through `/household`: a one-time link or QR code, valid for 24 h, at most 5 open per household. The invitee accepts at `/join/<hid>/<inviteId>`. Six callables (`functions/src/members.ts`) are the only way to change membership:
+    - `createInvite`, `previewInvite`, `revokeInvite`, `acceptInvite`, `setMemberRole`, `removeMember`;
+    - every check runs inside a transaction, and no email is stored;
+    - `users/{uid}` records which household a member joined.
+  - **Escalation.** `escalateSweep` runs every minute. It pushes "Backup alert: …" to secondaries for confirmed `escalate` events that are still unacknowledged after `settings.escalateAfterSec` (default 60). It waits inside a run, so pushes land at about 60 s. It ignores events older than 1 h and stops retrying 10 min after an event was due.
+  - **App behaviour for members.** The web app resolves the household a member joined. Alerts follow it, and the hub runs only for the owner.
+  - **Rules.** Firestore rules add `invites` (primaries can read) and `users` (each user reads their own). The legacy `"owner"` household-create path is removed.
+- **Verified live:** backup push 60.6 s after an unacknowledged unattended fire, with the hub closed. "Seen it" at 28 s prevented it. The second account joined from the Pixel. Details are in the P13 item Log.
+- **Deployed:** functions, Firestore rules and indexes (a new collection-group index on `events`), hosting. Remote Config and Storage were not deployed. Cloud Scheduler was enabled by the deploy.
+- **Gotchas:**
+  - **A callable can deploy without its public invoker** if the deploy hits a `gcf-admin-robot` auth deadline. The app then gets a 403 before the function runs. Check with `gcloud run services get-iam-policy <name>` and add `allUsers` → `roles/run.invoker`.
+  - **Leaving the hub before the cloud verdict leaves an event `pending`,** and pending events never escalate. Keep the hub open until the cloud confirms.
+  - **Each fire test needs a fresh hub.** The hub's fire cooldown is in memory, so reload it with no source, wait out the 2-minute start floor, then add the clip.
+  - **A public site can't load clips from localhost.** Chrome blocks it unless local-network access is granted. Upload the file through the hub's file input instead.
+- **Rulings made during execution (owner may revisit):**
+  - **Re-opened links.** A member who reopens their used link goes to Alerts; the owner opening their own link sees "This is your own household." Preview checks owner/member before invite state.
+  - **Leaving.** Any non-owner member, including a promoted primary, can leave.
+  - **Re-checks.** Abandoned escalations are re-checked once a minute until they age out of the 1 h window. That costs about 50 cheap reads per stale event.
+  - **Guest sign-in.** A guest who signs in with Google on the Join screen leaves their anonymous household behind. There is no account linking.
+- **Deferred minors (for P15 or a follow-up):**
+  - **Household screen:** a revoked invite's link and QR stay on screen; the delay input is sticky after the first edit and re-saves on blur; watcher and clipboard errors stay until the next action.
+  - **Test gaps:** the alerts `useHousehold` loading and error branches; the hub owner path; clipboard and QR failures.
+  - **Sweep log:** it counts `no-devices` as `sent`.
+  - **Hub (seen in the live check):** after a confirmed unattended fire, the hub logged a later "Fire or smoke (people present)" for the same clip, about 22 s later, with no people in it.
+- **New work:**
+  - Escalation clip upload: record about 5 s around an `escalate` event and upload `clip.webm`, widening the Storage rules (router/hub area).
+  - The hub's presence verdict flipping to "people present" mid-clip (above).
+- **Blockers:** none.
+- **Next:** P19 needs only P14 and P15 now. P11 is in progress elsewhere.
+- **Owner owes:** nothing required. Optional: App Check enforcement on the callables and Firestore; deploying the Remote Config defaults.
+
+## 2026-11-19: P17 RTSP cameras via go2rtc done
+
+- **Changed:**
+  - `web/src/sources/rtsp.ts` adds `RtspSource`, using WebRTC from a local go2rtc.
+  - Added `SourceManager.addRtsp` and an RTSP row in Add source.
+  - `tools/go2rtc/` holds `run.sh`, `publish.sh <video>` and the config, plus a README with setup steps.
+  - Camera URLs and passwords never reach Firestore. The go2rtc address and stream name are kept only in the browser's local storage, and real cameras go in a gitignored `tools/go2rtc/go2rtc.local.yaml`.
+- **For the demo video (P19):**
+  - Run `tools/go2rtc/run.sh` and `tools/go2rtc/publish.sh <your recording>`, then in the hub add stream `fakecam`.
+  - The tile behaves like any camera, and the same rules fire.
+- **Gotchas:**
+  - go2rtc keeps the WebRTC link up when the camera drops, so `RtspSource` watches incoming video bytes instead. It ends the source after 10 s without video.
+  - Remote WebRTC audio needs a media-element sink before Web Audio hears it.
+  - In the live run the first fire confirmation showed "Cloud didn't answer", although cloud audio calls succeeded. That is the router's confirm path (P25 area), not RTSP.
+- **Deferred minors:** five small `RtspSource` and `run.sh` robustness items, listed in the P17 item Log.
+- **Owner owes:**
+  - Optionally try the hosted app against local go2rtc, which may show Chrome's local-network-access prompt.
+  - Optionally try the Windows steps on the fallback hub.
+
+## 2026-11-19: P25 unattended fire no longer flips to "people present"
+
+- **Changed:** `VisualDecider` keeps a per-room fire latch. Once a room's fire resolves unattended, later fire matches there stay unattended until no fire has been seen there for the unattended window (default 2 min). One false Nano `personPresent` (it reads the teddy bear in `fire-unattended.mp4` as a person) can no longer turn an unattended fire into "Fire or smoke (people present)". A person seen before a fire still gives `fire-attended`.
+- **Verified live:**
+  - ~7 min of `fire-unattended.mp4` on the hosted hub gave 2 unattended-fire events and no people-present event, despite two false sightings.
+  - A lighter held by a person gave `fire-attended`.
+  - Tests: 597 unit tests pass.
+- **Deployed:** hosting only, from the P25 branch, for the live check. Master gets the same code when P25 merges.
+- **Gotchas:**
+  - `npm run dev` uses the emulators unless `VITE_USE_EMULATORS=0`.
+  - Against production, localhost fails with `auth/unauthorized-domain`, and its App Check debug token isn't registered. Live checks go through a hosting deploy.
+  - The hub has no "Seen it" button. Acknowledge on the alert page, or write the event's `ack` field.
+- **Deferred minors (from the final review):**
+  - An out-of-order older frame can shorten the latch (a `Math.max` guard fixes it).
+  - A camera covered only by `fire-attended`, in a room another camera latched, gets `no-rule` during the latch.
+  - The latch entry is left as-is when `unattended && !rule`; it expires on its own.
+  - Optional tests: one at `window - 1` ms, and fire on a second camera refreshing the latch.
+  - The latch is lost on hub reload (a spec non-goal).
+- **Blockers:** none.
+- **Next:** P26 (escalation clip upload) and P16 no longer overlap P25 once it merges.
+- **Owner owes:** nothing.
+
+## 2026-11-19: P11 Phone camera node done
+
+- **Changed:**
+  - A phone streams camera and mic to the hub over WebRTC, with signaling in Firestore under the source (`session/current`, `nodeCandidates`, `hubCandidates`).
+  - Pairing is by QR from the hub's Add source panel.
+  - The phone owns recovery (ICE restart, then a fresh session). The hub answers only while it holds the hub lock, and restarts a phone source by itself.
+  - A `cmd` data channel carries hub-to-node commands. Ping works; P12 adds `play-sound` through `CommandChannel` handlers (see `web/src/sources/webrtc/README.md`).
+  - `VITE_ICE_SERVERS` (a JSON list of RTCIceServer) overrides public STUN.
+- **Merged with P17:** phone and RTSP sources sit side by side, and phone wiring lives in the owner-only `OwnerHub`.
+- **Pixel 7a check:** all six checks pass, run over USB with a local TURN relay. Details are in the P11 Log.
+- **Blocker found:** on Android 17, Chrome on this Pixel had no local-network access (`ACCESS_LOCAL_NETWORK` uid mode `ignore`, though "Nearby devices" was allowed). With STUN only, a phone and hub on one Wi-Fi never connect, and nothing says why. The laptop's ufw also drops inbound UDP by default.
+- **New work:** a node-screen hint when ICE fails, plus a TURN fallback (hosted TURN credentials, or a relay on the hub).
+- **Next:** P27 (phone over home Wi-Fi), then P12 (rule actions and sounds); both are unblocked by P11 and share `web/src/sources/webrtc`.
+- **Owner owes:**
+  - Remove the temporary ufw rule: `sudo ufw delete allow in on wlp0s20f3 proto udp from 10.210.191.0/24`.
+  - Decide on a TURN provider for the demo, if phones must work over home Wi-Fi.
+
+## 2026-11-19: P27 Phone node on home Wi-Fi done
+
+- **What changed:** phones that cannot reach the hub directly (Android 17 LAN block, laptop firewall) now go through a self-hosted coturn relay on a Compute Engine e2-micro (`tools/turn/`). Credentials come from the callable `getIceServers`, one username per user per UTC day. Secrets stay in Secret Manager. A direct path still wins whenever one works. The node screen shows "Can't reach the hub" when no path works and keeps retrying. The phone streams 720p at 15 fps.
+- **Production fix:** P11's WebRTC signaling Firestore rules had never been deployed, so pairing was denied in production. They are now deployed (the same rules as master).
+- **Verified live:** Pixel on Wi-Fi through the relay (720p, about 330 ms RTT from Israel to `us-central1`), the outage hint and recovery without a tap, and a laptop node on a direct host pair.
+- **Blockers:** none.
+- **New work:**
+  - Hosting serves `index.html` as cacheable, so phones can run a stale bundle for a while after a deploy. Set `Cache-Control: no-cache` for `index.html`.
+  - Hardening minors from the review: stale-while-revalidate for credentials, bail out of an ICE restart if the peer is live again after the fetch, try/catch in the hub's `answerFresh`, negative caching after callable failures, prefetch only for households that can pair, expiry independent of client clock skew, `startup.sh` retries and no default-config window on first boot, `deploy.sh` network and firewall checks.
+- **Next:** P12 (rule actions and sounds), now unblocked by P11; it shares `web/src/sources/webrtc`. Then P28 (recheck the direct LAN path).
+- **Owner owes:**
+  - Watch relay egress: about $0.08 per relayed hour, about $60/month if a phone is relayed 24/7. Stop the VM (`gcloud compute instances stop hearthguard-turn --zone us-central1-a --project hearthguard-2026`) when not demoing, and delete the VM, IP and firewall rule after 2026-12-16 (`tools/turn/README.md`).
+  - Remove the temporary ufw rule from P11 if it is still there.
+  - Optional: move the relay to `me-west1` (Tel Aviv, about $7-8/month) if latency matters for the video.
+
+## 2026-11-19: P16 Extra built-in rules done (rules scored, shipped off)
+
+- **Changed:**
+  - The harness gained 14 labelled CC0 audio clips for glass breaking and call for help, including hard negatives: dishes, a door slam, cheering, children playing, and TV dialogue.
+  - Cloud prompt v4 was added but is not the default.
+  - The audio tile-label bug is fixed: audio decisions now carry `decidedRuleIds`.
+- **Result:** on `gemini-3.5-flash-lite` with v2, glass reaches 83% precision / 50% recall and help 83% / 63%, both below the bar. The owner chose to ship both built-ins disabled. Full tables are in the P16 Log.
+- **Findings for other items:**
+  - **Remote Config:** the live `cloud_model_name` is still `gemini-3.8-flash`. On it, smoke-alarm reaches 60% precision / 43% recall, against 67% / 100% on flash-lite. Switch it to flash-lite (P06 already says so). This matters for the demo's smoke alarm.
+  - **Smoke alarm on flash-lite:** with v2 it still matches microwave beeps and a kettle whistle at 0.99. The precision of 67% comes from that.
+  - **Flash-lite audio:** it sometimes names unrelated sources ("microwave beeping" for a shout). Batching 4 rules per call may hurt. The v4 data suggests per-rule wording can shift other rules' recall.
+- **Gotchas:**
+  - `build.sh` mixes random noise, so a rebuild changes every noisy clip byte-for-byte. Restore the clips you didn't mean to change.
+  - The web dev server in a worktree has no `.env.local`. A temporary untracked Vite config with `envDir` set to the main checkout's `web/` works, as the harness's `HARNESS_ENV_DIR` does.
+- **New work:**
+  - Stove-left-on visual rule (stretch, saved by the owner).
+  - Optional: a v5 audio prompt or per-rule calls to get glass and help over the bar on flash-lite without hurting baby-crying.
+- **Blockers:** none.
+- **Next:** switch Remote Config `cloud_model_name` to flash-lite before the demo.
+- **Owner owes:** the Remote Config switch, which publishes a Remote Config change on the shared project.
+
+## 2026-11-19: Remote Config switched to flash-lite
+
+- **Changed:** deployed `remoteconfig.template.json` (`firebase deploy --only remoteconfig`). Live template v2 has `cloud_model_name = gemini-3.5-flash-lite` and `cloud_prompt_version = 2`. v1 had `gemini-3.8-flash` and no prompt version.
+- **Why:** on 3.8-flash, smoke-alarm reached precision 60% / recall 43%. On flash-lite it reaches 67% / 100% (P16 harness). This closes the "Owner owes" item in the P16 entry.
+- **Roll back:** publish Remote Config version 1.
+
+## 2026-11-19: P29 index.html no-cache on Hosting — done
+
+- **Changed:** Hosting now sends `no-cache` for `index.html` (directly and through deep links), the FCM service worker and the manifest. `/assets/**` is `public, max-age=31536000, immutable`. The SPA rewrite no longer catches `/assets/*`, so a missing hashed asset returns 404. Check any time with `tools/check-cache-headers.sh https://hearthguard-2026.web.app`.
+- **Verified:** live checker 11/11 PASS. The Pixel picked up a new bundle on the first reopen after a deploy (checked over wireless adb + Chrome DevTools).
+- **Gotchas:**
+  - Header and rewrite globs match the request path including its leading `/`, so `!(assets)/**` still matches `/assets/x`. Use `/!(assets)` plus `/!(assets)/**`.
+  - When you add a new top-level route whose name starts with `assets`, check it.
+  - Phones that cached `index.html` under the old 1-hour header can be stale one last time, until that hour runs out.
+- **Live deploys:** hosting was deployed from this branch four times. The current live build is master at `ae162c1`'s web code plus this config.
+- **Blockers:** none. **Next:** none from this item. **Owner owes:** nothing.
+
+## 2026-11-20: P26 escalation clip upload — done
+
+- **Changed:** escalated events now carry about 5 s of video.
+  - When an `escalate` rule matches on-device, the hub records that camera, using MediaRecorder WebM. Audio escalate rules start recording on the sound.
+  - The event holds the recording from the moment it is written. It uploads `households/{hid}/events/{eventId}/clip.webm` and sets `clipPath` only once the event is confirmed or fails open. A dismissed event's clip never leaves the hub.
+  - The alert detail plays the clip in a loop, with the snapshot as its poster. The hub strip counts "video clips left the home".
+- **Verified:**
+  - Unit 840, emulator 138, build OK.
+  - Live on hearthguard-2026: an Unattended fire from `assets/demo/fire-unattended.mp4` uploaded a 731 KB, 5.37 s clip. It plays on desktop Chrome and on the Pixel 7a. Push-only fire events uploaded no clip.
+- **Deployed:** storage rules and hosting from the P26 branch. The live web build is this branch until it merges.
+- **Decisions made for the owner:**
+  - Clips are allowed for `escalate` events only, not push events. The item's Decided section said so; its Done-when said "push/escalate".
+  - Recording starts at the on-device match, about 1–6 s after the trigger, not at the trigger itself. Starting at every trigger would encode video every 20–30 s on idle heartbeats on every camera, because Unattended fire covers all cameras. The cost: a clip of a fast event (the fall itself) starts slightly after it.
+- **Deferred minors (from the final review):**
+  - "Clip uploading…" shows for 30 s even when no clip will come (a mic-only source, or no recording).
+  - The hub details label "Video clips sent to backup contacts" overstates: the clip goes to household Storage, and escalation may never fire.
+  - A recording replaced while running, or on a detached source, escapes `stop()`. It ends on its own 5 s timer, so nothing leaks.
+- **Gotchas:**
+  - **Live-testing unattended fire:** the hub treats every room as attended for 2 minutes after it starts. Nano also counts a hand holding a lighter as a person.
+  - **Reliable test:** add a video-file source with no people in its own room, and wait 2 minutes.
+  - **Pixel checks without touching the phone:** `adb forward tcp:9333 localabstract:chrome_devtools_remote`, then CDP `Runtime.evaluate` on the page.
+- **Blockers:** none. **Next:** P15 / P14. **Owner owes:** nothing.
+
+## 2026-11-20: P12 rule actions and sounds — done
+
+- **Changed:** rules now act.
+  - The router emits `onConfirmed` for every event that ends `confirmed`. The hub's action runner plays `sound` actions on the hub, the detecting phone (`play-sound` over the WebRTC `cmd` channel), or all devices.
+  - `siren` loops on the hub until every covered event is acked, Stop is pressed, or 3 min pass.
+  - Built-in bark, clap, siren and chime sounds, plus household uploads (Storage `households/{hid}/sounds/{id}` + Firestore, primary only, under 1 MB).
+  - A device's own playback mutes its own audio triggers for the sound's length + 2 s.
+  - See `web/src/actions/README.md`.
+- **Verified:** unit 920, emulator 149, typecheck clean. On the Pixel 7a over USB, all four manual checks pass: cat photo → bark on the phone with the cooldown holding; siren on the hub for unattended fire, stopping on "Seen it"; an uploaded sound on the phone; the sound-off banner.
+- **Merged master (P26)** with conflicts in the router: both the clip recording and `onConfirmed` now run at every confirm point.
+- **Not deployed:** the Firestore and Storage rules for `sounds` ship with the next deploying item.
+- **Gaps:** the own-sound mute was checked on a hub file source with audio, not the hub mic. Chrome's mic permission for localhost was never granted. The code path is the same.
+- **Gotchas:**
+  - Emulator Google sign-in opens a popup outside the Chrome MCP tab group; drive it with `xdotool` + `xwd`, or have the owner click it.
+  - Phone and hub must sign in as the same emulator account.
+  - Source "Remove" has an inline "Yes" confirm.
+  - A trusted tap on the phone page: CDP `Input.dispatchTouchEvent` (needed for the audio-unlocking Start tap).
+- **Blockers:** none. **Next:** P15 (rules editor and design polish; it needed P12). P28 and P30 are unblocked now that P12 frees `web/src/sources/webrtc`. **Owner owes:** nothing.
+
+## 2026-11-20: P30 WebRTC relay hardening done
+
+- **What changed:**
+  - Relay credentials: stale-while-revalidate, so a refresh never delays an ICE restart, and a 60 s negative cache after a failure (`console.warn`, at most once a minute).
+  - The phone no longer ICE-restarts a peer that came back live during the credential fetch.
+  - The hub still answers when the fetch rejects.
+  - `tools/turn`: coturn is masked before its first install, the secret read is retried, the secret never appears in argv, `selftest.sh` exits PASS/0 or FAIL/1 with a unique user per run, and `deploy.sh` checks the network and reconciles the `allow-turn` ports.
+- **Verified:**
+  - 929/929 web tests, tsc and shellcheck clean.
+  - Live VM: `deploy.sh` and a reset, coturn active, self-test PASS.
+  - Debian 12 container: the first-boot mask path works.
+  - Details are in the P30 Log.
+- **Blockers:** none.
+- **New work (not queued, after judging):**
+  - P30 item 5: prefetch relay credentials only for households that can pair a phone. Until then, guest hubs log a warning once a minute.
+  - P30 item 6: expiry independent of the client clock (a relative TTL from `getIceServers`, then a functions deploy).
+  - Review minors: a warn-again test assertion, a README rotation note, and the network compare in `deploy.sh`.
+- **Next:** P28 once P15 lands (they share `web/src/ui/node`).
+- **Owner owes:** nothing new. The relay VM was reset once during the test and is running.
+
+## 2026-11-21: P15 rules editor and design polish done
+
+- **What changed:**
+  - The hub has a Rules drawer: built-in toggles and editors, custom rules, source and action pickers, and a Nano "Test on a camera" preview.
+  - One visual system across shell, hub, node, alerts, household and join, with loading, empty and error states on every screen.
+  - The Pixel 7a check fixed the phone header, alert rows and alert detail (`491d2dc`).
+- **Verified:** web 995/995, rules 151/151, build OK. Pixel 7a checked in light and dark (details are in the P15 Log).
+- **Gotchas for phone checks:**
+  - `adb reverse` ports 5173, 9099, 8080 and 9199 make the phone use `localhost`, a secure context, so the camera works.
+  - Phone Chrome keeps an emulator user from an earlier run; after an emulator restart it shows "You're offline" (invalid refresh token). Sign out and sign in again.
+  - Event docs can be seeded through the Firestore emulator REST API with `Authorization: Bearer owner`. Client writes of hand-made events hit the rules' 1000-expression limit.
+- **Blockers:** none.
+- **Not yet seen on a device:** the node "Live" pill (needs P28 or the relay) and a real Nano test from the rules drawer.
+- **Next:** P28 (it shares `web/src/ui/node`, now free), then P14 / P19.
+- **Owner owes:** optional: run "Test now" in the rules drawer on the laptop in Chrome with Nano before recording the demo.
+
+## 2026-11-21: P31 stove-left-on built-in done (ships disabled)
+
+- **What changed:**
+  - New visual built-in `stove-left-on`: per-rule presence window (600 s), `attended` and `yielded` outcomes, and a 60 s per-camera yield to fire.
+  - `presenceNeeded` now covers any enabled unattended-condition rule.
+  - Harness on-device scoring mode; CC0/PD stove clips.
+  - `firestore.rules` accepts a `stove-left-on` override.
+- **Verified:**
+  - Harness: device precision 56% / recall 100% after two wording rounds (bar 0.8); cloud 100/100 ($0.0248).
+  - Live hub: the stove fired after 10 min unattended, and the cloud confirmed it. A person in the room gives `attended`.
+  - Tests: 943 web, 43 harness, 150 rules.
+- **Ships `enabled: false`:** Nano calls cold stoves "on". Every device match is cloud-confirmed, so enabling it costs cloud calls on cold stoves, not false alerts.
+- **Blockers:** none.
+- **New work (not queued):**
+  - Throttle `attended`/`yielded` log records to state changes.
+  - Nano says "fire" on steaming pans. The cloud dismisses it, but an `unattended-fire` event is still written as a false-alarm-avoided entry.
+- **Owner owes:**
+  - Whether to enable `stove-left-on` (a one-line flip, or a per-household override).
+  - Induction-hob footage, if wanted, for a rescore.
+
+## 2026-11-21: Sprint 2 quota project set up as a temporary test lab
+
+- **What changed:**
+  - Devpost's Sprint 2 account (the Sprint 2 lab account, arrived 2026-11-20, lasts ~4 days) has project `fbailogic26vrt-3058` (Blaze, free). It is a second Firebase environment, not a move: the judged app stays on `hearthguard-2026`.
+  - Set up there: web app, AI Logic (Gemini Developer API), App Check (reCAPTCHA Enterprise; enforced for AI Logic and Firestore), Anonymous + Google sign-in, Firestore and Storage in `us-central1`, Remote Config. No Functions, push or TURN.
+  - Vite `--mode quota` selects the quota config (`web/src/firebase/config.ts` `selectEnv`); push reports "unsupported" there. Scripts `dev:quota`, `build:quota`, `harness:quota`. The harness has no cap in quota mode and tracks spend under `hearthguard.quota.spentUsd`.
+  - `.firebaserc` alias `quota`; `firebase.quota.json` deploys hosting, firestore, storage and remoteconfig only.
+  - Spec `docs/superpowers/specs/2026-11-21-quota-project-design.md`, plan `docs/superpowers/plans/2026-11-21-quota-project.md`.
+- **Verified:** https://fbailogic26vrt-3058.web.app guest → "Household ready"; `/node` loads; `hearthguard-2026.web.app` unchanged. Harness quota run, unattended-fire: 14 calls, 7 TP / 7 TN, 0 errors. A dummy debug token gets AppCheck 403. Tests: 1015 web, 44 harness.
+- **Gotchas:**
+  - The BuildHybridAI-2026 Chrome profile (managed lab account) shows "Security error" on non-Google sites, the quota web.app included. Open hosted pages in the owner's profile.
+  - The console's Firestore location list did not load; `firestore:databases:create "(default)" --location us-central1 --project quota --account "$QUOTA_ACCOUNT"` worked.
+  - `firebase login:add` is interactive: run it in a normal terminal, not with `!`.
+- **Next:** use the quota days for big harness runs (every rule, repeats, model comparison) and cloud rehearsals before ~2026-11-24.
+- **Owner owes:** request a Sprint 3 account before Wed 2026-11-25 10:00 PT (it would arrive ~2026-11-27, in time for the demo recording).
+
+## 2026-11-21: P28 direct LAN path recheck done (works after a permission toggle)
+
+- **What changed:** On the Pixel 7a (Android 17, Chrome 157), Chrome's local-network permission was stuck in a stale `REVOKED_COMPAT` state although "Nearby devices" showed Allow. Toggling Settings → Apps → Chrome → Permissions → Nearby devices off and on fixes it; the hub then selects a direct UDP pair (`prflx`/`host`, RTT 4-6 ms) instead of the TURN relay, with ufw at default DROP and no LAN rule. The node "Can't reach the hub" hint and the webrtc README name the toggle (it kills Chrome, so tap Start after).
+- **Blockers:** none.
+- **Consequence for the demo:** with the toggle done, the Pixel streams direct on home Wi-Fi; the relay VM is only a fallback and can stay stopped while recording at home.
+- **Next:** P32 (in progress elsewhere), then P14 / P19 once P04 footage lands.
+- **Owner owes:** nothing new. The leftover P11 ufw rule (UDP from 192.168.10.0/24) was deleted in this session.
+
+## 2026-11-21: P32 cloud tuning on the quota project done; prompt v5 live
+
+- **What changed:**
+  - Full harness comparison on the quota project (174 calls per run): flash-lite v2/v3/v4 and gemini-3.8-flash v2/v4. Table in `docs/queue/items/P32-cloud-tuning-on-the-quota-project.md`.
+  - New cloud prompt v5 (v2 plus v4's call-for-help guidance). Owner chose it: `LATEST_PROMPT_VERSION` and Remote Config `cloud_prompt_version` = 5. Model stays `gemini-3.5-flash-lite`.
+  - Harness fixes: video seek and load timeouts, audio duration without a media element, a media error marks the clip instead of ending the run.
+- **Results (flash-lite, audio P/R):** v5 smoke 67/100, baby 100/83, glass 100/73, help 100/75 (v2 was help 88/58, glass 92/80). Fire and stove 100/100 in every config.
+- **Not fixed by any wording or model:** microwave-beeps and kettle-whistle are called a smoke alarm on every repeat. gemini-3.8-flash catches every call for help but misses real smoke alarms (R55–73) and is ~3× slower.
+- **Gotchas:** the harness tab must stay visible; Chrome stalls video decoding in a covered window and visual calls then fail as "video never loaded". Runs on 3.8-flash take ~30 min each.
+- **Next:** P04 footage would let person-fallen and fire-attended be scored. If the smoke false alarms matter for the demo, try a structured "sound source" field in the audio schema, not more wording.
+- **Owner owes:** nothing for P32.
+- **Verified live (2026-11-21):** hosting deployed to `hearthguard-2026` (bundle `index-BM5UMRT9.js` contains the v5 help guidance). Remote Config deployed: `cloud_prompt_version` 5, `cloud_model_name` unchanged. The harness against the main project reads "Remote Config: model gemini-3.5-flash-lite, prompt v5 (source: remote)".
+
+## 2026-11-21: P33 synthetic fall and attended-fire clips generated (Veo, quota)
+
+- **What changed:** `tools/clipgen/generate.py` generates clips with Vertex AI Veo (`veo-3.1-fast-generate-001`) on the quota project through a separate gcloud configuration `hearthguard-quota`. Three falls and two attended fires (fireplace primary, candle variant) are in P04's `assets/.cache/owner/`, and P04's branch now builds and licenses `demo/fall.mp4` and `demo/fire-attended.mp4` as synthetic. Harness copies `gen-*` are in `tools/harness/clips/visual/`. Scores: person-fallen 3/3 in the cloud and on Nano; attended fire 2/2 cloud, 1/2 Nano (candle flame missed), person present in every attended frame.
+- **Blockers:** none. Lesson: "security camera footage" in a Veo prompt adds a camcorder HUD with text; say "static wide shot from a fixed tripod".
+- **Next:** the owner films `cat-counter`, then `/pick P04` closes P04 and unblocks P14. Veo clips are 8 s; P04 lengthens them.
+- **Owner owes:** run nothing on the quota after Mon 2026-11-23 midnight PT (billed). The `hearthguard-quota` gcloud configuration holds the lab account's login; delete it after the sprint (`gcloud config configurations delete hearthguard-quota`, `gcloud auth revoke <lab account>`).
+
+## 2026-11-21: P36 away digest and Ask-your-home done (PREFER_ON_DEVICE)
+
+- **What changed:** the hub has a "While you were away" card (since the hub was last seen, at most 24 h) and an Ask box. Both read event text only through `PREFER_ON_DEVICE` and show "On-device · Gemini Nano" or "Cloud · Gemini" from the SDK's `inferenceSource`; `?nano=off` forces the cloud. Answers are counted in the hybrid strip. Code does all counting and names false alarms apart from real events; the log is trimmed to about 6k tokens. Verified live on Nano and in the cloud: digest and four questions correct. 1061 tests pass.
+- **Reusable for P14 / P37:** `web/src/inference/text/fixtures.ts` `demoEvents(now)` is a demo-shaped event log P14 can seed; `createTextAssistant` is the `PREFER_ON_DEVICE` text runner P37's rule writer can use. Emulator seed: `node --experimental-strip-types web/scripts/seed-digest.mts --hid <uid>`.
+- **Blockers:** none. Lesson: a worktree's dev server needs `web/.env.local` (gitignored App Check debug token) copied from the main checkout, or every cloud AI call fails App Check with 403.
+- **Next:** P37 (plain-English rule writer) is unblocked.
+- **Owner owes:** nothing. Deferred minors from the final review are in P36's Log if a polish pass is wanted.
+
+## 2026-11-21: P37 plain-English rule writer done (PREFER_ON_DEVICE, JSON)
+- **What changed:** the New rule form has "Describe it in your own words" → **Write it for me**. Nano (or the cloud as fallback) returns a JSON draft and the form shows it for review, labelled "Drafted on this laptop / in the cloud". `createTextAssistant.ask(prompt, { json })` now supports JSON output on both paths. Verified live on Nano, in the cloud, and in the hub UI on the emulators. 1096 tests pass.
+- **Reusable:**
+  - JSON mode on the text assistant, for any structured `PREFER_ON_DEVICE` text task.
+  - `web/src/ui/hub/rules/writeRule.ts` shows the pattern for turning model output into a rule: the model names rooms, code maps them to ids, repairs come with notes, and bad drafts are rejected.
+- **Lessons:**
+  - Nano follows prompt rules loosely. It copied the prompt's example for gibberish, ignored "bark if…", and listed every room. Read requests from the owner's own words in code, and add an explicit `understood` field to the schema.
+  - In a worktree, a `web/node_modules` symlink to the main checkout's shows as untracked, because `node_modules/` in .gitignore doesn't match a symlink. Don't `git add -A` in `web/`.
+- **When P35 lands:** add `speak` to the rule writer's allowed actions, both in the prompt and in the `RULE_DRAFT_JSON_SCHEMA` / cloud schema enums.
+- **Owner owes:** nothing. The deferred minors are in P37's Log.
+## 2026-11-21: P35 spoken alerts and the `speak` action done
+
+- **What changed:** rules can `speak(text, on: …)` (1–120 characters) on the detecting device, the hub or all devices; critical alerts are read aloud on the hub before the siren (switch on the hub, on by default); the alerts view has **Read aloud**. TTS is `gemini-3.1-flash-tts-preview` through Firebase AI Logic, cached per phrase (memory + IndexedDB), so repeats cost nothing. Phones receive the WAV over the WebRTC `cmd` channel, once per phrase. See `web/src/voice/README.md`.
+- **Blockers:** none. The `speak` action is in `firestore.rules`, which reaches production with the next item that deploys (`hosted:firebase`).
+- **Next:** P34 (fall voice check-in) can reuse `voice/` for its spoken prompt if useful. Old phones work as nodes: a Galaxy A7 on Chrome 101 paired and spoke.
+- **Owner owes:** nothing for P35. Deferred minors are listed in the P35 Log.
+
+## 2026-11-21: P39 design direction and UI skills done
+
+- **What changed:** the redesign has a direction: **Lamplight, "Reading lamp"** (walnut dark + lamp amber, Literata + Atkinson Hyperlegible Next, a lantern mark, the "path of light" hybrid strip, alerts as the only loud thing). Everything P40-P43 need is in `docs/design/brief.md`; mockups and screenshots are in `docs/design/directions/`. Four design skills install with `./scripts/install-design-skills.sh` (gitignored copies, pinned SHAs, verdicts in `.claude/skills/README.md`); a WCAG checker is `scripts/contrast-check.mjs`.
+- **Decisions (owner):** homely; Lamplight; Reading lamp; the hub is always dark (phones follow the system).
+- **Blockers:** none.
+- **Next:** P40 (tokens, fonts, mark, icons, motion primitives, first screen). Run the installer first in its worktree: skills are not committed.
+- **Lessons:**
+  - Impeccable's skill shells out to a downloaded native engine with network pings; only its written guidance is installed. Use its `reference/*.md` directly and Playwright for screenshots.
+  - The brainstorm companion serves `/files/<name>` from its content folder only (basename, no subfolders); fonts and images must sit at the top level.
+  - Worktree-isolated sessions refuse shell commands containing "git" in URLs (githubusercontent) or compound pipelines; put such commands in a scratchpad script.
+- **Owner owes:** nothing for P39.
+
+## 2026-11-21: P40 visual system v2 and first screen done
+
+- **What changed:** the Lamplight system is live in `web/src/styles.css` and the shell. That covers the brief §2 palette in both themes, Literata + Atkinson Next self-hosted (`web/public/fonts`, `scripts/subset-fonts.py`), the lantern mark, favicon and app icons (`scripts/make-icons.py`), motion primitives (`.awake`, `.glow-static`, `.alarm-pulse`, a reduced-motion block), and a restyled header, sign-in and mode picker. The hub is always dark through `useHubTheme` (`data-theme="dark"` on `<html>` while on `/hub`). Screenshots: `docs/design/p40/`.
+- **For P41/P42:** put `.awake` on the one live tile and `.alarm-pulse` on a new alarm tile. Both draw inside the host, so `overflow: hidden` is fine. Use `--crit-text` for critical text and `--crit-line` for rings; `--crit` is a fill only (`tokens.test.ts` fails otherwise). New tokens: `--soft`, `--accent-line`, `--flame`, `--device-bg`, `--cloud-bg`, `--crit-*`, `--glow`, `--glow-line`, `--t-2xl`, `--r-lg`, `--dur-fast`, `--dur`, `--ease-out`, `--font-serif`, `--font-sans`; use `.tabular` for numbers that change. `h1`/`h2` are now Literata 600 everywhere, hub `h2`s included.
+- **For P14:** pass `demo={{ label: "Try the demo", onClick, busy }}` to `SignIn` (the no-login path) or `ModePicker`. `FirstScreenFooter` renders nothing without it.
+- **Blockers:** none.
+- **Next:** P41 and P42 (now unblocked). P43 should pick up P40's deferred minors (listed in the item Log).
+- **Lessons:**
+  - `docs/design/mark.svg` had `--` inside an XML comment, which is invalid XML, and strict parsers (cairosvg) reject it. Keep CSS custom-property names out of SVG comments.
+  - Worktree-isolated sessions refuse compound shell commands that touch git or files through a computed `cd`. Run `git -C <worktree>` commands one at a time, and use Edit for multi-line file changes.
+  - Playwright screenshots: install `playwright@1.57.0` in the scratchpad and point `executablePath` at `~/.cache/ms-playwright/chromium-1255`. Guest sign-in works against the emulators once `web/.env.local` is symlinked from the main checkout.
+- **Owner owes:** nothing for P40.
+
+## 2026-11-21: P42 phone screens redesign done
+
+- **What changed:** the phone screens are in the Lamplight look. A critical alert opens with the full-width red block from brief §7 and an escalation countdown naming the backup contact ("If nobody answers, Dana gets this alert in 0:42."). The feed keeps red for unanswered critical rows only. The camera node shows the room as its heading and breathes only while live. Household and join are panel cards. Screenshots, including Pixel 7a ones: `docs/design/p42/`.
+- **For P43:** the deferred minors are in the P42 Log. `web/src/ui/alerts/escalation.ts` mirrors the backend's escalation conditions (`willEscalate`, the 1 h window); if `functions/src/notify.ts` or `escalate.ts` change, change it too.
+- **New work:** `notifyEvent` stamps `escalatedAt` when no device was reached, so the phone can say "Sent to Dana" when nothing arrived. Stamp a separate field (or skip the stamp) on no-devices, and show "Couldn't reach Dana".
+- **Blockers:** none.
+- **Next:** P43 (audit and polish) once P41 lands.
+- **Lessons:**
+  - For screenshots without seeding the emulators: a scratchpad Vite config can alias `firebase/app` and `household/useHousehold` to stubs and render the real screens with injected deps. Build it (`vite build`) before opening it on a phone: the dev server's hundreds of modules stall over Wi-Fi.
+  - Pixel 7a over wireless adb: `am start -a android.intent.action.VIEW -d <url> com.android.chrome`, `cmd uimode night yes|no` for the theme, `exec-out screencap -p`. uiautomator cannot see inside Chrome's page; tap by coordinates.
+- **Owner owes:** nothing for P42.
+
+## 2026-11-21: P41 hub redesign ("night watch") done
+
+- **What changed:** the hub follows the Lamplight brief: hub bar, the path of light across the top, tiles beside a 30rem side column (digest + Ask above events that scroll inside). Where-badges ("On this laptop" / "Cloud confirmed") on tiles and timeline via `web/src/ui/hub/where.ts`; one breathing tile via `awake.ts` (held ≥ 6 s, never the alarm tile); alarm tile = red ring + two pulses. Visual only; the one new prop is `SourceTile.awake`. Screenshots: `docs/design/p41/` (dark only: the hub is always dark).
+- **For P43:** deferred minors are in the P41 Log (side-column spill at 1280×800, pool overflow < 680 px, badge tooltip, Details target, digest copy, placeholder ellipsis, `translate="no"`). Shared `.sev` is still uppercase outside the rules drawer (phone screens, P42).
+- **For P19 (video):** `?fakeRouter=1` on a dev build plus 4–6 video-file sources gives a full 1920×1080 hub shot; the Playwright recipe is P40's plus `--use-fake-device-for-media-stream`.
+- **Blockers:** none.
+- **Next:** P42 (phone screens), then P43. New follow-up: alarm tile can say "Nothing to report" while its alert is open (tileVerdict ordering), worth an item before the video.
+- **Lessons:** a `<video>` with `height: 100%` inside an `aspect-ratio` box takes its own size; put it `position: absolute; inset: 0`. Shared `.badge` from styles.css beats same-specificity hub rules; use `.badge.where-badge`.
+- **Owner owes:** nothing for P41.
+
+## 2026-11-21: P34 fall voice check-in done
+
+- **What changed:** after a confirmed fall, the device whose camera saw it (the hub, or a phone node via a `check-in` command) speaks "Are you OK?", records 10 s, and has cloud Gemini (Firebase AI Logic `generateContent`, with App Check) classify the reply as `ok` / `needs-help` / `no-answer`. The event gets `checkin`, set once by a primary; `onEventWritten` escalates at once on `needs-help` or `no-answer`, and `ok` stops escalation. Verified live on the hub camera and a Galaxy A7 node: escalation lands 0.0 to 0.1 s after the check-in write, about 17 s after the fall.
+- **Live API dropped:** `@firebase/ai` 3.1.0 sends no App Check token on the Live WebSocket (firebase-js-sdk #10018), so the submission must not claim the Live API.
+- **Old phones as nodes:** a second mic capture can be silent while the camera stream holds the mic (Galaxy A7, Chrome 101), so the check-in also records a clone of the live mic track. `web/src/polyfills.ts` adds `AbortSignal.any` for Chrome < 116 (Firebase AI Logic needs it).
+- **For P19 (video):** `?debug=actions` on the hub has "Simulate a fall" per source; the alert view shows the check-in line.
+- **For P49 (voice eval):** the classifier treats unclear audio as `needs-help`: a noisy room gave "shiamo te" → `needs-help`. Worth cases for far, quiet and non-English replies.
+- **New work:** Google sign-in fails on phones whose Chrome is signed in to another account: Chrome turns the OAuth popup into its own account settings (`accounts.google.com` answers 204, the request is aborted). A phone node can't join then. Options: `signInWithRedirect` on mobile, or a "Use an incognito tab" hint after the popup fails.
+- **Blockers:** none.
+- **Next:** P43 (audit), P49 (voice eval) is unblocked.
+- **Lessons:**
+  - Testing a check-in, the phone's own speaker can't answer it on the live-track path: echo cancellation removes its own output. Use a person or a second device.
+  - With the emulators, sign a page in without the popup: `GoogleAuthProvider.credential(JSON.stringify({sub, email}))` + `signInWithCredential`, importing the app's `auth` from `/src/firebase/app.ts` and `firebase/auth` from the Vite deps URL the page already loaded (same module instance). Works on a phone over Chrome DevTools (`adb forward tcp:9333 localabstract:chrome_devtools_remote`).
+- **Owner owes:** OK to redeploy hosting with the two Galaxy fixes (the live site has the merged branch without them).
+
+## 2026-11-21: P46 cost/quality sweep round 2 done
+
+- **What changed:**
+  - **Harness sweep mode** (`tools/harness`): runs a list of configs back to back and saves every record. It reports precision/recall per rule in two columns ("cloud alone" and "app"), real tokens, $ per call and $ per correct verdict. A keep / ask / drop verdict against a base config applies the owner's keep rule. The harness also does offline cheap-then-better handoff, per-rule report, and a dev-only `POST /save` to `docs/evidence/runs/`.
+  - **Harness audio now matches the app:** 16 kHz mono WAV, the app's `TriggerEngine` run over the clip, and the trigger window.
+  - **App:** the cloud visual check sends 1 frame for fire and stove and 5 for falls and custom rules (`cloudFramesFor`). The router counts only the frames sent.
+  - **Also added:** a `thinking` override for the verifier, and prompt v6 ("source" first). v6 is not the default.
+  - **Report:** `docs/evidence/accuracy.md`.
+- **Results** (flash-lite v5, app column, P/R; full tables in the P46 Log):
+
+  | | smoke | baby | glass | help | visual | $/call (visual · audio) |
+  |---|---|---|---|---|---|---|
+  | live (4 s + 1 s, 5 frames) | 100/75 | 100/63 | 50/60 | 79/63 | 100/100 | $0.0010 · $0.00081 |
+  | shipped now (1 frame fire/stove) | same | same | same | same | 100/100 | $0.00055 · $0.00081 |
+  | after follow-up (2 s + 3 s) | 100/97 | 100/94 | 95/45 | 81/66 | – | – · $0.00081 |
+
+- **Findings for other items:**
+  - **P32 overstated audio accuracy:** it sent whole clips, but the app's window held only ~1 s of the event.
+  - **The beep-pattern gate already removes every cloud smoke false alarm** (microwave, kettle, piano). P47's pre-filter is about recall and speed, not false alarms.
+  - **No price lever except frame count:** JPEG size, thinking level and audio length change nothing. On flash-lite, the prompt and the reply make up the price.
+  - **Tried and not worth it:** prompt v6, example sounds, `gemini-3.8-flash`, and cheap-then-better handoff. flash-lite's mistakes are confident, so a handoff is never triggered where it would help.
+  - **flash-lite is not repeatable at temperature 0:** with 4–5 positives per audio rule, compare only pooled repeats.
+- **Blockers:** none.
+- **New work:** move the audio clip window to 2 s before + 3 s after the trigger (`web/src/triggers/defaults.ts` `clipBeforeMs` 2000, `clipAfterMs` 3000), after P47 merges, and re-run the harness. Also add more glass and help positives: P45's generator.
+- **Gotchas:**
+  - Harness: keep the tab visible.
+  - While Nano runs, Chrome can fail to load some videos ("video never loaded"). Those clips are now errors instead of ending the run.
+  - Editing any harness or imported app file hot-reloads the page and kills a running sweep.
+  - The quota guard refuses calls after Mon 2026-11-23 23:59 PT.
+- **Next:** the audio-window follow-up (after P47); P18 and the Devpost text can quote `docs/evidence/accuracy.md`.
+- **Owner owes:** nothing for P46. The hosting deploy with the 1-frame change is approved and done at merge; see the check below.
+- **Verified live (2026-11-21):** P46 merged into master (`8451c1a`, web 1287 passed and harness 107 passed on the merged tree). Hosting only was deployed to `hearthguard-2026`. The live bundle `assets/index-CqAyquSo.js` is the same file as the merged build and contains `cloudFramesFor` (one frame for unattended-fire, fire-attended and stove-left-on, else 5). Remote Config was not touched (`gemini-3.5-flash-lite`, prompt v5).
+
+## 2026-11-21: P47 beep-pattern filter done
+
+- **What changed:** `detectAlarmPattern(pcm, rate)` in `web/src/triggers/beeps.ts`. Stress tests in `alarmStress.test.ts`: real alarms made distant (gain, pink noise, echo) keep T3; synthetic appliance beeps show no pattern. Tuning: `beepBandRatio` 0.6→0.5 and T3 beep length ≤1000 ms. The harness side (filtered "app" column) had already come with P46.
+- **Verified:** across the P46 sweep, every smoke-alarm positive carried T3 and no negative did. The filter loses no real alarm and removes every cloud smoke false alarm.
+- **Known limits (kept as tests):** a timer that copies T3 exactly passes. `smoke-alarm-real-1` with echo gives only one cycle in 6 s.
+- **Blockers:** none. **Next:** P55 (audio window 2 s + 3 s) is unblocked. When P45 merges, its new clips are picked up by `alarmStress.test.ts` automatically (it reads the manifest).
+- **Owner owes:** nothing.
+
+## 2026-11-21: P49 voice eval (check-in classifier and TTS voice) done
+
+- **What changed:** `tools/voiceeval` page (quota only) with 50 generated, labelled check-in replies; the check-in prompt (`web/src/checkin/cloudCheckin.ts`) is now v2: ok only for an English reply from a person in the room, other languages are needs-help, TV/radio voices are no-answer, never guess words. Results in `tools/voiceeval/README.md` and `results/`.
+- **Key numbers:** shipped flash-lite + v2: tune 87% outcome / 92% action / 83% fine kept / $0.0002 per check-in; holdout 75% / 83% / 3 of 4.
+- **Do not use gemini-3.8-flash for the check-in:** it "heard" "I'm fine" in pure silence.
+- **Known limit (owner accepted):** a TV saying exactly "I'm fine, I don't need help", with nobody answering, comes back ok. Neither model separates it, and neither does a person/device field. The primary contact is still pushed at the fall.
+- **TTS:** Kore stays. All 6 voices scored 99–100% clear through room noise; $0.0018 per phrase.
+- **For P19 (video) / P18 (README):** the honest claim is "an eval of 50 synthetic replies; it fails safe on unclear audio and other languages".
+- **Lessons:**
+  - In a burst, limited-use App Check tokens hit the token exchange's 429. An eval page should use cached tokens.
+  - A Vite edit reloads the page and kills an in-browser batch, so don't edit page files while a run is going.
+  - Gemini TTS blocks some "(sobbing)" stage text (SAFETY); a style line like "Say while crying" works instead.
+- **Next (optional, not queued):** speak the check-in question with Gemini TTS instead of `speechSynthesis`; real recorded replies (the owner's voice, a real TV) to confirm the synthetic numbers.
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the v2 check-in prompt goes live on `hearthguard-2026`.
+
+## 2026-11-22 — P51 generated media (done)
+
+- `assets/generated/` holds 12 synthetic b-roll clips (Veo) and 6 instrumental music beds (Lyria 2) for the demo video, with `prompts.json` and `LICENSES.md` (each file "Synthetic (generated)", with its model id and date). Generator: `tools/mediagen/` (refuses quota calls after 2026-11-23 23:59 PT).
+- The UI gets no generated images: brief §1 has empty states use drawn SVG. There's no voiceover: P19 has no script yet.
+- Next: P19 cuts the video with these as b-roll and music. The real friend's-house opening and the real cat footage stay real.
+- Owner still owes: the author email in commit history before the repo goes public (existing note). Optional: a listen-through of the 6 music beds to choose the one used in the edit.
+
+## 2026-11-22: P55 audio clip window 2 s + 3 s done
+
+- **What changed:** the hub's audio clip is now [trigger − 2 s, trigger + 3 s] (was − 4 s / + 1 s). `web/src/triggers/defaults.ts` holds the window; `web/src/inference/router/audio.ts` and the harness `LIVE_CONFIG` derive from it. Audio alerts reach the cloud ~2 s later, at the same price.
+- **Smoke-alarm hold:** unchanged acceptance (pattern within 6 s of the trigger). The cloud verdict now lands ~trigger + 5 s.
+- **Verified:** quota run (3 repeats): app smoke 100/83, baby 100/100, glass 83/67, help 78/58. Remaining misses: `smoke-alarm-t3-noisy` (pattern heard; model says "microwave timer" in 2 of 3), `glass-break-3`, `help-shout-2`, `distress-scream`; false glass alarm on `children-playing` (2 of 3).
+- **Deferred minors (from the final review):** the router always says the clip is ~5 s, even when `dispose()` or an event in the first 2 s gives a shorter one; `accuracy.md`'s opening line still says "Measured 2026-11-21 (P46)" (a footnote explains the P55 audio rows); `tools/harness/src/audioWindow.ts` overrides only `clipBeforeMs` on its engine (harmless).
+- **Gotcha:** editing `tools/harness/index.html` while a sweep runs makes Vite reload the page and kills the sweep.
+- **Blockers:** none. **Next:** the remaining audio misses are model misses on shouted help, screams and one bottle smash; P45's larger eval set would show whether they hold.
+- **Owner owes:** nothing for P55.
+- **Verified live (2026-11-22):** P55 merged into master (`96a0054`, web 1358 passed and harness 108 passed on master). Hosting only was deployed to `hearthguard-2026` (owner approved; it also took P49's v2 check-in prompt live, as P49 asked). The live bundle `assets/index-YiMP5xqN.js` is byte-identical to the merged build and contains `clipBeforeMs:2e3,clipAfterMs:3e3`; P49's prompt text is in the live assets. The hosted hub loads (Nano ready). Not exercised: a live audio trigger on the hosted hub (would need a sound played at the laptop mic). Remote Config not touched.
+
+## 2026-11-22: P48 text assistants eval (digest, Ask, rule writer) done
+
+- **What changed:** `tools/texteval` page (quota, port 5181) grades the rule writer (48 cases) and digest/Ask (23 cases, Gemini judge) on Nano and cloud models through the app's real prompts and `parseRuleDraft`. Fixes: no greetings and no trailing "the log covers…" (prompt + `tidyAnswer`), "nothing was detected" for empty rooms/windows in Ask, rule-writer repairs for sound commands, stated cooldowns, backup contacts and non-rules.
+- **Key numbers (after):** gemini-3.5-flash-lite (shipped) rules 47/48, digest/Ask 23/23, $0.0002–0.0004 per answer, 0.9 s. Nano rules 89/96, digest/Ask 25/46. 3.8-flash no better, 4–19× dearer, 7× slower.
+- **Decision:** keep gemini-3.5-flash-lite for text; no `text_model_name` key. gemini-2.5-flash-lite is retired (404) on Firebase AI Logic.
+- **Known limit:** Nano's digest/Ask (54%): long answers and invented dates. Since PREFER_ON_DEVICE uses Nano when it is there, judges with Nano see the weaker answers.
+- **For P19 / P18:** honest claim: "71 graded cases; the cloud fallback passes 70 of 71".
+- **Lessons:** a check every model fails (a08/a10) is a prompt bug, not a model one; a long in-page run should save partial results through the dev server.
+- **Next (optional, not queued):** for digest/Ask, run the fixed checks on Nano's answer and fall back to the cloud when they fail (length, markdown), or prefer the cloud for the digest.
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the prompt and parser fixes go live on `hearthguard-2026`.
+- **Verified live (2026-11-22):** hosting redeployed from master `5e8d2c5` with the owner's OK; the live bundle has the new Ask prompt ("nothing was detected"). Owner owes nothing more for P48.
+
+## 2026-11-22 — Generated assets folder and Drive upload (owner rule)
+
+- **Rule (owner):** every AI-generated asset from any item goes in `assets/generated/<item id>/` with a `LICENSES.md` (now a standing constraint in the README). P51's files moved to `assets/generated/P51/` (`tools/mediagen/keep.py` writes there). P33's five Veo clips were copied to `assets/generated/P33/`; the harness keeps its own copies in `tools/harness/clips/visual/`.
+- **Upload:** `tools/drive-upload/` has a systemd user timer that runs `rclone copy` of the main checkout's `assets/generated/` to the owner's Google Drive ("Hearthguard generated assets") every two hours, catching up after the laptop is off and never deleting anything on Drive. The owner chose rclone over Chrome automation, which would run only while one Claude session stayed open.
+- **Owner owes:** `sudo apt install -y rclone`, `rclone config create hearthguard-drive drive scope drive.file` (browser sign-in), then `bash tools/drive-upload/install.sh`.
+
+## 2026-11-22: P50 judge-session cost model and caps done
+
+- **What changed:** a cost ledger for every cloud model call (`web/src/inference/cost/`, `hearthguardCost.summary()` in the console, `?costlog=1`). One daily cap per browser now covers every cloud call (router, text assistants, check-in, TTS), with limits and a `cloud_enabled` kill switch in Remote Config, re-read every 15 minutes. Evidence: `docs/evidence/cost.md`.
+- **Key numbers (quota build):** judge session $0.016 with Nano, $0.020 without (1.5 min); a forgotten demo tab is stopped by the browser cap (about $0.65/day); a Nano home with no events costs $0.
+- **Set on `hearthguard-2026`:** Remote Config 800 calls / 300 frames per browser; AI Logic 50 requests/min per user (all regions); Gemini API flash-lite 10,000 requests/day; budget alert at 25/50/90/100% of ₪30. All read back.
+- **Lessons:**
+  - Looping demo audio is the main cost: every trigger is a cloud call, even while the rule's cooldown will drop the event.
+  - One spoken alert (TTS) costs about as much as four audio checks; phrases are cached per text.
+  - Cloud vision has its own call path (`cloudVisionRunner` in `deviceModel.ts`), separate from the verifier.
+  - The Cloud console lists the AI Logic per-user limit once per region (43 rows); the `(default)` row does not apply.
+- **Blockers:** none.
+- **Next:** deploy master's hosting to `hearthguard-2026` so the new caps and kill switch go live; queue the new work below.
+- **New work:** skip the audio cloud check while every matching rule is in cooldown (P55's area: `web/src/inference/router/audio.ts`); camera tiles at the cap say "Cloud didn't answer" instead of naming the limit; a separate "Cloud AI is paused" message for `cloud_enabled=false`.
+- **Owner owes:** nothing (the hosting deploy below was approved on 2026-11-22).
+- **Verified live (2026-11-22):** master `cd98c86` (includes P50) built and deployed, hosting only, to `hearthguard-2026`. The live page serves `assets/index-CUWkJ76b.js`, byte-identical to the build, which contains the cost ledger and the `cloud_daily_calls` / `cloud_enabled` Remote Config keys (published earlier: 800 / 300 / true). The App Check debug token is not in the production bundle (set only under `import.meta.env.DEV`).
+
+## 2026-11-22 — P57 Audio cloud check respects cooldown (done)
+
+- **What changed:** a looping sound on a mic no longer calls the cloud while its audio rule is cooling down there: cooling rules are left out of `classifyAudio`, and if all cool there is no call and no cap slot used. Rules not cooling are still asked; the smoke-alarm pattern hold is unchanged. The hub tile keeps its last verdict when an audio check left a cooling rule out and matched nothing (`heldRuleIds` on audio decisions, `web/src/ui/hub/verdict.ts`).
+- **Effect on cost (P50):** a looping demo sound costs one audio call per rule per cooldown window (300 s for smoke/baby builtins) instead of about 6 a minute.
+- **Blockers:** none. Live `hearthguardCost.summary()` hub check not run (owner chose to close on tests).
+- **Next:** none required; the change reaches judges with the next hosting deploy of master.
+- **Owner owes:** nothing.
+
+## 2026-11-22 — P52 Say when escalation reached nobody (done)
+
+- **What changed:** escalation now records `escalationResult` (`sent`, `no-devices`, or `failed` when the sweep gives up) next to `escalatedAt`. The alert detail says "Couldn't reach Dana…" instead of "Sent to Dana at…" when no backup phone had alerts on, and stops showing "Sending…" after a give-up. The sweep still never resends. Rules allow the field (Admin only).
+- **Deployed:** functions and Firestore rules on `hearthguard-2026`. Hosting not deployed from the worktree (no env files); the phone copy goes live with the next hosting deploy of master.
+- **Blockers:** none.
+- **Next / new work (queued as P59, P60, P61):** (1) the away digest (`web/src/inference/text/compact.ts`) still says "escalated to backup contacts" when nobody was reached. Fix it after P56, which holds that area. (2) Partial success (one of several backups reached) still reads as sent to all of them; needs per-recipient results.
+- **Owner owes:** a hosting deploy of master after merge (or copy `web/.env*.local` into the worktree to deploy from there).
+
+## 2026-11-22: P56 grounded digest and Ask (Nano picks, the app writes) done
+
+- **What changed:** the digest and Ask-your-home keep `PREFER_ON_DEVICE`, but the model only picks numbered log lines (JSON); the app writes every count, room, time and status from the event data. An unreadable pick is retried once in the cloud and labelled Cloud. No real events → written from the log, no model call. The hybrid strip counts one answer per shown answer.
+- **Key numbers:** Nano 22 and 23 of 23 per repeat (was 25/46 with prose prompts), 1 cloud retry in 46, p50 1.1 s; gemini-3.5-flash-lite 23/23. No wrong facts after the change.
+- **For P19 / P18 (video, README):** pitch line: *the on-device model never states a fact, it points at the record.* Honest claim: "on Gemini Nano, 45 of 46 graded digest and Ask answers pass; counts, rooms and statuses are always written from the event log".
+- **Lessons:** when a small model gets facts wrong, make it choose, not write; a check every model fails is a wording problem in the app or prompt, not a model one.
+- **Deferred minors:** listed in P56's Log (trimmed-log "nothing detected", false-alarm wording).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the grounded digest and Ask go live on `hearthguard-2026`.
+- **Verified live (2026-11-22):** master `cc43c92` (P56 merged with P50) deployed, hosting only, to `hearthguard-2026` with the owner's OK; the live bundle has the pick prompt and the "On-device · from the log" label. Owner owes nothing more for P56.
+
+## 2026-11-22: P58 clear messages at the cloud cap and when paused (done)
+
+- **What changed:**
+  - **Two stop kinds.** Cloud AI stops for two reasons, the daily limit or the owner's `cloud_enabled=false` pause, and every message now names which one (`cap.ts`: `cloudStop`, `STOP_REASON`, `CapReachedError(kind)`).
+  - **Text features.** Ask, the digest and the rule writer say "Daily cloud limit reached on this laptop. It resets at midnight." or "Cloud AI is paused by the owner." The "Try again tomorrow" text is gone.
+  - **Tiles.** "Cloud limit reached / Cloud AI paused, alert sent on-device" (or "…, sound/camera not checked").
+  - **Hub banner.** A new banner names the stop and when it ends, and covers the 300-frame cloud-vision limit.
+- **Blockers:** none. Not deployed: it reaches `hearthguard-2026` with the next hosting deploy of master.
+- **Possible follow-ups (not queued):**
+  - The timeline's "cloud didn't answer, alert sent anyway" still shows for a capped or paused confirm, because the event doc has no reason field and fixing it needs `firestore.rules`.
+  - The confirm badge label "Cloud didn't answer" sits beside the limit text.
+- **Owner owes:** a hosting deploy of master after merge, when convenient.
+
+## 2026-11-22: P59 digest says when escalation reached nobody (done)
+
+- **What changed:** the away digest and Ask-your-home read P52's `escalationResult`. `no-devices` and `failed` now read "couldn't reach backup contacts" and are no longer counted as escalated. The digest's first sentence adds "; N alert(s) couldn't reach your backup contacts." Events from before P52 keep "escalated to backup contacts". One helper, `escalationOutcome` (`web/src/inference/text/compact.ts`), decides this.
+- **Tests:** web 1477 passed (1 expected fail), build OK, texteval 62 passed (offline).
+- **Next:** P60 (results for each backup contact) would let the digest say who was reached. A small follow-up could tell "no backup contacts at all" apart from "backups had alerts off" (the backend writes `no-devices` for both).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting when convenient, so the new digest wording goes live on `hearthguard-2026`.
+
+## 2026-11-22: P61 Say when the first alert reached no phone (done)
+
+- **What changed:** the primary push now records `notifyResult: "sent" | "no-devices"` next to `notifiedAt` (P52's pattern). The alert detail, the alert feed and a new hub banner say when no phone got an alert. Rules and functions deployed to `hearthguard-2026`.
+- **For P19 / P18 (video, README):** honest claim: "if no phone has alerts on, the hub and the alert say so; Hearthguard never pretends someone was told".
+- **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new messages go live; whether "No phone got the last alert" should change when a later alert did reach a phone (deferred minor).
+- **Next:** P60 (per-recipient escalation) touches the same `notify.ts` and alerts UI; reuse `reachedNoPhone` and the result-field pattern. P58 will merge next to `NoPhoneBanner` in `HubScreen`'s banner list: keep both.
+
+
+## 2026-11-22: Hosting deploy of master (P58, P59, P61 live)
+
+- **Verified live:** master `276dc6f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. The live bundle carries P61 ("No phone got the last alert", "No phone alerted"), P59 ("couldn't reach your backup contacts") and P58 ("Cloud AI is paused by the owner."). Functions and rules were already deployed by P61. Owner owes nothing more for P58, P59 or P61 deploys.
+
+## 2026-11-22: P60 Per-recipient escalation outcome (done)
+
+- **What changed:** backup alerts now record each backup contact's outcome on the event (`escalationRecipients`, keyed by uid). The alert detail names who got it and who didn't ("Sent to Dana at 5:03 PM. Couldn't reach Sam. Alerts aren't turned on on their phone."), and a backup contact sees their own outcome. P52's deferred minors are fixed. Rules and functions are deployed to `hearthguard-2026`, rules first.
+- **For P19 / P18 (video, README):** honest claim: "when only some backups get the alert, Hearthguard names who was reached and who wasn't".
+- **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new wording goes live.
+- **Next:** the away digest (`web/src/inference/text/compact.ts`) could use `escalationRecipients` to say who was reached (not queued). Deferred minors: the 50-entry rules cap with no member cap; names ordered by uid.
+
+## 2026-11-22: P63 done (capped or paused fire check badge)
+
+- **Changed:** a hub tile for a fire confirmation that the daily cloud cap or the owner's pause skipped now shows the "On this laptop" badge beside "Cloud limit reached / Cloud AI paused, alert sent on-device", instead of "Cloud didn't answer". A real cloud failure still shows "Cloud didn't answer". One branch in `decisionBadge` (`web/src/ui/hub/verdict.ts`).
+- **Tests:** `npm --prefix web test` → 1526 passed, 1 expected fail; `tsc --noEmit` clean. Fresh reviewer: no critical or important findings.
+- **Not live yet:** hub UI only; reaches `hearthguard-2026` with the next hosting deploy.
+- **Next:** P62 makes the event timeline (and the no-router tile fallback) name the skip; until then the timeline row for the same alert still reads "Cloud didn't answer".
+- **Owner owes:** nothing for P63. Optional polish (not queued): show the decision reason in HybridStrip's "Last 10 decisions" row.
+
+## 2026-11-22: Hosting deploy of master (P60, P63 live)
+
+- **Verified live:** master `c57e64f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-B9spjN-y.js` matches the local build of `c57e64f` and carries P60 ("Couldn't reach …", `escalationRecipients`) and P63 (capped or paused fire confirm badged "On this laptop"). `/`, `/node`, `/alerts` return 200. P60's functions and rules were already deployed. Owner owes nothing more for P60 or P63 deploys.
+
+## 2026-11-22: P64 Escalation recipients: cap and name order (done)
+
+- **What changed:** an ack can no longer be blocked by a backend-written `escalationRecipients` map, however many backups a household has: the rules dropped the 50-entry cap (the field is backend-only, so the cap guarded nothing). The alert detail lists backups alphabetically by display name, unnamed last.
+- **Tests:** functions 88/88, functions emulator 89/89, web 1539 passed + 1 expected fail, rules 165/165, build ok. Fresh reviewer: no critical or important findings.
+- **Deploy:** Firestore rules only, to `hearthguard-2026`, after the merge into master. The UI ordering reaches users with the next hosting deploy.
+- **Blockers:** none. **Owner owes:** OK for the rules deploy (and a later hosting deploy).
+- **Deferred minors (not queued):** no explicit rules test for `escalationRecipients: null`; name order follows the viewer's locale for accented names.
+- **Verified live (P64):** Firestore rules from master `df4ebe9` deployed to `hearthguard-2026` with the owner's OK ("Deploy complete!", rules compiled and released). The alphabetical name order goes live with the next hosting deploy.
+
+## 2026-11-22: P66 done (decisions table says why the cloud was skipped)
+
+- **What changed:** the hub's "Last 10 decisions" table now agrees with the tile: a fire confirm skipped at the daily cloud limit or while paused reads `on-device` + "Cloud limit reached" / "Cloud AI paused"; a capped vision or skipped sound check reads `not sent` + the same wording; real cloud failures still read `cloud · undecided`. Tile badge tooltips are plain sentences (`whereBadge().title`).
+- **Tests:** `npm --prefix web test` 1556 passed + 1 expected fail; build ok.
+- **Blockers:** none. Not deployed: hosting still serves `c57e64f`; P66 goes live with the next hosting deploy (owner's OK needed).
+- **Next / optional:** `useActionRunner.test.tsx` "mutes the hub's own sources through the router when the hub plays" flaked once under the full parallel suite (passes alone). Worth a look if it recurs; not queued.
+- **Owner owes:** OK for the next hosting deploy, whenever convenient.
+
+## 2026-11-22: Hosting deploy of master (P64, P66 live)
+
+- **Verified live:** master `44f1b5a` deployed, hosting only, to `hearthguard-2026` with the owner's OK ("go ahead with your recommendations"). Live bundle `index-B0fT7eOl.js` matches the local build and carries P66 ("not sent", "Checked by Gemini Nano on this laptop.") and P64's alphabetical backup order. `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P64 or P66 deploys.
+
+## 2026-11-22: P65 done (digest says which backups were reached)
+
+- **What changed:** the away digest and Ask-your-home now read P60's per-recipient map. A partly reached escalation says "reached 1 of 2 backup contacts", is tallied as "Partly reached backup contacts", and the digest's first sentence adds "N alert(s) reached only some of your backup contacts". Count only: no names enter the Nano or cloud prompt (owner's choice). Pre-P60 events read as before.
+- **Blockers:** none.
+- **Next:** reaches phones with the next hosting deploy of master. Optional: a texteval Ask case on a 1-of-2 event if quota allows.
+- **Owner owes:** nothing for P65.
+
+## 2026-11-22: Hosting deploy of master (P65 live)
+
+- **Verified live:** master `4e5ba9a` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-BcXUqOpW.js` matches the local build and carries P65 ("Partly reached backup contacts", "reached only some of your backup contacts"). `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P65.
+
+## 2026-11-22: P62 done (timeline names why the cloud was skipped)
+
+- **What changed:** a capped or paused fire confirmation saves `cloudSkipped: "limit" | "paused"` on the event, and the event timeline says "on-device → cloud limit reached / cloud AI paused, alert sent anyway" with the "On this laptop" badge. A real cloud failure still says "cloud didn't answer". `firestore.rules` allow the field only in the primary's pending → confirmed write.
+- **Tests:** web 1562 passed + 1 expected fail; rules 168/168; build ok. Fresh reviewer: no Critical/Important.
+- **Deploy order matters:** Firestore rules first, then hosting. If hosting goes first, a capped write is denied and retried without the reason (alert still sent, timeline says "didn't answer").
+- **Blockers:** none. **Owner owes:** OK for the rules deploy to `hearthguard-2026`, then a hosting deploy of master.
+- **Deferred minors (not queued):** test for the denied-then-retried write; `failOpenEvent` doc comment; fallback text for an unknown value.
+
+## 2026-11-22: Rules and hosting deploy of master (P62 live)
+
+- **Verified live:** master `80468d5` deployed to `hearthguard-2026` with the owner's OK, Firestore rules first ("released rules firestore.rules"), then hosting. Live bundle `index-nPKUzrcr.js` matches the local build and carries P62 ("cloud limit reached"). `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P62.
+
+## 2026-11-22: P68 done (fail-open write hardening, P62 minors)
+
+- **What changed:** a router test now covers a refused capped skip write: the existing outer catch retries it without the skip reason and still alerts once. The `failOpenEvent` doc comment covers cap and pause. The timeline reads "cloud skipped" for an unknown `cloudSkipped` value. `firestore.rules` refuse a cloud verdict and a non-null `cloudSkipped` in one write.
+- **Deployed:** Firestore rules only, to `hearthguard-2026`, with the owner's OK. Hosting is unaffected (no visible change).
+- **Tests:** web 1570 passed + 1 expected fail; rules 169/169; tsc clean. Fresh reviewer: no Critical/Important.
+- **Blockers:** none. **Owner owes:** nothing for P68.
+- **Deferred minors (not queued):** a `{ cloud }`-only write after a skip is still allowed (no client sends it); either guard the `cloud` branch with `resource.data.get("cloudSkipped", null) == null` or reword the rules header to "never in the same write".
+
+## 2026-11-22: P68 follow-up (deferred minors fixed)
+
+- **What changed:** `firestore.rules` also refuse a cloud verdict written after a skip reason, so an event never holds both. Two comment-only tidy-ups. Tests: web 1570 passed + 1 expected fail; rules 169/169. Rules redeployed to `hearthguard-2026` with the owner's OK. **Owner owes:** nothing.
+
+## 2026-11-22: P67 done (text-eval cases for partial reach)
+
+- **What changed:** texteval cases can set `escalationResult`/`escalationRecipients`; three partial-reach cases (d09 digest, d10 mixed digest, a16 Ask) with an offline guard that the app's own wording passes the ideal pick and fails a "none" or skip-the-partial-line pick. `compact.ts` computes reach once per event (`escalationReach`), wording unchanged.
+- **Tests:** web 1569 passed + 1 expected fail; build ok; texteval 69/69. Live quota run 12/12 (nano ×2, 3.5-flash-lite, 3.8-flash).
+- **Learned:** with grounded answers (P56) a digest's first sentence already names partial reach, so a mention check must use words only the picked line writes ("1 of 2") to test the model's pick.
+- **Blockers:** none. **Owner owes:** nothing (no deploy: eval and pure refactor only).
+- **Deferred minors (not queued):** derive texteval's `ESCALATION_RESULTS` from a shared constant; forwarding test with `escalated` omitted.
+
+## 2026-11-22: P67 follow-up (deferred minors fixed)
+
+- **What changed:** `ESCALATION_RESULTS` is exported from `web/src/rules/model.ts` (the type derives from it), and texteval validates against it; tests pin that the recipients map alone decides partial reach. Web 1571 passed + 1 expected fail; build ok; texteval 71/71. No deploy needed. **Owner owes:** nothing.
+
+## 2026-11-22: P54 done (phone sign-in when Chrome holds another Google account)
+
+- **What changed:** the hub's pairing QR now signs the phone in: a one-time code in the link's fragment (`#signin=…`, 10 min, single use, renewed every 2 min) is swapped by `redeemSignInCode` for a custom token. Works in a normal tab on any phone, whatever Google account its Chrome holds. `/signin` and the invite page show a hint when the Google popup closes or stalls 20 s.
+- **Learned:** `signInWithRedirect` does not help: Chrome on Android (account consistency) intercepts `accounts.google.com` the same way in a full tab. Any fix must avoid Google's sign-in page. The Galaxy A7 (Android 8) camera doesn't read QR codes; open links there with `adb shell am start -a android.intent.action.VIEW -d '<url>' com.android.chrome`.
+- **IAM:** `766983788223-compute@developer.gserviceaccount.com` has Service Account Token Creator on itself (needed by `createCustomToken`); `docs/firebase.md` Services.
+- **Tests:** web 1604 passed + 1 expected fail; functions 102/102, emulator 96/96; rules 170/170. Deployed functions `createSignInCode`, `redeemSignInCode` and Hosting with the owner's OK.
+- **Blockers:** none. **Owner owes:** nothing. The phone gets the owner's full session (owner's call, spec).
+- **For P19/P38:** pairing a phone is now one scan with no Google sign-in on the phone; the hub QR says "Scanning this signs the phone in to your account."
+- **Deferred minors (not queued):** `codeError` not cleared after a later sign-in/out; a slow redeem can show Loading up to 70 s (callable default timeout); clock skew/sleep can show an expired code briefly; a hub whose mint always fails retries every 60 s; QR shows the plain link for ~1 s before the code; the code can linger in Chrome history/clipboard (dead once redeemed); stale router hash; 5-open-codes cap with many QRs open; dev-only StrictMode drops the first redeem result.
+
+## 2026-11-22: P54 follow-up (deferred minors fixed)
+
+- **What changed:** a code error clears once someone signs in; the code redeem runs once per page load (safe under React StrictMode); both sign-in-code callables time out at 15 s (was the SDK's 70 s); the hub draws the pairing QR, link and Copy only once the first code is ready, re-mints when the tab wakes with a code a minute old or more, and backs off failed mints (60 s doubling, up to 10 min); open codes per user raised from 5 to 20 so several open QRs don't delete each other's codes.
+- **Not fixed (by design):** Chrome may keep the original URL (with the code) in history; the code is dead once redeemed. The router's stale hash is unread.
+- **Tests:** web 1609 passed + 1 expected fail; builds ok; functions 102/102, emulator 97/97. Deployed Hosting + `createSignInCode` to `hearthguard-2026` with the owner's OK. **Owner owes:** nothing.
+
+## 2026-11-22: P53 done (custom-rule eval beyond the home)
+
+- **What changed:** 8 custom rules beyond the home (turtle-hatched, dangerous-waves, wildfire-smoke, animal-in-field, flooding, plants-wilting, chainsaw-forest, frogs-calling) with 448 generated clips in the harness (249 owner-kept, 199 trusted after a sample check), scored on the quota with gemini-3.5-flash-lite: visual rules 73-100 % precision, 79-100 % recall; audio rules weak on flash-lite (49-59 % precision), better on gemini-3.8-flash (72-76 %). Full table in P53's Log, ready for the README/Devpost accuracy section.
+- **Learned:** the harness hides-tab bug (fixed on this branch) made a whole visual run error out silently; check the errors column before trusting a run. The Pi's review queue mixes P45 and P53 entries, so `apply_review.py` now ignores entries whose prompts live on another branch, and `--write` must not be run blind on a branch that is not the queue's owner (it pulls in the other item's clips).
+- **Blockers:** none. The Pi loop keeps generating round 3 until Mon 2026-11-23 09:00 PT, then revokes its quota login; nothing more from it is needed for P53.
+- **Next:** put the table in the README and Devpost accuracy section. Audio custom rules (frogs, chainsaw) over-fire on generic forest audio; a prompt or model change for custom audio rules is a candidate item.
+- **Owner owes:** nothing for P53. `tools/clipgen/review/review.json` on this branch holds P45 verdicts too (copied from the Pi); if P45's branch conflicts on it, take the newer Pi copy.

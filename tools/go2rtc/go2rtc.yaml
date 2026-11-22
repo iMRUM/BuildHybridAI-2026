@@ -1,0 +1,24 @@
+# Hearthguard's local RTSP -> WebRTC relay (P17). See README.md.
+# Do not put real camera passwords here: use go2rtc.local.yaml (gitignored).
+
+api:
+  listen: "127.0.0.1:1984"   # this laptop only; the hub calls http://localhost:1984/api/webrtc
+  origin: "*"       # allow the hub page (dev or hosted) to call it (CORS)
+
+rtsp:
+  listen: "127.0.0.1:8554"   # this laptop only; publish.sh pushes the fake camera here
+
+webrtc:
+  listen: ":8555"
+
+streams:
+  # publish.sh pushes the looping video into this one.
+  fakecam_feed:
+  # The "camera": pulled back over rtsp://, exactly like a real IP camera.
+  fakecam: rtsp://127.0.0.1:8554/fakecam_feed
+
+# A real camera goes in go2rtc.local.yaml, for example:
+# streams:
+#   porch:
+#     - rtsp://USER:PASS@192.168.1.50:554/stream1
+#     - ffmpeg:rtsp://USER:PASS@192.168.1.50:554/stream1#audio=opus  # browser-friendly audio

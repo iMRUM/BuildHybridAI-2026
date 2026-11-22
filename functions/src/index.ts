@@ -1,0 +1,102 @@
+import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { onCall, type CallableRequest } from "firebase-functions/v2/https";
+import { logger } from "firebase-functions";
+import { defineSecret } from "firebase-functions/params";
+import { runSweep } from "./escalate.js";
+import { iceServersFor } from "./turn.js";
+import * as members from "./members.js";
+import * as signInCodes from "./signInCodes.js";
+import { toHttpsError, type Caller } from "./members.js";
+import type { EscalationLike } from "./notify.js";
+import { handleEventWritten } from "./onEvent.js";
+
+initializeApp();
+
+export const onEventWritten = onDocumentWritten(
+  { document: "households/{hid}/events/{eventId}", region: "us-central1", retry: true },
+  async (event) => {
+    const after = event.data?.after.data() as EscalationLike | undefined;
+    const { hid, eventId } = event.params;
+    await handleEventWritten(getFirestore(), (m) => getMessaging().sendEachForMulticast(m), hid, eventId, after);
+  },
+);
+
+export const escalateSweep = onSchedule(
+  { schedule: "every 1 minutes", region: "us-central1", timeoutSeconds: 120 },
+  async () => {
+    const counts = await runSweep(getFirestore(), (m) => getMessaging().sendEachForMulticast(m));
+    logger.info("escalate-sweep", counts);
+  },
+);
+
+/** `req.auth` as a Caller; anonymous means the Firebase anonymous sign-in provider. */
+function callerOf(req: CallableRequest): Caller | null {
+  if (!req.auth) return null;
+  return {
+    uid: req.auth.uid,
+    anonymous: req.auth.token.firebase?.sign_in_provider === "anonymous",
+  };
+}
+
+type Core<R> = (db: Firestore, caller: Caller | null, data: unknown) => Promise<R>;
+
+/** A thin onCall wrapper: maps auth to a Caller and a MemberError to an HttpsError. */
+function memberCallable<R>(core: Core<R>) {
+  return onCall({ region: "us-central1" }, async (req) => {
+    try {
+      return await core(getFirestore(), callerOf(req), req.data);
+    } catch (e) {
+      throw toHttpsError(e);
+    }
+  });
+}
+
+export const createInvite = memberCallable(members.createInvite);
+export const previewInvite = memberCallable(members.previewInvite);
+export const revokeInvite = memberCallable(members.revokeInvite);
+export const acceptInvite = memberCallable(members.acceptInvite);
+export const setMemberRole = memberCallable(members.setMemberRole);
+export const removeMember = memberCallable(members.removeMember);
+
+/** P54: the hub mints a one-time sign-in code for its pairing QR. */
+export const createSignInCode = onCall({ region: "us-central1", enforceAppCheck: true }, async (req) => {
+  try {
+    return await signInCodes.createSignInCode(getFirestore(), callerOf(req));
+  } catch (e) {
+    throw signInCodes.toSignInHttpsError(e);
+  }
+});
+
+/** P54: a phone swaps a sign-in code for a custom token, with no Google page involved. */
+export const redeemSignInCode = onCall({ region: "us-central1", enforceAppCheck: true }, async (req) => {
+  try {
+    return await signInCodes.redeemSignInCode(getFirestore(), req.data, (uid) => getAuth().createCustomToken(uid));
+  } catch (e) {
+    throw signInCodes.toSignInHttpsError(e);
+  }
+});
+
+const TURN_SECRET = defineSecret("turn-shared-secret");
+/** The relay's public IP, written by tools/turn/deploy.sh (kept beside the secret, out of the repo). */
+const TURN_HOST = defineSecret("turn-host");
+
+/** A secret's value, or "" when it is not set (emulator without .secret.local): STUN only. */
+const valueOr = (s: { value(): string }) => {
+  try {
+    return s.value().trim();
+  } catch {
+    return "";
+  }
+};
+
+/** TURN credentials for the phone and the hub (P27): one username per user per UTC day. */
+export const getIceServers = onCall(
+  { region: "us-central1", enforceAppCheck: true, secrets: [TURN_SECRET, TURN_HOST] },
+  (req) =>
+    iceServersFor(callerOf(req), { secret: valueOr(TURN_SECRET), host: valueOr(TURN_HOST) }, Math.floor(Date.now() / 1000)),
+);

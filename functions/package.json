@@ -1,0 +1,23 @@
+{
+  "name": "hearthguard-functions",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run --exclude 'test/**'",
+    "test:emulator": "npx -y firebase-tools@latest emulators:exec --config ../firebase.test.json --project hearthguard-2026 --only firestore \"vitest run test/ --no-file-parallelism\""
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

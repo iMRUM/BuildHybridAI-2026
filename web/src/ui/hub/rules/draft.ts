@@ -1,0 +1,40 @@
+import { MAX_NAME, validateCooldown, validateCustomRule, type CustomRuleInput } from "../../../rules/model";
+
+export type DraftField = "name" | "detect" | "sources" | "actions" | "cooldownSec";
+
+export function newDraft(): CustomRuleInput {
+  return {
+    name: "",
+    detect: "",
+    modality: "visual",
+    sources: "all",
+    severity: "info",
+    actions: [],
+    cooldownSec: 30,
+    confirmInCloud: false,
+    enabled: true,
+  };
+}
+
+/** A name suggested from the sentence: trimmed, first letter upper case, at most MAX_NAME. */
+export function nameFromDetect(detect: string): string {
+  const t = detect.trim().replace(/\s+/g, " ").slice(0, MAX_NAME);
+  return t ? t[0].toUpperCase() + t.slice(1) : "";
+}
+
+/** validateCustomRule's messages keyed by the field they start with. */
+export function fieldErrors(input: CustomRuleInput): Partial<Record<DraftField, string>> {
+  const out: Partial<Record<DraftField, string>> = {};
+  for (const msg of validateCustomRule(input)) {
+    const key = msg.split(/[\s[.]/)[0] as DraftField;
+    if (["name", "detect", "sources", "actions", "cooldownSec"].includes(key) && !out[key]) out[key] = msg;
+  }
+  return out;
+}
+
+/** The cooldown error for a raw input value, or null. */
+export function cooldownError(raw: string): string | null {
+  const n = Number(raw);
+  if (raw.trim() === "") return validateCooldown(NaN)[0];
+  return validateCooldown(n)[0] ?? null;
+}

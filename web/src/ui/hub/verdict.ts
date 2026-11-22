@@ -1,0 +1,171 @@
+import { STOP_REASON, type CloudStop } from "../../inference/router/cap";
+import type { EventDoc, Rule, Severity } from "../../rules/model";
+import { decisionPath, type PathKind } from "./decisionPath";
+import { VERDICT_OUTCOMES, type HubDecision } from "./routerPort";
+
+export type TileBadge = "on-device" | "cloud ✓" | "cloud ✗" | "cloud ?" | "cloud vision" | "audio · cloud";
+
+export type TileVerdict = {
+  text: string;
+  tone: "ok" | "warning" | "critical" | "muted";
+  badge: TileBadge | null;
+  at: number | null;
+  lastCheckFailed: boolean;
+};
+
+type SourceRef = { id: string; name: string; room: string };
+
+const NONE: TileVerdict = { text: "No checks yet", tone: "muted", badge: null, at: null, lastCheckFailed: false };
+
+const severityTone = (s: Severity | undefined): TileVerdict["tone"] => (s === "critical" ? "critical" : s === "info" ? "ok" : "warning");
+
+function forSource(d: HubDecision, s: SourceRef): boolean {
+  return d.sourceId !== undefined ? d.sourceId === s.id : d.sourceName === s.name && d.room === s.room;
+}
+
+function decisionBadge(d: HubDecision): TileBadge {
+  if (d.kind === "audio") return "audio · cloud";
+  if (d.kind === "vision") return "cloud vision";
+  if (d.kind === "confirm") {
+    if (d.outcome === "dismissed") return "cloud ✗";
+    // P63: the cap or pause skipped the cloud, so the laptop's check decided (never "didn't answer").
+    if (d.outcome === "undecided") return stopOf(d) ? "on-device" : "cloud ?";
+    return "cloud ✓";
+  }
+  return "on-device";
+}
+
+/** P58: why the cloud was not asked, from the router's decision reason. */
+function stopOf(d: HubDecision): CloudStop | null {
+  if (d.reason === STOP_REASON.limit) return "limit";
+  if (d.reason === STOP_REASON.paused) return "paused";
+  return null;
+}
+
+const STOP_LEAD: Record<CloudStop, string> = { limit: "Cloud limit reached", paused: "Cloud AI paused" };
+
+export type RowWhere = "device" | "cloud" | "none";
+
+/**
+ * One row of the hub's "Last 10 decisions" table (P66). A check the cap or the owner's pause
+ * kept from the cloud names the stop: a fire confirm was decided by the laptop's check, a vision
+ * frame or sound check was not sent anywhere. Every other row keeps the router's where and outcome.
+ */
+export function decisionRow(d: HubDecision): { where: RowWhere; whereLabel: string; outcome: string } {
+  const stop = stopOf(d);
+  if (stop && d.kind === "confirm" && d.outcome === "undecided") return { where: "device", whereLabel: "on-device", outcome: STOP_LEAD[stop] };
+  if (stop && (d.outcome === "capped" || d.outcome === "skipped")) return { where: "none", whereLabel: "not sent", outcome: STOP_LEAD[stop] };
+  return { where: d.where, whereLabel: d.where === "device" ? "on-device" : "cloud", outcome: d.outcome };
+}
+
+/**
+ * A capped vision frame or skipped audio check that the cap or the owner's pause refused.
+ * One that left a cooling rule out keeps P57's rule (never the verdict); the hub banner names the stop.
+ */
+function stoppedCheck(d: HubDecision): boolean {
+  return (d.outcome === "capped" || d.outcome === "skipped") && stopOf(d) !== null && (d.heldRuleIds?.length ?? 0) === 0;
+}
+
+function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean): TileVerdict {
+  // A check's `ruleIds` are every rule it asked about; the router's decided rule is the
+  // one the timeline will show. Older routers don't send it.
+  const decided = d.outcome === "match" ? d.decidedRuleIds : undefined;
+  const rule = rules.get((decided ?? d.ruleIds)[0] ?? "");
+  const base = { badge: decisionBadge(d), at: d.at, lastCheckFailed: failed };
+  switch (d.outcome) {
+    case "match":
+      if (decided && decided.length === 0) return { ...base, text: "Watching…", tone: "muted" };
+      return { ...base, text: `⚠ ${rule?.name ?? "Rule matched"}`, tone: severityTone(rule?.severity) };
+    case "confirmed":
+      return { ...base, text: `⚠ ${rule?.name ?? "Rule matched"}`, tone: severityTone(rule?.severity) };
+    case "dismissed":
+      return { ...base, text: "Cloud said no — false alarm avoided", tone: "muted" };
+    case "undecided": {
+      const stop = stopOf(d);
+      return { ...base, text: stop ? `${STOP_LEAD[stop]}, alert sent on-device` : "Cloud didn't answer", tone: "warning" };
+    }
+    case "capped":
+    case "skipped": {
+      const stop = stopOf(d) ?? "limit";
+      // No badge: nothing was checked, so a "checked in the cloud" label would contradict the text.
+      return { ...base, badge: null, text: `${STOP_LEAD[stop]}, ${d.kind === "audio" ? "sound" : "camera"} not checked`, tone: "warning" };
+    }
+    case "rejected":
+      return { ...base, text: "Not confirmed", tone: "muted" };
+    case "failed":
+      return { ...base, text: "Last check failed", tone: "muted", lastCheckFailed: true };
+    default:
+      return { ...base, text: "✓ Nothing to report", tone: "ok" };
+  }
+}
+
+function onlyHeld(d: HubDecision): boolean {
+  const decided = d.decidedRuleIds ?? [];
+  const held = new Set(d.heldRuleIds ?? []);
+  return d.outcome === "match" && decided.length > 0 && decided.every((id) => held.has(id));
+}
+
+/** An audio check that left cooling rules out (P57) and matched none of the rest. */
+function leftOutCooling(d: HubDecision): boolean {
+  return d.kind === "audio" && d.outcome !== "match" && VERDICT_OUTCOMES.has(d.outcome) && (d.heldRuleIds?.length ?? 0) > 0;
+}
+
+export const PATH_BADGE: Record<PathKind, TileBadge> = {
+  device: "on-device",
+  pending: "on-device",
+  "fail-open": "cloud ?", // frames went to the cloud; no verdict came back
+  skipped: "on-device", // P62: the cap or pause kept the cloud out; the laptop's check decided
+  "device-cloud-confirmed": "cloud ✓",
+  dismissed: "cloud ✗",
+  "cloud-audio": "audio · cloud",
+  "cloud-vision": "cloud vision",
+};
+
+function fromEvent(e: EventDoc, rules: Map<string, Rule>): TileVerdict {
+  const path = decisionPath(e, rules.get(e.ruleId));
+  const at = e.createdAt ? e.createdAt.toMillis() : null;
+  const base = { badge: PATH_BADGE[path.kind], at, lastCheckFailed: false };
+  if (path.kind === "dismissed") return { ...base, text: "Cloud said no — false alarm avoided", tone: "muted" };
+  if (path.kind === "pending") return { ...base, text: "Checking in the cloud…", tone: severityTone(e.severity) };
+  return { ...base, text: `⚠ ${e.ruleName}`, tone: severityTone(e.severity) };
+}
+
+/**
+ * The last verdict for a tile. With router decisions (newest first), the newest one
+ * whose outcome is a verdict wins; housekeeping outcomes never overwrite it. Without
+ * a router (`decisions` null), the newest event for the source.
+ */
+export function tileVerdict(
+  source: SourceRef,
+  decisions: HubDecision[] | null,
+  events: EventDoc[],
+  rules: Map<string, Rule>,
+): TileVerdict {
+  if (decisions) {
+    let failed = false;
+    let held: HubDecision | null = null;
+    for (const d of decisions) {
+      // An alert snapshot upload says nothing about what the camera saw (P24).
+      if (!forSource(d, source) || d.kind === "snapshot") continue;
+      if (d.outcome === "failed" || d.outcome === "error") {
+        failed = true;
+        continue;
+      }
+      if (leftOutCooling(d)) {
+        // P57: the cloud was not asked about a cooling rule, so "no match" says nothing about it.
+        held ??= d;
+        continue;
+      }
+      if (onlyHeld(d)) {
+        // The cooldown wrote no new event: keep the earlier verdict (e.g. the cloud's "no").
+        held ??= d;
+        continue;
+      }
+      if (VERDICT_OUTCOMES.has(d.outcome) || stoppedCheck(d)) return fromDecision(d, rules, failed);
+    }
+    if (held) return fromDecision(held, rules, failed);
+    return failed ? { ...NONE, text: "Last check failed", lastCheckFailed: true } : NONE;
+  }
+  const e = events.find((x) => x.sourceId === source.id);
+  return e ? fromEvent(e, rules) : NONE;
+}

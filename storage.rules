@@ -1,9 +1,64 @@
 rules_version = '2';
+// Event snapshots (P10) and escalation clips (P26). A snapshot needs an event whose
+// actions include push or escalate; a clip needs escalate. Only the household
+// primary writes either, once.
 service firebase.storage {
   match /b/{bucket}/o {
-    // Deny all until later items write household rules.
-    match /{allPaths=**} {
-      allow read, write: if false;
+    function household(hid) {
+      return firestore.get(/databases/(default)/documents/households/$(hid)).data;
+    }
+    function role(hid) {
+      return request.auth.uid in household(hid).members
+        ? household(hid).members[request.auth.uid]
+        : "";
+    }
+    function isMember(hid) {
+      return request.auth != null && role(hid) != "";
+    }
+    function isPrimary(hid) {
+      return request.auth != null && (role(hid) == "primary" || role(hid) == "owner");
+    }
+    function pushOrEscalate(hid, eid) {
+      let path = /databases/(default)/documents/households/$(hid)/events/$(eid);
+      return firestore.exists(path)
+        && ({"type": "push"} in firestore.get(path).data.actions
+          || {"type": "escalate"} in firestore.get(path).data.actions);
+    }
+
+    function escalates(hid, eid) {
+      let path = /databases/(default)/documents/households/$(hid)/events/$(eid);
+      return firestore.exists(path)
+        && {"type": "escalate"} in firestore.get(path).data.actions;
+    }
+    function snapshotOk(hid, eid, file) {
+      return file.matches('snapshot[.](jpg|png)')
+        && pushOrEscalate(hid, eid)
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png)');
+    }
+    function clipOk(hid, eid, file) {
+      return file == 'clip.webm'
+        && escalates(hid, eid)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('video/webm.*');
+    }
+
+    match /households/{hid}/events/{eid}/{file} {
+      allow read: if isMember(hid);
+      allow create: if isPrimary(hid)
+        && resource == null
+        && (snapshotOk(hid, eid, file) || clipOk(hid, eid, file));
+      allow update, delete: if false;
+    }
+
+    match /households/{hid}/sounds/{soundId} {
+      allow read: if isMember(hid);
+      allow create: if isPrimary(hid)
+        && resource == null
+        && request.resource.size < 1048576
+        && request.resource.contentType.matches('audio/(mpeg|wav|x-wav|ogg|webm|mp4|aac|x-m4a)');
+      allow update: if false;
+      allow delete: if isPrimary(hid);
     }
   }
 }

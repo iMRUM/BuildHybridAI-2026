@@ -44,6 +44,8 @@ const firebaseConfig = {
 | Remote Config | template with `cloud_model_name` | `remoteconfig.template.json` |
 | Hosting | public dir `web/dist`, SPA rewrite, predeploy builds `web/` | `firebase.json` |
 | FCM | Web Push key pair generated | VAPID key above |
+| TURN relay (P27) | coturn VM `hearthguard-turn` (`us-central1-a`, e2-micro), IP `hearthguard-turn-ip`, firewall `allow-turn`; secrets `turn-shared-secret` and `turn-host`; callable `getIceServers` | `tools/turn/` |
+| Phone sign-in codes (P54) | callables `createSignInCode` / `redeemSignInCode` (App Check enforced); collection `signInCodes` (sha256 ids, client deny-all). `createCustomToken` needs **Service Account Token Creator** for `766983788223-compute@developer.gserviceaccount.com` on itself (granted 2026-11-22 with `gcloud iam service-accounts add-iam-policy-binding`; IAM Credentials API was already on) | `functions/src/signInCodes.ts` |
 | Emulators | auth 9099, firestore 8080, storage 9199, hosting 5000, UI 4000 | `firebase.json` `emulators` |
 
 All CLI commands: `npx -y firebase-tools@latest <command> --project hearthguard-2026`.
@@ -92,6 +94,15 @@ Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shap
 4. reCAPTCHA Enterprise key created; App Check registered for the web app; enforced for AI Logic; debug token `p01-dev` registered.
 5. FCM Web Push key pair generated.
 6. Storage default bucket created in `us-central1` (agent, in Chrome, with the owner's go-ahead).
+
+## Cost limits (P50, 2026-11-22)
+
+Measured and set with the owner's approval; details and read-backs in `docs/evidence/cost.md`.
+
+- Budget alert "hearthguard": now alerts at 25/50/90/100% of ₪30.
+- Firebase AI Logic API per-user rate limit ("Generate content requests per minute per project per user per region"): 50 in every region (was 100).
+- Gemini API "Request limit per model per day for a project", `gemini-3.5-flash-lite`: 10,000 (was 150,000; 2,000 briefly, raised so forgotten demo tabs cannot block judges).
+- Remote Config `cloud_daily_calls` 800, `cloud_daily_frames` 300 per browser, and `cloud_enabled` (set to `false` to stop every cloud model call in the app without a deploy; open tabs re-read it every 15 minutes, so allow up to about 15 minutes).
 7. Project imported into AI Studio; $5 Gemini prepay credits bought (owner).
 
 ## Verification (2026-11-17, `spikes/p01-ailogic-check`)
@@ -109,3 +120,99 @@ Run `bash tools/check-secrets.sh --staged` before committing; it flags UUID-shap
 - Hosted app: "Continue as guest" and "Sign in with Google" each reach the mode picker with "Household ready"; mode screens load and survive a refresh.
 - Negative: a dev build pointed at production with an unregistered debug token gets `AppCheck ... HTTP status: 403` and "Household error: Missing or insufficient permissions".
 - Console App Check metrics (checked ~30 min later): Cloud Firestore 94% verified / 6% unverified (the 6% is the deliberate bad-token test), Enforced; AI Logic 100% verified. Authentication shows "Monitoring" 78% / 22%.
+
+## Storage retention
+
+Event snapshots live at `households/{hid}/events/{eventId}/snapshot.{jpg|png}` and are deleted after 7 days by a bucket lifecycle rule (`storage.lifecycle.json`). The rule is a bucket setting, not part of `firebase deploy`; apply it once by hand:
+
+```
+gcloud storage buckets update gs://hearthguard-2026.firebasestorage.app --lifecycle-file=storage.lifecycle.json
+```
+
+Verify:
+
+```
+gcloud storage buckets describe gs://hearthguard-2026.firebasestorage.app --format="json(lifecycle_config)"
+```
+
+Storage rules (`storage.rules`) allow a snapshot only for events whose actions include push or escalate, written once by the household primary, under 2 MB, jpeg or png. They read Firestore, so the Storage service agent needs Firestore access (Firebase grants this when rules are deployed from the CLI).
+
+Snapshots are fetched cross-origin from the web app, so the bucket needs a CORS config (`storage.cors.json`). Deploy-time step, needed if the snapshot fails to load with a CORS error:
+
+```
+gcloud storage buckets update gs://hearthguard-2026.firebasestorage.app --cors-file=storage.cors.json
+```
+
+## Cloud Functions and push alerts (P10)
+
+`onEventWritten` (us-central1, 2nd gen, nodejs22) sends a web push when an event is `confirmed`, its actions include `{type:"push"}` and `notifiedAt` is null. Deploy (never include `remoteconfig`):
+
+```
+npx -y firebase-tools@latest deploy --project hearthguard-2026 --only functions,hosting,firestore,storage
+```
+
+Deploy notes:
+
+- Run the first `deploy --only storage` interactively and accept the Storage to Firestore role grant. If reads fail afterwards, grant `roles/firebaserules.firestoreServiceAgent` to `service-766983788223@gcp-sa-firebasestorage.iam.gserviceaccount.com`.
+- On the first Functions deploy, expect an Eventarc service-agent permission error (retry after a few minutes) and an Artifact Registry cleanup-policy prompt.
+ Function logs: `npx -y firebase-tools@latest functions:log --only onEventWritten`.
+
+### Push test tool
+
+`functions/scripts/push-test.mjs` writes a confirmed event as the hub does (event first, then the snapshot upload, then `snapshotPath`). It uses Application Default Credentials and project `hearthguard-2026`. The household id is the owner's uid.
+
+```
+node functions/scripts/push-test.mjs --hid <uid>               # push + snapshot
+node functions/scripts/push-test.mjs --hid <uid> --no-snapshot # push only
+node functions/scripts/push-test.mjs --hid <uid> --sound-only  # sound action: no push, no snapshot
+```
+
+It prints the event id and the ISO write time. `--emulator` targets the test emulators (Firestore 8180, Storage 9289), e.g. `npx -y firebase-tools@latest emulators:exec --config firebase.test.json --project hearthguard-2026 --only firestore,storage "node functions/scripts/push-test.mjs --emulator --hid h1"`. `functions/scripts/test-snapshot.jpg` is an original generated gradient.
+
+### Push on Pixel 7a
+
+Verified 2026-11-18 on the owner's Pixel 7a. The alerts view was installed as an app from Chrome, and the phone was signed in with the hub's account.
+
+- **Latency:** the function sent the push 1.4–2.2 s after the event was written (`createdAt` → `notifiedAt`).
+  - With the screen **locked**, the notification reached the lock screen "within a few seconds".
+  - It also arrived with the screen unlocked.
+- **Tapping the notification** opens `/alerts/<hid>/<eventId>` in the installed app.
+  - The snapshot loads.
+  - **Seen it** and **False alarm** write `ack.kind` `seen` / `false_alarm`.
+- **Sound-only event:** no push (`notifiedAt` stays null), no Storage object, and `snapshotPath` stays null.
+- **Duplicate device registrations:** the browser tab and the installed app each registered a token. The first send pruned the stale token, leaving one device.
+- **Deploy-time steps were both needed on this project:**
+  - The Storage service agent lacked `roles/firebaserules.firestoreServiceAgent`. Without it, snapshot reads fail with `storage/unauthorized`, so it was granted by hand.
+  - The bucket needed `storage.cors.json`. Without it, `getBlob` is blocked by CORS.
+  - CORS can take about a minute to take effect after `gcloud storage buckets update`.
+- **"Client is offline":** a phone switching networks (for example when it is plugged into USB) can briefly show "Household error: … client is offline". It recovers on reload.
+
+## Quota project (temporary, Sprint 2)
+
+A second Firebase environment for heavy cloud work, set up 2026-11-21. Design: `docs/superpowers/specs/2026-11-21-quota-project-design.md`.
+
+| | |
+|---|---|
+| Project id | `fbailogic26vrt-3058` (number `820208179144`), Blaze, free (no card) |
+| Account | the Sprint 2 lab account from the Devpost email. Its address and password stay out of the repo (no PII); set `QUOTA_ACCOUNT` to the address (it is in `login:list`) for the commands below. |
+| Expires | about **2026-11-24**. The project is then deleted; nothing judged depends on it. |
+| Web app | "Hearthguard Web (quota)", app id `1:820208179144:web:3353df3037520cb863d2fd` |
+| Hosting | https://fbailogic26vrt-3058.web.app |
+| reCAPTCHA Enterprise key | `hearthguard-quota-web` `6LeVLysuAAAAAEZoo16XsZ0x6hrGAw7ZmLVbPNf9` (localhost, both quota hosting domains) |
+| App Check | enforced for AI Logic (basic; replay off) and Cloud Firestore. Debug token `quota-dev`, value only in the gitignored `web/.env.quota.local` |
+| Services | AI Logic (Gemini Developer API, AI monitoring on), Auth (Anonymous, Google), Firestore and Storage in `us-central1`, Remote Config |
+| Not there | Cloud Functions, push (no VAPID key, so push reports "unsupported"), TURN, the Storage lifecycle and CORS settings |
+
+**How to use it.** Vite mode `quota` selects this project (`web/src/firebase/config.ts`, `selectEnv`). Without a mode, everything stays on `hearthguard-2026`.
+
+| Task | Command (from the repo root) |
+|---|---|
+| Harness, uncapped | `npm --prefix web run harness:quota` (spend is tracked under `hearthguard.quota.spentUsd`, apart from P06's $1.50) |
+| Dev server against the quota backend | `npm --prefix web run dev:quota` (never the emulators) |
+| Deploy the copy | `npx -y firebase-tools@latest deploy --config firebase.quota.json --project quota --account "$QUOTA_ACCOUNT" --only hosting,firestore,storage,remoteconfig --force` |
+
+Notes:
+
+- The CLI has both accounts (`login:list`); the owner's stays the default. Always pass `--project quota --account "$QUOTA_ACCOUNT"`, and never deploy `functions` there.
+- The BuildHybridAI-2026 Chrome profile is managed and shows "Security error" on non-Google sites, the quota web.app included. Use it for the console only; open hosted pages in the owner's profile.
+- For a later sprint account: update `QUOTA` in `config.ts`, the `quota` alias in `.firebaserc`, and this section.

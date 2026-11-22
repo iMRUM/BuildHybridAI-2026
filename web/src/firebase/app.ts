@@ -4,7 +4,10 @@ import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
-import { firebaseConfig, RECAPTCHA_SITE_KEY } from "./config";
+import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
+import { getMessaging, isSupported, type Messaging } from "firebase/messaging";
+import { connectStorageEmulator, getStorage } from "firebase/storage";
+import { ENV, firebaseConfig, RECAPTCHA_SITE_KEY } from "./config";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -24,10 +27,29 @@ export const appCheck = initializeAppCheck(app, {
 });
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+export const storage = getStorage(app);
+export const functions = getFunctions(app, "us-central1");
 
-// Dev talks to the emulators unless VITE_USE_EMULATORS=0.
-export const usingEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS !== "0";
+let messagingPromise: Promise<Messaging | null> | undefined;
+// Lazy and cached: messaging is unavailable in some browsers (e.g. no Push API).
+export function getMessagingIfSupported(): Promise<Messaging | null> {
+  messagingPromise ??= isSupported().then((ok) => (ok ? getMessaging(app) : null));
+  return messagingPromise;
+}
+
+// Dev talks to the emulators unless VITE_USE_EMULATORS=0. The quota project never uses them.
+export const usingEmulators =
+  import.meta.env.DEV && ENV.name === "main" && import.meta.env.VITE_USE_EMULATORS !== "0";
+// Origin of the Storage emulator, or null when talking to the real backend.
+export function storageEmulatorOrigin(): string | null {
+  return usingEmulators ? `http://${location.hostname === "localhost" ? "127.0.0.1" : location.hostname}:9199` : null;
+}
 if (usingEmulators) {
-  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  // The page's own host, so a phone on the LAN reaches the laptop's emulators; but 127.0.0.1 for
+  // localhost, which can resolve to ::1 while the emulators listen on IPv4.
+  const host = location.hostname === "localhost" ? "127.0.0.1" : location.hostname;
+  connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, host, 8080);
+  connectStorageEmulator(storage, host, 9199);
+  connectFunctionsEmulator(functions, host, 5001);
 }

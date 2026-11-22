@@ -1,0 +1,155 @@
+import type { SoundDoc } from "../../../actions/soundsRepo";
+import { BUILTIN_SOUNDS, MAX_ACTIONS, MAX_SPEAK, SOUND_TARGETS, type Action, type SoundTarget } from "../../../rules/model";
+import { TARGET_LONG } from "./describe";
+
+type Flag = "push" | "siren" | "escalate";
+const label = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Push / siren / escalate checkboxes plus repeatable sound and spoken-phrase rows. Escalate needs push. */
+export function ActionsPicker({
+  value,
+  onChange,
+  uploads,
+  onPreview,
+  onPreviewSpeak,
+}: {
+  value: Action[];
+  onChange: (a: Action[]) => void;
+  uploads: SoundDoc[];
+  onPreview?: (sound: string) => void;
+  onPreviewSpeak?: (text: string) => void;
+}) {
+  const has = (t: Flag) => value.some((a) => a.type === t);
+  const toggle = (t: Flag) => {
+    if (has(t)) {
+      // Escalation without a first alert would page the backups for something nobody was told about.
+      const drop = t === "push" ? ["push", "escalate"] : [t];
+      onChange(value.filter((a) => !drop.includes(a.type)));
+    } else onChange([...value, { type: t }]);
+  };
+  const sounds = value.flatMap((a, i) => (a.type === "sound" ? [{ a, i }] : []));
+  const phrases = value.flatMap((a, i) => (a.type === "speak" ? [{ a, i }] : []));
+  const setAt = (i: number, a: Action) => onChange(value.map((x, j) => (j === i ? a : x)));
+  const full = value.length >= MAX_ACTIONS;
+
+  const flag = (t: Flag, text: string, hint?: string, disabled = false) => (
+    <label className="action-flag">
+      <input type="checkbox" checked={has(t)} onChange={() => toggle(t)} disabled={disabled || (!has(t) && full)} />
+      <span>
+        {text}
+        {hint && <span className="field-hint"> {hint}</span>}
+      </span>
+    </label>
+  );
+
+  return (
+    <div className="actions-picker">
+      {flag("push", "Push to phones")}
+      {flag("siren", "Siren on the hub")}
+      {flag("escalate", "Escalate to backup contacts", "if nobody responds in time", !has("push"))}
+      {sounds.map(({ a, i }, n) => (
+        <fieldset key={i} className="sound-row" aria-label={`Sound ${n + 1}`}>
+          <select
+              aria-label="Sound"
+              value={a.sound}
+              onChange={(e) => setAt(i, { ...a, sound: e.target.value })}
+            >
+              <optgroup label="Built-in">
+                {BUILTIN_SOUNDS.map((s) => (
+                  <option key={s} value={s}>
+                    {label(s)}
+                  </option>
+                ))}
+              </optgroup>
+              {uploads.length > 0 && (
+                <optgroup label="Uploaded">
+                  {uploads.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+          </select>
+          <span className="muted small">on</span>
+          <select aria-label="Play on" value={a.on} onChange={(e) => setAt(i, { ...a, on: e.target.value as SoundTarget })}>
+            {SOUND_TARGETS.map((t) => (
+              <option key={t} value={t}>
+                {TARGET_LONG[t]}
+              </option>
+            ))}
+          </select>
+          {onPreview && (
+            <button type="button" className="icon" aria-label="Preview sound" onClick={() => onPreview(a.sound)}>
+              ▶
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon"
+            aria-label="Remove sound"
+            onClick={() => onChange(value.filter((_, j) => j !== i))}
+          >
+            ×
+          </button>
+        </fieldset>
+      ))}
+      {phrases.map(({ a, i }, n) => (
+        <fieldset key={i} className="sound-row" aria-label={`Phrase ${n + 1}`}>
+          <input
+            aria-label="Phrase"
+            value={a.text}
+            maxLength={MAX_SPEAK}
+            placeholder="Off the counter!"
+            onChange={(e) => setAt(i, { ...a, text: e.target.value })}
+          />
+          <span className="muted small">on</span>
+          <select aria-label="Say on" value={a.on} onChange={(e) => setAt(i, { ...a, on: e.target.value as SoundTarget })}>
+            {SOUND_TARGETS.map((t) => (
+              <option key={t} value={t}>
+                {TARGET_LONG[t]}
+              </option>
+            ))}
+          </select>
+          {onPreviewSpeak && (
+            <button
+              type="button"
+              className="icon"
+              aria-label="Preview phrase"
+              disabled={a.text.trim() === ""}
+              onClick={() => onPreviewSpeak(a.text)}
+            >
+              ▶
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon"
+            aria-label="Remove phrase"
+            onClick={() => onChange(value.filter((_, j) => j !== i))}
+          >
+            ×
+          </button>
+        </fieldset>
+      ))}
+      <div>
+        <button
+          type="button"
+          className="compact"
+          disabled={full}
+          onClick={() => onChange([...value, { type: "sound", sound: "bark", on: "detecting" }])}
+        >
+          Add sound
+        </button>{" "}
+        <button
+          type="button"
+          className="compact"
+          disabled={full}
+          onClick={() => onChange([...value, { type: "speak", text: "Off the counter!", on: "detecting" }])}
+        >
+          Add spoken phrase
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,764 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Timestamp } from "firebase/firestore";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { User } from "firebase/auth";
+import type { PushSupport } from "../../alerts/push";
+import { AuthProvider } from "../../auth/AuthProvider";
+import type { EventDoc } from "../../rules/model";
+import { cv, dv, event } from "../hub/fixtures.test-util";
+import { event as baseEvent } from "../hub/fixtures.test-util";
+import { AlertDetail } from "./AlertDetail";
+import { AlertsScreen, type AlertsDeps } from "./AlertsScreen";
+
+const NOW = 1_000_000 + 5_000;
+const auth = { user: { uid: "u1" } as User, loading: false };
+const messaging = vi.fn(async () => ({}) as never);
+const clock = () => NOW;
+
+afterEach(() => vi.restoreAllMocks());
+
+function feed(events: EventDoc[], extra: AlertsDeps = {}) {
+  const deps: AlertsDeps = {
+    hid: "u1",
+    watchEvents: ((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      cb(events);
+      return () => {};
+    }) as never,
+    messaging,
+    pushSupport: (() => "default") as never,
+    enablePush: vi.fn(async () => "granted" as PushSupport),
+    onForeground: async () => () => {},
+    now: clock,
+    ...extra,
+  };
+  render(
+    <AuthProvider value={auth}>
+      <MemoryRouter>
+        <AlertsScreen deps={deps} />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  return deps;
+}
+
+function detail(path: string, ev: EventDoc | null | (() => EventDoc | null), extra: Record<string, unknown> = {}) {
+  let push: (e: EventDoc | null) => void = () => {};
+  const ack = vi.fn(async () => {});
+  const deps = {
+    hid: "u1",
+    watchEvent: ((_db: unknown, _h: string, _id: string, cb: (e: EventDoc | null) => void) => {
+      push = cb;
+      cb(typeof ev === "function" ? ev() : ev);
+      return () => {};
+    }) as never,
+    ack,
+    loadSnapshot: vi.fn(async () => ({ kind: "expired" as const })),
+    loadClip: vi.fn(async () => ({ kind: "expired" as const })),
+    now: clock,
+    ...extra,
+  };
+  const view = render(
+    <AuthProvider value={auth}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/alerts/:hid/:eventId" element={<AlertDetail deps={deps} />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  return { ack, push: (e: EventDoc | null) => act(() => push(e)), deps, ...view };
+}
+
+describe("push card", () => {
+  it("shows the enable card and registers on tap", async () => {
+    const deps = feed([]);
+    const btn = await screen.findByRole("button", { name: "Enable alerts" });
+    expect(screen.getByText(/Get a notification on this phone/)).toBeTruthy();
+    fireEvent.click(btn);
+    expect(deps.enablePush).toHaveBeenCalledWith("u1", "u1");
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+  });
+
+  it("explains blocked and unsupported", async () => {
+    feed([], { pushSupport: (() => "denied") as never });
+    expect(await screen.findByText(/Notifications are blocked/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Enable alerts" })).toBeNull();
+  });
+
+  it("explains unsupported when messaging is missing", async () => {
+    const seen: boolean[] = [];
+    feed([], {
+      messaging: async () => null,
+      pushSupport: ((env: { messagingSupported: boolean }) => {
+        seen.push(env.messagingSupported);
+        return "unsupported";
+      }) as never,
+    });
+    expect(await screen.findByText(/can't receive push alerts/)).toBeTruthy();
+    expect(seen).toEqual([false]);
+    expect(screen.queryByRole("button", { name: "Enable alerts" })).toBeNull();
+  });
+
+  it("shows an error line when enabling fails", async () => {
+    feed([], { enablePush: vi.fn(async () => Promise.reject(new Error("boom"))) });
+    fireEvent.click(await screen.findByRole("button", { name: "Enable alerts" }));
+    expect(await screen.findByText("Couldn't enable alerts: boom")).toBeTruthy();
+  });
+
+  it("refreshes the token on mount when already granted", async () => {
+    const refreshPush = vi.fn(async () => "granted" as PushSupport);
+    const deps = feed([], { pushSupport: (() => "granted") as never, refreshPush });
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+    await waitFor(() => expect(refreshPush).toHaveBeenCalledWith("u1", "u1"));
+    expect(refreshPush).toHaveBeenCalledTimes(1);
+    expect(deps.enablePush).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh when not granted", async () => {
+    const refreshPush = vi.fn(async () => "default" as PushSupport);
+    feed([], { refreshPush });
+    await screen.findByRole("button", { name: "Enable alerts" });
+    expect(refreshPush).not.toHaveBeenCalled();
+  });
+
+  it("shows the error and a retry button when the refresh fails", async () => {
+    const refreshPush = vi.fn(async () => Promise.reject(new Error("No push token")));
+    const enablePush = vi.fn(async () => "granted" as PushSupport);
+    feed([], { pushSupport: (() => "granted") as never, refreshPush, enablePush });
+    expect(await screen.findByText("Couldn't enable alerts: No push token")).toBeTruthy();
+    expect(screen.queryByText("Alerts are on for this device.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enable alerts" }));
+    expect(enablePush).toHaveBeenCalledWith("u1", "u1");
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+    expect(screen.queryByText(/Couldn't enable alerts/)).toBeNull();
+  });
+
+  it("disables the button while a request is pending", async () => {
+    let done: (s: PushSupport) => void = () => {};
+    const enablePush = vi.fn(() => new Promise<PushSupport>((r) => (done = r)));
+    feed([], { enablePush });
+    const btn = (await screen.findByRole("button", { name: "Enable alerts" })) as HTMLButtonElement;
+    fireEvent.click(btn);
+    await waitFor(() => expect(btn.disabled).toBe(true));
+    fireEvent.click(btn);
+    expect(enablePush).toHaveBeenCalledTimes(1);
+    await act(async () => done("granted"));
+    expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+  });
+});
+
+describe("feed", () => {
+  it("lists events newest first with ack badges and muted pending", async () => {
+    feed([
+      event({ id: "e3", ruleName: "Newest", alertText: "Smoke near the stove" }),
+      event({
+        id: "e2",
+        ruleName: "Middle",
+        ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "false_alarm" },
+      }),
+      event({ id: "e1", ruleName: "Oldest", status: "pending", alertText: null }),
+    ]);
+    const links = await screen.findAllByRole("link");
+    expect(links.map((l) => l.textContent)).toEqual([
+      expect.stringContaining("Newest"),
+      expect.stringContaining("Middle"),
+      expect.stringContaining("Oldest"),
+    ]);
+    expect(links[0].getAttribute("href")).toBe("/alerts/u1/e3");
+    expect(links[0].textContent).toContain("Smoke near the stove");
+    expect(screen.getByText("False alarm")).toBeTruthy();
+    expect(links[2].className).toContain("muted");
+    // Fixed row structure: title and room, text, a meta line with the time, then the badges.
+    expect(links[0].querySelector(".alert-row-title")?.textContent).toBe("Newest");
+    expect(links[0].querySelector(".alert-meta")?.textContent).toMatch(/ · /);
+    expect(links[1].querySelector(".alert-row-tags")?.textContent).toContain("False alarm");
+    expect(links[0].className).not.toContain("muted");
+  });
+
+  it("says when there are no alerts", async () => {
+    feed([]);
+    expect(await screen.findByText("No alerts yet.")).toBeTruthy();
+  });
+
+  it("shows an error with Retry that re-subscribes", async () => {
+    const watch = vi.fn((_db: unknown, _hid: string, _cb: unknown, opts: { onError?: (e: Error) => void }) => {
+      if (watch.mock.calls.length === 1) opts.onError?.(new Error("offline"));
+      return () => {};
+    });
+    feed([], { watchEvents: watch as never });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Couldn't load alerts: offline");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(watch).toHaveBeenCalledTimes(2));
+  });
+
+  it("explains the empty feed", async () => {
+    feed([]);
+    expect(await screen.findByText("When something needs your attention, it shows up here.")).toBeTruthy();
+  });
+
+  it("marks where each alert was decided", async () => {
+    feed([event({ id: "a", cloud: null }), event({ id: "b", cloud: cv(true) }), event({ id: "c", device: null, cloud: cv(true) })]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].querySelector(".badge-device")?.textContent).toBe("On the laptop");
+    expect(links[1].querySelector(".badge-cloud")?.textContent).toBe("Cloud confirmed");
+    expect(links[2].querySelector(".badge-cloud")?.textContent).toBe("Heard in the cloud");
+  });
+
+  it("unanswered critical rows are open, answered ones quiet", async () => {
+    feed([
+      event({ id: "a" }),
+      event({ id: "b", ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }),
+      event({ id: "c", severity: "warning" }),
+    ]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].className).toContain("open");
+    expect(links[1].className).not.toContain("open");
+    expect(links[2].className).not.toContain("open");
+  });
+
+  it("has no uppercase severity label", async () => {
+    feed([event({ id: "a" })]);
+    await screen.findAllByRole("link");
+    expect(screen.queryByText("critical")).toBeNull();
+  });
+
+  it("shows a dismissible banner for a foreground push", async () => {
+    let fire: (t: string) => void = () => {};
+    feed([], {
+      onForeground: async (cb) => {
+        fire = cb;
+        return () => {};
+      },
+    });
+    await screen.findByText("No alerts yet.");
+    act(() => fire("Unattended fire — Kitchen"));
+    expect(screen.getByText(/New alert: Unattended fire — Kitchen/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/New alert:/)).toBeNull();
+  });
+});
+
+describe("read aloud (P35)", () => {
+  it("read aloud speaks the alert text and shows progress", async () => {
+    let done!: () => void;
+    const speak = vi.fn(() => new Promise<void>((r) => (done = r)));
+    detail("/alerts/u1/e1", event({ alertText: "Smoke near the stove" }), { speak });
+    fireEvent.click(await screen.findByRole("button", { name: "Read aloud" }));
+    expect(speak).toHaveBeenCalledWith("Smoke near the stove");
+    expect(screen.getByRole("button", { name: "Speaking…" })).toBeDisabled();
+    done();
+    expect(await screen.findByRole("button", { name: "Read aloud" })).toBeEnabled();
+  });
+
+  it("shows an error when speaking fails", async () => {
+    const speak = vi.fn(async () => Promise.reject(new Error("speech limit")));
+    detail("/alerts/u1/e1", event({ alertText: "Smoke" }), { speak });
+    fireEvent.click(await screen.findByRole("button", { name: "Read aloud" }));
+    expect(await screen.findByText(/Couldn't read it aloud: speech limit/)).toBeTruthy();
+  });
+
+  it("has no Read aloud button without alert text", async () => {
+    detail("/alerts/u1/e1", event({ alertText: null }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: "Read aloud" })).toBeNull();
+  });
+});
+
+describe("detail", () => {
+  it("leads with a severity header holding the rule name, room and time", async () => {
+    detail("/alerts/u1/e1", event({ severity: "critical" }));
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    const head = h1.closest(".alert-head");
+    expect(head?.className).toContain("sev-critical");
+    expect(head?.textContent).toContain("Critical alert");
+    expect(head?.textContent).toContain("Kitchen · ");
+  });
+
+  it("critical detail shows the red block with room, clock time, title and text", async () => {
+    detail("/alerts/u1/e1", event({ severity: "critical" }));
+    const head = (await screen.findByRole("heading", { level: 1, name: "Unattended fire" })).closest(".alert-head");
+    const time = new Date(1_000_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    expect(head?.querySelector(".alert-meta")?.textContent).toBe(`Kitchen · ${time}`);
+    expect(head?.textContent).toContain("Smoke near the stove");
+    expect(screen.queryByText(/^critical$/i)).toBeNull();
+  });
+
+  it("a warning has no red block and no Critical alert label", async () => {
+    detail("/alerts/u1/e1", event({ severity: "warning" }));
+    const head = (await screen.findByRole("heading", { level: 1 })).closest(".alert-head");
+    expect(head?.className).toContain("sev-warning");
+    expect(screen.queryByText("Critical alert")).toBeNull();
+    expect(document.querySelector(".escalation")).toBeNull();
+  });
+
+  it("acks Seen it once", async () => {
+    const { ack, push } = detail("/alerts/u1/e1", event());
+    fireEvent.click(await screen.findByRole("button", { name: "Seen it" }));
+    expect(ack).toHaveBeenCalledWith("u1", "e1", "seen");
+    expect(ack).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Seen it" }) as HTMLButtonElement).disabled).toBe(false));
+    push(event({ ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }));
+    expect(screen.queryByRole("button", { name: "Seen it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "False alarm" })).toBeNull();
+    expect(screen.getByText(/Marked Seen/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All alerts" })).toBeTruthy();
+  });
+
+  it("shows the on-device and cloud verdicts in one line", async () => {
+    const a = detail("/alerts/u1/e1", event({ device: { ...dv, confidence: 0.82 }, cloud: cv(true) }));
+    expect(await screen.findByText("On-device: match 82% · Cloud: confirmed 90%")).toBeTruthy();
+    a.unmount();
+    const b = detail("/alerts/u1/e1", event({ device: null, cloud: cv(false) }));
+    expect(await screen.findByText("On-device: — · Cloud: rejected 90%")).toBeTruthy();
+    b.unmount();
+    detail("/alerts/u1/e1", event({ device: { ...dv, match: false, confidence: 0.3 }, cloud: null }));
+    expect(await screen.findByText("On-device: no match 30% · Cloud: —")).toBeTruthy();
+  });
+
+  it("shows uploading, stayed-home and expired states", async () => {
+    const push = { type: "push" } as never;
+    const a = detail("/alerts/u1/e1", event({ actions: [push], createdAt: Timestamp.fromMillis(NOW - 5_000) }));
+    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    a.unmount();
+
+    const b = detail("/alerts/u1/e1", event({ actions: [] }));
+    expect(await screen.findByText("No snapshot — this event's image stayed in the home.")).toBeTruthy();
+    b.unmount();
+
+    detail("/alerts/u1/e1", event({ actions: [push], snapshotPath: "households/u1/events/e1/snapshot.jpg" }));
+    expect(await screen.findByText(/Snapshot expired/)).toBeTruthy();
+  });
+
+  it("revokes the snapshot object URL on unmount", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const loadSnapshot = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:abc" }));
+    const v = detail("/alerts/u1/e1", event({ snapshotPath: "households/u1/events/e1/snapshot.jpg" }), { loadSnapshot });
+    await waitFor(() => expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:abc"));
+    expect(revoke).not.toHaveBeenCalled();
+    v.unmount();
+    expect(revoke).toHaveBeenCalledWith("blob:abc");
+  });
+
+  it("loads the snapshot once even when the loader is unstable and the screen re-renders", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      const calls = vi.fn();
+      const ev = event({ snapshotPath: "households/u1/events/e1/snapshot.jpg" });
+      let n = 0;
+      let tick = 0;
+      const deps = {
+        hid: "u1",
+        watchEvent: ((_d: unknown, _h: string, _i: string, cb: (e: EventDoc | null) => void) => {
+          cb(ev);
+          return () => {};
+        }) as never,
+        ack: vi.fn(async () => {}),
+        get loadSnapshot() {
+          // a new function on every read, like the inline default in production
+          return async (p: string) => {
+            calls(p);
+            return { kind: "loaded" as const, url: `blob:${n++}` };
+          };
+        },
+        now: () => NOW + 1000 * ++tick, // moves each tick so the screen really re-renders
+      };
+      render(
+        <AuthProvider value={auth}>
+          <MemoryRouter initialEntries={["/alerts/u1/e1"]}>
+            <Routes>
+              <Route path="/alerts/:hid/:eventId" element={<AlertDetail deps={deps} />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>,
+      );
+      await act(async () => {});
+      expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:0");
+      await act(async () => {
+        vi.advanceTimersByTime(30_000);
+      });
+      expect(calls).toHaveBeenCalledTimes(1);
+      expect(revoke).not.toHaveBeenCalled();
+      expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:0");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("plays the escalation clip with the snapshot as its poster", async () => {
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const loadSnapshot = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:snap" }));
+    const loadClip = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:clip" }));
+    detail(
+      "/alerts/u1/e1",
+      event({ actions: [{ type: "escalate" }], snapshotPath: "households/u1/events/e1/snapshot.jpg", clipPath: "households/u1/events/e1/clip.webm" }),
+      { loadSnapshot, loadClip },
+    );
+    const video = (await screen.findByLabelText("Clip: Unattended fire in Kitchen")) as HTMLVideoElement;
+    await waitFor(() => expect(video.getAttribute("src")).toBe("blob:clip"));
+    expect(loadClip).toHaveBeenCalledWith("households/u1/events/e1/clip.webm");
+    expect(video.controls).toBe(true);
+    expect(video.muted).toBe(true);
+    expect(video.loop).toBe(true);
+    expect(video.hasAttribute("playsinline")).toBe(true);
+    await waitFor(() => expect(video.getAttribute("poster")).toBe("blob:snap"));
+  });
+
+  it("shows clip uploading for a fresh escalate event, nothing for push-only, and expired", async () => {
+    const at = Timestamp.fromMillis(NOW - 5_000);
+    const a = detail("/alerts/u1/e1", event({ actions: [{ type: "escalate" }], createdAt: at }));
+    expect(await screen.findByText("Clip uploading…")).toBeTruthy();
+    a.unmount();
+
+    const b = detail("/alerts/u1/e1", event({ actions: [{ type: "push" }], createdAt: at }));
+    await screen.findByText("Snapshot uploading…");
+    expect(screen.queryByText(/Clip/)).toBeNull();
+    expect(document.querySelector("video")).toBeNull();
+    b.unmount();
+
+    detail("/alerts/u1/e1", event({ actions: [{ type: "escalate" }], clipPath: "households/u1/events/e1/clip.webm" }));
+    expect(await screen.findByText("Clip expired (deleted after 7 days).")).toBeTruthy();
+  });
+
+  it("flips uploading to the image when snapshotPath arrives live", async () => {
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const loadSnapshot = vi.fn(async () => ({ kind: "loaded" as const, url: "blob:live" }));
+    const push = { type: "push" } as never;
+    const at = Timestamp.fromMillis(NOW - 5_000);
+    const v = detail("/alerts/u1/e1", event({ actions: [push], createdAt: at }), { loadSnapshot });
+    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    v.push(event({ actions: [push], createdAt: at, snapshotPath: "households/u1/events/e1/snapshot.jpg" }));
+    await waitFor(() => expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:live"));
+    expect(screen.queryByText("Snapshot uploading…")).toBeNull();
+  });
+
+  it("shows an error when the snapshot loader rejects", async () => {
+    detail("/alerts/u1/e1", event({ snapshotPath: "households/u1/events/e1/snapshot.jpg" }), {
+      loadSnapshot: async () => Promise.reject(new Error("offline")),
+    });
+    expect(await screen.findByText(/Couldn't load the snapshot: offline/)).toBeTruthy();
+  });
+
+  it("refuses another household and missing events", async () => {
+    const a = detail("/alerts/other/e1", event());
+    expect(a.deps.watchEvent).toBeDefined();
+    expect(await screen.findByText("This alert belongs to another household.")).toBeTruthy();
+    a.unmount();
+    detail("/alerts/u1/e1", null);
+    expect(await screen.findByText("This alert no longer exists.")).toBeTruthy();
+  });
+});
+
+describe("escalation countdown", () => {
+  const event = (p: Partial<EventDoc> = {}) => baseEvent({ actions: [{ type: "escalate" }], ...p });
+  const household = (myRole: "primary" | "secondary" = "primary") => ({
+    members: { u1: "primary" as const, u2: "secondary" as const },
+    settings: { unattendedWindowSec: 120, escalateAfterSec: 60 },
+    myRole,
+  });
+  const profiles = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+    cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }]);
+    return () => {};
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("counts down to the backup contact, once a second", () => {
+    vi.useFakeTimers();
+    let t = NOW;
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: household(),
+      watchProfiles: profiles,
+      now: () => t,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe("If nobody answers, Dana gets this alert in 0:42.");
+    t += 1000;
+    act(() => vi.advanceTimersByTime(1000));
+    expect(document.querySelector(".escalation")?.textContent).toContain("0:41");
+  });
+
+  it("the ticking countdown is not a live region (screen readers would read it every second)", () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: household(),
+      watchProfiles: profiles,
+    });
+    const box = document.querySelector(".escalation")!;
+    expect(box.getAttribute("role")).toBeNull();
+    expect(box.getAttribute("aria-live")).toBeNull();
+    expect(box.closest("[aria-live],[role=status]")).toBeNull();
+  });
+
+  it("no countdown on a critical alert without an escalate action", () => {
+    detail("/alerts/u1/e1", event({ actions: [] }), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")).toBeNull();
+  });
+
+  it("a backup contact is told the alert comes to them", () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), {
+      household: { ...household("secondary"), members: { o: "primary", u1: "secondary" } },
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe("If nobody answers, this comes to you in 0:42.");
+  });
+
+  it("hides the countdown once acked", () => {
+    const { push } = detail("/alerts/u1/e1", event(), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")).not.toBeNull();
+    push(event({ ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }));
+    expect(document.querySelector(".escalation")).toBeNull();
+    expect(screen.getByText(/Marked Seen/)).toBeTruthy();
+  });
+
+  it("says sent after escalation", () => {
+    const at = 1_000_000 + 61_000;
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(at) }), { household: household(), watchProfiles: profiles });
+    const time = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    expect(document.querySelector(".escalation")?.textContent).toBe(`Sent to Dana at ${time}.`);
+  });
+
+  it("says it couldn't reach the backup when no device had alerts on (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: household(),
+      watchProfiles: profiles,
+    });
+    const text = document.querySelector(".escalation")?.textContent;
+    expect(text).toBe("Couldn't reach Dana. Alerts aren't turned on on their phone.");
+    expect(text).not.toContain("Sent to");
+  });
+
+  it("says phones, plural, when several backups could not be reached (P52)", () => {
+    const two = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }, { uid: "u3", displayName: "Sam" }]);
+      return () => {};
+    });
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: { ...household(), members: { u1: "primary", u2: "secondary", u3: "secondary" } },
+      watchProfiles: two,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      "Couldn't reach your backup contacts. Alerts aren't turned on on their phones.",
+    );
+  });
+
+  it("names who got it and who didn't (P60)", () => {
+    const two = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }, { uid: "u3", displayName: "Sam" }]);
+      return () => {};
+    });
+    const at = 1_061_000;
+    detail(
+      "/alerts/u1/e1",
+      event({ escalatedAt: Timestamp.fromMillis(at), escalationResult: "sent", escalationRecipients: { u2: "sent", u3: "no-devices" } }),
+      { household: { ...household(), members: { u1: "primary", u2: "secondary", u3: "secondary" } }, watchProfiles: two },
+    );
+    const time = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      `Sent to Dana at ${time}. Couldn't reach Sam. Alerts aren't turned on on their phone.`,
+    );
+  });
+
+  it("tells a backup contact it came to them when another backup was missed (P60)", () => {
+    detail(
+      "/alerts/u1/e1",
+      event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "sent", escalationRecipients: { u1: "sent", u2: "failed" } }),
+      { household: household("secondary"), watchProfiles: profiles },
+    );
+    expect(document.querySelector(".escalation")?.textContent).toBe("Nobody answered in time, so this came to you.");
+  });
+
+  it("says it couldn't reach the backup once the backend gave up (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalationResult: "failed" }), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")?.textContent).toBe("Couldn't reach Dana.");
+  });
+
+  it("tells a backup contact the alert did not reach their phone (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: household("secondary"),
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      "Nobody answered in time, but this didn't reach your phone. Alerts are off on it.",
+    );
+  });
+
+  it("tells a backup contact it came to them", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000) }), {
+      household: household("secondary"),
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe("Nobody answered in time, so this came to you.");
+  });
+
+  it("with no backup contact, offers a primary the household link", () => {
+    detail("/alerts/u1/e1", event());
+    expect(document.querySelector(".escalation")?.textContent).toBe("No backup contact yet. Add one");
+    expect(screen.getByRole("link", { name: "Add one" }).getAttribute("href")).toBe("/household");
+  });
+
+  it("guest: no profile subscription", () => {
+    const spy = vi.fn(profiles);
+    render(
+      <AuthProvider value={{ user: { uid: "u1", isAnonymous: true } as User, loading: false }}>
+        <MemoryRouter initialEntries={["/alerts/u1/e1"]}>
+          <Routes>
+            <Route
+              path="/alerts/:hid/:eventId"
+              element={
+                <AlertDetail
+                  deps={{
+                    hid: "u1",
+                    household: household(),
+                    watchProfiles: spy as never,
+                    watchEvent: ((_d: unknown, _h: string, _i: string, cb: (e: EventDoc | null) => void) => {
+                      cb(event());
+                      return () => {};
+                    }) as never,
+                    ack: vi.fn(async () => {}),
+                    loadSnapshot: async () => ({ kind: "expired" as const }),
+                    now: clock,
+                  }}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    expect(spy).not.toHaveBeenCalled();
+    expect(document.querySelector(".escalation")?.textContent).toContain("No backup contact yet.");
+  });
+});
+
+describe("joined household", () => {
+  const sAuth = { user: { uid: "s" } as User, loading: false };
+
+  it("feed watches the owner's household and registers push as the member", async () => {
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const refreshPush = vi.fn(async () => {});
+    render(
+      <AuthProvider value={sAuth}>
+        <MemoryRouter>
+          <AlertsScreen
+            deps={{
+              hid: "o",
+              watchEvents: watchEvents as never,
+              messaging,
+              pushSupport: (() => "granted") as never,
+              enablePush: vi.fn(async () => "granted" as PushSupport),
+              refreshPush: refreshPush as never,
+              onForeground: async () => () => {},
+              now: clock,
+            }}
+          />
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(refreshPush).toHaveBeenCalledWith("o", "s"));
+    expect(watchEvents.mock.calls[0][1]).toBe("o");
+  });
+
+  function detailAs(path: string) {
+    render(
+      <AuthProvider value={sAuth}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route
+              path="/alerts/:hid/:eventId"
+              element={
+                <AlertDetail
+                  deps={{
+                    hid: "o",
+                    watchEvent: ((_d: unknown, _h: string, _i: string, cb: (e: EventDoc | null) => void) => {
+                      cb(event());
+                      return () => {};
+                    }) as never,
+                    ack: vi.fn(async () => {}),
+                    loadSnapshot: async () => ({ kind: "expired" as const }),
+                    now: clock,
+                  }}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+  }
+
+  it("detail opens the owner's alert for a member", async () => {
+    detailAs("/alerts/o/e1");
+    expect(await screen.findByRole("button", { name: "Seen it" })).toBeTruthy();
+    expect(screen.queryByText("This alert belongs to another household.")).toBeNull();
+  });
+
+  it("detail still refuses a different household", async () => {
+    detailAs("/alerts/x/e1");
+    expect(await screen.findByText("This alert belongs to another household.")).toBeTruthy();
+  });
+});
+
+describe("voice check-in on the alert (P34)", () => {
+  const fall = (extra: Partial<EventDoc> = {}) =>
+    event({ ruleId: "person-fallen", ruleName: "Person fallen", createdAt: Timestamp.fromMillis(NOW - 5_000), ...extra });
+  const at = Timestamp.fromMillis(NOW - 1_000);
+
+  it("shows each outcome with the transcript line", async () => {
+    const a = detail("/alerts/u1/e1", fall({ checkin: { outcome: "ok", transcript: "I'm fine, just slipped", at } }));
+    expect(await screen.findByText("Check-in: says they're OK")).toBeTruthy();
+    expect(screen.getByText("Heard: I'm fine, just slipped")).toBeTruthy();
+    a.unmount();
+    const b = detail("/alerts/u1/e1", fall({ checkin: { outcome: "needs-help", transcript: "help me", at } }));
+    expect(await screen.findByText("Check-in: asked for help")).toBeTruthy();
+    expect(screen.getByText("Heard: help me")).toBeTruthy();
+    b.unmount();
+    detail("/alerts/u1/e1", fall({ checkin: { outcome: "no-answer", transcript: "", at } }));
+    expect(await screen.findByText("Check-in: no answer")).toBeTruthy();
+    expect(screen.queryByText(/Heard:/)).toBeNull();
+  });
+
+  it("says it is checking in on a fresh fall with no result yet, and nothing once it is old", async () => {
+    const a = detail("/alerts/u1/e1", fall());
+    expect(await screen.findByText("Checking in by voice…")).toBeTruthy();
+    a.unmount();
+    detail("/alerts/u1/e1", fall({ createdAt: Timestamp.fromMillis(NOW - 61_000) }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/Check-in|Checking in/)).toBeNull();
+  });
+
+  it("shows nothing about a check-in for other rules", async () => {
+    detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 5_000) }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/Check-in|Checking in/)).toBeNull();
+  });
+});
+
+describe("no phone got it (P61)", () => {
+  const copy = "No phone got this alert. Alerts aren't turned on on a main contact's phone.";
+
+  it("the detail says no phone got the alert", async () => {
+    detail("/alerts/u1/e1", event({ notifyResult: "no-devices" }));
+    const line = await screen.findByText(copy);
+    expect(line.getAttribute("role")).toBe("status");
+  });
+
+  it("the detail says nothing when the push went out, or on events from before P61", async () => {
+    const a = detail("/alerts/u1/e1", event({ notifyResult: "sent" }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/No phone got this alert/)).toBeNull();
+    a.unmount();
+    detail("/alerts/u1/e1", event());
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/No phone got this alert/)).toBeNull();
+  });
+
+  it("the feed labels a row whose alert reached no phone", async () => {
+    feed([event({ id: "e2", ruleName: "Missed", notifyResult: "no-devices" }), event({ id: "e1", ruleName: "Old" })]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].querySelector(".alert-row-tags")?.textContent).toContain("No phone alerted");
+    expect(links[1].textContent).not.toContain("No phone alerted");
+  });
+});

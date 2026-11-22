@@ -1,0 +1,27 @@
+/* Household and join (P13; P15 polish; P42 Lamplight). Tokens and shared components in styles.css. */
+.join, .household { max-width: 36rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s3); align-items: stretch; }
+.household h1 { margin: 0; }
+.household .panel { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; padding: var(--s4); }
+.household h2 { margin: 0; font-size: var(--t-lg); }
+.household .panel > p { margin: 0; }
+.household button { min-height: 44px; }
+.household ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--s2); width: 100%; }
+.household li {
+  display: flex; gap: var(--s2) var(--s3); align-items: center; flex-wrap: wrap;
+  padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--soft);
+}
+.member-name { font-weight: 700; flex: 1 1 auto; min-width: 8rem; }
+.household li .pill { font-size: var(--t-sm); }
+.household li button { padding: 0.4rem 0.85rem; }
+.household label { display: flex; flex-direction: column; gap: var(--s1); font-weight: 700; font-size: var(--t-sm); }
+.household label input { max-width: 8rem; min-height: 44px; font-weight: 400; }
+.invite { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s3); width: 100%; border: 1px dashed var(--accent-line); border-radius: var(--r-md); }
+.invite img { background: #fff; border-radius: var(--r-sm); padding: var(--s2); }
+.invite-link { word-break: break-all; margin: 0; font-size: var(--t-sm); }
+/* Join: one centred card with the lantern. */
+.join { padding: var(--s5) var(--s4); align-items: center; text-align: center; }
+.join h1 { margin: 0; font-size: var(--t-xl); }
+.join p { margin: 0; line-height: 1.5; }
+.join button { min-height: 48px; }
+.join-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s3); }
+.join-buttons button { min-width: 8rem; }

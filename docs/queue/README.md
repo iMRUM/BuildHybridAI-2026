@@ -1,6 +1,6 @@
 # Hearthguard — Work Queue
 
-**Purpose.** Hearthguard is an entry for the #BuildHybridAI 2026 hackathon (Firebase AI Logic). It is a private home-safety monitor that turns a laptop and phones into cameras and microphones, detects unattended fire, falls, a crying baby, and user-defined events ("cat on the counter → bark"), and alerts or acts on them. It uses on-device Gemini Nano and escalates to cloud Gemini. As of 2026-11-17 only the approved project design exists. This queue takes it to a submitted, winning-quality entry by 2026-11-29: phase A foundations, B the hub sees, C the hub acts and alerts, D ready to win.
+**Purpose.** Hearthguard is an entry for the #BuildHybridAI 2026 hackathon (Firebase AI Logic). It is a private home-safety monitor that turns a laptop and phones into cameras and microphones, detects unattended fire, falls, a crying baby, and user-defined events ("cat on the counter → bark"), and alerts or acts on them. It uses on-device Gemini Nano and escalates to cloud Gemini. As of 2026-11-17 only the approved project design exists. This queue takes it to a submitted, winning-quality entry by 2026-11-29: phase A foundations, B the hub sees, C the hub acts and alerts, D ready to win. On 2026-11-21 phase D gained P33-P38 from a Devpost site review (spec §10): voice check-in, spoken alerts, `PREFER_ON_DEVICE` text assistants, generated demo clips, an accuracy report and the judge path. Also on 2026-11-21 it gained P39-P43, a UI/UX redesign driven by four design skills (frontend-design, ui-ux-pro-max, Vercel web-design-guidelines, Impeccable), which the demo video waits for. Still on 2026-11-21 it gained P44-P51, a quota push before Mon 2026-11-23 23:59 PT: a Sprint 3 request, a bigger generated eval set, a cost/quality sweep, a smoke-alarm beep filter, text and voice evals, a judge-session cost model and generated media.
 
 **How this is used.** Run `/pick` in as many terminals as you like, all opened in
 the project root. Each one recommends the next item, claims it, creates
@@ -40,9 +40,10 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Platform: one TypeScript web app (Vite + React) for Chrome. No native apps.
 - No ML outside Firebase AI Logic. Triggers are plain signal processing.
 - On-device Nano accepts only single-turn text plus a JPEG/PNG image (about 9k tokens), with JSON output. Audio and multi-frame checks go to the cloud.
-- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota account (if approved) runs about 2026-11-19 to 2026-11-22.
+- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Mon 2026-11-23 midnight PT (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
+- Generated assets (owner, 2026-11-22): every AI-generated asset (Veo, Lyria, Gemini image or TTS) from any item goes in `assets/generated/<item id>/`, with a `LICENSES.md` listing each file as "Synthetic (generated)" with its model, date and prompt. Tools may keep working copies elsewhere, but the canonical copy lands there. A timer on the Pi (never the laptop) pulls `master` and uploads that folder to the owner's Google Drive every two hours (`tools/drive-upload/`).
 
 ## Settled — do not reopen
 
@@ -72,23 +73,70 @@ short label for grouping.
 | P01 | [Firebase project setup](items/P01-firebase-project-setup.md) | done |  | firebase/, hosted:firebase | A |
 | P02 | [On-device Nano spike (go/no-go)](items/P02-on-device-nano-spike-go-no-go.md) | done | P01 | spikes/nano | A |
 | P03 | [App shell and deploy](items/P03-app-shell-and-deploy.md) | done | P01 | web/, firestore.rules, hosted:firebase | A |
-| P04 | [Demo footage and sounds](items/P04-demo-footage-and-sounds.md) | todo |  | assets/ | A |
-| P05 | [Rules and events model](items/P05-rules-and-events-model.md) | todo | P03 | web/src/rules, firestore.rules | B |
-| P06 | [Cloud verifier and audio rules](items/P06-cloud-verifier-and-audio-rules.md) | todo | P02, P05 | web/src/inference/cloud, tools/harness | C |
-| P07 | [Sources and triggers](items/P07-sources-and-triggers.md) | todo | P03 | web/src/sources, web/src/triggers | B |
-| P08 | [On-device router and hybrid loop](items/P08-on-device-router-and-hybrid-loop.md) | todo | P02, P05, P06, P07 | web/src/inference/router | B |
-| P09 | [Hub dashboard](items/P09-hub-dashboard.md) | todo | P05, P07 | web/src/ui/hub | B |
-| P10 | [Push alerts and alerts view](items/P10-push-alerts-and-alerts-view.md) | todo | P05 | functions/, web/src/ui/alerts, firestore.rules, hosted:firebase | C |
-| P21 | [Sign-in return and shell polish](items/P21-sign-in-return-and-shell-polish.md) | todo |  | web/src/auth, web/src/ui/shell | C |
-| P11 | [Phone camera node](items/P11-phone-camera-node.md) | todo | P07 | web/src/ui/node, web/src/sources/webrtc | C |
-| P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | todo | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
-| P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | todo | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
+| P04 | [Demo footage and sounds](items/P04-demo-footage-and-sounds.md) | waiting |  | assets/ | A |
+| P05 | [Rules and events model](items/P05-rules-and-events-model.md) | done | P03 | web/src/rules, firestore.rules | B |
+| P06 | [Cloud verifier and audio rules](items/P06-cloud-verifier-and-audio-rules.md) | done | P02, P05 | web/src/inference/cloud, tools/harness | C |
+| P07 | [Sources and triggers](items/P07-sources-and-triggers.md) | done | P03 | web/src/sources, web/src/triggers | B |
+| P08 | [On-device router and hybrid loop](items/P08-on-device-router-and-hybrid-loop.md) | done | P02, P05, P06, P07 | web/src/inference/router | B |
+| P09 | [Hub dashboard](items/P09-hub-dashboard.md) | done | P05, P07 | web/src/ui/hub | B |
+| P22 | [Wire the router into the hub](items/P22-wire-the-router-into-the-hub.md) | done | P08, P09 | web/src/ui/hub | B |
+| P23 | [Tile shows the fire verdict the router decided](items/P23-tile-shows-the-fire-verdict-the-router-d.md) | done |  | web/src/ui/hub, web/src/inference/router | B |
+| P10 | [Push alerts and alerts view](items/P10-push-alerts-and-alerts-view.md) | done | P05 | functions/, web/src/ui/alerts, firestore.rules, hosted:firebase | C |
+| P24 | [Hub uploads event snapshots](items/P24-hub-uploads-event-snapshots.md) | done | P10, P22 | web/src/inference/router, web/src/alerts | C |
+| P21 | [Sign-in return and shell polish](items/P21-sign-in-return-and-shell-polish.md) | done |  | web/src/auth, web/src/ui/shell | C |
+| P11 | [Phone camera node](items/P11-phone-camera-node.md) | done | P07 | web/src/ui/node, web/src/sources/webrtc | C |
+| P27 | [Phone node on home Wi-Fi: TURN fallback and ICE-failure hint](items/P27-phone-node-on-home-wi-fi-turn-fallback.md) | done | P11 | web/src/sources/webrtc, web/src/ui/node, functions/, hosted:firebase | C |
+| P25 | [Fire verdict flips to "people present" mid-clip](items/P25-fire-verdict-flips-to-people-present-mid.md) | done |  | web/src/rules, web/src/inference/router | C |
+| P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | done | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
+| P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | done | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
+| P29 | [index.html no-cache on Hosting](items/P29-index-html-no-cache-on-hosting.md) | done |  | firebase.json, hosted:firebase | D |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
-| P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | todo | P09, P12 | web/src/ui | D |
-| P16 | [Extra built-in rules (stretch)](items/P16-extra-built-in-rules-stretch.md) | todo | P06, P08 | web/src/rules/builtins, web/src/inference/cloud | D |
-| P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | todo | P07 | tools/go2rtc, web/src/sources/rtsp | D |
-| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14 | README.md, docs/architecture | D |
-| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15 | video/ | D |
+| P26 | [Escalation clip upload](items/P26-escalation-clip-upload.md) | done |  | web/src/inference/router, storage.rules, hosted:firebase | D |
+| P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | done | P09, P12 | web/src/ui | D |
+| P16 | [Extra built-in rules (stretch)](items/P16-extra-built-in-rules-stretch.md) | done | P06, P08 | web/src/rules/builtins, web/src/inference/cloud | D |
+| P28 | [Recheck the phone's direct LAN path (Android local-network access)](items/P28-recheck-the-phone-s-direct-lan-path-andr.md) | done | P27 | web/src/ui/node, web/src/sources/webrtc | D |
+| P33 | [Generate missing demo clips on the quota](items/P33-generate-missing-demo-clips-on-the-quota.md) | done |  | tools/clipgen, assets/generated | D |
+| P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
+| P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | waiting |  |  | D |
+| P56 | [Better digest and Ask answers when Nano runs them](items/P56-better-digest-and-ask-answers-when-nano.md) | done |  | web/src/inference/text, web/src/ui/hub/digest | D |
+| P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
+| P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | done |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
+| P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
+| P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | done |  | web/src/triggers | D |
+| P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | done | P47 | web/src/triggers, web/src/inference/router | D |
+| P57 | [Audio cloud check respects cooldown](items/P57-audio-cloud-check-respects-cooldown.md) | done | P55 | web/src/inference/router | D |
+| P58 | [Clear messages at the cloud cap and when paused](items/P58-clear-messages-at-the-cloud-cap-and-when.md) | done | P50 | web/src/inference/router, web/src/ui/hub | D |
+| P63 | [Own badge label for a capped or paused fire check](items/P63-own-badge-label-for-a-capped-or-paused.md) | done | P58 | web/src/ui/hub | D |
+| P62 | [Timeline names why the cloud was skipped](items/P62-timeline-names-why-the-cloud-was-skipped.md) | done | P58 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
+| P68 | [Fail-open write hardening (P62 minors)](items/P68-fail-open-write-hardening-p62-minors.md) | done | P62 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
+| P66 | [Decisions table says why the cloud was skipped](items/P66-decisions-table-says-why-the-cloud-was.md) | done | P63 | web/src/ui/hub | D |
+| P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | done |  | web/src/inference/text, tools/texteval | D |
+| P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |
+| P50 | [Judge-session cost model and caps](items/P50-judge-session-cost-model-and-caps.md) | done |  | docs/evidence, hosted:quota | D |
+| P51 | [Generated media for the video and UI](items/P51-generated-media-for-the-video-and-ui.md) | done |  | tools/mediagen, assets/generated | D |
+| P34 | [Fall voice check-in (Live API)](items/P34-fall-voice-check-in-live-api.md) | done |  | web/src/checkin, web/src/inference/router, functions/, hosted:firebase | D |
+| P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | done |  | web/src/actions, web/src/voice | D |
+| P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | done |  | web/src/ui/hub/digest, web/src/inference/text | D |
+| P37 | [Plain-English rule writer](items/P37-plain-english-rule-writer.md) | done | P36 | web/src/ui/hub/rules, web/src/inference/text | D |
+| P39 | [Design direction and UI skills](items/P39-design-direction-and-ui-skills.md) | done |  | .claude/skills, docs/design | D |
+| P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | done | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
+| P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | done | P40 | web/src/ui/hub | D |
+| P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
+| P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | done |  | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P59 | [Digest says when escalation reached nobody](items/P59-digest-says-when-escalation-reached-nobody.md) | done | P52 | web/src/inference/text | D |
+| P61 | [Say when the first alert reached no phone](items/P61-say-when-the-first-alert-reached-no-phone.md) | done | P52 | functions/, web/src/ui/alerts, web/src/ui/hub, firestore.rules, hosted:firebase | D |
+| P60 | [Per-recipient escalation outcome](items/P60-per-recipient-escalation-outcome.md) | done | P52 | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P64 | [Escalation recipients: cap and name order](items/P64-escalation-recipients-cap-and-name-order.md) | done | P60 | functions/, firestore.rules, web/src/ui/alerts, hosted:firebase | D |
+| P65 | [Digest says which backups were reached](items/P65-digest-says-which-backups-were-reached.md) | done | P60 | web/src/inference/text | D |
+| P67 | [Text-eval case for partial reach](items/P67-text-eval-case-for-partial-reach.md) | done | P65 | tools/texteval, web/src/inference/text | D |
+| P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | done |  | web/src/auth, web/src/ui/hub, functions/, hosted:firebase | D |
+| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
+| P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
+| P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
+| P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
+| P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
+| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14, P32 | README.md, docs/architecture | D |
+| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 
 ## Closing an item

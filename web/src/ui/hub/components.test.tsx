@@ -1,0 +1,536 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { LiveSource, LiveSourceStatus } from "../../sources/types";
+import { HybridStrip, ModelStatus } from "./HybridStrip";
+import { phoneStatusText, SourceTile } from "./SourceTile";
+import { AddSourcePanel } from "./AddSourcePanel";
+import { PairPhoneQr } from "./PairPhoneQr";
+import { WebRtcSource } from "../../sources/webrtc";
+import { EventTimeline } from "./EventTimeline";
+import { emptySnapshot, type HubDecision, type HubRouterSnapshot } from "./routerPort";
+import { tileVerdict, type TileVerdict } from "./verdict";
+import type { HubSourceView } from "./useHubSources";
+import { cv, event, rule } from "./fixtures.test-util";
+
+const connected = (): HubRouterSnapshot => ({
+  ...emptySnapshot({ state: "available" }),
+  connected: true,
+  state: "running",
+  device: { checks: 312, matches: 3, failures: 0, dropped: 2, latency: { last: 5000, median: 5400, p95: 9000 } },
+  cloud: { ...emptySnapshot({ state: "available" }).cloud, confirmations: 4, dismissed: 1 },
+  framesUploaded: { confirm: 3, vision: 2, snapshot: 0 },
+  audioClipsUploaded: 1,
+  recent: Array.from({ length: 12 }, (_, i) => ({
+    at: 1000 + i,
+    where: "device" as const,
+    kind: "frame-check" as const,
+    sourceName: "Kitchen cam",
+    room: "Kitchen",
+    ruleIds: [],
+    outcome: "no-match" as const,
+    latencyMs: 5000,
+    framesSent: 0,
+  })),
+});
+
+describe("HybridStrip", () => {
+  it("text tally: shows text answers by where they ran, even before the router connects", () => {
+    const { unmount } = render(<HybridStrip snap={emptySnapshot({ state: "available" })} text={{ device: 2, cloud: 1 }} />);
+    expect(screen.getByTestId("text-tally")).toHaveTextContent("2 answers on-device · 1 in cloud");
+    unmount();
+    render(<HybridStrip snap={connected()} text={{ device: 1, cloud: 0 }} />);
+    expect(screen.getByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
+  });
+  it("text tally: hidden when no answers yet", () => {
+    render(<HybridStrip snap={connected()} text={{ device: 0, cloud: 0 }} />);
+    expect(screen.queryByTestId("text-tally")).toBeNull();
+  });
+  it("disconnected: not-connected copy, no counts", () => {
+    render(<HybridStrip snap={emptySnapshot({ state: "available" })} />);
+    expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
+    expect(screen.queryByText(/\d on-device checks/)).toBeNull();
+    for (const id of ["pool-device", "pool-cloud", "pool-frames"]) expect(screen.getByTestId(id)).toHaveTextContent("–");
+  });
+  it("starting: says the loop is starting, no model verdict yet", () => {
+    const snap = { ...emptySnapshot({ state: "unavailable" as const }), state: "starting" as const };
+    render(<><HybridStrip snap={snap} /><ModelStatus snap={snap} /></>);
+    expect(screen.getByText("Starting the hybrid loop…")).toBeInTheDocument();
+    expect(screen.getByText("Checking on-device AI…")).toBeInTheDocument();
+    expect(screen.queryByText(/cameras paused/)).toBeNull();
+  });
+  it("locked / off: no false 'cameras paused' pill, says to reload", () => {
+    const { unmount } = render(<ModelStatus snap={{ ...emptySnapshot({ state: "unavailable" }), state: "locked" }} />);
+    expect(screen.getByText("Running in another tab")).toBeInTheDocument();
+    expect(screen.queryByText(/cameras paused/)).toBeNull();
+    unmount();
+    render(<ModelStatus snap={{ ...emptySnapshot({ state: "unavailable" }), state: "off", error: "rc down" }} />);
+    expect(screen.getByText("Hub didn't start — reload to retry")).toBeInTheDocument();
+    expect(screen.queryByText(/cameras paused/)).toBeNull();
+  });
+  it("connected: counter, latencies with — for null", () => {
+    render(<HybridStrip snap={connected()} />);
+    expect(
+      screen.getByText("312 on-device checks · 4 cloud confirmations · 5 frames left the home, all with a reason · 1 sound clip checked in the cloud"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("on-device 5.4 s median · cloud — median")).toBeInTheDocument();
+  });
+  it("frames sum confirm, vision and snapshot", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploaded: { confirm: 1, vision: 1, snapshot: 1 } }} />);
+    expect(screen.getByText(/3 frames left the home, all with a reason/)).toBeInTheDocument();
+  });
+  it("never claims 'all with a reason' when some frames had none", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
+    expect(
+      screen.getByText("312 on-device checks · 4 cloud confirmations · 5 frames left the home, 3 without a reason · 1 sound clip checked in the cloud"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/all with a reason/)).toBeNull();
+  });
+  it("singular counts read naturally", () => {
+    const s = connected();
+    render(
+      <HybridStrip
+        snap={{ ...s, device: { ...s.device, checks: 1 }, cloud: { ...s.cloud, confirmations: 1 }, framesUploaded: { confirm: 1, vision: 0, snapshot: 0 }, audioClipsUploaded: 1 }}
+      />,
+    );
+    expect(
+      screen.getByText("1 on-device check · 1 cloud confirmation · 1 frame left the home, with a reason · 1 sound clip checked in the cloud"),
+    ).toBeInTheDocument();
+  });
+  it("model states", () => {
+    const { rerender } = render(<ModelStatus snap={emptySnapshot({ state: "downloading", progress: 0.42 })} />);
+    expect(screen.getByText("Downloading model… 42%")).toBeInTheDocument();
+    rerender(<ModelStatus snap={emptySnapshot({ state: "unavailable" })} />);
+    expect(screen.getByText("On-device AI unavailable — cameras paused")).toBeInTheDocument();
+    rerender(<ModelStatus snap={emptySnapshot({ state: "available" })} />);
+    expect(screen.getByText("Gemini Nano ready")).toBeInTheDocument();
+    rerender(<ModelStatus snap={{ ...connected(), state: "cloud-vision", model: { state: "unavailable" } }} />);
+    expect(screen.getByText("Cloud vision mode")).toBeInTheDocument();
+  });
+  it("fake label and locked notice", () => {
+    const snap = { ...connected(), state: "locked" as const };
+    render(<><ModelStatus snap={snap} fake /><HybridStrip snap={snap} fake /></>);
+    expect(screen.getByText("Fake data")).toBeInTheDocument();
+    expect(screen.getByText("The hub is already running in another tab.")).toBeInTheDocument();
+  });
+  it("details list alert snapshots so the rows add up to the headline", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploaded: { confirm: 3, vision: 2, snapshot: 4 } }} />);
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    const dt = screen.getByText("Alert snapshots sent to phones");
+    expect(dt.nextElementSibling?.textContent).toBe("4");
+  });
+  it("escalation clips appear in the headline only once one left the home", () => {
+    const s = connected();
+    const { rerender } = render(<HybridStrip snap={{ ...s, videoClipsUploaded: 0 }} />);
+    expect(screen.queryByText(/video clip/)).toBeNull();
+    rerender(<HybridStrip snap={{ ...s, videoClipsUploaded: 1 }} />);
+    expect(screen.getByText(/· 1 video clip left the home$/)).toBeInTheDocument();
+    rerender(<HybridStrip snap={{ ...s, videoClipsUploaded: 2 }} />);
+    expect(screen.getByText(/· 2 video clips left the home$/)).toBeInTheDocument();
+  });
+  it("details list the video clips sent to backup contacts", () => {
+    render(<HybridStrip snap={{ ...connected(), videoClipsUploaded: 2 }} />);
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    expect(screen.getByText("Video clips sent to backup contacts").nextElementSibling?.textContent).toBe("2");
+  });
+  it("pools show grouped counts", () => {
+    render(<HybridStrip snap={{ ...connected(), device: { ...connected().device, checks: 1284 }, cloud: { ...connected().cloud, confirmations: 6 }, framesUploaded: { confirm: 2, vision: 1, snapshot: 1 } }} />);
+    expect(screen.getByTestId("pool-device")).toHaveTextContent("1,284");
+    expect(screen.getByTestId("pool-cloud")).toHaveTextContent("6");
+    expect(screen.getByTestId("pool-frames")).toHaveTextContent("4");
+  });
+  it("frames without a reason use warn wording in the third pool", () => {
+    render(<HybridStrip snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
+    const label = screen.getByTestId("pool-frames").querySelector(".pool-label");
+    expect(label).toHaveTextContent("3 without a reason");
+    expect(label).toHaveClass("warn");
+  });
+  it("model pill: glowing dot only when Nano is ready", () => {
+    const { container, rerender } = render(<ModelStatus snap={emptySnapshot({ state: "available" })} />);
+    expect(container.querySelector(".glow-static")).not.toBeNull();
+    rerender(<ModelStatus snap={emptySnapshot({ state: "unavailable" })} />);
+    expect(container.querySelector(".glow-static")).toBeNull();
+  });
+  it("details toggle shows the last 10 decisions", () => {
+    render(<HybridStrip snap={connected()} />);
+    const btn = screen.getByRole("button", { name: /details/i });
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByTestId("decision-row")).toHaveLength(10);
+    expect(screen.getByText(/false alarms avoided/i)).toBeInTheDocument();
+  });
+  it("a capped confirm row names the limit and says on-device (P66)", () => {
+    const s = connected();
+    const capped: HubDecision = { at: 2000, where: "cloud", kind: "confirm", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: ["r1"], outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 };
+    render(<HybridStrip snap={{ ...s, recent: [capped, ...s.recent] }} />);
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    const row = screen.getAllByTestId("decision-row")[0];
+    expect(row).toHaveTextContent("Cloud limit reached");
+    expect(row).toHaveTextContent("on-device");
+    expect(row).not.toHaveTextContent("undecided");
+  });
+});
+
+function view(status: LiveSourceStatus, p: Partial<HubSourceView> = {}, src: Partial<LiveSource> = {}): HubSourceView {
+  const source = { id: "s1", name: "Kitchen cam", room: "Kitchen", kind: "local", modalities: ["video"], ...src } as LiveSource;
+  return { source, status, error: null, stream: null, level: null, throttled: false, ...p };
+}
+const verdict: TileVerdict = { text: "✓ Nothing to report", tone: "ok", badge: "on-device", at: null, lastCheckFailed: false };
+const noop = () => {};
+const tile = (v: HubSourceView, h: Partial<Parameters<typeof SourceTile>[0]> = {}) =>
+  render(<SourceTile view={v} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} {...h} />);
+
+describe("SourceTile", () => {
+  it("badge tooltip is a readable sentence, not the raw code (P66)", () => {
+    tile(view("live"));
+    expect(screen.getByText("On this laptop")).toHaveAttribute("title", "Checked by Gemini Nano on this laptop.");
+  });
+  it("live: name, room, verdict, badge", () => {
+    tile(view("live"));
+    expect(screen.getByText("Kitchen cam")).toBeInTheDocument();
+    expect(screen.getByText("Kitchen")).toBeInTheDocument();
+    expect(screen.getByText("✓ Nothing to report")).toBeInTheDocument();
+    expect(screen.getByText("On this laptop")).toHaveClass("where-device");
+  });
+  it("cloud badge reads 'Cloud confirmed' in cloud colours", () => {
+    tile(view("live"), { verdict: { ...verdict, badge: "cloud ✓" } });
+    expect(screen.getByText("Cloud confirmed")).toHaveClass("where-cloud");
+  });
+  it("a fire confirm skipped at the cloud limit reads 'On this laptop', never 'Cloud didn't answer' (P63)", () => {
+    const capped: HubDecision = {
+      at: 100, where: "cloud", kind: "confirm", sourceId: "s1", sourceName: "Kitchen cam", room: "Kitchen",
+      ruleIds: ["r1"], outcome: "undecided", latencyMs: null, framesSent: 0, reason: "daily cloud cap",
+    };
+    const v = tileVerdict({ id: "s1", name: "Kitchen cam", room: "Kitchen" }, [capped], [], new Map([["r1", rule()]]));
+    tile(view("live"), { verdict: v });
+    expect(screen.getByText("Cloud limit reached, alert sent on-device")).toBeInTheDocument();
+    expect(screen.getByText("On this laptop")).toHaveClass("where-device");
+    expect(screen.queryByText("Cloud didn't answer")).toBeNull();
+  });
+  it("awake adds .awake", () => {
+    tile(view("live"), { awake: true });
+    expect(screen.getByRole("article")).toHaveClass("awake");
+  });
+  it("a critical alert rings and pulses, and is never awake", () => {
+    tile(view("live"), { awake: true, alert: "critical" });
+    const a = screen.getByRole("article");
+    expect(a).toHaveClass("alert-critical", "alarm-pulse");
+    expect(a).not.toHaveClass("awake");
+  });
+  it("kind icon is drawn SVG, not emoji", () => {
+    tile(view("live"));
+    expect(screen.getByRole("article").querySelector(".tile-title svg[aria-hidden='true']")).not.toBeNull();
+    expect(screen.queryByText("📷")).toBeNull();
+  });
+  it("starting", () => {
+    tile(view("starting"));
+    expect(screen.getByText("Connecting…")).toBeInTheDocument();
+  });
+  it("needs-input file → Pick file", () => {
+    tile(view("needs-input", {}, { kind: "file" }));
+    expect(screen.getByText("Pick the video file again to resume")).toBeInTheDocument();
+    expect(screen.getByLabelText("Pick file")).toBeInTheDocument();
+  });
+  it("needs-input other → not set up here", () => {
+    tile(view("needs-input"));
+    expect(screen.getByText("This source isn't set up on this laptop")).toBeInTheDocument();
+  });
+  it("error → Retry", () => {
+    const onRetry = vi.fn();
+    tile(view("error", { error: "Permission denied" }), { onRetry });
+    expect(screen.getByText("Permission denied")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+  it("ended → copy per kind and Reconnect", () => {
+    const onRetry = vi.fn();
+    const { unmount } = tile(view("ended"), { onRetry });
+    expect(screen.getByText("Camera disconnected")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(onRetry).toHaveBeenCalled();
+    unmount();
+    tile(view("ended", {}, { kind: "file" }));
+    expect(screen.getByText("Video ended")).toBeInTheDocument();
+  });
+  it("ended audio-only → Microphone disconnected", () => {
+    tile(view("ended", {}, { modalities: ["audio"] }));
+    expect(screen.getByText("Microphone disconnected")).toBeInTheDocument();
+  });
+  it("remove needs an inline confirm", () => {
+    const onRemove = vi.fn();
+    tile(view("live"), { onRemove });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(screen.getByText("Remove this source?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect(onRemove).toHaveBeenCalled();
+  });
+  it("a failed pipeline on an idle source shows the error and Retry, not Connecting…", () => {
+    const onRetry = vi.fn();
+    tile(view("idle", { error: "AudioContext failed" }), { onRetry });
+    expect(screen.queryByText("Connecting…")).toBeNull();
+    expect(screen.getByText("Checks stopped: AudioContext failed")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+  it("a failed pipeline on a live source keeps the preview and says checks stopped", () => {
+    const { container } = tile(view("live", { error: "boom" }));
+    expect(container.querySelector("video")).not.toBeNull();
+    expect(screen.getByText("Checks stopped: boom")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+  it("alert border class", () => {
+    const { container } = render(
+      <SourceTile view={view("live")} verdict={verdict} alert="critical" onRetry={noop} onPickFile={noop} onRemove={noop} />,
+    );
+    expect(container.querySelector(".tile")).toHaveClass("alert-critical");
+  });
+  it("failed check note", () => {
+    render(<SourceTile view={view("live")} verdict={{ ...verdict, lastCheckFailed: true }} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} />);
+    expect(screen.getByText("last check failed")).toBeInTheDocument();
+  });
+});
+
+function phone(p: { everLive?: boolean; waitingSince?: number | null; ping?: () => Promise<number>; rtt?: number | null } = {}) {
+  const s = new WebRtcSource(
+    { id: "p1", name: "Porch phone", room: "Porch", kind: "webrtc", modalities: ["video", "audio"] },
+    { signaling: {} as never, createPeer: vi.fn(), canAnswer: () => false },
+  );
+  vi.spyOn(s, "everLive").mockReturnValue(p.everLive ?? false);
+  vi.spyOn(s, "waitingSince").mockReturnValue(p.waitingSince ?? null);
+  vi.spyOn(s, "lastRttMs").mockReturnValue(p.rtt ?? null);
+  if (p.ping) vi.spyOn(s, "ping").mockImplementation(p.ping);
+  return s;
+}
+const phoneView = (status: LiveSourceStatus, s: WebRtcSource): HubSourceView => ({ ...view(status), source: s });
+
+describe("phone tile", () => {
+  const NOW = 1_000_000;
+  it("says what a phone is doing while it is not live", () => {
+    expect(phoneStatusText(phoneView("starting", phone()), NOW)).toBe("Waiting for phone");
+    expect(phoneStatusText(phoneView("idle", phone({ everLive: true, waitingSince: NOW - 10_000 })), NOW)).toBe("Reconnecting…");
+    expect(phoneStatusText(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 31_000 })), NOW)).toBe("Phone disconnected");
+    expect(phoneStatusText(phoneView("ended", phone({ everLive: true, waitingSince: null })), NOW)).toBe("Reconnecting…");
+    expect(phoneStatusText(phoneView("idle", phone({ everLive: true, waitingSince: NOW - 1 })), NOW)).toBe("Reconnecting…");
+    expect(phoneStatusText(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 29_999 })), NOW)).toBe("Reconnecting…");
+    expect(phoneStatusText(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 30_000 })), NOW)).toBe("Phone disconnected");
+    expect(phoneStatusText(phoneView("live", phone()), NOW)).toBeNull();
+    expect(phoneStatusText(view("starting"), NOW)).toBeNull();
+  });
+  it("shows those texts on the tile instead of Connecting…", () => {
+    const { unmount } = tile(phoneView("starting", phone()), { now: NOW });
+    expect(screen.getByText("Waiting for phone")).toBeInTheDocument();
+    expect(screen.queryByText("Connecting…")).toBeNull();
+    unmount();
+    const b = tile(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 10_000 })), { now: NOW });
+    expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+    b.unmount();
+    tile(phoneView("starting", phone({ everLive: true, waitingSince: NOW - 31_000 })), { now: NOW });
+    expect(screen.getByText("Phone disconnected")).toBeInTheDocument();
+  });
+  it("ended: says reconnecting and has no Reconnect button", () => {
+    tile(phoneView("ended", phone({ everLive: true })), { now: NOW });
+    expect(screen.getByText("Reconnecting…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
+  });
+  it("live: Ping shows the round trip", async () => {
+    tile(phoneView("live", phone({ ping: async () => 42 })));
+    fireEvent.click(screen.getByRole("button", { name: "Ping" }));
+    expect(await screen.findByText("Ping 42 ms")).toBeInTheDocument();
+  });
+  it("live: a failed ping says so", async () => {
+    tile(phoneView("live", phone({ ping: async () => Promise.reject(new Error("phone not connected")) })));
+    fireEvent.click(screen.getByRole("button", { name: "Ping" }));
+    expect(await screen.findByText("Ping failed: phone not connected")).toBeInTheDocument();
+  });
+  it("Show QR opens the pairing code for this phone", async () => {
+    const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
+    fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
+    expect(screen.getByText("https://hub.test/node?hid=h1&source=p1")).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+  });
+  it("Show QR links to VITE_JOIN_ORIGIN when set (the hub itself stays on localhost)", () => {
+    vi.stubEnv("VITE_JOIN_ORIGIN", "http://192.168.1.20:5173");
+    tile(phoneView("starting", phone()), { hid: "h1", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
+    fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
+    expect(screen.getByText("http://192.168.1.20:5173/node?hid=h1&source=p1")).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("AddSourcePanel phone camera", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const manager = () => ({ addLocal: vi.fn(), addFile: vi.fn(), addWebRtc: vi.fn(async () => ({ id: "ph1" }) as never) });
+  type PanelOpts = { canPairPhone?: boolean; onClose?: () => void; statusOf?: (id: string) => LiveSourceStatus | undefined };
+  const panelEl = (m: ReturnType<typeof manager>, p: PanelOpts = {}) => (
+    <AddSourcePanel
+      manager={m as never}
+      hid="h1"
+      canPairPhone={p.canPairPhone ?? true}
+      toDataUrl={async () => "data:image/png;base64,AAAA"}
+      mintCode={null}
+      statusOf={p.statusOf}
+      onAdded={noop}
+      onError={noop}
+      onClose={p.onClose ?? noop}
+    />
+  );
+  const panel = (m: ReturnType<typeof manager>, p: PanelOpts = {}) => render(panelEl(m, p));
+  it("adds a phone, then shows the QR code and join link until Done", async () => {
+    const m = manager();
+    const onClose = vi.fn();
+    panel(m, { onClose });
+    fireEvent.click(screen.getByRole("radio", { name: "Phone camera" }));
+    expect(screen.queryByRole("button", { name: "Scan devices" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Porch phone" } });
+    fireEvent.change(screen.getByLabelText("Room"), { target: { value: "Porch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add source" }));
+    expect(await screen.findByAltText("QR code to pair a phone")).toBeInTheDocument();
+    expect(m.addWebRtc).toHaveBeenCalledWith({ name: "Porch phone", room: "Porch" });
+    expect(screen.getByText(`${location.origin}/node?hid=h1&source=ph1`)).toBeInTheDocument();
+    expect(screen.getByText("Waiting for phone…")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+  it("the join link uses VITE_JOIN_ORIGIN when set", async () => {
+    vi.stubEnv("VITE_JOIN_ORIGIN", "http://192.168.1.20:5173/");
+    panel(manager());
+    fireEvent.click(screen.getByRole("radio", { name: "Phone camera" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Porch phone" } });
+    fireEvent.change(screen.getByLabelText("Room"), { target: { value: "Porch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add source" }));
+    expect(await screen.findByText("http://192.168.1.20:5173/node?hid=h1&source=ph1")).toBeInTheDocument();
+  });
+  it("says Phone connected once the paired source is live", async () => {
+    const m = manager();
+    const r = panel(m, { statusOf: () => "starting" });
+    fireEvent.click(screen.getByRole("radio", { name: "Phone camera" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Porch phone" } });
+    fireEvent.change(screen.getByLabelText("Room"), { target: { value: "Porch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add source" }));
+    expect(await screen.findByText("Waiting for phone…")).toBeInTheDocument();
+    r.rerender(panelEl(m, { statusOf: (id) => (id === "ph1" ? "live" : "starting") }));
+    expect(screen.getByText("Phone connected")).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for phone…")).toBeNull();
+  });
+  it("is disabled for a guest household", () => {
+    panel(manager(), { canPairPhone: false });
+    expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
+    expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
+  });
+});
+
+describe("EventTimeline", () => {
+  const rules = new Map([["r1", rule({ confirmInCloud: true })]]);
+  it("loading and empty", () => {
+    const { rerender } = render(<EventTimeline state={{ status: "loading" }} rules={rules} />);
+    expect(screen.getByText("Loading events…")).toBeInTheDocument();
+    rerender(<EventTimeline state={{ status: "ready", events: [] }} rules={rules} />);
+    expect(screen.getByText("No events yet.")).toBeInTheDocument();
+    expect(screen.getByText("When a rule matches, it shows up here.")).toBeInTheDocument();
+  });
+  it("rows with path, alert text, just now, ack", () => {
+    render(
+      <EventTimeline
+        state={{
+          status: "ready",
+          events: [
+            event({ createdAt: null, cloud: cv(true) }),
+            event({ id: "e2", ack: { by: "u", at: null as never, kind: "false_alarm" }, severity: "info" }),
+          ],
+        }}
+        rules={rules}
+      />,
+    );
+    expect(screen.getAllByText("Unattended fire")).toHaveLength(2);
+    expect(screen.getAllByText("Kitchen · Kitchen cam")).toHaveLength(2);
+    expect(screen.getByText("Cloud confirmed")).toHaveClass("where-badge", "where-cloud");
+    expect(screen.getByText("Cloud didn't answer")).toHaveClass("where-badge", "where-cloud");
+    expect(screen.queryByText("on-device → cloud confirmed")).toBeNull();
+    expect(screen.getAllByText("Smoke near the stove")).toHaveLength(2);
+    expect(screen.getByText("just now")).toBeInTheDocument();
+    expect(screen.getByText("Marked false alarm")).toBeInTheDocument();
+  });
+  it("keeps the detailed path for pending, dismissed and fail-open, with an accessible severity marker", () => {
+    const { container } = render(
+      <EventTimeline
+        state={{ status: "ready", events: [event({ id: "p", status: "pending" }), event({ id: "d", status: "dismissed" }), event({ id: "f" })] }}
+        rules={rules}
+      />,
+    );
+    expect(screen.getByText("on-device → checking in the cloud…")).toBeInTheDocument();
+    expect(screen.getByText("on-device → cloud said no (false alarm avoided)")).toBeInTheDocument();
+    expect(screen.getByText("on-device → cloud didn't answer, alert sent anyway")).toBeInTheDocument();
+    expect(container.querySelectorAll('.event-sev[aria-label="critical"]')).toHaveLength(3);
+    expect(screen.queryByText("▲")).toBeNull();
+  });
+  it("names a paused cloud check instead of 'didn't answer' (P62)", () => {
+    render(<EventTimeline state={{ status: "ready", events: [event({ id: "s", cloud: null, status: "confirmed", cloudSkipped: "paused" })] }} rules={rules} />);
+    expect(screen.getByText("on-device → cloud AI paused, alert sent anyway")).toBeInTheDocument();
+    expect(screen.queryByText(/didn't answer/i)).toBeNull();
+  });
+  it("highlights only the newest unacknowledged warning/critical event", () => {
+    const { container } = render(
+      <EventTimeline
+        state={{ status: "ready", events: [event({ id: "a", severity: "info" }), event({ id: "b" }), event({ id: "c" })] }}
+        rules={rules}
+      />,
+    );
+    const hl = container.querySelectorAll(".highlight");
+    expect(hl).toHaveLength(1);
+    expect(hl[0]).toHaveAttribute("data-id", "b");
+  });
+  it("error → Retry", () => {
+    const retry = vi.fn();
+    render(<EventTimeline state={{ status: "error", message: "permission-denied", retry }} rules={rules} />);
+    expect(screen.getByText(/permission-denied/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(retry).toHaveBeenCalled();
+  });
+});
+
+describe("PairPhoneQr copy", () => {
+  const url = "http://192.168.1.20:5173/node?hid=h1&source=p1";
+  const withClipboard = (value: unknown) => {
+    const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { value, configurable: true });
+    return () => {
+      if (before) Object.defineProperty(navigator, "clipboard", before);
+      else delete (navigator as { clipboard?: unknown }).clipboard;
+    };
+  };
+  const qr = () => render(<PairPhoneQr url={url} toDataUrl={async () => "data:image/png;base64,AAAA"} mintCode={null} />);
+  it("copies the link", async () => {
+    const writeText = vi.fn(async () => {});
+    const restore = withClipboard({ writeText });
+    try {
+      qr();
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith(url);
+    } finally {
+      restore();
+    }
+  });
+  it("says so when there is no clipboard (insecure page)", async () => {
+    const restore = withClipboard(undefined);
+    try {
+      qr();
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(await screen.findByText("Copy failed — select the link above")).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+  it("says so when writing to the clipboard is refused", async () => {
+    const restore = withClipboard({ writeText: vi.fn(async () => Promise.reject(new Error("denied"))) });
+    try {
+      qr();
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      expect(await screen.findByText("Copy failed — select the link above")).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+});

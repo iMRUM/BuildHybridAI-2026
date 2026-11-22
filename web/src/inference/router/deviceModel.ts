@@ -1,0 +1,118 @@
+// Nano availability and the two frame runners: on-device (ONLY_ON_DEVICE) and the
+// consented cloud vision fallback (ONLY_IN_CLOUD), both with the same batched prompt.
+// Never PREFER_ON_DEVICE: it would send frames to the cloud without consent.
+import { getGenerativeModel, InferenceMode, type AI } from "firebase/ai";
+import { recordCost } from "../cost/ledger";
+import { withThinkingFallback } from "../cloud/verifier";
+import { blobToBase64 } from "./blob";
+import { DEVICE_JSON_SCHEMA, deviceCloudSchema } from "./devicePrompt";
+
+export type NanoAvailability = "available" | "downloadable" | "downloading" | "unavailable";
+export type FrameRunner = (args: { prompt: string; jpeg: Blob; timeoutMs: number }) => Promise<{ text: string; tokens: number | null }>;
+
+export const DEVICE_TIMEOUT_MS = 30_000;
+
+const OPTIONS = { expectedInputs: [{ type: "image" }, { type: "text" }] };
+const STATES: readonly NanoAvailability[] = ["available", "downloadable", "downloading", "unavailable"];
+
+type LM = { availability(o?: unknown): Promise<string>; create(o?: unknown): Promise<unknown> };
+const lm = (g: object) => (g as { LanguageModel?: LM }).LanguageModel;
+
+/** `?nano=off` in the page URL forces "unavailable" (to test the pause and consent flow). */
+export function nanoForcedOff(search: string = globalThis.location?.search ?? ""): boolean {
+  try {
+    return new URLSearchParams(search).get("nano") === "off";
+  } catch {
+    return false;
+  }
+}
+
+export async function nanoAvailability(g: object = globalThis): Promise<NanoAvailability> {
+  if (nanoForcedOff()) return "unavailable";
+  const api = lm(g);
+  if (!api) return "unavailable";
+  try {
+    const s = await api.availability(OPTIONS);
+    return (STATES as readonly string[]).includes(s) ? (s as NanoAvailability) : "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export async function downloadNano(onProgress: (pct: number) => void, g: object = globalThis): Promise<void> {
+  const api = lm(g);
+  if (!api) throw new Error("On-device AI is not supported in this browser");
+  await api.create({
+    ...OPTIONS,
+    monitor(m: EventTarget) {
+      m.addEventListener("downloadprogress", (e) => onProgress(Math.round((e as unknown as { loaded: number }).loaded * 100)));
+    },
+  });
+}
+
+export class TimeoutError extends Error {
+  constructor(ms: number) {
+    super(`check timed out after ${ms} ms`);
+    this.name = "TimeoutError";
+  }
+}
+
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const t = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new TimeoutError(ms)), ms);
+  });
+  return Promise.race([p, t]).finally(() => clearTimeout(timer));
+}
+
+export function onDeviceRunner(ai: AI): FrameRunner {
+  const model = getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: {
+      createOptions: { expectedInputs: [{ type: "image" }, { type: "text" }] },
+      promptOptions: { responseConstraint: DEVICE_JSON_SCHEMA },
+    },
+  });
+  return async ({ prompt, jpeg, timeoutMs }) => {
+    const data = await blobToBase64(jpeg);
+    const res = await withTimeout(
+      model.generateContent([prompt, { type: "inlineData", inlineData: { mimeType: "image/jpeg", data } }]),
+      timeoutMs,
+    );
+    return { text: res.response.text(), tokens: null };
+  };
+}
+
+export function cloudVisionRunner(ai: AI, modelName: () => string): FrameRunner {
+  return async ({ prompt, jpeg, timeoutMs }) => {
+    const data = await blobToBase64(jpeg);
+    const name = modelName();
+    const res = await withThinkingFallback(name, (level) =>
+      withTimeout(
+        getGenerativeModel(ai, {
+          mode: InferenceMode.ONLY_IN_CLOUD,
+          inCloudParams: {
+            model: name,
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: deviceCloudSchema(),
+              temperature: 0,
+              ...(level ? { thinkingConfig: { thinkingLevel: level as never } } : {}),
+            },
+          },
+        }).generateContent([prompt, { type: "inlineData", inlineData: { mimeType: "image/jpeg", data } }]),
+        timeoutMs,
+      ),
+    );
+    const u = res.response.usageMetadata;
+    recordCost({
+      at: Date.now(),
+      kind: "vision",
+      model: name,
+      where: "cloud",
+      inputTokens: u?.promptTokenCount ?? 0,
+      outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0),
+    });
+    return { text: res.response.text(), tokens: u?.totalTokenCount ?? null };
+  };
+}

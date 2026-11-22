@@ -1,16 +1,108 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model (base rules from P03; P05 and P13 extend them)
+// Assumed Data Model (P03 base, extended by P05; P13 adds invites)
+// Spec: docs/superpowers/specs/2026-11-18-p05-rules-and-events-model-design.md
 // ===============================================================
 //
-// Collection: households
-// Document ID: the owner's Firebase Auth uid (one household per owner)
-// Fields:
-//   - ownerUid: string (required, immutable) - == document id == creator's uid
-//   - members: map<uid, role> (required) - at create exactly { <ownerUid>: "owner" }
-//   - anonymous: bool (required, immutable) - true iff the owner signed in anonymously
-//   - createdAt: timestamp (required, immutable) - server time of creation
+// households/{hid}            hid == the owner's Firebase Auth uid
+//   - ownerUid: string (required, immutable) - == hid
+//   - members: map<uid, "primary" | "secondary"> (required) - access control.
+//       Created as { <ownerUid>: "primary" }. Existing legacy "owner" (P03) docs
+//       still count as primary, but clients can no longer create them.
+//       No client may change it; P13 callables (Admin SDK) own membership.
+//   - anonymous: bool (required, immutable) - owner signed in anonymously
+//   - createdAt: timestamp (required, immutable) - server time
+//   - settings: map (optional) { unattendedWindowSec: int 30..3600,
+//       escalateAfterSec: int 15..600 }, each key optional. Primaries only.
+//
+// households/{hid}/members/{uid}   a member's own display profile
+//   - displayName: string 1..60, updatedAt: timestamp (== request.time)
+//   (No email or role here: role lives in the household map; no PII.)
+//
+// households/{hid}/members/{uid}/devices/{tokenId}   a member's phone push token (P10)
+//   - token: string 1..4096, userAgent: string 0..300,
+//     createdAt (immutable, == request.time at create), updatedAt (== request.time)
+//   Only the member themself reads or writes it; Cloud Functions read via Admin SDK.
+//
+// households/{hid}/invites/{inviteId}   written by P13 callables only (Admin SDK)
+//   - role, createdBy, createdAt, expiresAt, usedBy, usedAt, revoked
+//   Primaries read and list; no client writes.
+//
+// users/{uid}   written by P13 callables only (Admin SDK)
+//   - householdId, role, joinedAt. A user reads only their own; no client writes.
+//
+// households/{hid}/pushClaims/{eventId}   Admin SDK only (push dedupe); no client rule,
+//   so the default deny applies.
+//
+// households/{hid}/sources/{sourceId}
+//   - name: string 1..60, room: string 1..40,
+//     kind: "local" | "webrtc" | "rtsp" | "file",
+//     modalities: list of "video" | "audio" (1..2),
+//     createdAt (immutable), updatedAt (== request.time)
+//
+// households/{hid}/sources/{sourceId}/session/current   WebRTC signaling (P11)
+//   - sessionId: string 1..64, offer: {type: "offer", sdp: string 1..20000},
+//     answer: null | {type: "answer", sdp: string 1..20000}, nodeUid: string (the phone),
+//     camera: "front" | "rear", restart: int 0..1000, updatedAt (== request.time)
+//   Parent source must have kind "webrtc". Any member (the phone) creates it, or replaces
+//   it with a new sessionId (last writer wins), as itself (nodeUid == auth uid, answer null,
+//   restart 0). Same sessionId: the node may ICE-restart (offer, answer -> null, restart up,
+//   camera, updatedAt); a primary (the hub) may only set answer, and only while it is null
+//   (first answer wins). Members read and delete.
+//
+// households/{hid}/sources/{sourceId}/nodeCandidates/{id}   (phone ICE candidates)
+// households/{hid}/sources/{sourceId}/hubCandidates/{id}    (hub ICE candidates)
+//   - sessionId: string 1..64, restart: int 0..1000, candidate: string 1..1000,
+//     sdpMid: string 0..32 | null, sdpMLineIndex: int 0..16 | null, createdAt (== request.time)
+//   Create: members (nodeCandidates) or primaries (hubCandidates). Members read and delete.
+//   Never updated.
+//
+// households/{hid}/rules/{ruleId}
+//   Built-in override (ruleId is one of the 8 built-in ids), partial:
+//   - kind: "builtin", updatedAt, and optionally enabled: bool,
+//     sources: "all" | list<string 1..128> (<= 12), actions: list<Action> (<= 6),
+//     cooldownSec: int 0..86400. Never deleted.
+//   Custom rule (ruleId is not a built-in id):
+//   - kind: "custom", name 1..60, modality "visual" | "audio",
+//     detect 1..300, sources, severity "info" | "warning" | "critical",
+//     actions, cooldownSec, confirmInCloud: bool, enabled: bool,
+//     createdAt (immutable), updatedAt
+//   Action: {type: "push" | "siren" | "escalate"} or
+//           {type: "sound", sound: string 1..200, on: "detecting" | "hub" | "all"} or
+//           {type: "speak", text: string 1..120 (not blank), on: "detecting" | "hub" | "all"} (P35)
+//
+// households/{hid}/events/{eventId}
+//   - set at create, immutable: ruleId, ruleName, ruleKind, severity, modality,
+//     sourceId, sourceName, room, device (verdict | null), actions,
+//     unattended (bool | null), createdAt (== request.time)
+//   - cloud: verdict | null - set once (null -> value)
+//   - status: "pending" | "confirmed" at create; then pending -> confirmed | dismissed only
+//   - alertText: string <= 500 | null; snapshotPath, clipPath: "households/{hid}/..." | null
+//   - ack: null at create; set once, by the caller, at request.time
+//   - notifiedAt, escalatedAt: null at create; Cloud Functions only (Admin SDK)
+//   - escalationResult (P52): absent at create; Cloud Functions only (Admin SDK):
+//     "sent" | "no-devices" | "failed"
+//   - escalationRecipients (P60): absent at create; Cloud Functions only (Admin SDK):
+//     { <uid>: "sent" | "no-devices" | "failed" }. No size cap: only the backend writes it,
+//     and a cap could only block acks (P64)
+//   - notifyResult (P61): absent at create; Cloud Functions only (Admin SDK): "sent" | "no-devices"
+//   - checkin (P34): absent at create; then set once by a primary:
+//     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
+//   - cloudSkipped (P62): absent at create; set once by a primary, only in the write that moves
+//     status pending -> confirmed: "limit" | "paused" | null (why the cloud was not asked);
+//     a non-null value never comes with a cloud verdict, in the same write or later (P68)
+//   Primaries create and update; secondaries may only set ack. Never deleted.
+//
+// households/{hid}/presence/{roomKey}
+//   - room: string 1..40, lastPersonSeenAt: timestamp | null,
+//     lastSourceId: string 1..128 | null, updatedAt (== request.time). Primaries write.
+//
+// households/{hid}/sounds/{soundId}   household's own uploaded sounds (P12)
+//   - name: string 1..40, path: "households/{hid}/sounds/{soundId}",
+//     contentType: audio/(mpeg|wav|x-wav|ogg|webm|mp4|aac|x-m4a), size: int 1..1048575,
+//     createdAt (== request.time), createdBy (== auth uid). Members read; primaries
+//     create and delete; never updated.
 //
 // Every other path is denied.
 // ===============================================================
@@ -28,6 +120,7 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Membership on the household doc itself (resource is the household).
     function isMember() {
       return isAuthenticated()
         && resource != null
@@ -39,18 +132,374 @@ service cloud.firestore {
       return request.auth.token.firebase.sign_in_provider == "anonymous";
     }
 
+    function householdPath(hid) {
+      return /databases/$(database)/documents/households/$(hid);
+    }
+
+    // Role of the caller in household hid, or "" when not a member / no household.
+    function roleIn(hid) {
+      let h = get(householdPath(hid));
+      return isAuthenticated() && h != null && h.data.members is map
+          && request.auth.uid in h.data.members
+        ? h.data.members[request.auth.uid]
+        : "";
+    }
+
+    function isMemberOf(hid) {
+      return roleIn(hid) in ["primary", "secondary", "owner"];
+    }
+
+    function isPrimaryOf(hid) {
+      return roleIn(hid) in ["primary", "owner"];
+    }
+
+    function isText(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    // Visible text: also refuses whitespace-only values.
+    function isLabel(v, maxLen) {
+      return isText(v, 1, maxLen) && v.trim().size() > 0;
+    }
+
+    function isOptText(v, maxLen) {
+      return v == null || isText(v, 1, maxLen);
+    }
+
+    function isIntIn(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+
+    function isOptTimestamp(v) {
+      return v == null || v is timestamp;
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function builtinIds() {
+      return ["unattended-fire", "fire-attended", "person-fallen", "stove-left-on",
+              "smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"];
+    }
+
     // ---------- Domain validators ----------
 
-    // A new household: owned by the caller, caller as the only member.
     function isValidNewHousehold(data) {
       return data.keys().hasAll(["ownerUid", "members", "anonymous", "createdAt"])
         && data.keys().hasOnly(["ownerUid", "members", "anonymous", "createdAt"])
         && data.ownerUid == request.auth.uid
         && data.members is map
-        && data.members == { (request.auth.uid): "owner" }
+        && data.members == { (request.auth.uid): "primary" }
         && data.anonymous is bool
         && data.anonymous == signedInAnonymously()
         && data.createdAt == request.time;
+    }
+
+    function isValidSettings(s) {
+      return s is map
+        && s.keys().hasOnly(["unattendedWindowSec", "escalateAfterSec"])
+        && (!("unattendedWindowSec" in s) || isIntIn(s.unattendedWindowSec, 30, 3600))
+        && (!("escalateAfterSec" in s) || isIntIn(s.escalateAfterSec, 15, 600));
+    }
+
+    function isValidAction(a) {
+      return a is map
+        && (
+          (a.keys().hasOnly(["type"]) && a.type in ["push", "siren", "escalate"])
+          || (a.keys().hasAll(["type", "sound", "on"]) && a.keys().hasOnly(["type", "sound", "on"])
+              && a.type == "sound" && isText(a.sound, 1, 200) && a.on in ["detecting", "hub", "all"])
+          || (a.keys().hasAll(["type", "text", "on"]) && a.keys().hasOnly(["type", "text", "on"])
+              && a.type == "speak" && isText(a.text, 1, 120) && a.text.trim().size() > 0
+              && a.on in ["detecting", "hub", "all"])
+        );
+    }
+
+    function isActionAt(list, i) {
+      return list.size() <= i || isValidAction(list[i]);
+    }
+
+    function isValidActions(list) {
+      return list is list && list.size() <= 6
+        && isActionAt(list, 0) && isActionAt(list, 1) && isActionAt(list, 2)
+        && isActionAt(list, 3) && isActionAt(list, 4) && isActionAt(list, 5);
+    }
+
+    function isIdAt(list, i) {
+      return list.size() <= i || isText(list[i], 1, 128);
+    }
+
+    function isValidSourceSelector(v) {
+      return v == "all"
+        || (v is list && v.size() <= 12
+            && isIdAt(v, 0) && isIdAt(v, 1) && isIdAt(v, 2) && isIdAt(v, 3)
+            && isIdAt(v, 4) && isIdAt(v, 5) && isIdAt(v, 6) && isIdAt(v, 7)
+            && isIdAt(v, 8) && isIdAt(v, 9) && isIdAt(v, 10) && isIdAt(v, 11));
+    }
+
+    function isValidBuiltinOverride(ruleId, d) {
+      return ruleId in builtinIds()
+        && d.keys().hasAll(["kind", "updatedAt"])
+        && d.keys().hasOnly(["kind", "enabled", "sources", "actions", "cooldownSec", "updatedAt"])
+        && d.kind == "builtin"
+        && d.updatedAt == request.time
+        && (!("enabled" in d) || d.enabled is bool)
+        && (!("sources" in d) || isValidSourceSelector(d.sources))
+        && (!("actions" in d) || isValidActions(d.actions))
+        && (!("cooldownSec" in d) || isIntIn(d.cooldownSec, 0, 86400));
+    }
+
+    function isValidCustomRule(ruleId, d) {
+      let fields = ["kind", "name", "modality", "detect", "sources", "severity", "actions",
+                    "cooldownSec", "confirmInCloud", "enabled", "createdAt", "updatedAt"];
+      return !(ruleId in builtinIds())
+        && d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && d.kind == "custom"
+        && isLabel(d.name, 60)
+        && d.modality in ["visual", "audio"]
+        && isLabel(d.detect, 300)
+        && isValidSourceSelector(d.sources)
+        && d.severity in ["info", "warning", "critical"]
+        && isValidActions(d.actions)
+        && isIntIn(d.cooldownSec, 0, 86400)
+        && d.confirmInCloud is bool
+        && d.enabled is bool
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    function isValidSound(hid, soundId, d) {
+      let fields = ["name", "path", "contentType", "size", "createdAt", "createdBy"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isText(d.name, 1, 40)
+        && d.path == "households/" + hid + "/sounds/" + soundId
+        && isIntIn(d.size, 1, 1048575)
+        && d.contentType is string
+        && d.contentType.matches('audio/(mpeg|wav|x-wav|ogg|webm|mp4|aac|x-m4a)')
+        && d.createdAt == request.time
+        && d.createdBy == request.auth.uid;
+    }
+
+    function isValidSource(d) {
+      let fields = ["name", "room", "kind", "modalities", "createdAt", "updatedAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isLabel(d.name, 60)
+        && isLabel(d.room, 40)
+        && d.kind in ["local", "webrtc", "rtsp", "file"]
+        && d.modalities is list && d.modalities.size() >= 1 && d.modalities.size() <= 2
+        && d.modalities.hasOnly(["video", "audio"])
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    function isValidDeviceVerdict(v) {
+      return v == null || (v is map
+        && v.keys().hasAll(["match", "confidence", "personPresent", "note", "latencyMs"])
+        && v.keys().hasOnly(["match", "confidence", "personPresent", "note", "latencyMs"])
+        && v.match is bool && v.personPresent is bool
+        && v.confidence is number && v.confidence >= 0 && v.confidence <= 1
+        && isText(v.note, 0, 500)
+        && v.latencyMs is number && v.latencyMs >= 0 && v.latencyMs <= 600000);
+    }
+
+    function isValidCloudVerdict(v) {
+      return v == null || (v is map
+        && v.keys().hasAll(["match", "confidence", "note", "latencyMs"])
+        && v.keys().hasOnly(["match", "confidence", "note", "latencyMs"])
+        && v.match is bool
+        && v.confidence is number && v.confidence >= 0 && v.confidence <= 1
+        && isText(v.note, 0, 500)
+        && v.latencyMs is number && v.latencyMs >= 0 && v.latencyMs <= 600000);
+    }
+
+    function isScopedMediaPath(hid, p) {
+      return p == null || (isText(p, 1, 300) && p.matches("^households/" + hid + "/.+"));
+    }
+
+    function isValidAck(a) {
+      return a == null || (a is map
+        && a.keys().hasAll(["by", "at", "kind"]) && a.keys().hasOnly(["by", "at", "kind"])
+        && a.by is string && a.at is timestamp && a.kind in ["seen", "false_alarm"]);
+    }
+
+    // Shape of a whole event doc, checked on create and on every update.
+    function isValidEvent(hid, d) {
+      let fields = ["ruleId", "ruleName", "ruleKind", "severity", "modality", "sourceId",
+                    "sourceName", "room", "device", "cloud", "status", "alertText", "actions",
+                    "unattended", "snapshotPath", "clipPath", "createdAt", "ack",
+                    "notifiedAt", "escalatedAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin", "escalationResult", "escalationRecipients", "notifyResult", "cloudSkipped"]))
+        && isText(d.ruleId, 1, 128)
+        && isLabel(d.ruleName, 60)
+        && d.ruleKind in ["builtin", "custom"]
+        && d.severity in ["info", "warning", "critical"]
+        && d.modality in ["visual", "audio"]
+        && isText(d.sourceId, 1, 128)
+        && isLabel(d.sourceName, 60)
+        && isLabel(d.room, 40)
+        && isValidDeviceVerdict(d.device)
+        && isValidCloudVerdict(d.cloud)
+        && d.status in ["pending", "confirmed", "dismissed"]
+        && isOptText(d.alertText, 500)
+        && isValidActions(d.actions)
+        && (d.unattended == null || d.unattended is bool)
+        && isScopedMediaPath(hid, d.snapshotPath)
+        && isScopedMediaPath(hid, d.clipPath)
+        && d.createdAt is timestamp
+        && isValidAck(d.ack)
+        && isOptTimestamp(d.notifiedAt)
+        && isOptTimestamp(d.escalatedAt)
+        && (!("checkin" in d) || d.checkin == null || isValidCheckin(d.checkin))
+        && (!("escalationResult" in d) || d.escalationResult == null
+            || d.escalationResult in ["sent", "no-devices", "failed"])
+        && (!("escalationRecipients" in d) || d.escalationRecipients == null
+            || d.escalationRecipients is map)
+        && (!("notifyResult" in d) || d.notifyResult == null
+            || d.notifyResult in ["sent", "no-devices"])
+        && (!("cloudSkipped" in d) || d.cloudSkipped == null
+            || d.cloudSkipped in ["limit", "paused"]);
+    }
+
+    function isValidCheckin(c) {
+      return c is map && c.keys().hasAll(["outcome", "transcript", "at"])
+        && c.keys().hasOnly(["outcome", "transcript", "at"])
+        && c.outcome in ["ok", "no-answer", "needs-help"]
+        && isText(c.transcript, 0, 200)
+        && c.at is timestamp;
+    }
+
+    function isValidNewEvent(hid, d) {
+      return isValidEvent(hid, d)
+        && d.createdAt == request.time
+        && d.status in ["pending", "confirmed"]
+        && d.ack == null && d.notifiedAt == null && d.escalatedAt == null
+        && !("checkin" in d)
+        && !("escalationResult" in d)
+        && !("escalationRecipients" in d)
+        && !("notifyResult" in d)
+        && !("cloudSkipped" in d);
+    }
+
+    // The caller's own acknowledgement, only while none exists.
+    function isNewAck() {
+      return resource.data.ack == null
+        && request.resource.data.ack != null
+        && request.resource.data.ack.by == request.auth.uid
+        && request.resource.data.ack.at == request.time;
+    }
+
+    function isPrimaryEventUpdate() {
+      let keys = changed();
+      return keys.hasOnly(["cloud", "status", "alertText", "snapshotPath", "clipPath", "ack", "checkin", "cloudSkipped"])
+        && (!keys.hasAny(["cloudSkipped"])
+            || (resource.data.get("cloudSkipped", null) == null
+                && resource.data.status == "pending"
+                && request.resource.data.status == "confirmed"
+                && (request.resource.data.cloudSkipped == null
+                    || request.resource.data.get("cloud", null) == null)))
+        && (!keys.hasAny(["checkin"])
+            || (resource.data.get("checkin", null) == null
+                && request.resource.data.checkin != null
+                && request.resource.data.checkin.at == request.time))
+        && (!keys.hasAny(["cloud"])
+            || (resource.data.cloud == null && resource.data.get("cloudSkipped", null) == null))
+        && (!keys.hasAny(["status"])
+            || (resource.data.status == "pending"
+                && request.resource.data.status in ["confirmed", "dismissed"]))
+        && (!keys.hasAny(["ack"]) || isNewAck());
+    }
+
+    function isAckOnlyUpdate() {
+      return changed().hasOnly(["ack"]) && isNewAck();
+    }
+
+    function isValidPresence(d) {
+      let fields = ["room", "lastPersonSeenAt", "lastSourceId", "updatedAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isLabel(d.room, 40)
+        && isOptTimestamp(d.lastPersonSeenAt)
+        && isOptText(d.lastSourceId, 128)
+        && d.updatedAt == request.time;
+    }
+
+    function isValidProfile(d) {
+      return d.keys().hasAll(["displayName", "updatedAt"])
+        && d.keys().hasOnly(["displayName", "updatedAt"])
+        && isLabel(d.displayName, 60)
+        && d.updatedAt == request.time;
+    }
+
+    function isValidDevice(d) {
+      let fields = ["token", "userAgent", "createdAt", "updatedAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isText(d.token, 1, 4096)
+        && isText(d.userAgent, 0, 300)
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    function isSdp(d, type) {
+      return d is map
+        && d.keys().hasAll(["type", "sdp"]) && d.keys().hasOnly(["type", "sdp"])
+        && d.type == type
+        && isText(d.sdp, 1, 20000);
+    }
+
+    function isValidSession(d) {
+      let fields = ["sessionId", "offer", "answer", "nodeUid", "camera", "restart", "updatedAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isText(d.sessionId, 1, 64)
+        && isSdp(d.offer, "offer")
+        && (d.answer == null || isSdp(d.answer, "answer"))
+        && d.nodeUid is string
+        && d.camera in ["front", "rear"]
+        && isIntIn(d.restart, 0, 1000)
+        && d.updatedAt == request.time;
+    }
+
+    function isValidCandidate(d) {
+      let fields = ["sessionId", "restart", "candidate", "sdpMid", "sdpMLineIndex", "createdAt"];
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && isText(d.sessionId, 1, 64)
+        && isIntIn(d.restart, 0, 1000)
+        && isText(d.candidate, 1, 1000)
+        && (d.sdpMid == null || isText(d.sdpMid, 0, 32))
+        && (d.sdpMLineIndex == null || isIntIn(d.sdpMLineIndex, 0, 16))
+        && d.createdAt == request.time;
+    }
+
+    // Phone starting (or replacing) a session as itself, on a webrtc source.
+    function isNewSessionBy(hid, sourceId, d) {
+      return isMemberOf(hid)
+        && isValidSession(d)
+        && d.nodeUid == request.auth.uid
+        && d.answer == null
+        && d.restart == 0
+        && get(/databases/$(database)/documents/households/$(hid)/sources/$(sourceId)).data.kind == "webrtc";
+    }
+
+    // Phone restarting ICE inside the same session.
+    function isNodeRestart(hid) {
+      let d = request.resource.data;
+      return isMemberOf(hid)
+        && isValidSession(d)
+        && d.sessionId == resource.data.sessionId
+        && d.nodeUid == resource.data.nodeUid
+        && d.nodeUid == request.auth.uid
+        && changed().hasOnly(["offer", "answer", "restart", "camera", "updatedAt"])
+        && d.answer == null
+        && d.restart > resource.data.restart;
+    }
+
+    // Hub answering the current offer; the first answer wins (an ICE restart resets it to null).
+    function isHubAnswer(hid) {
+      let d = request.resource.data;
+      return isPrimaryOf(hid)
+        && isValidSession(d)
+        && resource.data.answer == null
+        && d.sessionId == resource.data.sessionId
+        && changed().hasOnly(["answer", "updatedAt"])
+        && d.answer != null;
     }
 
     // ---------- Households ----------
@@ -62,8 +511,118 @@ service cloud.firestore {
 
       allow create: if isOwner(hid) && isValidNewHousehold(request.resource.data);
 
-      // Members and settings changes arrive with P05/P13.
-      allow update, delete: if false;
+      // Primaries change settings only; members, ownership and flags are fixed.
+      allow update: if isPrimaryOf(hid)
+        && changed().hasOnly(["settings"])
+        && isValidSettings(request.resource.data.settings);
+
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMemberOf(hid);
+        allow create, update: if isOwner(uid) && isMemberOf(hid)
+          && isValidProfile(request.resource.data);
+        allow delete: if false;
+
+        // A member's push token(s). Only that member touches them.
+        match /devices/{tokenId} {
+          allow read: if isOwner(uid) && isMemberOf(hid);
+          allow create: if isOwner(uid) && isMemberOf(hid)
+            && isValidDevice(request.resource.data)
+            && request.resource.data.createdAt == request.time;
+          allow update: if isOwner(uid) && isMemberOf(hid)
+            && isValidDevice(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt;
+          allow delete: if isOwner(uid) && isMemberOf(hid);
+        }
+      }
+
+      // households/{hid}/pushClaims/{eventId} is Admin-only: no rule here, so the
+      // default deny below applies to every client.
+
+      match /sources/{sourceId} {
+        allow read: if isMemberOf(hid);
+        allow create: if isPrimaryOf(hid)
+          && isValidSource(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isPrimaryOf(hid)
+          && isValidSource(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isPrimaryOf(hid);
+
+        // WebRTC signaling between a phone and the hub (P11).
+        match /session/current {
+          allow read: if isMemberOf(hid);
+          allow create: if isNewSessionBy(hid, sourceId, request.resource.data);
+          allow update: if
+            (request.resource.data.sessionId != resource.data.sessionId
+              && isNewSessionBy(hid, sourceId, request.resource.data))
+            || isNodeRestart(hid)
+            || isHubAnswer(hid);
+          allow delete: if isMemberOf(hid);
+        }
+
+        match /nodeCandidates/{id} {
+          allow read, delete: if isMemberOf(hid);
+          allow create: if isMemberOf(hid) && isValidCandidate(request.resource.data);
+          allow update: if false;
+        }
+
+        match /hubCandidates/{id} {
+          allow read, delete: if isMemberOf(hid);
+          allow create: if isPrimaryOf(hid) && isValidCandidate(request.resource.data);
+          allow update: if false;
+        }
+      }
+
+      match /rules/{ruleId} {
+        allow read: if isMemberOf(hid);
+        allow create: if isPrimaryOf(hid) && (
+          isValidBuiltinOverride(ruleId, request.resource.data)
+          || (isValidCustomRule(ruleId, request.resource.data)
+              && request.resource.data.createdAt == request.time));
+        allow update: if isPrimaryOf(hid)
+          && request.resource.data.kind == resource.data.kind
+          && (isValidBuiltinOverride(ruleId, request.resource.data)
+              || (isValidCustomRule(ruleId, request.resource.data)
+                  && request.resource.data.createdAt == resource.data.createdAt));
+        // Built-ins can be turned off, never deleted.
+        allow delete: if isPrimaryOf(hid) && resource.data.kind == "custom";
+      }
+
+      match /events/{eventId} {
+        allow read: if isMemberOf(hid);
+        allow create: if isPrimaryOf(hid) && isValidNewEvent(hid, request.resource.data);
+        allow update: if isValidEvent(hid, request.resource.data) && (
+          (isPrimaryOf(hid) && isPrimaryEventUpdate())
+          || (isMemberOf(hid) && isAckOnlyUpdate()));
+        allow delete: if false;
+      }
+
+      match /sounds/{soundId} {
+        allow read: if isMemberOf(hid);
+        allow create: if isPrimaryOf(hid) && isValidSound(hid, soundId, request.resource.data);
+        allow update: if false;
+        allow delete: if isPrimaryOf(hid);
+      }
+
+      match /invites/{inviteId} {
+        allow read: if isPrimaryOf(hid);
+        allow write: if false;
+      }
+
+      match /presence/{roomKey} {
+        allow read: if isMemberOf(hid);
+        allow create, update: if isPrimaryOf(hid) && isValidPresence(request.resource.data);
+        allow delete: if false;
+      }
+    }
+
+    // ---------- Users (membership pointer, Admin SDK writes) ----------
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
     }
 
     // ---------- Default deny ----------

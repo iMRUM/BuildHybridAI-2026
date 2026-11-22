@@ -6,6 +6,11 @@ import { ModePicker } from "./ui/shell/ModePicker";
 import { HubScreen } from "./ui/hub/HubScreen";
 import { NodeScreen } from "./ui/node/NodeScreen";
 import { AlertsScreen } from "./ui/alerts/AlertsScreen";
+import { AlertDetail } from "./ui/alerts/AlertDetail";
+import { JoinScreen } from "./ui/household/JoinScreen";
+import { HouseholdScreen } from "./ui/household/HouseholdScreen";
+import { TriggerDebugScreen } from "./triggers/debug/TriggerDebugScreen";
+import { RouterDebugScreen } from "./inference/router/debug/RouterDebugScreen";
 
 /** Route table without a router, so tests can wrap it in MemoryRouter. */
 export function AppRoutes() {
@@ -23,6 +28,11 @@ export function AppRoutes() {
         <Route path="hub" element={<HubScreen />} />
         <Route path="node" element={<NodeScreen />} />
         <Route path="alerts" element={<AlertsScreen />} />
+        <Route path="alerts/:hid/:eventId" element={<AlertDetail />} />
+        <Route path="join/:hid/:inviteId" element={<JoinScreen />} />
+        <Route path="household" element={<HouseholdScreen />} />
+        <Route path="debug/triggers" element={<TriggerDebugScreen />} />
+        <Route path="debug/router" element={<RouterDebugScreen />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
