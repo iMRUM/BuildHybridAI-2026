@@ -4,7 +4,7 @@
 #   DRIVE_PULL=1 (set by install.sh on the Pi): pull master into the Pi's clone first.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-main="$(cd "$(git -C "$here" rev-parse --git-common-dir)/.." && pwd)"   # the main checkout, even from a worktree
+main="$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)"   # the main checkout, even from a worktree
 src="$main/assets/generated"
 remote="${DRIVE_REMOTE:-hearthguard-drive}"
 folder="${DRIVE_FOLDER:-Hearthguard generated assets}"

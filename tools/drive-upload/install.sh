@@ -3,7 +3,7 @@
 #   install.sh            install and start      install.sh --remove   stop and uninstall
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-main="$(cd "$(git -C "$here" rev-parse --git-common-dir)/.." && pwd)"
+main="$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)"
 units="$HOME/.config/systemd/user"
 if [ "${1:-}" = "--remove" ]; then
   systemctl --user disable --now hearthguard-drive-upload.timer 2>/dev/null || true
