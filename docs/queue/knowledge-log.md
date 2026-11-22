@@ -826,3 +826,4 @@ Dated entries, newest last. Grep, do not read whole.
 - **Deploy:** Firestore rules only, to `hearthguard-2026`, after the merge into master. The UI ordering reaches users with the next hosting deploy.
 - **Blockers:** none. **Owner owes:** OK for the rules deploy (and a later hosting deploy).
 - **Deferred minors (not queued):** no explicit rules test for `escalationRecipients: null`; name order follows the viewer's locale for accented names.
+- **Verified live (P64):** Firestore rules from master `df4ebe9` deployed to `hearthguard-2026` with the owner's OK ("Deploy complete!", rules compiled and released). The alphabetical name order goes live with the next hosting deploy.
