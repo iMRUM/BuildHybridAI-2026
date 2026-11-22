@@ -313,6 +313,28 @@ describe("createRouter: on-device path", () => {
     expect(t.router.stats.snapshot().log.find((d) => d.kind === "confirm")).toMatchObject({ reason: "daily cloud cap" });
   });
 
+  it("a refused capped write is retried without the stop and still alerts once (P68)", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 0, calls: 500 }));
+    const t = setup({ kv });
+    const failOpen = t.repos.failOpenEvent as ReturnType<typeof vi.fn>;
+    failOpen.mockRejectedValueOnce(new Error("permission-denied")); // rules older than P62
+    const cb = vi.fn();
+    t.router.onConfirmed(cb);
+    await t.router.start();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+    expect(failOpen).toHaveBeenCalledTimes(2);
+    expect(failOpen.mock.calls[0]![2]).toBe("limit");
+    expect(failOpen.mock.calls[1]![2]).toBeUndefined();
+    expect(failOpen.mock.calls[1]![1]).toBe(failOpen.mock.calls[0]![1]);
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
   it("cloud paused by the owner → fail open, logged as paused (P58)", async () => {
     setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
     try {

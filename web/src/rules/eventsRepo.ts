@@ -78,7 +78,10 @@ export async function recordCloudVerdict(
 }
 
 /**
- * The cloud could not answer (P06 `undecided`): keep the device outcome (fail open).
+ * Keep the device outcome (fail open) when the cloud gave no verdict: either it could not
+ * answer (P06 `undecided`), or, with `stop` (P62), the daily cap or the owner's pause kept it
+ * from being asked, and `cloudSkipped` records which. If the rules refuse the stop (rules
+ * older than P62), the router's catch retries without it, so the alert still goes out.
  * Once per event, like recordCloudVerdict: the rules allow pending → confirmed only once.
  */
 export async function failOpenEvent(
