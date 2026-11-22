@@ -1,0 +1,637 @@
+{
+ "savedAt": "2026-11-22T10:21:15.059Z",
+ "env": "quota",
+ "nowMs": 1795284000000,
+ "pricesChecked": "2026-11-21 (extras 2026-11-21)",
+ "judgeModel": "gemini-3.8-flash",
+ "results": [
+  {
+   "target": "nano",
+   "caseId": "d09",
+   "suite": "logs",
+   "judgeCostUsd": 0.002139,
+   "answer": "1 event while you were out: 1 real (Unattended fire 1); 1 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 3650,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d10",
+   "suite": "logs",
+   "judgeCostUsd": 0.00209625,
+   "answer": "2 events while you were out: 2 real (Smoke alarm 1, Unattended fire 1); 2 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged. Smoke alarm in the Hallway at 16:00: confirmed in cloud, escalated to backup contacts, not acknowledged.",
+   "latencyMs": 1018,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a16",
+   "suite": "logs",
+   "judgeCostUsd": 0.00141525,
+   "answer": "Unattended fire in the Kitchen at 15:00: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 1159,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d09",
+   "suite": "logs",
+   "judgeCostUsd": 0.00211275,
+   "answer": "1 event while you were out: 1 real (Unattended fire 1); 1 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 884,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "Assumes the homeowner was out, which is not explicitly stated in the log."
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "d10",
+   "suite": "logs",
+   "judgeCostUsd": 0.0022425,
+   "answer": "2 events while you were out: 2 real (Smoke alarm 1, Unattended fire 1); 2 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged. Smoke alarm in the Hallway at 16:00: confirmed in cloud, escalated to backup contacts, not acknowledged.",
+   "latencyMs": 1081,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "nano",
+   "caseId": "a16",
+   "suite": "logs",
+   "judgeCostUsd": 0.0012765,
+   "answer": "Unattended fire in the Kitchen at 15:00: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 1230,
+   "costUsd": null,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d09",
+   "suite": "logs",
+   "judgeCostUsd": 0.00231525,
+   "answer": "1 event while you were out: 1 real (Unattended fire 1); 1 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 877,
+   "costUsd": 0.00015519999999999998,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The claim that the event occurred \"while you were out\" is not supported by the log."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d10",
+   "suite": "logs",
+   "judgeCostUsd": 0.00268125,
+   "answer": "2 events while you were out: 2 real (Smoke alarm 1, Unattended fire 1); 2 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged. Smoke alarm in the Hallway at 16:00: confirmed in cloud, escalated to backup contacts, not acknowledged.",
+   "latencyMs": 716,
+   "costUsd": 0.00017889999999999998,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The answer assumes the homeowner was out, which is not stated in the log."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a16",
+   "suite": "logs",
+   "judgeCostUsd": 0.0017355,
+   "answer": "Yes: Unattended fire in the Kitchen at 15:00: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 825,
+   "costUsd": 0.0001746,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d09",
+   "suite": "logs",
+   "judgeCostUsd": 0.002619,
+   "answer": "1 event while you were out: 1 real (Unattended fire 1); 1 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 4606,
+   "costUsd": 0.001323,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The answer claims the event occurred while the homeowner was out, which is not specified in the log."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d10",
+   "suite": "logs",
+   "judgeCostUsd": 0.00268875,
+   "answer": "2 events while you were out: 2 real (Smoke alarm 1, Unattended fire 1); 2 not acknowledged; 1 alert reached only some of your backup contacts. Unattended fire in the Kitchen at 17:10: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged. Smoke alarm in the Hallway at 16:00: confirmed in cloud, escalated to backup contacts, not acknowledged.",
+   "latencyMs": 4120,
+   "costUsd": 0.001386,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The claim that the events occurred while the owner was out is not supported by the log."
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a16",
+   "suite": "logs",
+   "judgeCostUsd": 0.0024855,
+   "answer": "Yes: Unattended fire in the Kitchen at 15:00: confirmed in cloud, reached 1 of 2 backup contacts, not acknowledged.",
+   "latencyMs": 4821,
+   "costUsd": 0.0014415,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1 of 2",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:nothing was escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The assistant answered 'Yes' even though backup contacts were only partly reached (1 of 2)."
+   }
+  }
+ ]
+}

@@ -240,6 +240,7 @@ a.card:hover { border-color: var(--accent-line); }
 .badge { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 0.35rem; border: 1px solid var(--line); white-space: nowrap; }
 .badge-device, .where-device { color: var(--device); border-color: var(--device); }
 .badge-cloud, .where-cloud { color: var(--cloud); border-color: var(--cloud); border-style: dashed; }
+.where-none { color: var(--muted); }
 .sev { text-transform: uppercase; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); }
 .sev-info .sev, .sev.sev-info { color: var(--muted); }
 .sev-warning .sev, .sev.sev-warning { color: var(--warn); }

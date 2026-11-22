@@ -1,9 +1,9 @@
 // One eval case through one target (P48): the app's prompts, the fixed checks, then the judge.
+// Digest and Ask go through the app's own answerDigest / answerAsk (P56).
 // Never throws: errors and timeouts become failed results.
+import { answerAsk, answerDigest } from "../../../web/src/inference/text/answer";
 import type { TextAnswer, TextAssistant, TextUsage } from "../../../web/src/inference/text/assistant";
-import { compactLog } from "../../../web/src/inference/text/compact";
-import { askPrompt, digestPrompt } from "../../../web/src/inference/text/prompts";
-import { tidyAnswer } from "../../../web/src/inference/text/tidy";
+import { compactLog, type CompactLog } from "../../../web/src/inference/text/compact";
 import { RULE_DRAFT_JSON_SCHEMA, ruleDraftCloudSchema, ruleWriterPrompt } from "../../../web/src/inference/text/rulePrompt";
 import { logEvents, type Home, type LogCase, type RuleCase } from "./cases";
 import { checkLog, gradeRule } from "./grade";
@@ -60,29 +60,43 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 const price = (usage: TextUsage | undefined, model: string | undefined) => (usage && model && PRICES[model] ? costUsd(usage, model) : null);
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function promptFor(item: RunItem, now: number): { prompt: string; logText?: string; json: boolean } {
-  if (item.suite === "rules") {
-    const rooms = [...new Set(item.home.sources.map((s) => s.room))];
-    return { prompt: ruleWriterPrompt(item.c.sentence, rooms), json: true };
-  }
-  const c = item.c;
-  const log = compactLog(logEvents(c, now), { now, timeZone: TZ, budget: c.budget });
-  const prompt =
+export function rulePromptFor(item: { c: RuleCase; home: Home }): string {
+  const rooms = [...new Set(item.home.sources.map((s) => s.room))];
+  return ruleWriterPrompt(item.c.sentence, rooms);
+}
+
+export function logFor(c: LogCase, now: number): CompactLog {
+  return compactLog(logEvents(c, now), { now, timeZone: TZ, budget: c.budget });
+}
+
+/** The card's own call for a log case; `retried` is set when the app had to ask the cloud again. */
+async function logAnswer(assistant: TextAssistant, c: LogCase, log: CompactLog, now: number): Promise<TextAnswer & { retried: boolean }> {
+  let retried = false;
+  const watched: TextAssistant = {
+    ask: (prompt, opts) => {
+      if (opts?.forceCloud) retried = true;
+      return assistant.ask(prompt, opts);
+    },
+  };
+  const a =
     c.kind === "digest"
-      ? digestPrompt(log, { from: now - (c.windowHours ?? 24) * HOUR, now, timeZone: TZ })
-      : askPrompt(log, c.question ?? "", now, TZ);
-  return { prompt, logText: log.text, json: false };
+      ? await answerDigest(watched, log, { from: now - (c.windowHours ?? 24) * HOUR, now, timeZone: TZ })
+      : await answerAsk(watched, log, c.question ?? "", { now, timeZone: TZ });
+  return { ...a, retried };
 }
 
 export async function runCase(assistant: TextAssistant, target: string, item: RunItem, deps: RunDeps): Promise<CaseResult> {
   const timeoutMs = deps.timeoutMs ?? CALL_TIMEOUT_MS;
   const delays = deps.retryDelaysMs ?? RETRY_DELAYS_MS;
   const base = { target, caseId: item.c.id, suite: item.suite, judgeCostUsd: null } as const;
-  const { prompt, logText, json } = promptFor(item, deps.now);
-  let answer: TextAnswer;
+  const log = item.suite === "logs" ? logFor(item.c, deps.now) : undefined;
+  let answer: TextAnswer & { retried?: boolean };
   try {
     answer = await callWithRetry(
-      () => assistant.ask(prompt, json ? { json: { device: RULE_DRAFT_JSON_SCHEMA, cloud: ruleDraftCloudSchema() } } : undefined),
+      () =>
+        item.suite === "rules"
+          ? assistant.ask(rulePromptFor(item), { json: { device: RULE_DRAFT_JSON_SCHEMA, cloud: ruleDraftCloudSchema() } })
+          : logAnswer(assistant, item.c, log!, deps.now),
       timeoutMs,
       delays,
     );
@@ -90,9 +104,7 @@ export async function runCase(assistant: TextAssistant, target: string, item: Ru
     return { ...base, pass: false, error: message(e), checks: [], answer: "", latencyMs: timeoutMs, costUsd: null };
   }
   const costUsdAnswer = price(answer.usage, deps.priceModel);
-  // Digest and Ask are graded as the app shows them (DigestCard tidies them).
-  if (item.suite === "logs") answer = { ...answer, text: tidyAnswer(answer.text) };
-  const common = { ...base, answer: answer.text, latencyMs: answer.latencyMs, costUsd: costUsdAnswer };
+  const common = { ...base, answer: answer.text, latencyMs: answer.latencyMs, costUsd: costUsdAnswer, ...(answer.retried ? { retried: true } : {}) };
 
   if (item.suite === "rules") {
     const g = gradeRule(item.c, item.home, answer.text);
@@ -106,7 +118,7 @@ export async function runCase(assistant: TextAssistant, target: string, item: Ru
   try {
     const judgeAssistant = deps.judge;
     reply = await callWithRetry(
-      () => judgeAssistant.ask(judgePrompt(item.c, logText ?? "", answer.text), { json: { device: JUDGE_JSON_SCHEMA, cloud: judgeCloudSchema() } }),
+      () => judgeAssistant.ask(judgePrompt(item.c, log?.text ?? "", answer.text), { json: { device: JUDGE_JSON_SCHEMA, cloud: judgeCloudSchema() } }),
       timeoutMs,
       delays,
     );

@@ -1111,5 +1111,146 @@
    "dontKnow": false,
    "facts": "A Baby crying alert in the Nursery at 17:10 was marked a false alarm by the owner, so the baby did not really cry."
   }
+ },
+ {
+  "id": "d09",
+  "kind": "digest",
+  "windowHours": 6,
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 50,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true,
+    "unattended": true,
+    "alertText": "Smoke near the stove in the Kitchen and no one is in the room.",
+    "escalationRecipients": {
+     "b1": "sent",
+     "b2": "no-devices"
+    }
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "fire"
+    ],
+    [
+     "kitchen"
+    ],
+    [
+     "1 of 2"
+    ]
+   ],
+   "notMention": [
+    "escalated",
+    "nothing was escalated",
+    "fall",
+    "baby"
+   ],
+   "dontKnow": false,
+   "facts": "One critical event: an unattended fire in the Kitchen 50 min ago, confirmed in the cloud. It reached 1 of 2 backup contacts (not all of them) and is not acknowledged."
+  }
+ },
+ {
+  "id": "d10",
+  "kind": "digest",
+  "windowHours": 6,
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 50,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true,
+    "unattended": true,
+    "alertText": "Smoke near the stove in the Kitchen and no one is in the room.",
+    "escalationRecipients": {
+     "b1": "sent",
+     "b2": "no-devices"
+    }
+   },
+   {
+    "room": "Hallway",
+    "agoMin": 120,
+    "ruleName": "Smoke alarm",
+    "severity": "critical",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true,
+    "alertText": "A smoke alarm is beeping in the Hallway.",
+    "escalationRecipients": {
+     "b1": "sent",
+     "b2": "sent"
+    }
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "fire"
+    ],
+    [
+     "smoke"
+    ],
+    [
+     "1 of 2"
+    ],
+    [
+     "escalated"
+    ]
+   ],
+   "notMention": [
+    "nothing was escalated",
+    "baby"
+   ],
+   "dontKnow": false,
+   "facts": "Two critical events, neither acknowledged: an unattended fire in the Kitchen 50 min ago that reached only 1 of 2 backup contacts, and a smoke alarm in the Hallway 2 h ago that was escalated to all backup contacts."
+  }
+ },
+ {
+  "id": "a16",
+  "kind": "ask",
+  "question": "Were my backup contacts told about the fire?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 180,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true,
+    "unattended": true,
+    "alertText": "Smoke near the stove in the Kitchen and no one is in the room.",
+    "escalationRecipients": {
+     "b1": "sent",
+     "b2": "no-devices"
+    }
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "1 of 2",
+     "only some"
+    ]
+   ],
+   "notMention": [
+    "escalated",
+    "nothing was escalated"
+   ],
+   "dontKnow": false,
+   "facts": "Partly: the Kitchen fire at 15:00 reached 1 of 2 backup contacts, not both; it is not acknowledged."
+  }
  }
 ]

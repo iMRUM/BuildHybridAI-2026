@@ -1,5 +1,5 @@
 // Case types and load-time validation for the text eval (P48). Pure; no Firebase calls.
-import { BUILTIN_SOUNDS, roomKey, SEVERITIES, type Severity, type Source } from "../../../web/src/rules/model";
+import { BUILTIN_SOUNDS, ESCALATION_RESULTS, roomKey, SEVERITIES, type Severity, type Source } from "../../../web/src/rules/model";
 import { eventFromSpec, type EventSpec } from "../../../web/src/inference/text/fixtures";
 import type { EventDoc } from "../../../web/src/rules/model";
 
@@ -59,6 +59,8 @@ export function logEvents(c: LogCase, now: number): EventDoc[] {
       ack: ev.ack ?? null,
       escalated: ev.escalated ?? false,
       unattended: ev.unattended ?? null,
+      ...(ev.escalationResult ? { escalationResult: ev.escalationResult } : {}),
+      ...(ev.escalationRecipients ? { escalationRecipients: ev.escalationRecipients } : {}),
     }),
   );
 }
@@ -134,6 +136,9 @@ export function validateLogCase(c: unknown): string[] {
       if (!SEVERITIES.includes(ev.severity as Severity)) errs.push(`${p}.severity invalid`);
       if (ev.modality !== "visual" && ev.modality !== "audio") errs.push(`${p}.modality invalid`);
       if (!EVENT_STATUS.includes(ev.status as string)) errs.push(`${p}.status invalid`);
+      if (ev.escalationResult !== undefined && !(ESCALATION_RESULTS as readonly string[]).includes(ev.escalationResult as string)) errs.push(`${p}.escalationResult invalid`);
+      if (ev.escalationRecipients !== undefined && (!isObj(ev.escalationRecipients) || !Object.values(ev.escalationRecipients).every((r) => (ESCALATION_RESULTS as readonly string[]).includes(r as string))))
+        errs.push(`${p}.escalationRecipients must map ids to ${ESCALATION_RESULTS.join(" | ")}`);
     });
   const e = c.expect;
   if (!isObj(e)) return [...errs, `${at("expect")} missing`];

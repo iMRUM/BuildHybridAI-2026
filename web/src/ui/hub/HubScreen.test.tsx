@@ -6,6 +6,7 @@ import { fakePlayer, fakeSoundsRepo, resolveBuiltin } from "./soundFakes.test-ut
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import type { EventDoc, Rule } from "../../rules/model";
 import { MemoryRouter } from "react-router";
+import { DEFAULT_CAP_LIMITS, setCapLimits } from "../../inference/router/cap";
 import { HubScreen } from "./HubScreen";
 import { disconnectedRouter } from "./disconnectedRouter";
 import { emptySnapshot, type HubRouter } from "./routerPort";
@@ -80,6 +81,34 @@ describe("HubScreen", () => {
     expect(screen.queryByRole("button", { name: "Scan devices" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "+ Add a camera" }));
     expect(screen.getByRole("button", { name: "Scan devices" })).toBeInTheDocument();
+    router.stop();
+  });
+
+  it("warns on the hub when the last alert reached no phone (P61)", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => {
+      cb([event({ notifyResult: "no-devices" })]);
+      return () => {};
+    });
+    const watchRules = vi.fn((_db: unknown, _hid: string, cb: (r: Rule[]) => void) => {
+      cb([rule()]);
+      return () => {};
+    });
+    render(
+      <HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: watchRules as never }} />,
+    );
+    expect(await screen.findByText(/No phone got the last alert: Unattended fire — Kitchen/)).toBeInTheDocument();
     router.stop();
   });
 
@@ -166,7 +195,8 @@ describe("HubScreen", () => {
     const assistant = {
       ask: vi.fn(async () => {
         tally.record("device");
-        return { text: "A quiet day.", source: "device" as const, latencyMs: 800 };
+        // P56: the model returns a pick; the card writes the sentence.
+        return { text: '{"answer":"events","lines":[1]}', source: "device" as const, latencyMs: 800 };
       }),
     };
     const list = vi.fn(async () => [event({ createdAt: Timestamp.fromMillis(Date.now() - 60_000) })]);
@@ -184,7 +214,7 @@ describe("HubScreen", () => {
       />,
     );
     const card = await screen.findByRole("region", { name: "While you were out" });
-    expect(await within(card).findByText("A quiet day.")).toBeInTheDocument();
+    expect(await within(card).findByText(/^1 event while you were out/)).toBeInTheDocument();
     expect(within(card).getByText("On-device · Gemini Nano")).toBeInTheDocument();
     expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
     router.stop();
@@ -211,6 +241,32 @@ describe("HubScreen", () => {
     expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
     expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
     router.stop();
+  });
+
+  it("shows the cloud-paused banner when the owner switches cloud AI off (P58)", async () => {
+    const manager: HubSourceManager = {
+      load: vi.fn(async () => []),
+      list: () => [],
+      addLocal: vi.fn(),
+      addFile: vi.fn(),
+      addWebRtc: vi.fn(),
+      addRtsp: vi.fn(),
+      provideFile: vi.fn(),
+      remove: vi.fn(),
+    };
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => {
+      cb([]);
+      return () => {};
+    });
+    const deps = { manager, router: disconnectedRouter({ probe: async () => ({ state: "available" as const }) }), hid: "h1", watchEvents: none as never, watchRules: none as never };
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      render(<HubScreen deps={deps} />);
+      await screen.findByText("Gemini Nano ready");
+      expect(screen.getByText("Cloud AI is paused by the owner. On-device checks keep running.")).toBeInTheDocument();
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
   });
 
   it("warns when the hub page is not a secure context", async () => {

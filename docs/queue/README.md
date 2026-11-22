@@ -97,15 +97,19 @@ short label for grouping.
 | P28 | [Recheck the phone's direct LAN path (Android local-network access)](items/P28-recheck-the-phone-s-direct-lan-path-andr.md) | done | P27 | web/src/ui/node, web/src/sources/webrtc | D |
 | P33 | [Generate missing demo clips on the quota](items/P33-generate-missing-demo-clips-on-the-quota.md) | done |  | tools/clipgen, assets/generated | D |
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
-| P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | todo |  |  | D |
-| P56 | [Better digest and Ask answers when Nano runs them](items/P56-better-digest-and-ask-answers-when-nano.md) | todo |  | web/src/inference/text, web/src/ui/hub/digest | D |
+| P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | waiting |  |  | D |
+| P56 | [Better digest and Ask answers when Nano runs them](items/P56-better-digest-and-ask-answers-when-nano.md) | done |  | web/src/inference/text, web/src/ui/hub/digest | D |
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
 | P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | todo |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
 | P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | done |  | web/src/triggers | D |
 | P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | done | P47 | web/src/triggers, web/src/inference/router | D |
 | P57 | [Audio cloud check respects cooldown](items/P57-audio-cloud-check-respects-cooldown.md) | done | P55 | web/src/inference/router | D |
-| P58 | [Clear messages at the cloud cap and when paused](items/P58-clear-messages-at-the-cloud-cap-and-when.md) | todo | P50 | web/src/inference/router, web/src/ui/hub | D |
+| P58 | [Clear messages at the cloud cap and when paused](items/P58-clear-messages-at-the-cloud-cap-and-when.md) | done | P50 | web/src/inference/router, web/src/ui/hub | D |
+| P63 | [Own badge label for a capped or paused fire check](items/P63-own-badge-label-for-a-capped-or-paused.md) | done | P58 | web/src/ui/hub | D |
+| P62 | [Timeline names why the cloud was skipped](items/P62-timeline-names-why-the-cloud-was-skipped.md) | done | P58 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
+| P68 | [Fail-open write hardening (P62 minors)](items/P68-fail-open-write-hardening-p62-minors.md) | done | P62 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
+| P66 | [Decisions table says why the cloud was skipped](items/P66-decisions-table-says-why-the-cloud-was.md) | done | P63 | web/src/ui/hub | D |
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | done |  | web/src/inference/text, tools/texteval | D |
 | P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |
 | P50 | [Judge-session cost model and caps](items/P50-judge-session-cost-model-and-caps.md) | done |  | docs/evidence, hosted:quota | D |
@@ -118,7 +122,13 @@ short label for grouping.
 | P40 | [Visual system v2 and first screen](items/P40-visual-system-v2-and-first-screen.md) | done | P39 | web/src/styles.css, web/src/ui/shell, web/public | D |
 | P41 | [Hub redesign ("night watch")](items/P41-hub-redesign-night-watch.md) | done | P40 | web/src/ui/hub | D |
 | P42 | [Phone screens redesign](items/P42-phone-screens-redesign.md) | done | P40 | web/src/ui/node, web/src/ui/alerts, web/src/ui/household | D |
-| P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | todo |  | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P52 | [Say when escalation reached nobody](items/P52-say-when-escalation-reached-nobody.md) | done |  | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P59 | [Digest says when escalation reached nobody](items/P59-digest-says-when-escalation-reached-nobody.md) | done | P52 | web/src/inference/text | D |
+| P61 | [Say when the first alert reached no phone](items/P61-say-when-the-first-alert-reached-no-phone.md) | done | P52 | functions/, web/src/ui/alerts, web/src/ui/hub, firestore.rules, hosted:firebase | D |
+| P60 | [Per-recipient escalation outcome](items/P60-per-recipient-escalation-outcome.md) | done | P52 | functions/, web/src/ui/alerts, hosted:firebase | D |
+| P64 | [Escalation recipients: cap and name order](items/P64-escalation-recipients-cap-and-name-order.md) | done | P60 | functions/, firestore.rules, web/src/ui/alerts, hosted:firebase | D |
+| P65 | [Digest says which backups were reached](items/P65-digest-says-which-backups-were-reached.md) | done | P60 | web/src/inference/text | D |
+| P67 | [Text-eval case for partial reach](items/P67-text-eval-case-for-partial-reach.md) | done | P65 | tools/texteval, web/src/inference/text | D |
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | todo |  | web/src/auth, hosted:firebase | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |

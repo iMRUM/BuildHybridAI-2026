@@ -81,8 +81,17 @@ rules_version = '2';
 //   - alertText: string <= 500 | null; snapshotPath, clipPath: "households/{hid}/..." | null
 //   - ack: null at create; set once, by the caller, at request.time
 //   - notifiedAt, escalatedAt: null at create; Cloud Functions only (Admin SDK)
+//   - escalationResult (P52): absent at create; Cloud Functions only (Admin SDK):
+//     "sent" | "no-devices" | "failed"
+//   - escalationRecipients (P60): absent at create; Cloud Functions only (Admin SDK):
+//     { <uid>: "sent" | "no-devices" | "failed" }. No size cap: only the backend writes it,
+//     and a cap could only block acks (P64)
+//   - notifyResult (P61): absent at create; Cloud Functions only (Admin SDK): "sent" | "no-devices"
 //   - checkin (P34): absent at create; then set once by a primary:
 //     { outcome: "ok" | "no-answer" | "needs-help", transcript: string <= 200, at == request.time }
+//   - cloudSkipped (P62): absent at create; set once by a primary, only in the write that moves
+//     status pending -> confirmed: "limit" | "paused" | null (why the cloud was not asked);
+//     a non-null value never comes with a cloud verdict, in the same write or later (P68)
 //   Primaries create and update; secondaries may only set ack. Never deleted.
 //
 // households/{hid}/presence/{roomKey}
@@ -319,7 +328,7 @@ service cloud.firestore {
                     "sourceName", "room", "device", "cloud", "status", "alertText", "actions",
                     "unattended", "snapshotPath", "clipPath", "createdAt", "ack",
                     "notifiedAt", "escalatedAt"];
-      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin"]))
+      return d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["checkin", "escalationResult", "escalationRecipients", "notifyResult", "cloudSkipped"]))
         && isText(d.ruleId, 1, 128)
         && isLabel(d.ruleName, 60)
         && d.ruleKind in ["builtin", "custom"]
@@ -340,7 +349,15 @@ service cloud.firestore {
         && isValidAck(d.ack)
         && isOptTimestamp(d.notifiedAt)
         && isOptTimestamp(d.escalatedAt)
-        && (!("checkin" in d) || d.checkin == null || isValidCheckin(d.checkin));
+        && (!("checkin" in d) || d.checkin == null || isValidCheckin(d.checkin))
+        && (!("escalationResult" in d) || d.escalationResult == null
+            || d.escalationResult in ["sent", "no-devices", "failed"])
+        && (!("escalationRecipients" in d) || d.escalationRecipients == null
+            || d.escalationRecipients is map)
+        && (!("notifyResult" in d) || d.notifyResult == null
+            || d.notifyResult in ["sent", "no-devices"])
+        && (!("cloudSkipped" in d) || d.cloudSkipped == null
+            || d.cloudSkipped in ["limit", "paused"]);
     }
 
     function isValidCheckin(c) {
@@ -356,7 +373,11 @@ service cloud.firestore {
         && d.createdAt == request.time
         && d.status in ["pending", "confirmed"]
         && d.ack == null && d.notifiedAt == null && d.escalatedAt == null
-        && !("checkin" in d);
+        && !("checkin" in d)
+        && !("escalationResult" in d)
+        && !("escalationRecipients" in d)
+        && !("notifyResult" in d)
+        && !("cloudSkipped" in d);
     }
 
     // The caller's own acknowledgement, only while none exists.
@@ -369,12 +390,19 @@ service cloud.firestore {
 
     function isPrimaryEventUpdate() {
       let keys = changed();
-      return keys.hasOnly(["cloud", "status", "alertText", "snapshotPath", "clipPath", "ack", "checkin"])
+      return keys.hasOnly(["cloud", "status", "alertText", "snapshotPath", "clipPath", "ack", "checkin", "cloudSkipped"])
+        && (!keys.hasAny(["cloudSkipped"])
+            || (resource.data.get("cloudSkipped", null) == null
+                && resource.data.status == "pending"
+                && request.resource.data.status == "confirmed"
+                && (request.resource.data.cloudSkipped == null
+                    || request.resource.data.get("cloud", null) == null)))
         && (!keys.hasAny(["checkin"])
             || (resource.data.get("checkin", null) == null
                 && request.resource.data.checkin != null
                 && request.resource.data.checkin.at == request.time))
-        && (!keys.hasAny(["cloud"]) || resource.data.cloud == null)
+        && (!keys.hasAny(["cloud"])
+            || (resource.data.cloud == null && resource.data.get("cloudSkipped", null) == null))
         && (!keys.hasAny(["status"])
             || (resource.data.status == "pending"
                 && request.resource.data.status in ["confirmed", "dismissed"]))

@@ -15,6 +15,8 @@ export type CaseResult = {
   latencyMs: number;
   costUsd: number | null;
   judgeCostUsd: number | null;
+  /** Logs suite (P56): the target's pick couldn't be read, so the app asked the cloud once more. */
+  retried?: boolean;
 };
 
 export type TargetSummary = {
@@ -23,6 +25,8 @@ export type TargetSummary = {
   n: number;
   passed: number;
   errors: number;
+  /** Answers the app had to ask the cloud for again (P56). */
+  retried: number;
   passRate: number;
   checkRates: Record<string, number>;
   judgeMeans: { faithful: number; complete: number } | null;
@@ -65,6 +69,7 @@ export function summarize(results: CaseResult[]): TargetSummary[] {
       n: rs.length,
       passed,
       errors: rs.filter((r) => r.error).length,
+      retried: rs.filter((r) => r.retried).length,
       passRate: passed / rs.length,
       checkRates: Object.fromEntries([...counts].map(([k, [p, n]]) => [k, p / n])),
       judgeMeans: fm === null ? null : { faithful: fm, complete: mean(judged.map((j) => j.complete))! },
@@ -104,7 +109,8 @@ export function toMarkdown(summaries: TargetSummary[], meta: { date: string; pri
       .map(([k, r]) => `${k} ${pct(r)}`)
       .join(", ");
     const judge = s.judgeMeans ? `${s.judgeMeans.faithful.toFixed(2)} / ${s.judgeMeans.complete.toFixed(2)}` : "–";
-    return `| ${s.target} | ${s.suite} | ${s.passed}/${s.n} (${pct(s.passRate)}) | ${s.errors} | ${judge} | ${usd(s.costPerAnswerUsd)} | ${ms(s.p50Ms)} / ${ms(s.p90Ms)} | ${weak || "–"} |`;
+    const retries = s.retried ? ` (${s.retried} cloud ${s.retried === 1 ? "retry" : "retries"})` : "";
+    return `| ${s.target} | ${s.suite} | ${s.passed}/${s.n} (${pct(s.passRate)})${retries} | ${s.errors} | ${judge} | ${usd(s.costPerAnswerUsd)} | ${ms(s.p50Ms)} / ${ms(s.p90Ms)} | ${weak || "–"} |`;
   });
   return [
     `Text eval ${meta.date}: judge \`${meta.judgeModel}\`, prices checked ${meta.pricesChecked}.`,

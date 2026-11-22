@@ -57,6 +57,24 @@ describe("createTextAssistant", () => {
     expect(raw.inCloudParams.generationConfig.responseMimeType).toBeUndefined();
   });
 
+  it("forceCloud runs that one call in the cloud and labels it cloud (P56)", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x"), tally: createTextTally() });
+    const r = await a.ask("p", { forceCloud: true });
+    expect((getGenerativeModel.mock.calls[0][1] as { mode: string }).mode).toBe("only_in_cloud");
+    expect(r.source).toBe("cloud");
+    await a.ask("p");
+    expect((getGenerativeModel.mock.calls[1][1] as { mode: string }).mode).toBe("prefer_on_device");
+  });
+
+  it("an uncounted ask records nothing until count() is called (final review)", async () => {
+    const tally = createTextTally();
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x", "on_device"), tally });
+    const r = await a.ask("p", { uncounted: true });
+    expect(tally.get()).toEqual({ device: 0, cloud: 0 });
+    a.count?.(r.source);
+    expect(tally.get()).toEqual({ device: 1, cloud: 0 });
+  });
+
   it("JSON mode sets the on-device response constraint and the cloud schema", async () => {
     const { Schema } = await import("firebase/ai");
     const cloud = Schema.object({ properties: { x: Schema.string() } });
@@ -96,7 +114,7 @@ describe("createTextAssistant", () => {
 });
 
 const { resetCost, costEntries } = await import("../cost/ledger");
-const { CapReachedError } = await import("../router/cap");
+const { CapReachedError, DEFAULT_CAP_LIMITS, setCapLimits } = await import("../router/cap");
 
 describe("daily cloud cap and cost ledger (P50)", () => {
   function fakeCaps(allowed: boolean) {
@@ -139,6 +157,34 @@ describe("daily cloud cap and cost ledger (P50)", () => {
     await expect(a.ask("p")).rejects.toBeInstanceOf(CapReachedError);
   });
 
+  it("at the cap the error is the limit kind (P58)", async () => {
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate: vi.fn(reply("x")), tally: createTextTally(), caps: fakeCaps(false) });
+    await expect(a.ask("p")).rejects.toMatchObject({ kind: "limit" });
+  });
+
+  it("with cloud_enabled=false a forced-cloud hub throws CapReachedError kind paused (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate: vi.fn(reply("x")), tally: createTextTally(), caps: fakeCaps(false) });
+      await expect(a.ask("p")).rejects.toMatchObject({ kind: "paused", message: "Cloud AI is paused by the owner." });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
+  });
+
+  it("with cloud_enabled=false and no Nano the SDK error becomes the paused message (P58)", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    try {
+      const generate = vi.fn(async () => {
+        throw new Error("Inference mode is ONLY_ON_DEVICE, but an on-device model is not available.");
+      });
+      const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate, tally: createTextTally(), caps: fakeCaps(false) });
+      await expect(a.ask("p")).rejects.toMatchObject({ kind: "paused" });
+    } finally {
+      setCapLimits(DEFAULT_CAP_LIMITS);
+    }
+  });
+
   it("under the cap a model error is passed on unchanged", async () => {
     const generate = vi.fn(async () => {
       throw new Error("offline");
@@ -152,6 +198,20 @@ describe("daily cloud cap and cost ledger (P50)", () => {
     const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: true, generate, tally: createTextTally(), caps: fakeCaps(false) });
     await expect(a.ask("p")).rejects.toBeInstanceOf(CapReachedError);
     expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("at the cap a forced cloud retry (P56) throws CapReachedError without calling the model", async () => {
+    const generate = vi.fn(reply("x"));
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate, tally: createTextTally(), caps: fakeCaps(false) });
+    await expect(a.ask("p", { forceCloud: true })).rejects.toBeInstanceOf(CapReachedError);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("an uncounted call still counts against the cap (P56 + P50)", async () => {
+    const caps = fakeCaps(true);
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x", "in_cloud"), tally: createTextTally(), caps });
+    await a.ask("p", { uncounted: true });
+    expect(caps.countCall).toHaveBeenCalledTimes(1);
   });
 
   it("records the call in the ledger with its kind and tokens", async () => {

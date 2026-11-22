@@ -749,3 +749,140 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Live `hearthguardCost.summary()` hub check not run (owner chose to close on tests).
 - **Next:** none required; the change reaches judges with the next hosting deploy of master.
 - **Owner owes:** nothing.
+
+## 2026-11-22 — P52 Say when escalation reached nobody (done)
+
+- **What changed:** escalation now records `escalationResult` (`sent`, `no-devices`, or `failed` when the sweep gives up) next to `escalatedAt`. The alert detail says "Couldn't reach Dana…" instead of "Sent to Dana at…" when no backup phone had alerts on, and stops showing "Sending…" after a give-up. The sweep still never resends. Rules allow the field (Admin only).
+- **Deployed:** functions and Firestore rules on `hearthguard-2026`. Hosting not deployed from the worktree (no env files); the phone copy goes live with the next hosting deploy of master.
+- **Blockers:** none.
+- **Next / new work (queued as P59, P60, P61):** (1) the away digest (`web/src/inference/text/compact.ts`) still says "escalated to backup contacts" when nobody was reached. Fix it after P56, which holds that area. (2) Partial success (one of several backups reached) still reads as sent to all of them; needs per-recipient results.
+- **Owner owes:** a hosting deploy of master after merge (or copy `web/.env*.local` into the worktree to deploy from there).
+
+## 2026-11-22: P56 grounded digest and Ask (Nano picks, the app writes) done
+
+- **What changed:** the digest and Ask-your-home keep `PREFER_ON_DEVICE`, but the model only picks numbered log lines (JSON); the app writes every count, room, time and status from the event data. An unreadable pick is retried once in the cloud and labelled Cloud. No real events → written from the log, no model call. The hybrid strip counts one answer per shown answer.
+- **Key numbers:** Nano 22 and 23 of 23 per repeat (was 25/46 with prose prompts), 1 cloud retry in 46, p50 1.1 s; gemini-3.5-flash-lite 23/23. No wrong facts after the change.
+- **For P19 / P18 (video, README):** pitch line: *the on-device model never states a fact, it points at the record.* Honest claim: "on Gemini Nano, 45 of 46 graded digest and Ask answers pass; counts, rooms and statuses are always written from the event log".
+- **Lessons:** when a small model gets facts wrong, make it choose, not write; a check every model fails is a wording problem in the app or prompt, not a model one.
+- **Deferred minors:** listed in P56's Log (trimmed-log "nothing detected", false-alarm wording).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the grounded digest and Ask go live on `hearthguard-2026`.
+- **Verified live (2026-11-22):** master `cc43c92` (P56 merged with P50) deployed, hosting only, to `hearthguard-2026` with the owner's OK; the live bundle has the pick prompt and the "On-device · from the log" label. Owner owes nothing more for P56.
+
+## 2026-11-22: P58 clear messages at the cloud cap and when paused (done)
+
+- **What changed:**
+  - **Two stop kinds.** Cloud AI stops for two reasons, the daily limit or the owner's `cloud_enabled=false` pause, and every message now names which one (`cap.ts`: `cloudStop`, `STOP_REASON`, `CapReachedError(kind)`).
+  - **Text features.** Ask, the digest and the rule writer say "Daily cloud limit reached on this laptop. It resets at midnight." or "Cloud AI is paused by the owner." The "Try again tomorrow" text is gone.
+  - **Tiles.** "Cloud limit reached / Cloud AI paused, alert sent on-device" (or "…, sound/camera not checked").
+  - **Hub banner.** A new banner names the stop and when it ends, and covers the 300-frame cloud-vision limit.
+- **Blockers:** none. Not deployed: it reaches `hearthguard-2026` with the next hosting deploy of master.
+- **Possible follow-ups (not queued):**
+  - The timeline's "cloud didn't answer, alert sent anyway" still shows for a capped or paused confirm, because the event doc has no reason field and fixing it needs `firestore.rules`.
+  - The confirm badge label "Cloud didn't answer" sits beside the limit text.
+- **Owner owes:** a hosting deploy of master after merge, when convenient.
+
+## 2026-11-22: P59 digest says when escalation reached nobody (done)
+
+- **What changed:** the away digest and Ask-your-home read P52's `escalationResult`. `no-devices` and `failed` now read "couldn't reach backup contacts" and are no longer counted as escalated. The digest's first sentence adds "; N alert(s) couldn't reach your backup contacts." Events from before P52 keep "escalated to backup contacts". One helper, `escalationOutcome` (`web/src/inference/text/compact.ts`), decides this.
+- **Tests:** web 1477 passed (1 expected fail), build OK, texteval 62 passed (offline).
+- **Next:** P60 (results for each backup contact) would let the digest say who was reached. A small follow-up could tell "no backup contacts at all" apart from "backups had alerts off" (the backend writes `no-devices` for both).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting when convenient, so the new digest wording goes live on `hearthguard-2026`.
+
+## 2026-11-22: P61 Say when the first alert reached no phone (done)
+
+- **What changed:** the primary push now records `notifyResult: "sent" | "no-devices"` next to `notifiedAt` (P52's pattern). The alert detail, the alert feed and a new hub banner say when no phone got an alert. Rules and functions deployed to `hearthguard-2026`.
+- **For P19 / P18 (video, README):** honest claim: "if no phone has alerts on, the hub and the alert say so; Hearthguard never pretends someone was told".
+- **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new messages go live; whether "No phone got the last alert" should change when a later alert did reach a phone (deferred minor).
+- **Next:** P60 (per-recipient escalation) touches the same `notify.ts` and alerts UI; reuse `reachedNoPhone` and the result-field pattern. P58 will merge next to `NoPhoneBanner` in `HubScreen`'s banner list: keep both.
+
+
+## 2026-11-22: Hosting deploy of master (P58, P59, P61 live)
+
+- **Verified live:** master `276dc6f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. The live bundle carries P61 ("No phone got the last alert", "No phone alerted"), P59 ("couldn't reach your backup contacts") and P58 ("Cloud AI is paused by the owner."). Functions and rules were already deployed by P61. Owner owes nothing more for P58, P59 or P61 deploys.
+
+## 2026-11-22: P60 Per-recipient escalation outcome (done)
+
+- **What changed:** backup alerts now record each backup contact's outcome on the event (`escalationRecipients`, keyed by uid). The alert detail names who got it and who didn't ("Sent to Dana at 5:03 PM. Couldn't reach Sam. Alerts aren't turned on on their phone."), and a backup contact sees their own outcome. P52's deferred minors are fixed. Rules and functions are deployed to `hearthguard-2026`, rules first.
+- **For P19 / P18 (video, README):** honest claim: "when only some backups get the alert, Hearthguard names who was reached and who wasn't".
+- **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new wording goes live.
+- **Next:** the away digest (`web/src/inference/text/compact.ts`) could use `escalationRecipients` to say who was reached (not queued). Deferred minors: the 50-entry rules cap with no member cap; names ordered by uid.
+
+## 2026-11-22: P63 done (capped or paused fire check badge)
+
+- **Changed:** a hub tile for a fire confirmation that the daily cloud cap or the owner's pause skipped now shows the "On this laptop" badge beside "Cloud limit reached / Cloud AI paused, alert sent on-device", instead of "Cloud didn't answer". A real cloud failure still shows "Cloud didn't answer". One branch in `decisionBadge` (`web/src/ui/hub/verdict.ts`).
+- **Tests:** `npm --prefix web test` → 1526 passed, 1 expected fail; `tsc --noEmit` clean. Fresh reviewer: no critical or important findings.
+- **Not live yet:** hub UI only; reaches `hearthguard-2026` with the next hosting deploy.
+- **Next:** P62 makes the event timeline (and the no-router tile fallback) name the skip; until then the timeline row for the same alert still reads "Cloud didn't answer".
+- **Owner owes:** nothing for P63. Optional polish (not queued): show the decision reason in HybridStrip's "Last 10 decisions" row.
+
+## 2026-11-22: Hosting deploy of master (P60, P63 live)
+
+- **Verified live:** master `c57e64f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-B9spjN-y.js` matches the local build of `c57e64f` and carries P60 ("Couldn't reach …", `escalationRecipients`) and P63 (capped or paused fire confirm badged "On this laptop"). `/`, `/node`, `/alerts` return 200. P60's functions and rules were already deployed. Owner owes nothing more for P60 or P63 deploys.
+
+## 2026-11-22: P64 Escalation recipients: cap and name order (done)
+
+- **What changed:** an ack can no longer be blocked by a backend-written `escalationRecipients` map, however many backups a household has: the rules dropped the 50-entry cap (the field is backend-only, so the cap guarded nothing). The alert detail lists backups alphabetically by display name, unnamed last.
+- **Tests:** functions 88/88, functions emulator 89/89, web 1539 passed + 1 expected fail, rules 165/165, build ok. Fresh reviewer: no critical or important findings.
+- **Deploy:** Firestore rules only, to `hearthguard-2026`, after the merge into master. The UI ordering reaches users with the next hosting deploy.
+- **Blockers:** none. **Owner owes:** OK for the rules deploy (and a later hosting deploy).
+- **Deferred minors (not queued):** no explicit rules test for `escalationRecipients: null`; name order follows the viewer's locale for accented names.
+- **Verified live (P64):** Firestore rules from master `df4ebe9` deployed to `hearthguard-2026` with the owner's OK ("Deploy complete!", rules compiled and released). The alphabetical name order goes live with the next hosting deploy.
+
+## 2026-11-22: P66 done (decisions table says why the cloud was skipped)
+
+- **What changed:** the hub's "Last 10 decisions" table now agrees with the tile: a fire confirm skipped at the daily cloud limit or while paused reads `on-device` + "Cloud limit reached" / "Cloud AI paused"; a capped vision or skipped sound check reads `not sent` + the same wording; real cloud failures still read `cloud · undecided`. Tile badge tooltips are plain sentences (`whereBadge().title`).
+- **Tests:** `npm --prefix web test` 1556 passed + 1 expected fail; build ok.
+- **Blockers:** none. Not deployed: hosting still serves `c57e64f`; P66 goes live with the next hosting deploy (owner's OK needed).
+- **Next / optional:** `useActionRunner.test.tsx` "mutes the hub's own sources through the router when the hub plays" flaked once under the full parallel suite (passes alone). Worth a look if it recurs; not queued.
+- **Owner owes:** OK for the next hosting deploy, whenever convenient.
+
+## 2026-11-22: Hosting deploy of master (P64, P66 live)
+
+- **Verified live:** master `44f1b5a` deployed, hosting only, to `hearthguard-2026` with the owner's OK ("go ahead with your recommendations"). Live bundle `index-B0fT7eOl.js` matches the local build and carries P66 ("not sent", "Checked by Gemini Nano on this laptop.") and P64's alphabetical backup order. `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P64 or P66 deploys.
+
+## 2026-11-22: P65 done (digest says which backups were reached)
+
+- **What changed:** the away digest and Ask-your-home now read P60's per-recipient map. A partly reached escalation says "reached 1 of 2 backup contacts", is tallied as "Partly reached backup contacts", and the digest's first sentence adds "N alert(s) reached only some of your backup contacts". Count only: no names enter the Nano or cloud prompt (owner's choice). Pre-P60 events read as before.
+- **Blockers:** none.
+- **Next:** reaches phones with the next hosting deploy of master. Optional: a texteval Ask case on a 1-of-2 event if quota allows.
+- **Owner owes:** nothing for P65.
+
+## 2026-11-22: Hosting deploy of master (P65 live)
+
+- **Verified live:** master `4e5ba9a` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-BcXUqOpW.js` matches the local build and carries P65 ("Partly reached backup contacts", "reached only some of your backup contacts"). `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P65.
+
+## 2026-11-22: P62 done (timeline names why the cloud was skipped)
+
+- **What changed:** a capped or paused fire confirmation saves `cloudSkipped: "limit" | "paused"` on the event, and the event timeline says "on-device → cloud limit reached / cloud AI paused, alert sent anyway" with the "On this laptop" badge. A real cloud failure still says "cloud didn't answer". `firestore.rules` allow the field only in the primary's pending → confirmed write.
+- **Tests:** web 1562 passed + 1 expected fail; rules 168/168; build ok. Fresh reviewer: no Critical/Important.
+- **Deploy order matters:** Firestore rules first, then hosting. If hosting goes first, a capped write is denied and retried without the reason (alert still sent, timeline says "didn't answer").
+- **Blockers:** none. **Owner owes:** OK for the rules deploy to `hearthguard-2026`, then a hosting deploy of master.
+- **Deferred minors (not queued):** test for the denied-then-retried write; `failOpenEvent` doc comment; fallback text for an unknown value.
+
+## 2026-11-22: Rules and hosting deploy of master (P62 live)
+
+- **Verified live:** master `80468d5` deployed to `hearthguard-2026` with the owner's OK, Firestore rules first ("released rules firestore.rules"), then hosting. Live bundle `index-nPKUzrcr.js` matches the local build and carries P62 ("cloud limit reached"). `/`, `/node`, `/alerts` return 200. Owner owes nothing more for P62.
+
+## 2026-11-22: P68 done (fail-open write hardening, P62 minors)
+
+- **What changed:** a router test now covers a refused capped skip write: the existing outer catch retries it without the skip reason and still alerts once. The `failOpenEvent` doc comment covers cap and pause. The timeline reads "cloud skipped" for an unknown `cloudSkipped` value. `firestore.rules` refuse a cloud verdict and a non-null `cloudSkipped` in one write.
+- **Deployed:** Firestore rules only, to `hearthguard-2026`, with the owner's OK. Hosting is unaffected (no visible change).
+- **Tests:** web 1570 passed + 1 expected fail; rules 169/169; tsc clean. Fresh reviewer: no Critical/Important.
+- **Blockers:** none. **Owner owes:** nothing for P68.
+- **Deferred minors (not queued):** a `{ cloud }`-only write after a skip is still allowed (no client sends it); either guard the `cloud` branch with `resource.data.get("cloudSkipped", null) == null` or reword the rules header to "never in the same write".
+
+## 2026-11-22: P68 follow-up (deferred minors fixed)
+
+- **What changed:** `firestore.rules` also refuse a cloud verdict written after a skip reason, so an event never holds both. Two comment-only tidy-ups. Tests: web 1570 passed + 1 expected fail; rules 169/169. Rules redeployed to `hearthguard-2026` with the owner's OK. **Owner owes:** nothing.
+
+## 2026-11-22: P67 done (text-eval cases for partial reach)
+
+- **What changed:** texteval cases can set `escalationResult`/`escalationRecipients`; three partial-reach cases (d09 digest, d10 mixed digest, a16 Ask) with an offline guard that the app's own wording passes the ideal pick and fails a "none" or skip-the-partial-line pick. `compact.ts` computes reach once per event (`escalationReach`), wording unchanged.
+- **Tests:** web 1569 passed + 1 expected fail; build ok; texteval 69/69. Live quota run 12/12 (nano ×2, 3.5-flash-lite, 3.8-flash).
+- **Learned:** with grounded answers (P56) a digest's first sentence already names partial reach, so a mention check must use words only the picked line writes ("1 of 2") to test the model's pick.
+- **Blockers:** none. **Owner owes:** nothing (no deploy: eval and pure refactor only).
+- **Deferred minors (not queued):** derive texteval's `ESCALATION_RESULTS` from a shared constant; forwarding test with `escalated` omitted.
+
+## 2026-11-22: P67 follow-up (deferred minors fixed)
+
+- **What changed:** `ESCALATION_RESULTS` is exported from `web/src/rules/model.ts` (the type derives from it), and texteval validates against it; tests pin that the recipients map alone decides partial reach. Web 1571 passed + 1 expected fail; build ok; texteval 71/71. No deploy needed. **Owner owes:** nothing.

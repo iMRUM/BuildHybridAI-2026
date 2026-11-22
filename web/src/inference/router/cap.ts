@@ -44,16 +44,38 @@ export function capLimits(): CapLimits {
   return { ...limits };
 }
 
+/** Why cloud calls are not being made (P58): the daily limit, or the owner's kill switch. */
+export type CloudStop = "limit" | "paused";
+
+/** The decision-log reason for each stop; the hub tiles read these. */
+export const STOP_REASON: Record<CloudStop, string> = { limit: "daily cloud cap", paused: "cloud paused" };
+
+const STOP_MESSAGE: Record<CloudStop, string> = {
+  limit: "Daily cloud limit reached on this laptop. It resets at midnight.",
+  paused: "Cloud AI is paused by the owner.",
+};
+
+/** Why the cloud is stopped now, or null when calls are allowed. A pause wins over the limit. */
+export function cloudStop(caps: { canCall(atMs: number): boolean }, atMs: number): CloudStop | null {
+  if (!limits.enabled) return "paused";
+  return caps.canCall(atMs) ? null : "limit";
+}
+
 export class CapReachedError extends Error {
-  constructor() {
-    super("Daily cloud limit reached on this device. Try again tomorrow.");
+  constructor(readonly kind: CloudStop = "limit") {
+    super(STOP_MESSAGE[kind]);
     this.name = "CapReachedError";
   }
 }
 
 /** Runs one cloud call if the daily cap allows it (counting it); otherwise rejects with CapReachedError. */
-export async function guardCall<T>(caps: { tryCall(atMs: number): boolean }, now: () => number, fn: () => Promise<T>): Promise<T> {
-  if (!caps.tryCall(now())) throw new CapReachedError();
+export async function guardCall<T>(
+  caps: { tryCall(atMs: number): boolean; canCall(atMs: number): boolean },
+  now: () => number,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const at = now();
+  if (!caps.tryCall(at)) throw new CapReachedError(cloudStop(caps, at) ?? "limit");
   return fn();
 }
 const CAPS_KEY = "hearthguard.cloudCaps";
@@ -96,6 +118,16 @@ export class CloudCaps {
     this.lastVision.set(sourceId, atMs);
     this.save({ ...c, frames: c.frames + 1, calls: c.calls + 1 });
     return true;
+  }
+
+  /**
+   * Why cloud vision is refused today (P58): paused, or a daily frame/call limit reached.
+   * Null when only the per-camera interval held a frame back, which is not a stop.
+   */
+  visionStop(atMs: number): CloudStop | null {
+    if (!limits.enabled) return "paused";
+    const c = this.load(atMs);
+    return c.frames >= limits.dailyFrames || c.calls >= limits.dailyCalls ? "limit" : null;
   }
 
   tryCall(atMs: number): boolean {

@@ -264,7 +264,17 @@ describe("writeRule", () => {
     });
     await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
       ok: false,
-      message: "Daily cloud limit reached on this device. Try again tomorrow.",
+      message: "Daily cloud limit reached on this laptop. It resets at midnight.",
+    });
+  });
+
+  it("a cloud paused by the owner says so, not 'tomorrow' (P58)", async () => {
+    const ask = vi.fn(async () => {
+      throw new CapReachedError("paused");
+    });
+    await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
+      ok: false,
+      message: "Cloud AI is paused by the owner.",
     });
   });
 

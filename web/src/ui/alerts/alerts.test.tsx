@@ -517,6 +517,71 @@ describe("escalation countdown", () => {
     expect(document.querySelector(".escalation")?.textContent).toBe(`Sent to Dana at ${time}.`);
   });
 
+  it("says it couldn't reach the backup when no device had alerts on (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: household(),
+      watchProfiles: profiles,
+    });
+    const text = document.querySelector(".escalation")?.textContent;
+    expect(text).toBe("Couldn't reach Dana. Alerts aren't turned on on their phone.");
+    expect(text).not.toContain("Sent to");
+  });
+
+  it("says phones, plural, when several backups could not be reached (P52)", () => {
+    const two = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }, { uid: "u3", displayName: "Sam" }]);
+      return () => {};
+    });
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: { ...household(), members: { u1: "primary", u2: "secondary", u3: "secondary" } },
+      watchProfiles: two,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      "Couldn't reach your backup contacts. Alerts aren't turned on on their phones.",
+    );
+  });
+
+  it("names who got it and who didn't (P60)", () => {
+    const two = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }, { uid: "u3", displayName: "Sam" }]);
+      return () => {};
+    });
+    const at = 1_061_000;
+    detail(
+      "/alerts/u1/e1",
+      event({ escalatedAt: Timestamp.fromMillis(at), escalationResult: "sent", escalationRecipients: { u2: "sent", u3: "no-devices" } }),
+      { household: { ...household(), members: { u1: "primary", u2: "secondary", u3: "secondary" } }, watchProfiles: two },
+    );
+    const time = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      `Sent to Dana at ${time}. Couldn't reach Sam. Alerts aren't turned on on their phone.`,
+    );
+  });
+
+  it("tells a backup contact it came to them when another backup was missed (P60)", () => {
+    detail(
+      "/alerts/u1/e1",
+      event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "sent", escalationRecipients: { u1: "sent", u2: "failed" } }),
+      { household: household("secondary"), watchProfiles: profiles },
+    );
+    expect(document.querySelector(".escalation")?.textContent).toBe("Nobody answered in time, so this came to you.");
+  });
+
+  it("says it couldn't reach the backup once the backend gave up (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalationResult: "failed" }), { household: household(), watchProfiles: profiles });
+    expect(document.querySelector(".escalation")?.textContent).toBe("Couldn't reach Dana.");
+  });
+
+  it("tells a backup contact the alert did not reach their phone (P52)", () => {
+    detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "no-devices" }), {
+      household: household("secondary"),
+      watchProfiles: profiles,
+    });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      "Nobody answered in time, but this didn't reach your phone. Alerts are off on it.",
+    );
+  });
+
   it("tells a backup contact it came to them", () => {
     detail("/alerts/u1/e1", event({ escalatedAt: Timestamp.fromMillis(1_061_000) }), {
       household: household("secondary"),
@@ -668,5 +733,32 @@ describe("voice check-in on the alert (P34)", () => {
     detail("/alerts/u1/e1", event({ createdAt: Timestamp.fromMillis(NOW - 5_000) }));
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText(/Check-in|Checking in/)).toBeNull();
+  });
+});
+
+describe("no phone got it (P61)", () => {
+  const copy = "No phone got this alert. Alerts aren't turned on on a main contact's phone.";
+
+  it("the detail says no phone got the alert", async () => {
+    detail("/alerts/u1/e1", event({ notifyResult: "no-devices" }));
+    const line = await screen.findByText(copy);
+    expect(line.getAttribute("role")).toBe("status");
+  });
+
+  it("the detail says nothing when the push went out, or on events from before P61", async () => {
+    const a = detail("/alerts/u1/e1", event({ notifyResult: "sent" }));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/No phone got this alert/)).toBeNull();
+    a.unmount();
+    detail("/alerts/u1/e1", event());
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/No phone got this alert/)).toBeNull();
+  });
+
+  it("the feed labels a row whose alert reached no phone", async () => {
+    feed([event({ id: "e2", ruleName: "Missed", notifyResult: "no-devices" }), event({ id: "e1", ruleName: "Old" })]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].querySelector(".alert-row-tags")?.textContent).toContain("No phone alerted");
+    expect(links[1].textContent).not.toContain("No phone alerted");
   });
 });

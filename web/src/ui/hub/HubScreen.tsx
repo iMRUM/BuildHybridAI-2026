@@ -14,7 +14,9 @@ import { sharedPlayer, type SoundPlayer, type SoundRef } from "../../actions/pla
 import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
+import { CloudStopBanner } from "./CloudStopBanner";
 import { ReadAloudToggle, SoundBanners, SoundIndicator } from "./SoundBanners";
+import { NoPhoneBanner } from "./NoPhoneBanner";
 import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
@@ -278,6 +280,7 @@ function HubBody({
       )}
       <div className="hub-banners">
         <SoundBanners player={player} runner={runner} />
+        <NoPhoneBanner events={evs} />
         {insecure && (
           <p className="banner warn">
             This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.
@@ -285,6 +288,7 @@ function HubBody({
         )}
         {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
         {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
+        <CloudStopBanner tick={snap.recent} deviceChecks={snap.model.state === "available"} vision={snap.state === "cloud-vision"} />
         {snap.error && <p className="banner error">Couldn't start the hub: {snap.error}</p>}
         {hub.loadError && <p className="banner error">Couldn't load sources: {hub.loadError}</p>}
         {error && (

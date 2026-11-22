@@ -14,7 +14,7 @@ import {
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
-import { MAX_CHECKIN_TRANSCRIPT, type AckKind, type CheckinResult, type CloudVerdict, type DeviceVerdict, type EventDoc, type EventInput } from "./model";
+import { MAX_CHECKIN_TRANSCRIPT, type AckKind, type CheckinResult, type CloudSkipped, type CloudVerdict, type DeviceVerdict, type EventDoc, type EventInput } from "./model";
 
 const eventsCol = (db: Firestore, hid: string) => collection(db, `households/${hid}/events`);
 const eventRef = (db: Firestore, hid: string, id: string) => doc(db, `households/${hid}/events/${id}`);
@@ -78,11 +78,25 @@ export async function recordCloudVerdict(
 }
 
 /**
- * The cloud could not answer (P06 `undecided`): keep the device outcome (fail open).
+ * Keep the device outcome (fail open) when the cloud gave no verdict: either it could not
+ * answer (P06 `undecided`), or, with `stop` (P62), the daily cap or the owner's pause kept it
+ * from being asked, and `cloudSkipped` records which. If the rules refuse the stop (rules
+ * older than P62), the router's catch retries without it, so the alert still goes out.
  * Once per event, like recordCloudVerdict: the rules allow pending → confirmed only once.
  */
-export async function failOpenEvent(db: Firestore, hid: string, eventId: string, alertText: string): Promise<void> {
-  await updateDoc(eventRef(db, hid, eventId), { status: "confirmed", alertText: boundText(alertText, MAX_TEXT) });
+export async function failOpenEvent(
+  db: Firestore,
+  hid: string,
+  eventId: string,
+  alertText: string,
+  stop?: CloudSkipped,
+): Promise<void> {
+  await updateDoc(eventRef(db, hid, eventId), {
+    status: "confirmed",
+    alertText: boundText(alertText, MAX_TEXT),
+    // P62: the cap or the owner's pause skipped the cloud; the timeline names it.
+    ...(stop ? { cloudSkipped: stop } : {}),
+  });
 }
 
 /** The event update for a finished check-in: one line, at most 200 chars, stamped by the server. */
