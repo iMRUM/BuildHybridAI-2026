@@ -20,7 +20,7 @@ export function base64ToBytes(b64: string): Uint8Array {
 export function createFirebaseSynth(
   ai: AI,
   voice: string = TTS_VOICE,
-  deps: { caps?: { tryCall(atMs: number): boolean }; now?: () => number } = {},
+  deps: { caps?: { tryCall(atMs: number): boolean; canCall(atMs: number): boolean }; now?: () => number } = {},
 ): Synth {
   const caps = deps.caps ?? new CloudCaps(browserKV());
   const now = deps.now ?? Date.now;

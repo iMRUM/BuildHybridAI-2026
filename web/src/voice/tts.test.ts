@@ -25,14 +25,14 @@ describe("createFirebaseSynth under the cloud cap (P50)", () => {
   });
 
   it("refused by the cap: rejects with CapReachedError and never calls the model", async () => {
-    const synth = createFirebaseSynth({} as never, undefined, { caps: { tryCall: () => false } });
+    const synth = createFirebaseSynth({} as never, undefined, { caps: { tryCall: () => false, canCall: () => false } });
     await expect(synth("Fire in the kitchen")).rejects.toBeInstanceOf(CapReachedError);
     expect(generateContent).not.toHaveBeenCalled();
   });
 
   it("allowed: synthesises and records a tts entry", async () => {
     generateContent.mockResolvedValue(audioReply);
-    const synth = createFirebaseSynth({} as never, undefined, { caps: { tryCall: () => true } });
+    const synth = createFirebaseSynth({} as never, undefined, { caps: { tryCall: () => true, canCall: () => true } });
     await expect(synth("Fire in the kitchen")).resolves.toBeInstanceOf(Uint8Array);
     expect(costEntries(Date.now())).toEqual([
       expect.objectContaining({ kind: "tts", model: TTS_MODEL, where: "cloud", inputTokens: 12, outputTokens: 75 }),
@@ -43,7 +43,7 @@ describe("createFirebaseSynth under the cloud cap (P50)", () => {
     const store = { get: async () => null, put: async () => {} };
     let allowed = false;
     generateContent.mockResolvedValue(audioReply);
-    const synth = createFirebaseSynth({} as never, undefined, { caps: { tryCall: () => allowed } });
+    const synth = createFirebaseSynth({} as never, undefined, { caps: { tryCall: () => allowed, canCall: () => allowed } });
     const cache = createSpeechCache({ synth, store, log: () => {} });
     await expect(cache.get("Fire")).rejects.toBeInstanceOf(CapReachedError);
     allowed = true;

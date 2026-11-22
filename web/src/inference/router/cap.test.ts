@@ -4,6 +4,8 @@ import {
   capLimits,
   CapReachedError,
   CloudCaps,
+  cloudStop,
+  STOP_REASON,
   DEFAULT_CAP_LIMITS,
   guardCall,
   setCapLimits,
@@ -102,12 +104,12 @@ describe("browserKV", () => {
 describe("guardCall (P50)", () => {
   it("rejects with CapReachedError and does not run fn when the cap refuses", async () => {
     const fn = vi.fn(async () => "x");
-    await expect(guardCall({ tryCall: () => false }, () => DAY, fn)).rejects.toBeInstanceOf(CapReachedError);
+    await expect(guardCall({ tryCall: () => false, canCall: () => false }, () => DAY, fn)).rejects.toBeInstanceOf(CapReachedError);
     expect(fn).not.toHaveBeenCalled();
   });
 
   it("runs fn when allowed", async () => {
-    await expect(guardCall({ tryCall: () => true }, () => DAY, async () => "x")).resolves.toBe("x");
+    await expect(guardCall({ tryCall: () => true, canCall: () => true }, () => DAY, async () => "x")).resolves.toBe("x");
   });
 });
 
@@ -163,5 +165,53 @@ describe("configurable limits (P50)", () => {
     expect(c.tryCall(DAY)).toBe(true);
     expect(c.tryCall(DAY)).toBe(false);
     expect(c.tryCall(DAY + 24 * 3600_000)).toBe(true);
+  });
+});
+
+describe("cloudStop (P58)", () => {
+  afterEach(() => setCapLimits(DEFAULT_CAP_LIMITS));
+
+  it("is null under the cap", () => {
+    expect(cloudStop(new CloudCaps(memKV()), DAY)).toBeNull();
+  });
+
+  it("is limit at 500 calls", () => {
+    const c = new CloudCaps(memKV());
+    for (let i = 0; i < DAILY_CLOUD_CALLS; i++) c.countCall(DAY);
+    expect(cloudStop(c, DAY)).toBe("limit");
+  });
+
+  it("is paused when the owner switches the cloud off, even at the cap", () => {
+    const c = new CloudCaps(memKV());
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    expect(cloudStop(c, DAY)).toBe("paused");
+    for (let i = 0; i < DAILY_CLOUD_CALLS; i++) c.countCall(DAY);
+    expect(cloudStop(c, DAY)).toBe("paused");
+  });
+
+  it("names each stop in the decision log", () => {
+    expect(STOP_REASON).toEqual({ limit: "daily cloud cap", paused: "cloud paused" });
+  });
+});
+
+describe("CapReachedError kinds (P58)", () => {
+  afterEach(() => setCapLimits(DEFAULT_CAP_LIMITS));
+
+  it("the limit message says when it resets", () => {
+    const e = new CapReachedError();
+    expect(e.kind).toBe("limit");
+    expect(e.message).toBe("Daily cloud limit reached on this laptop. It resets at midnight.");
+  });
+
+  it("the paused message says the owner paused it", () => {
+    const e = new CapReachedError("paused");
+    expect(e.kind).toBe("paused");
+    expect(e.message).toBe("Cloud AI is paused by the owner.");
+  });
+
+  it("guardCall rejects with kind paused when the cloud is off", async () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
+    const c = new CloudCaps(memKV());
+    await expect(guardCall(c, () => DAY, async () => "x")).rejects.toMatchObject({ kind: "paused" });
   });
 });
