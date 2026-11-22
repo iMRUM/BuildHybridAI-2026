@@ -127,6 +127,7 @@ short label for grouping.
 | P60 | [Per-recipient escalation outcome](items/P60-per-recipient-escalation-outcome.md) | done | P52 | functions/, web/src/ui/alerts, hosted:firebase | D |
 | P64 | [Escalation recipients: cap and name order](items/P64-escalation-recipients-cap-and-name-order.md) | done | P60 | functions/, firestore.rules, web/src/ui/alerts, hosted:firebase | D |
 | P65 | [Digest says which backups were reached](items/P65-digest-says-which-backups-were-reached.md) | done | P60 | web/src/inference/text | D |
+| P67 | [Text-eval case for partial reach](items/P67-text-eval-case-for-partial-reach.md) | todo | P65 | tools/texteval, web/src/inference/text | D |
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | todo |  | web/src/auth, hosted:firebase | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
