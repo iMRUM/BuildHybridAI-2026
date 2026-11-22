@@ -68,7 +68,13 @@ function WithHousehold({ deps }: { deps: DetailDeps }) {
 }
 
 /** Display names of the household's secondary members; none for guests (the rules refuse them). */
-function useBackupNames(hid: string, household: DetailHousehold, anonymous: boolean, viewer: string, watch: typeof watchProfilesFn): string[] {
+function useBackups(
+  hid: string,
+  household: DetailHousehold,
+  anonymous: boolean,
+  viewer: string,
+  watch: typeof watchProfilesFn,
+): { uid: string; name: string }[] {
   const backups = Object.keys(household.members).filter((id) => household.members[id] === "secondary" && id !== viewer);
   const key = backups.join(",");
   const [profiles, setProfiles] = useState<ProfileDoc[]>([]);
@@ -77,7 +83,7 @@ function useBackupNames(hid: string, household: DetailHousehold, anonymous: bool
     return watch(db, hid, setProfiles, () => setProfiles([]));
   }, [hid, anonymous, key, watch]);
   if (anonymous) return [];
-  return backups.map((id) => profiles.find((p) => p.uid === id)?.displayName ?? "");
+  return backups.map((id) => ({ uid: id, name: profiles.find((p) => p.uid === id)?.displayName ?? "" }));
 }
 
 function DetailBody({ myHid, household, deps }: { myHid: string; household: DetailHousehold; deps: DetailDeps }) {
@@ -92,8 +98,10 @@ function DetailBody({ myHid, household, deps }: { myHid: string; household: Deta
   const load = deps.loadSnapshot ?? ((p: string) => loadSnapshotFn(storage, p));
   const loadClip = deps.loadClip ?? ((p: string) => loadClipFn(storage, p));
   const anonymous = !user || !!user.isAnonymous;
-  const names = useBackupNames(mine ? hid : "", household, anonymous, uid ?? "", deps.watchProfiles ?? watchProfilesFn);
-  const countdown = (ev: EventDoc) => <Countdown event={ev} household={household} names={names} clock={deps.now} />;
+  const backups = useBackups(mine ? hid : "", household, anonymous, uid ?? "", deps.watchProfiles ?? watchProfilesFn);
+  const countdown = (ev: EventDoc) => (
+    <Countdown event={ev} household={household} backups={backups} viewerUid={uid ?? ""} clock={deps.now} />
+  );
 
   let body;
   if (!mine) body = <ErrorState message="This alert belongs to another household." />;

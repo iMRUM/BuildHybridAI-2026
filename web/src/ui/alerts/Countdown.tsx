@@ -2,18 +2,26 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { EventDoc } from "../../rules/model";
 import type { Household } from "../../household/household";
-import { escalationLine, willEscalate } from "./escalation";
+import { escalationLine, willEscalate, type UnreachedWhy } from "./escalation";
 
 type Props = {
   event: EventDoc;
   household: Pick<Household, "settings" | "myRole">;
-  /** Secondary members' display names. */
-  names: string[];
+  /** Secondary members other than the viewer, with display names ("" when a profile has none). */
+  backups: { uid: string; name: string }[];
+  viewerUid: string;
   clock?: () => number;
 };
 
+/** "Couldn't reach Sam." plus why, when no phone had alerts on. */
+function unreachedText(g: { who: string; why: UnreachedWhy; count: number }): string {
+  return g.why === "no-devices"
+    ? `Couldn't reach ${g.who}. Alerts aren't turned on on their ${g.count > 1 ? "phones" : "phone"}.`
+    : `Couldn't reach ${g.who}.`;
+}
+
 /** The escalation box on a critical alert: countdown, sending, sent, couldn't reach, or no backup contact. */
-export function Countdown({ event: ev, household, names, clock = Date.now }: Props) {
+export function Countdown({ event: ev, household, backups, viewerUid, clock = Date.now }: Props) {
   const [now, setNow] = useState(clock);
   const line = escalationLine(
     {
@@ -22,10 +30,13 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
       createdAtMs: ev.createdAt ? ev.createdAt.toMillis() : null,
       escalatedAtMs: ev.escalatedAt ? ev.escalatedAt.toMillis() : null,
       escalateAfterSec: household.settings.escalateAfterSec,
-      backupNames: names,
+      backupNames: backups.map((b) => b.name),
       viewerRole: household.myRole,
       escalates: willEscalate(ev),
       result: ev.escalationResult ?? null,
+      recipients: ev.escalationRecipients ?? null,
+      nameOf: Object.fromEntries(backups.map((b) => [b.uid, b.name])),
+      viewerUid,
     },
     now,
   );
@@ -64,10 +75,10 @@ export function Countdown({ event: ev, household, names, clock = Date.now }: Pro
       body = `Sent to ${line.who} at ${line.at}.`;
       break;
     case "unreached":
-      body =
-        line.why === "no-devices"
-          ? `Couldn't reach ${line.who}. Alerts aren't turned on on their ${names.length > 1 ? "phones" : "phone"}.`
-          : `Couldn't reach ${line.who}.`;
+      body = unreachedText(line);
+      break;
+    case "partial":
+      body = [`Sent to ${line.sentTo} at ${line.at}.`, ...line.missed.map(unreachedText)].join(" ");
       break;
     case "missed-you":
       body =
