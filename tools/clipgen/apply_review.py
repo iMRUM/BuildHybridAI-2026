@@ -109,8 +109,9 @@ def _entry(e: dict, p: dict) -> dict:
 
 
 def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cross: dict):
-    """P45 entries enter only with a Keep. P53 entries (`p53`) enter with a Keep or with no verdict (trusted: the
-    owner checks a sample), never with Wrong or Unusable, at most P53_CAP per rule and label, reviewed ones first."""
+    """P45 entries enter only with a Keep. P53 entries (`p53`) enter with a Keep, or unsampled with no verdict
+    (trusted: the owner checks a sample, and a sampled clip needs its Keep), never with Wrong or Unusable, at most
+    P53_CAP per rule and label, reviewed ones first."""
     m = copy.deepcopy(manifest)
     queued = {e["id"] for e in queue}
     m["clips"] = [c for c in m["clips"] if c["id"] not in queued]
@@ -126,7 +127,7 @@ def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cr
         if v not in (None, "keep"):
             rep[v] += 1
             continue
-        if v is None and not e.get("p53"):
+        if v is None and (not e.get("p53") or e.get("sampled")):
             rep["unreviewed"] += 1
             continue
         p = prompts[e["source"]]

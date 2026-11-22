@@ -151,6 +151,16 @@ class ApplyReview(unittest.TestCase):
         self.assertNotIn("gen-smoke", ids)
         self.assertEqual(rep["trusted"], 4)
 
+    def test_p53_sampled_needs_keep(self):
+        # Spec: a sampled clip enters only with the owner's Keep; only unsampled clips are trusted.
+        queue = self.p53q(2, 2, sampled={"gen-p53-r-p0-0-1", "gen-p53-r-n0-0-1"})
+        m, _, rep = self.apply53(queue, {"gen-p53-r-n0-0-1": rv(queue[2], "keep")})
+        ids = self.ids(m)
+        self.assertNotIn("gen-p53-r-p0-0-1", ids)
+        self.assertIn("gen-p53-r-n0-0-1", ids)
+        p45_unreviewed = self.apply53([], {})[2]["unreviewed"]
+        self.assertEqual((rep["unreviewed"] - p45_unreviewed, rep["kept"], rep["trusted"]), (1, 1, 2))
+
     def test_p53_wrong_and_unusable_excluded(self):
         queue = self.p53q(2, 2, sampled={"gen-p53-r-p0-0-1"})
         review = {"gen-p53-r-p0-0-1": rv(queue[0], "wrong"), "gen-p53-r-n1-0-1": rv(queue[3], "unusable")}
