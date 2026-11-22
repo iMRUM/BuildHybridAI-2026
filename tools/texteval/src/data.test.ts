@@ -58,4 +58,16 @@ describe("committed cases", () => {
       expect(checkLog(c, answer).filter((x) => !x.pass), `${c.id}: ${answer}`).toEqual([]);
     }
   });
+
+  // P67 review: a digest's first sentence always says "only some" when any reach is partial, so the
+  // cases must also fail a pick that skips the partial line (or picks nothing).
+  it("partial-reach digests fail a pick that skips the partial line", () => {
+    for (const c of L.filter((x) => x.kind === "digest" && x.events.some((e) => e.escalationRecipients))) {
+      const log = compact(c);
+      const opts = { now: NOW_MS, timeZone: "UTC" };
+      const skip: Pick = { answer: "events", lines: log.lines.filter((l) => !/reached \d+ of \d+/.test(l.statusWords)).map((l) => l.n) };
+      const picks: Pick[] = [{ answer: "none", lines: [] }, ...(skip.lines.length ? [skip] : [])];
+      for (const p of picks) expect(checkLog(c, renderDigest(p, log, opts)).every((x) => x.pass), `${c.id} ${JSON.stringify(p)}`).toBe(false);
+    }
+  });
 });
