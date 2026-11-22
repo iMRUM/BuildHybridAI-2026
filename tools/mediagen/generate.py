@@ -3,7 +3,7 @@
 
 Reuses tools/clipgen/generate.py as a module (Vertex client, deadline guard, the Veo path) without
 editing it. Outputs go to tools/mediagen/.out/ (gitignored); keep.py copies the owner's picks into
-assets/generated/. See tools/mediagen/README.md.
+assets/generated/P51/. See tools/mediagen/README.md.
 """
 import argparse, base64, importlib.util, json, os, sys, tempfile
 from pathlib import Path

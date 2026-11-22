@@ -43,6 +43,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Mon 2026-11-23 midnight PT (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
+- Generated assets (owner, 2026-11-22): every AI-generated asset (Veo, Lyria, Gemini image or TTS) from any item goes in `assets/generated/<item id>/`, with a `LICENSES.md` listing each file as "Synthetic (generated)" with its model, date and prompt. Tools may keep working copies elsewhere, but the canonical copy lands there. A systemd timer uploads that folder from the main checkout to the owner's Google Drive every two hours (`tools/drive-upload/`).
 
 ## Settled — do not reopen
 
