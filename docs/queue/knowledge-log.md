@@ -689,3 +689,10 @@ Dated entries, newest last. Grep, do not read whole.
   - Gemini TTS blocks some "(sobbing)" stage text (SAFETY); a style line like "Say while crying" works instead.
 - **Next (optional, not queued):** speak the check-in question with Gemini TTS instead of `speechSynthesis`; real recorded replies (the owner's voice, a real TV) to confirm the synthetic numbers.
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting so the v2 check-in prompt goes live on `hearthguard-2026`.
+
+## 2026-11-22 — P51 generated media (done)
+
+- `assets/generated/` holds 12 synthetic b-roll clips (Veo) and 6 instrumental music beds (Lyria 2) for the demo video, with `prompts.json` and `LICENSES.md` (each file "Synthetic (generated)", with its model id and date). Generator: `tools/mediagen/` (refuses quota calls after 2026-11-23 23:59 PT).
+- The UI gets no generated images: brief §1 has empty states use drawn SVG. There's no voiceover: P19 has no script yet.
+- Next: P19 cuts the video with these as b-roll and music. The real friend's-house opening and the real cat footage stay real.
+- Owner still owes: the author email in commit history before the repo goes public (existing note). Optional: a listen-through of the 6 music beds to choose the one used in the edit.

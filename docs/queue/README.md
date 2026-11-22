@@ -105,7 +105,7 @@ short label for grouping.
 | P48 | [Text assistants eval (digest, Ask, rule writer)](items/P48-text-assistants-eval-digest-ask-rule-wri.md) | todo |  | web/src/inference/text, tools/texteval | D |
 | P49 | [Voice eval: TTS and check-in classifier](items/P49-voice-eval-tts-and-check-in-classifier.md) | done | P34 | web/src/checkin, web/src/voice | D |
 | P50 | [Judge-session cost model and caps](items/P50-judge-session-cost-model-and-caps.md) | todo |  | docs/evidence, hosted:quota | D |
-| P51 | [Generated media for the video and UI](items/P51-generated-media-for-the-video-and-ui.md) | todo |  | tools/mediagen, assets/generated | D |
+| P51 | [Generated media for the video and UI](items/P51-generated-media-for-the-video-and-ui.md) | done |  | tools/mediagen, assets/generated | D |
 | P34 | [Fall voice check-in (Live API)](items/P34-fall-voice-check-in-live-api.md) | done |  | web/src/checkin, web/src/inference/router, functions/, hosted:firebase | D |
 | P35 | [Spoken alerts and speak action (TTS)](items/P35-spoken-alerts-and-speak-action-tts.md) | done |  | web/src/actions, web/src/voice | D |
 | P36 | [Away digest and Ask-your-home (PREFER_ON_DEVICE)](items/P36-away-digest-and-ask-your-home-prefer-on.md) | done |  | web/src/ui/hub/digest, web/src/inference/text | D |
