@@ -586,6 +586,12 @@ describe("events", () => {
     await assertSucceeds(updateDoc(e2(sam()), { ack: { by: "sam", at: serverTimestamp(), kind: "seen" } }));
   });
 
+  it("refuses a cloud verdict and cloudSkipped in one write (P68)", async () => {
+    await assertSucceeds(setDoc(ref(), event()));
+    await assertFails(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Fire", cloudSkipped: "limit" }));
+    await assertSucceeds(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Fire", cloudSkipped: null }));
+  });
+
   it("rejects cloudSkipped at create (P62)", async () => {
     await assertFails(setDoc(ref(), event({ cloudSkipped: "limit" })));
     await assertFails(setDoc(ref(), event({ status: "confirmed", cloudSkipped: "paused" })));
