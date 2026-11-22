@@ -174,7 +174,8 @@ class MediagenTest(unittest.TestCase):
         self.assertTrue(text.startswith("<svg"), text)
         self.assertTrue(text.endswith("</svg>"), text)
         self.assertIn('viewBox="0 0 160 120"', text)
-        self.assertTrue(self.urls()[0].endswith("/models/gemini-2.5-pro:generateContent"))
+        self.assertTrue(self.urls()[0].startswith("https://aiplatform.googleapis.com/"))
+        self.assertTrue(self.urls()[0].endswith("/locations/global/publishers/google/models/gemini-3.8-flash:generateContent"))
 
     def test_svg_rejects_unsafe(self):
         bad = {
@@ -215,6 +216,7 @@ class MediagenTest(unittest.TestCase):
         self.assertLessEqual(p.stat().st_size, 120_000)
         body = json.loads((self.d / "bodies").read_text().splitlines()[0])
         self.assertEqual(body["generationConfig"]["imageConfig"]["aspectRatio"], "16:9")
+        self.assertEqual(body["generationConfig"]["seed"], 1)
         self.assertIn("faces", json.dumps(body))
         self.assertTrue(self.urls()[0].endswith("/models/gemini-2.5-flash-image:generateContent"))
 

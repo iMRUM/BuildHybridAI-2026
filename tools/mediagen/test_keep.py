@@ -92,7 +92,7 @@ class KeepItemTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             lic = (root / "P43" / "LICENSES.md").read_text()
             self.assertIn("item P43", lic)
-            self.assertIn("| `a.svg` | svg | Synthetic (generated) | `gemini-2.5-pro` |", lic)
+            self.assertIn("| `a.svg` | svg | Synthetic (generated) | `gemini-3.8-flash` |", lic)
             self.assertIn("| `i.webp` | image | Synthetic (generated) | `gemini-2.5-flash-image` |", lic)
             meta = {e["name"]: e for e in json.loads((root / "P43" / "prompts.json").read_text())["entries"]}
             self.assertEqual(meta["a"]["negativePrompt"], "one stroke")

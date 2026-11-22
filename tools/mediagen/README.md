@@ -48,8 +48,10 @@ P43 widened this tool from video media to all generated media. Its prompts are i
 
 | kind | model (env override) | output in `.out/` |
 |---|---|---|
-| `svg` | `gemini-2.5-pro` (`MEDIAGEN_SVG_MODEL`) | `<name>.svg`; rejected unless it parses, has the entry's `viewBox`, and has no `<script>`, `<foreignObject>`, `<text>`, `<image>`, `on*` handler or non-`#` `href` (`svg_problems`); `svgo --multipass` when installed |
+| `svg` | `gemini-3.8-flash`, global endpoint (`MEDIAGEN_SVG_MODEL`) | `<name>.svg`; rejected unless it parses, has the entry's `viewBox`, and has no `<script>`, `<foreignObject>`, `<text>`, `<image>`, `on*` handler or non-`#` `href` (`svg_problems`); `svgo --multipass` when installed |
 | `image` | `gemini-2.5-flash-image` (`MEDIAGEN_IMAGE_MODEL`) | `<name>.webp`, ≤ 1600 px wide and ≤ 120 KB |
 | `sound` | `lyria-002` (`MEDIAGEN_MUSIC_MODEL`) | `<name>.mp3`, `lengthSec` cut from `startSec`, faded, about −24 LUFS, mono |
 
 `keep.py --item P43 <names>` copies picks to `assets/generated/P43/` (default item `P51`).
+
+`critique.py` sends each screenshot with `docs/design/brief.md` and Impeccable's `critique.md` and `polish.md` to `gemini-3.8-flash` on the global endpoint (`MEDIAGEN_CRITIQUE_MODEL`) and writes JSON findings. It is a second critic only: verify every finding before acting. On the Pi: `pi.sh critique docs/design/p43/before`, then `pi.sh critique-fetch` (writes `docs/design/p43/critique-<n>.json`). Gemini text models answer on the quota project only through the global endpoint (`gemini-2.5-pro` and the pro previews return 404 there, as of 2026-11-22).

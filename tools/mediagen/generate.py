@@ -14,7 +14,9 @@ REPO = HERE.parent.parent
 PROMPTS = Path(os.environ.get("MEDIAGEN_PROMPTS", HERE / "prompts.json"))
 OUT = Path(os.environ.get("MEDIAGEN_OUT", HERE / ".out"))
 MUSIC_MODEL = os.environ.get("MEDIAGEN_MUSIC_MODEL", "lyria-002")
-SVG_MODEL = os.environ.get("MEDIAGEN_SVG_MODEL", "gemini-2.5-pro")
+# Gemini text models answer on the quota project only through the global endpoint (P43 probe, 2026-11-22:
+# gemini-3.8-flash 200 on global, 404 on us-central1; gemini-2.5-pro and the pro previews 404 everywhere).
+SVG_MODEL = os.environ.get("MEDIAGEN_SVG_MODEL", "gemini-3.8-flash")
 IMAGE_MODEL = os.environ.get("MEDIAGEN_IMAGE_MODEL", "gemini-2.5-flash-image")
 IMAGE_MAX_BYTES = 120_000
 
@@ -29,6 +31,15 @@ def load_clipgen():
 cg = load_clipgen()
 cg.OUT = OUT
 VIDEO_MODEL = cg.MODEL
+
+
+class GlobalVertex(cg.Vertex):
+    """clipgen's Vertex client on the global endpoint (Gemini text models)."""
+
+    @staticmethod
+    def base_for(model: str) -> str:
+        return (f"https://aiplatform.googleapis.com/v1/projects/{cg.PROJECT}"
+                f"/locations/global/publishers/google/models/{model}")
 
 
 def kind(entry: dict) -> str:
@@ -74,7 +85,7 @@ def svg_body(spec: dict, entry: dict) -> dict:
 def image_body(spec: dict, entry: dict) -> dict:
     text = f"{entry['prompt']} Avoid: {spec['imageNegativePrompt']}."
     return {"contents": [{"role": "user", "parts": [{"text": text}]}],
-            "generationConfig": {"responseModalities": ["IMAGE"],
+            "generationConfig": {"responseModalities": ["IMAGE"], "seed": entry["seed"],
                                  "imageConfig": {"aspectRatio": entry["aspectRatio"]}}}
 
 
@@ -137,7 +148,7 @@ def first_text(name: str, resp: dict):
 def generate_svg(vx, spec: dict, entry: dict, dest: Path) -> bool:
     name = entry["name"]
     print(f"generating {name} with {SVG_MODEL} ...", flush=True)
-    reply = first_text(name, vx.call("generateContent", svg_body(spec, entry), SVG_MODEL))
+    reply = first_text(name, GlobalVertex(vx.token, vx.work).call("generateContent", svg_body(spec, entry), SVG_MODEL))
     if reply is None:
         return False
     svg = extract_svg(reply)
