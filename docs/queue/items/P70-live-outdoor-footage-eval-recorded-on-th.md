@@ -20,6 +20,7 @@ P53 showed custom rules generalise beyond the home, but only on generated clips.
 - Owner, 2026-11-22: at least 8 custom rules, not 4.
 - Recording and raw footage stay on the Pi (laptop disk is nearly full); only kept, license-cleared clips come back to the repo.
 - P53's Pi generation loop runs until Mon 2026-11-23 09:00 PT on the same Pi and quota: share it, do not stop it.
+- Owner, 2026-11-22: live clips go in their own folder `tools/harness/liveclips/` with their own manifest and `LICENSES.md`, so P70 never edits `tools/harness/clips/` (P45's files). The harness reads the extra manifest.
 
 ## Open question
 
@@ -39,3 +40,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-22: added by `/add --turbo` (owner: record real live footage from nests, hives, beaches and other open environmental sources on the RPi and use the quota for labelling, as simultaneously as possible; at least 8 rules). No deps: P53's custom-rule scoring and the Pi pipeline are on master. Placed after P53, ahead of P69, because the quota ends Mon 2026-11-23 23:59 PT.
+- 2026-11-22: touches changed from `tools/harness/clips` to `tools/harness/liveclips` (owner): a separate clip folder and manifest, so P70 does not overlap P45 (WIP) and can start before the quota ends.
