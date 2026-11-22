@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { signInAnonymously } from "firebase/auth";
 import { auth } from "../firebase/app";
 import { useAuth } from "./AuthProvider";
-import { describeSignInError, signInWithGoogle } from "./google";
+import { describeSignInError, signInWithGoogle, spikeRedirectOutcome } from "./google";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
@@ -24,6 +24,10 @@ export function SignIn({
   const [params] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // SPIKE (P54): show what a redirect sign-in returned.
+  useEffect(() => {
+    void spikeRedirectOutcome().then((o) => o && setError(o));
+  }, []);
 
   if (!loading && user) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 
