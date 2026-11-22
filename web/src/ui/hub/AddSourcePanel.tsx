@@ -3,6 +3,7 @@ import { scanDevices, type DeviceOption } from "../../sources/local";
 import type { LiveSourceStatus } from "../../sources/types";
 import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
 import { PairPhoneQr } from "./PairPhoneQr";
+import type { MintSignInCode } from "./useSignInCode";
 import type { HubSourceManager } from "./useHubSources";
 
 type Props = {
@@ -11,6 +12,8 @@ type Props = {
   hid: string;
   canPairPhone: boolean;
   toDataUrl?: (text: string) => Promise<string>;
+  /** P54: the QR's sign-in code minter (tests pass null). */
+  mintCode?: MintSignInCode | null;
   /** The hub's status for a source, so the pairing panel can say when the phone is connected. */
   statusOf?: (id: string) => LiveSourceStatus | undefined;
   onAdded(): void;
@@ -19,7 +22,7 @@ type Props = {
 };
 
 /** Add a camera / mic on this laptop, a looping video file or URL, an RTSP camera relayed by go2rtc, or pair a phone camera. */
-export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, statusOf, onAdded, onError, onClose }: Props) {
+export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, mintCode, statusOf, onAdded, onError, onClose }: Props) {
   const [phone, setPhone] = useState(false);
   const [pairing, setPairing] = useState<{ id: string; url: string } | null>(null);
   const [devices, setDevices] = useState<{ cameras: DeviceOption[]; mics: DeviceOption[] } | null>(null);
@@ -73,7 +76,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
   if (pairing) {
     return (
       <div className="add-source card" role="group" aria-label="Pair a phone">
-        <PairPhoneQr url={pairing.url} toDataUrl={toDataUrl} />
+        <PairPhoneQr url={pairing.url} toDataUrl={toDataUrl} {...(mintCode !== undefined && { mintCode })} />
         {statusOf?.(pairing.id) === "live" ? <p>Phone connected</p> : <p className="muted">Waiting for phone…</p>}
         <div className="add-row">
           <button type="button" className="primary" onClick={onClose}>

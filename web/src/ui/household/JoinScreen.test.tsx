@@ -54,6 +54,13 @@ describe("JoinScreen", () => {
     expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("suggests Incognito, not the hub QR, when the popup closes without signing in (P54)", async () => {
+    setup({ anonymous: true, signInWithGoogle: vi.fn(async () => Promise.reject({ code: "auth/popup-closed-by-user" })) });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText(/Open this page in an Incognito tab\./)).toBeTruthy();
+    expect(screen.queryByText(/pairing QR/)).toBeNull();
+  });
+
   it("offers an open invite", async () => {
     setup();
     expect(await screen.findByRole("heading", { level: 1, name: "Join Ada's household?" })).toBeTruthy();

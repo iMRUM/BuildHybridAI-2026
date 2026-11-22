@@ -886,3 +886,19 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: P67 follow-up (deferred minors fixed)
 
 - **What changed:** `ESCALATION_RESULTS` is exported from `web/src/rules/model.ts` (the type derives from it), and texteval validates against it; tests pin that the recipients map alone decides partial reach. Web 1571 passed + 1 expected fail; build ok; texteval 71/71. No deploy needed. **Owner owes:** nothing.
+
+## 2026-11-22: P54 done (phone sign-in when Chrome holds another Google account)
+
+- **What changed:** the hub's pairing QR now signs the phone in: a one-time code in the link's fragment (`#signin=…`, 10 min, single use, renewed every 2 min) is swapped by `redeemSignInCode` for a custom token. Works in a normal tab on any phone, whatever Google account its Chrome holds. `/signin` and the invite page show a hint when the Google popup closes or stalls 20 s.
+- **Learned:** `signInWithRedirect` does not help: Chrome on Android (account consistency) intercepts `accounts.google.com` the same way in a full tab. Any fix must avoid Google's sign-in page. The Galaxy A7 (Android 8) camera doesn't read QR codes; open links there with `adb shell am start -a android.intent.action.VIEW -d '<url>' com.android.chrome`.
+- **IAM:** `766983788223-compute@developer.gserviceaccount.com` has Service Account Token Creator on itself (needed by `createCustomToken`); `docs/firebase.md` Services.
+- **Tests:** web 1604 passed + 1 expected fail; functions 102/102, emulator 96/96; rules 170/170. Deployed functions `createSignInCode`, `redeemSignInCode` and Hosting with the owner's OK.
+- **Blockers:** none. **Owner owes:** nothing. The phone gets the owner's full session (owner's call, spec).
+- **For P19/P38:** pairing a phone is now one scan with no Google sign-in on the phone; the hub QR says "Scanning this signs the phone in to your account."
+- **Deferred minors (not queued):** `codeError` not cleared after a later sign-in/out; a slow redeem can show Loading up to 70 s (callable default timeout); clock skew/sleep can show an expired code briefly; a hub whose mint always fails retries every 60 s; QR shows the plain link for ~1 s before the code; the code can linger in Chrome history/clipboard (dead once redeemed); stale router hash; 5-open-codes cap with many QRs open; dev-only StrictMode drops the first redeem result.
+
+## 2026-11-22: P54 follow-up (deferred minors fixed)
+
+- **What changed:** a code error clears once someone signs in; the code redeem runs once per page load (safe under React StrictMode); both sign-in-code callables time out at 15 s (was the SDK's 70 s); the hub draws the pairing QR, link and Copy only once the first code is ready, re-mints when the tab wakes with a code a minute old or more, and backs off failed mints (60 s doubling, up to 10 min); open codes per user raised from 5 to 20 so several open QRs don't delete each other's codes.
+- **Not fixed (by design):** Chrome may keep the original URL (with the code) in history; the code is dead once redeemed. The router's stale hash is unread.
+- **Tests:** web 1609 passed + 1 expected fail; builds ok; functions 102/102, emulator 97/97. Deployed Hosting + `createSignInCode` to `hearthguard-2026` with the owner's OK. **Owner owes:** nothing.
