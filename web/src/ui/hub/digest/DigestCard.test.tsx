@@ -115,7 +115,7 @@ describe("DigestCard", () => {
     const a = assistant(none(), pick([1]));
     const l = list();
     renderCard(a, l);
-    expect(await screen.findByText(TOTALS)).not.toHaveTextContent("Baby crying");
+    expect(await screen.findByText(TOTALS)).not.toHaveTextContent("Baby crying in the Nursery");
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByText(/Baby crying in the Nursery/)).toBeInTheDocument();
     await waitFor(() => expect(l).toHaveBeenCalledTimes(2));

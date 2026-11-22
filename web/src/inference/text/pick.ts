@@ -89,13 +89,22 @@ export function renderAsk(pick: Pick, log: CompactLog, opts: Opts): string {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Event types or false alarms named in the digest's first sentence. */
+const MAX_NAMED = 6;
 
 export function renderDigest(pick: Pick, log: CompactLog, opts: Opts): string {
   const h = log.header;
   if (h.total === 0) return "Nothing happened while you were away.";
-  if (h.real === 0) return `${plural(h.falseAlarms, "false alarm")} avoided while you were out, and nothing real happened.`;
+  if (h.real === 0) {
+    const named = h.falseAlarmList.slice(0, MAX_NAMED);
+    const more = h.falseAlarmList.length - named.length;
+    return `${plural(h.falseAlarms, "false alarm")} avoided while you were out (${named.join("; ")}${more > 0 ? `; and ${more} more` : ""}), and nothing real happened.`;
+  }
+  // Every event type is named from the exact tally, so a type the model didn't pick is still mentioned.
+  const types = h.byType.slice(0, MAX_NAMED).map(([t, c]) => `${t} ${c}`);
+  const moreTypes = h.byType.length - types.length;
   const totals =
-    `${plural(h.total, "event")} while you were out: ${h.real} real` +
+    `${plural(h.total, "event")} while you were out: ${h.real} real (${types.join(", ")}${moreTypes > 0 ? `, and ${moreTypes} more types` : ""})` +
     (h.falseAlarms ? `, ${plural(h.falseAlarms, "false alarm")} avoided` : "") +
     (h.unacked ? `; ${h.unacked} not acknowledged.` : "; all acknowledged.");
   const rest = pick.answer === "events" ? picked(pick, log).map((l) => lineSentence(l, opts)) : [];

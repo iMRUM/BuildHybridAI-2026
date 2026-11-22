@@ -92,8 +92,16 @@ describe("compactLog lines (P56)", () => {
 
   it("header counts", () => {
     const log = compactLog(demoEvents(NOW), opts);
-    expect(log.header).toEqual({ total: 7, real: 6, falseAlarms: 1, unacked: 2, escalated: 1 });
-    expect(compactLog([], opts).header).toEqual({ total: 0, real: 0, falseAlarms: 0, unacked: 0, escalated: 0 });
+    expect(log.header).toEqual({
+      total: 7,
+      real: 6,
+      falseAlarms: 1,
+      unacked: 2,
+      escalated: 1,
+      byType: [["Cat on counter", 3], ["Baby crying", 1], ["Person fallen", 1], ["Unattended fire", 1]],
+      falseAlarmList: ["Unattended fire in the Kitchen at 13:00"],
+    });
+    expect(compactLog([], opts).header).toEqual({ total: 0, real: 0, falseAlarms: 0, unacked: 0, escalated: 0, byType: [], falseAlarmList: [] });
   });
 });
 

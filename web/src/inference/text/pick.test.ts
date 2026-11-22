@@ -101,7 +101,10 @@ describe("yes/no reply (P56 eval: a02, a05, a09 expect a yes)", () => {
 describe("renderDigest", () => {
   it("leads with the exact totals, then the picked lines, at most 4 sentences", () => {
     const d = renderDigest({ answer: "events", lines: [fall, cat, 1] }, log, opts);
-    expect(d.startsWith("7 events while you were out: 6 real, 1 false alarm avoided; 2 not acknowledged.")).toBe(true);
+    // P56 eval d02/d06: every event type is named, from the exact tallies.
+    expect(
+      d.startsWith("7 events while you were out: 6 real (Cat on counter 3, Baby crying 1, Person fallen 1, Unattended fire 1), 1 false alarm avoided; 2 not acknowledged."),
+    ).toBe(true);
     expect(d).toContain("Hallway");
     expect(sentences(d)).toBeLessThanOrEqual(4);
   });
@@ -110,5 +113,7 @@ describe("renderDigest", () => {
     const d = renderDigest({ answer: "none", lines: [] }, fa, opts);
     expect(d).toMatch(/1 false alarm/);
     expect(d).toMatch(/nothing real/i);
+    // P56 eval d03: say what the false alarms were.
+    expect(d).toContain("Unattended fire in the Kitchen at 13:00");
   });
 });

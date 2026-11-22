@@ -33,9 +33,10 @@ describe("pick prompts (P56)", () => {
   it("Ask keeps the question and P48's none/unknown rule", () => {
     const p = askPickPrompt(log, "  Was there a fall?  ", NOW, "UTC");
     expect(p).toContain("<question>Was there a fall?</question>");
-    expect(p).toMatch(/no such events[^.]*"none"/);
-    expect(p).toMatch(/a pet, a lock, the temperature[^.]*"unknown"/);
     expect(p).toMatch(/yes\/no question[^.]*"reply"/);
+    // P56 eval a04/a12: "none" only for a room or "anything at all"; a specific thing no line is about is "unknown".
+    expect(p).toMatch(/"none" only/);
+    expect(p).toMatch(/a dog on the sofa, a lock[^.]*"unknown"/);
   });
 });
 

@@ -21,7 +21,17 @@ export type LogLine = {
   falseAlarm: boolean;
   dismissed: boolean;
 };
-export type LogHeader = { total: number; real: number; falseAlarms: number; unacked: number; escalated: number };
+export type LogHeader = {
+  total: number;
+  real: number;
+  falseAlarms: number;
+  unacked: number;
+  escalated: number;
+  /** Real events per type, most first (the header's exact tally). */
+  byType: [string, number][];
+  /** Each false alarm, e.g. "Unattended fire in the Kitchen at 13:00". */
+  falseAlarmList: string[];
+};
 export type CompactLog = {
   text: string;
   total: number;
@@ -60,8 +70,10 @@ export function clockFormat(timeZone?: string) {
 
 type Line = { text: string; count: number; critical: boolean; newest: number; data: Omit<LogLine, "n"> };
 
+const byCount = (counts: Map<string, number>) => [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
 function tally(label: string, counts: Map<string, number>, unit: string): string {
-  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const sorted = byCount(counts);
   const head = sorted.slice(0, MAX_TALLY_ITEMS).map(([k, n]) => `${k} ${n}`);
   const rest = sorted.length - head.length;
   return `${label}: ${head.join(", ")}${rest > 0 ? `, and ${rest} more ${unit}` : ""}.`;
@@ -168,6 +180,6 @@ export function compactLog(events: EventDoc[], opts: { now: number; timeZone?: s
     );
   }
   const lines = lines0.filter((x) => !dropped.has(x)).map((l, i): LogLine => ({ n: i + 1, ...l.data }));
-  const head: LogHeader = { total: sorted.length, real, falseAlarms: falseAlarms.length, unacked, escalated };
+  const head: LogHeader = { total: sorted.length, real, falseAlarms: falseAlarms.length, unacked, escalated, byType: byCount(rules), falseAlarmList: falseAlarms };
   return { text, total: sorted.length, shown: sorted.length - omitted, omitted, tokens: estimateTokens(text), lines, header: head };
 }
