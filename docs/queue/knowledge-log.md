@@ -689,3 +689,14 @@ Dated entries, newest last. Grep, do not read whole.
   - Gemini TTS blocks some "(sobbing)" stage text (SAFETY); a style line like "Say while crying" works instead.
 - **Next (optional, not queued):** speak the check-in question with Gemini TTS instead of `speechSynthesis`; real recorded replies (the owner's voice, a real TV) to confirm the synthetic numbers.
 - **Blockers:** none. **Owner owes:** OK to redeploy hosting so the v2 check-in prompt goes live on `hearthguard-2026`.
+
+## 2026-11-22: P48 text assistants eval (digest, Ask, rule writer) done
+
+- **What changed:** `tools/texteval` page (quota, port 5181) grades the rule writer (48 cases) and digest/Ask (23 cases, Gemini judge) on Nano and cloud models through the app's real prompts and `parseRuleDraft`. Fixes: no greetings and no trailing "the log covers…" (prompt + `tidyAnswer`), "nothing was detected" for empty rooms/windows in Ask, rule-writer repairs for sound commands, stated cooldowns, backup contacts and non-rules.
+- **Key numbers (after):** gemini-3.5-flash-lite (shipped) rules 47/48, digest/Ask 23/23, $0.0002–0.0004 per answer, 0.9 s. Nano rules 89/96, digest/Ask 25/46. 3.8-flash no better, 4–19× dearer, 7× slower.
+- **Decision:** keep gemini-3.5-flash-lite for text; no `text_model_name` key. gemini-2.5-flash-lite is retired (404) on Firebase AI Logic.
+- **Known limit:** Nano's digest/Ask (54%): long answers and invented dates. Since PREFER_ON_DEVICE uses Nano when it is there, judges with Nano see the weaker answers.
+- **For P19 / P18:** honest claim: "71 graded cases; the cloud fallback passes 70 of 71".
+- **Lessons:** a check every model fails (a08/a10) is a prompt bug, not a model one; a long in-page run should save partial results through the dev server.
+- **Next (optional, not queued):** for digest/Ask, run the fixed checks on Nano's answer and fall back to the cloud when they fail (length, markdown), or prefer the cloud for the digest.
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the prompt and parser fixes go live on `hearthguard-2026`.
