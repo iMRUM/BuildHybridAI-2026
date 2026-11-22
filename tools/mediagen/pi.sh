@@ -31,7 +31,7 @@ case "${1:-}" in
     rs "$repo/tools/clipgen/generate.py" "$dest:$M/tools/clipgen/"
     rs "$here/generate.py" "$here/prompts.json" "$dest:$M/tools/mediagen/"
     push_token
-    args=$(printf ' %q' "$@")
+    args=""; [ $# -gt 0 ] && args=$(printf ' %q' "$@")   # no names = all entries (never an empty '')
     "${SSH[@]}" "$dest" "cd $M && export CLIPGEN_TOKEN_CMD=\"cat \$HOME/$M/.token\" && { setsid nohup python3 tools/mediagen/generate.py$args > gen.log 2>&1 < /dev/null & } ; echo started on the Pi"
     ;;
   token) push_token; echo "token refreshed" ;;
