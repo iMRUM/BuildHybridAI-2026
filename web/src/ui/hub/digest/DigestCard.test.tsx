@@ -54,6 +54,14 @@ describe("DigestCard", () => {
     expect(a.ask.mock.calls[1][1]?.forceCloud).toBe(true);
   });
 
+  it("only false alarms: written from the log, no model call, labelled so (final review)", async () => {
+    const a = assistant(pick([1]));
+    renderCard(a, list(demoEvents(NOW).filter((e) => e.status === "dismissed")));
+    expect(await screen.findByText(/false alarm avoided while you were out/)).toBeInTheDocument();
+    expect(screen.getByText("On-device · from the log")).toHaveClass("where-badge", "where-device");
+    expect(a.ask).not.toHaveBeenCalled();
+  });
+
   it("empty window", async () => {
     const a = assistant(none());
     renderCard(a, list([]));

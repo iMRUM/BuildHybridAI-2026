@@ -66,6 +66,15 @@ describe("createTextAssistant", () => {
     expect((getGenerativeModel.mock.calls[1][1] as { mode: string }).mode).toBe("prefer_on_device");
   });
 
+  it("an uncounted ask records nothing until count() is called (final review)", async () => {
+    const tally = createTextTally();
+    const a = createTextAssistant({ ai: {} as never, cloudModel: () => "m", forcedCloud: false, generate: reply("x", "on_device"), tally });
+    const r = await a.ask("p", { uncounted: true });
+    expect(tally.get()).toEqual({ device: 0, cloud: 0 });
+    a.count?.(r.source);
+    expect(tally.get()).toEqual({ device: 1, cloud: 0 });
+  });
+
   it("JSON mode sets the on-device response constraint and the cloud schema", async () => {
     const { Schema } = await import("firebase/ai");
     const cloud = Schema.object({ properties: { x: Schema.string() } });

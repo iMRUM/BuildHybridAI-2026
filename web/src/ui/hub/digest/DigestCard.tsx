@@ -13,7 +13,10 @@ const LABEL: Record<TextAnswer["source"], string> = {
   device: "On-device · Gemini Nano",
   cloud: "Cloud · Gemini",
   unknown: "Unknown source",
+  log: "On-device · from the log",
 };
+// A "log" answer never left the device, so it wears the on-device badge.
+const badgeOf = (s: TextAnswer["source"]) => (s === "log" ? "device" : s);
 
 type Run = { status: "idle" } | { status: "busy" } | { status: "done"; answer: TextAnswer } | { status: "error"; message: string };
 
@@ -63,7 +66,7 @@ function Answer({ run, retry }: { run: Run; retry: () => void }) {
   return (
     <div className="digest-answer">
       <p>{answer.text}</p>
-      <span className={`badge where-badge where-${answer.source} digest-source`}>{LABEL[answer.source]}</span>{" "}
+      <span className={`badge where-badge where-${badgeOf(answer.source)} digest-source`}>{LABEL[answer.source]}</span>{" "}
       <span className="muted">{ms(answer.latencyMs)}</span>
     </div>
   );

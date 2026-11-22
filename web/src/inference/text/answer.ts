@@ -10,9 +10,14 @@ const addUsage = (a?: TextUsage, b?: TextUsage): TextUsage | undefined =>
 
 async function pickAnswer(assistant: TextAssistant, prompt: string, log: CompactLog, render: (p: Pick) => string): Promise<TextAnswer> {
   const json = { device: PICK_JSON_SCHEMA, cloud: pickCloudSchema() };
-  const first = await assistant.ask(prompt, { json });
+  // The first attempt is counted only if its pick is used, so a rejected Nano pick never shows
+  // in the hybrid strip as an on-device answer (the retry counts itself).
+  const first = await assistant.ask(prompt, { json, uncounted: true });
   const p1 = parsePick(first.text, log);
-  if (p1.ok) return { ...first, text: render(p1.pick) };
+  if (p1.ok) {
+    assistant.count?.(first.source);
+    return { ...first, text: render(p1.pick) };
+  }
   const second = await assistant.ask(prompt, { json, forceCloud: true });
   const p2 = parsePick(second.text, log);
   if (!p2.ok) throw new Error(`the answer couldn't be read (${p2.reason})`);
@@ -23,6 +28,8 @@ async function pickAnswer(assistant: TextAssistant, prompt: string, log: Compact
 }
 
 export function answerDigest(assistant: TextAssistant, log: CompactLog, window: { from: number; now: number; timeZone?: string }): Promise<TextAnswer> {
+  // No real events: the digest is a fixed sentence from the log, so no model is asked (and none can fail it).
+  if (log.header.real === 0) return Promise.resolve({ text: renderDigest({ answer: "none", lines: [] }, log, window), source: "log", latencyMs: 0 });
   return pickAnswer(assistant, digestPickPrompt(log, window), log, (p) => renderDigest(p, log, window));
 }
 

@@ -83,8 +83,10 @@ export function renderAsk(pick: Pick, log: CompactLog, opts: Opts): string {
   if (pick.answer === "none") return NOTHING_DETECTED;
   if (pick.answer === "unknown") return DONT_KNOW;
   const ls = picked(pick, log);
-  // A "yes" about events that were all false alarms contradicts the data: say only what happened.
-  const reply = pick.reply === "yes" && ls.every((l) => l.falseAlarm) ? undefined : pick.reply;
+  // The data bounds the model's yes/no: "yes" needs a real event among the picked lines, "no" needs
+  // every picked line to be a false alarm. Anything else is dropped and the facts speak alone.
+  const anyReal = ls.some((l) => !l.falseAlarm);
+  const reply = (pick.reply === "yes" && anyReal) || (pick.reply === "no" && !anyReal) ? pick.reply : undefined;
   const body = ls.map((l) => lineSentence(l, opts)).join(" ");
   return reply ? `${reply === "yes" ? "Yes" : "No"}: ${body}` : body;
 }

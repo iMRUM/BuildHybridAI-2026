@@ -7,13 +7,15 @@ import { DEFAULT_MODEL, loadCloudConfig } from "../cloud/config";
 import { nanoForcedOff } from "../router/deviceModel";
 import { textTally, type TextTally } from "./tally";
 
-export type AnswerSource = "device" | "cloud" | "unknown";
+/** "log" (P56): the app wrote the answer from the event log alone; no model ran. */
+export type AnswerSource = "device" | "cloud" | "unknown" | "log";
 export type TextUsage = { inputTokens: number; outputTokens: number };
 export type TextAnswer = { text: string; source: AnswerSource; latencyMs: number; usage?: TextUsage };
 /** JSON mode: a JSON Schema for Nano's response constraint and the same shape for the cloud model. */
 /** `forceCloud` (P56): run this one call in the cloud, e.g. to retry an on-device answer the app could not read. */
-export type AskOptions = { json?: { device: object; cloud: ObjectSchema }; forceCloud?: boolean };
-export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer> };
+/** `uncounted` (P56): leave the hybrid tally alone; the caller calls `count` if it uses the answer. */
+export type AskOptions = { json?: { device: object; cloud: ObjectSchema }; forceCloud?: boolean; uncounted?: boolean };
+export type TextAssistant = { ask(prompt: string, opts?: AskOptions): Promise<TextAnswer>; count?(source: AnswerSource): void };
 
 type UsageMetadata = { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
 type Generate = (
@@ -81,9 +83,10 @@ export function createTextAssistant(deps: {
       };
       const usage = usageOf(res.response.usageMetadata);
       if (usage) answer.usage = usage;
-      tally.record(answer.source);
+      if (!opts?.uncounted) tally.record(answer.source);
       return answer;
     },
+    count: (source) => tally.record(source),
   };
 }
 

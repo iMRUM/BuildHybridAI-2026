@@ -95,11 +95,17 @@ describe("yes/no reply (P56 eval: a02, a05, a09 expect a yes)", () => {
     const a = renderAsk({ answer: "events", lines: [fall, cat, 1], reply: "yes" }, log, opts);
     expect(a).toMatch(/^Yes: Person fallen in the Hallway/);
     expect(sentences(a)).toBeLessThanOrEqual(3);
-    expect(renderAsk({ answer: "events", lines: [fall], reply: "no" }, log, opts)).toMatch(/^No: /);
   });
   it("a yes about false alarms only is dropped (the data says it was not real)", () => {
     expect(renderAsk({ answer: "events", lines: [fa], reply: "yes" }, log, opts)).toMatch(/^Unattended fire/);
   });
+  it("final review: a no in front of a real event is dropped (a12: 'No: Package at door…' for a lock question)", () => {
+    const pkg = renderAsk({ answer: "events", lines: [fall], reply: "no" }, log, opts);
+    expect(pkg).toMatch(/^Person fallen/);
+    expect(renderAsk({ answer: "events", lines: [fa], reply: "no" }, log, opts)).toMatch(/^No: /);
+    expect(renderAsk({ answer: "events", lines: [fa, fall], reply: "yes" }, log, opts)).toMatch(/^Yes: /);
+  });
+
   it("one dismissed false alarm says 'one'", () => {
     expect(renderAsk({ answer: "events", lines: [fa] }, log, opts)).toContain("one false alarm avoided");
   });
