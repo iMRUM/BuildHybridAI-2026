@@ -166,7 +166,8 @@ describe("HubScreen", () => {
     const assistant = {
       ask: vi.fn(async () => {
         tally.record("device");
-        return { text: "A quiet day.", source: "device" as const, latencyMs: 800 };
+        // P56: the model returns a pick; the card writes the sentence.
+        return { text: '{"answer":"events","lines":[1]}', source: "device" as const, latencyMs: 800 };
       }),
     };
     const list = vi.fn(async () => [event({ createdAt: Timestamp.fromMillis(Date.now() - 60_000) })]);
@@ -184,7 +185,7 @@ describe("HubScreen", () => {
       />,
     );
     const card = await screen.findByRole("region", { name: "While you were out" });
-    expect(await within(card).findByText("A quiet day.")).toBeInTheDocument();
+    expect(await within(card).findByText(/^1 event while you were out/)).toBeInTheDocument();
     expect(within(card).getByText("On-device · Gemini Nano")).toBeInTheDocument();
     expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
     router.stop();
