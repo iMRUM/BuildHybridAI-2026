@@ -814,3 +814,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Not live yet:** hub UI only; reaches `hearthguard-2026` with the next hosting deploy.
 - **Next:** P62 makes the event timeline (and the no-router tile fallback) name the skip; until then the timeline row for the same alert still reads "Cloud didn't answer".
 - **Owner owes:** nothing for P63. Optional polish (not queued): show the decision reason in HybridStrip's "Last 10 decisions" row.
+
+## 2026-11-22: Hosting deploy of master (P60, P63 live)
+
+- **Verified live:** master `c57e64f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-B9spjN-y.js` matches the local build of `c57e64f` and carries P60 ("Couldn't reach …", `escalationRecipients`) and P63 (capped or paused fire confirm badged "On this laptop"). `/`, `/node`, `/alerts` return 200. P60's functions and rules were already deployed. Owner owes nothing more for P60 or P63 deploys.
