@@ -818,3 +818,11 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Hosting deploy of master (P60, P63 live)
 
 - **Verified live:** master `c57e64f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. Live bundle `index-B9spjN-y.js` matches the local build of `c57e64f` and carries P60 ("Couldn't reach …", `escalationRecipients`) and P63 (capped or paused fire confirm badged "On this laptop"). `/`, `/node`, `/alerts` return 200. P60's functions and rules were already deployed. Owner owes nothing more for P60 or P63 deploys.
+
+## 2026-11-22: P64 Escalation recipients: cap and name order (done)
+
+- **What changed:** an ack can no longer be blocked by a backend-written `escalationRecipients` map, however many backups a household has: the rules dropped the 50-entry cap (the field is backend-only, so the cap guarded nothing). The alert detail lists backups alphabetically by display name, unnamed last.
+- **Tests:** functions 88/88, functions emulator 89/89, web 1539 passed + 1 expected fail, rules 165/165, build ok. Fresh reviewer: no critical or important findings.
+- **Deploy:** Firestore rules only, to `hearthguard-2026`, after the merge into master. The UI ordering reaches users with the next hosting deploy.
+- **Blockers:** none. **Owner owes:** OK for the rules deploy (and a later hosting deploy).
+- **Deferred minors (not queued):** no explicit rules test for `escalationRecipients: null`; name order follows the viewer's locale for accented names.
