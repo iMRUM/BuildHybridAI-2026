@@ -675,6 +675,21 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. **Next:** P55 (audio window 2 s + 3 s) is unblocked. When P45 merges, its new clips are picked up by `alarmStress.test.ts` automatically (it reads the manifest).
 - **Owner owes:** nothing.
 
+## 2026-11-21: P49 voice eval (check-in classifier and TTS voice) done
+
+- **What changed:** `tools/voiceeval` page (quota only) with 50 generated, labelled check-in replies; the check-in prompt (`web/src/checkin/cloudCheckin.ts`) is now v2: ok only for an English reply from a person in the room, other languages are needs-help, TV/radio voices are no-answer, never guess words. Results in `tools/voiceeval/README.md` and `results/`.
+- **Key numbers:** shipped flash-lite + v2: tune 87% outcome / 92% action / 83% fine kept / $0.0002 per check-in; holdout 75% / 83% / 3 of 4.
+- **Do not use gemini-3.8-flash for the check-in:** it "heard" "I'm fine" in pure silence.
+- **Known limit (owner accepted):** a TV saying exactly "I'm fine, I don't need help", with nobody answering, comes back ok. Neither model separates it, and neither does a person/device field. The primary contact is still pushed at the fall.
+- **TTS:** Kore stays. All 6 voices scored 99–100% clear through room noise; $0.0018 per phrase.
+- **For P19 (video) / P18 (README):** the honest claim is "an eval of 50 synthetic replies; it fails safe on unclear audio and other languages".
+- **Lessons:**
+  - In a burst, limited-use App Check tokens hit the token exchange's 429. An eval page should use cached tokens.
+  - A Vite edit reloads the page and kills an in-browser batch, so don't edit page files while a run is going.
+  - Gemini TTS blocks some "(sobbing)" stage text (SAFETY); a style line like "Say while crying" works instead.
+- **Next (optional, not queued):** speak the check-in question with Gemini TTS instead of `speechSynthesis`; real recorded replies (the owner's voice, a real TV) to confirm the synthetic numbers.
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the v2 check-in prompt goes live on `hearthguard-2026`.
+
 ## 2026-11-22: P55 audio clip window 2 s + 3 s done
 
 - **What changed:** the hub's audio clip is now [trigger − 2 s, trigger + 3 s] (was − 4 s / + 1 s). `web/src/triggers/defaults.ts` holds the window; `web/src/inference/router/audio.ts` and the harness `LIVE_CONFIG` derive from it. Audio alerts reach the cloud ~2 s later, at the same price.

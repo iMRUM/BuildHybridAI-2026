@@ -14,7 +14,9 @@
     "test:rules": "npx -y firebase-tools@latest emulators:exec --config ../firebase.test.json --project hearthguard-2026 --only firestore,auth,storage \"vitest run test/ --no-file-parallelism\"",
     "harness": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && vite --config ../tools/harness/vite.config.ts",
     "harness:quota": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && vite --config ../tools/harness/vite.config.ts --mode quota",
-    "test:harness": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && tsc --noEmit -p ../tools/harness && vitest run --config ../tools/harness/vite.config.ts"
+    "test:harness": "ln -sfn ../../web/node_modules ../tools/harness/node_modules && tsc --noEmit -p ../tools/harness && vitest run --config ../tools/harness/vite.config.ts",
+    "voiceeval:quota": "ln -sfn ../../web/node_modules ../tools/voiceeval/node_modules && vite --config ../tools/voiceeval/vite.config.ts --mode quota",
+    "test:voiceeval": "ln -sfn ../../web/node_modules ../tools/voiceeval/node_modules && tsc --noEmit -p ../tools/voiceeval && vitest run --config ../tools/voiceeval/vite.config.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",
