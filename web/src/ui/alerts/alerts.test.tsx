@@ -541,6 +541,32 @@ describe("escalation countdown", () => {
     );
   });
 
+  it("names who got it and who didn't (P60)", () => {
+    const two = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u1", displayName: "Me" }, { uid: "u2", displayName: "Dana" }, { uid: "u3", displayName: "Sam" }]);
+      return () => {};
+    });
+    const at = 1_061_000;
+    detail(
+      "/alerts/u1/e1",
+      event({ escalatedAt: Timestamp.fromMillis(at), escalationResult: "sent", escalationRecipients: { u2: "sent", u3: "no-devices" } }),
+      { household: { ...household(), members: { u1: "primary", u2: "secondary", u3: "secondary" } }, watchProfiles: two },
+    );
+    const time = new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    expect(document.querySelector(".escalation")?.textContent).toBe(
+      `Sent to Dana at ${time}. Couldn't reach Sam. Alerts aren't turned on on their phone.`,
+    );
+  });
+
+  it("tells a backup contact it came to them when another backup was missed (P60)", () => {
+    detail(
+      "/alerts/u1/e1",
+      event({ escalatedAt: Timestamp.fromMillis(1_061_000), escalationResult: "sent", escalationRecipients: { u1: "sent", u2: "failed" } }),
+      { household: household("secondary"), watchProfiles: profiles },
+    );
+    expect(document.querySelector(".escalation")?.textContent).toBe("Nobody answered in time, so this came to you.");
+  });
+
   it("says it couldn't reach the backup once the backend gave up (P52)", () => {
     detail("/alerts/u1/e1", event({ escalationResult: "failed" }), { household: household(), watchProfiles: profiles });
     expect(document.querySelector(".escalation")?.textContent).toBe("Couldn't reach Dana.");

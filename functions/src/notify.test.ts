@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  recipientResults,
   buildEscalationMessage,
   buildMessage,
   DEAD_TOKEN_CODES,
@@ -180,5 +181,21 @@ describe("voice check-in (P34)", () => {
     expect(help.webpush?.notification?.body).toBe("Asked for help at the voice check-in. Smoke near the stove");
     const none = buildEscalationMessage(withCheckin("no-answer"), "h1", "e1", ["t"], 0);
     expect(none.webpush?.notification?.body).toBe("No answer to the voice check-in. Smoke near the stove");
+  });
+});
+
+describe("recipientResults (P60)", () => {
+  it("is sent if any phone succeeded, failed if all failed, no-devices without a phone", () => {
+    expect(
+      recipientResults(
+        ["a", "b", "c"],
+        [{ uid: "a" }, { uid: "a" }, { uid: "b" }],
+        [{ success: false }, { success: true }, { success: false }],
+      ),
+    ).toEqual({ a: "sent", b: "failed", c: "no-devices" });
+  });
+
+  it("is empty with no recipients", () => {
+    expect(recipientResults([], [], [])).toEqual({});
   });
 });

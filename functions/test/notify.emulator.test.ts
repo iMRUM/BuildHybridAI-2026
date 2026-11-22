@@ -147,6 +147,12 @@ describe("notifyEvent", () => {
     expect((await db.doc("households/h1/events/e1").get()).get("notifyResult")).toBe("sent");
   });
 
+  it("the primary push writes no recipients map (P60)", async () => {
+    const { send } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1")).toBe("sent");
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationRecipients")).toBeUndefined();
+  });
+
   it("skips an event that does not need a push", async () => {
     await db.doc("households/h1/events/e1").update({ status: "pending" });
     const { send, calls } = fakeSend();
@@ -373,6 +379,63 @@ describe("notifyEvent escalation", () => {
     await abandonEscalation(db, "h1", "e1");
     vi.restoreAllMocks();
     expect((await db.doc("households/h1/events/e1").get()).get("escalationResult")).toBe("sent");
+  });
+
+  it("records each backup's outcome: one reached, one with no phone (P60)", async () => {
+    await db.doc("households/h1").set({ members: { u1: "primary", u2: "secondary", u3: "secondary" } });
+    const { send } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("sent");
+    const ev = await db.doc("households/h1/events/e1").get();
+    expect(ev.get("escalationResult")).toBe("sent");
+    expect(ev.get("escalationRecipients")).toEqual({ u2: "sent", u3: "no-devices" });
+  });
+
+  it("a backup whose only send failed is failed while another is sent (P60)", async () => {
+    await db.doc("households/h1").set({ members: { u1: "primary", u2: "secondary", u3: "secondary" } });
+    await db.doc("households/h1/members/u3/devices/d4").set({ token: "t4" });
+    const { send } = fakeSend((t) => (t === "t4" ? "messaging/internal-error" : true));
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("sent");
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationRecipients")).toEqual({
+      u2: "sent",
+      u3: "failed",
+    });
+  });
+
+  it("a backup with one failed and one delivered phone is sent (P60)", async () => {
+    await db.doc("households/h1/members/u2/devices/d5").set({ token: "t5" });
+    const { send } = fakeSend((t) => (t === "t5" ? "messaging/internal-error" : true));
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("sent");
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationRecipients")).toEqual({ u2: "sent" });
+  });
+
+  it("no device records every backup as no-devices; no secondaries records an empty map (P60)", async () => {
+    await db.doc("households/h1/members/u2/devices/d3").delete();
+    const { send } = fakeSend();
+    expect(await notifyEvent(db, send, "h1", "e1", Date.now(), esc)).toBe("no-devices");
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationRecipients")).toEqual({ u2: "no-devices" });
+
+    await db.doc("households/h1").set({ members: { u1: "primary" } });
+    await db.doc("households/h1/events/e2").set({
+      ruleName: "Unattended fire", room: "Kitchen", alertText: null, status: "confirmed",
+      actions: [{ type: "escalate" }], notifiedAt: null, ack: null, escalatedAt: null,
+    });
+    expect(await notifyEvent(db, send, "h1", "e2", Date.now(), esc)).toBe("no-devices");
+    expect((await db.doc("households/h1/events/e2").get()).get("escalationRecipients")).toEqual({});
+  });
+
+  it("abandonEscalation does not write failed on an event acked meanwhile (P52 minor)", async () => {
+    await db.doc("households/h1/events/e1").update({ ack: { by: "u1", at: Timestamp.now(), kind: "seen" } });
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    await abandonEscalation(db, "h1", "e1");
+    vi.restoreAllMocks();
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationResult")).toBeUndefined();
+  });
+
+  it("abandonEscalation does not write a recipients map (P60)", async () => {
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    await abandonEscalation(db, "h1", "e1");
+    vi.restoreAllMocks();
+    expect((await db.doc("households/h1/events/e1").get()).get("escalationRecipients")).toBeUndefined();
   });
 
   it("abandonEscalation on a missing event creates nothing", async () => {

@@ -799,3 +799,10 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Hosting deploy of master (P58, P59, P61 live)
 
 - **Verified live:** master `276dc6f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. The live bundle carries P61 ("No phone got the last alert", "No phone alerted"), P59 ("couldn't reach your backup contacts") and P58 ("Cloud AI is paused by the owner."). Functions and rules were already deployed by P61. Owner owes nothing more for P58, P59 or P61 deploys.
+
+## 2026-11-22: P60 Per-recipient escalation outcome (done)
+
+- **What changed:** backup alerts now record each backup contact's outcome on the event (`escalationRecipients`, keyed by uid). The alert detail names who got it and who didn't ("Sent to Dana at 5:03 PM. Couldn't reach Sam. Alerts aren't turned on on their phone."), and a backup contact sees their own outcome. P52's deferred minors are fixed. Rules and functions are deployed to `hearthguard-2026`, rules first.
+- **For P19 / P18 (video, README):** honest claim: "when only some backups get the alert, Hearthguard names who was reached and who wasn't".
+- **Blockers:** none. **Owner owes:** a hosting deploy of master after merge so the new wording goes live.
+- **Next:** the away digest (`web/src/inference/text/compact.ts`) could use `escalationRecipients` to say who was reached (not queued). Deferred minors: the 50-entry rules cap with no member cap; names ordered by uid.
