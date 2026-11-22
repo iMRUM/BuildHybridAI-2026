@@ -43,6 +43,7 @@ import { defaultTextAssistant, useTextTally, type TextAssistant, type TextTally 
 import { DigestCard } from "./digest/DigestCard";
 import { digestWindowStart, useLastSeen, type ListEvents } from "./digest/window";
 import "./hub.css";
+import { EmptyHubPicture } from "../art/pictures";
 
 type Deps = {
   manager: HubSourceManager;
@@ -341,6 +342,7 @@ function HubBody({
           )}
           {hub.sources.length === 0 && !adding && (
             <Empty
+              art={<EmptyHubPicture />}
               title="No cameras or mics yet."
               hint="Add this laptop's camera, a phone, or a video file to start watching."
               action={{ label: "Add a camera", onClick: () => setAdding(true) }}

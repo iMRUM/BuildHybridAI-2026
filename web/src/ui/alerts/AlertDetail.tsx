@@ -20,6 +20,7 @@ import { ago } from "../hub/format";
 import { useNow } from "./AlertsScreen";
 import { useEvent } from "./useEvent";
 import "./alerts.css";
+import { playUiSound } from "../uiSounds";
 
 export type DetailDeps = {
   /** Household id to use directly; otherwise it is resolved with useHousehold. */
@@ -193,6 +194,9 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
     setBusy(true);
     setError(null);
     ack(hid, ev.id, kind)
+      .then(() => {
+        if (kind === "seen") playUiSound("seen-it");
+      })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setBusy(false));
   };

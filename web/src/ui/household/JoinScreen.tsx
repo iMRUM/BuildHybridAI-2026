@@ -14,6 +14,8 @@ import { retryHousehold } from "../../household/useHousehold";
 import { Loading } from "../shell/states";
 import { Mark } from "../shell/Mark";
 import "./household.css";
+import { JoinArt } from "../art/lineArt";
+import { playUiSound } from "../uiSounds";
 
 export type JoinDeps = {
   preview?: typeof previewInvite;
@@ -113,6 +115,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
     setAcceptError(null);
     try {
       await accept(hid, inviteId);
+      playUiSound("phone-joined");
       retryHousehold();
       navigate("/alerts");
     } catch (e) {
@@ -152,6 +155,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
   return (
     <section className="join panel">
       <Mark size={40} />
+      <JoinArt />
       <h1>{`Join ${view.ownerName}'s household?`}</h1>
       <p>As a backup contact, you'll get an alert if nobody responds to a critical alarm.</p>
       {acceptError && <p role="alert" className="banner error">{MEMBER_ERROR_TEXT[acceptError]}</p>}

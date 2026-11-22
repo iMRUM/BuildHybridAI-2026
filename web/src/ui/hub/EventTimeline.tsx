@@ -5,6 +5,7 @@ import { whereBadge } from "./where";
 import { eventTime } from "./format";
 import type { EventsState } from "./useEvents";
 import { Empty, ErrorState, Loading } from "../shell/states";
+import { EmptyEventsArt } from "../art/lineArt";
 
 export { isOpenAlert } from "./verdict";
 
@@ -41,7 +42,7 @@ export function EventTimeline({ state, rules, now = Date.now() }: { state: Event
       {state.status === "loading" && <Loading label="Loading events…" />}
       {state.status === "error" && <ErrorState message={`Couldn't load events: ${state.message}`} onRetry={state.retry} />}
       {state.status === "ready" && state.events.length === 0 && (
-        <Empty title="No events yet." hint="When a rule matches, it shows up here." />
+        <Empty title="No events yet." hint="When a rule matches, it shows up here." art={<EmptyEventsArt />} />
       )}
       {state.status === "ready" && state.events.length > 0 && (
         <ol className="events">

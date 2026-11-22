@@ -15,6 +15,8 @@ import { clockTime } from "./escalation";
 import { reachedNoPhone } from "./noPhone";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import "./alerts.css";
+import { EmptyAlertsArt } from "../art/lineArt";
+import { UiSoundsSwitch } from "../UiSoundsSwitch";
 
 export type AlertsDeps = {
   /** Household id to use directly; otherwise it is resolved with useHousehold. */
@@ -133,6 +135,7 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
   return (
     <div className="alerts">
       <h1>Alerts</h1>
+      <UiSoundsSwitch />
       {banner && (
         <p className="banner warn" role="status">
           {banner} <button className="link" onClick={() => setBanner(null)}>Dismiss</button>
@@ -142,7 +145,7 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
       {events.status === "loading" && <Loading label="Loading alerts…" />}
       {events.status === "error" && <ErrorState message={`Couldn't load alerts: ${events.message}`} onRetry={events.retry} />}
       {events.status === "ready" && events.events.length === 0 && (
-        <Empty title="No alerts yet." hint="When something needs your attention, it shows up here." />
+        <Empty title="No alerts yet." hint="When something needs your attention, it shows up here." art={<EmptyAlertsArt />} />
       )}
       {events.status === "ready" && events.events.length > 0 && (
         <ul className="alert-list">

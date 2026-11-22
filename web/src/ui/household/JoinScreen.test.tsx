@@ -7,6 +7,8 @@ import { MEMBER_ERROR_TEXT } from "../../household/members";
 import { retryHousehold } from "../../household/useHousehold";
 import { JoinScreen } from "./JoinScreen";
 
+vi.mock("../uiSounds", async (orig) => ({ ...(await orig<typeof import("../uiSounds")>()), playUiSound: vi.fn() }));
+import { playUiSound } from "../uiSounds";
 vi.mock("../../household/useHousehold", () => ({ useHousehold: vi.fn(), retryHousehold: vi.fn() }));
 
 const err = (code: string) => ({ code: "functions/failed-precondition", details: { code } });
@@ -75,6 +77,13 @@ describe("JoinScreen", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/alerts"));
     expect(accept).toHaveBeenCalledWith("o", "abc");
     expect(retryHousehold).toHaveBeenCalled();
+    expect(playUiSound).toHaveBeenCalledWith("phone-joined");
+  });
+
+  it("the invite card shows the drawn art (P43)", async () => {
+    const { container } = (setup(), { container: document.body });
+    await screen.findByRole("heading", { level: 1, name: "Join Ada's household?" });
+    expect(container.querySelector('.join svg[viewBox="0 0 160 120"]')).not.toBeNull();
   });
 
   it("shows the expired sentence without Accept", async () => {

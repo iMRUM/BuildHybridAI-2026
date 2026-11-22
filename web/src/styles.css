@@ -332,3 +332,12 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
 
 /* The skip link focuses <main> (tabIndex -1, P43); the jump itself is the feedback, no ring on the whole page. */
 #main:focus { outline: none; }
+
+/* P43: decorative art in empty states and the generated pictures */
+.state-art { color: var(--accent-line); display: flex; justify-content: center; margin-bottom: var(--s3); }
+.line-art { width: 10rem; height: auto; max-width: 60%; }
+.picture { display: block; width: 100%; height: auto; border-radius: var(--r-md); }
+.state-art .picture { max-width: 28rem; opacity: 0.92; }
+.first-picture { max-height: 14rem; object-fit: cover; margin-bottom: var(--s4); }
+.join .line-art { width: 8rem; margin: var(--s2) auto 0; display: block; color: var(--accent-line); }
+.ui-sounds-switch { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; font-size: var(--t-sm); color: var(--muted); }

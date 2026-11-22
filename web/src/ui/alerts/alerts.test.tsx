@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { Timestamp } from "firebase/firestore";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { readFileSync } from "node:fs";
+vi.mock("../uiSounds", async (orig) => ({ ...(await orig<typeof import("../uiSounds")>()), playUiSound: vi.fn() }));
+import { playUiSound } from "../uiSounds";
+
 const alertsCss = readFileSync(`${process.cwd()}/src/ui/alerts/alerts.css`, "utf8");
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
@@ -817,6 +820,32 @@ describe("P43 answered rows", () => {
   });
   it("the stylesheet draws the warning bar only on unanswered rows", () => {
     expect(alertsCss).toMatch(/\.alert-row\.sev-warning:not\(\.answered\)\s*\{[^}]*border-left/);
+  });
+});
+
+describe("P43 art and sounds on the phone", () => {
+  it("an empty feed shows the drawn art", async () => {
+    feed([]);
+    await screen.findByText("No alerts yet.");
+    expect(document.body.querySelector(".state-art svg")).not.toBeNull();
+  });
+  it("the alerts screen has a UI sounds switch, on by default and remembered", async () => {
+    localStorage.clear();
+    feed([]);
+    const sw = await screen.findByRole("switch", { name: "UI sounds" });
+    expect((sw as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(sw);
+    expect(localStorage.getItem("hg.uiSounds")).toBe("off");
+  });
+  it("Seen it plays the soft chime once the ack is saved; False alarm does not", async () => {
+    vi.mocked(playUiSound).mockClear();
+    detail("/alerts/u1/e1", event());
+    fireEvent.click(await screen.findByRole("button", { name: "Seen it" }));
+    await waitFor(() => expect(playUiSound).toHaveBeenCalledWith("seen-it"));
+    vi.mocked(playUiSound).mockClear();
+    fireEvent.click(await screen.findByRole("button", { name: "False alarm" }));
+    await act(async () => {});
+    expect(playUiSound).not.toHaveBeenCalled();
   });
 });
 
