@@ -8,6 +8,7 @@ import {
   type AI,
   type ObjectSchema,
 } from "firebase/ai";
+import { recordCost, type CostKind } from "../cost/ledger";
 import type { CloudConfig } from "./config";
 import { CLOUD_PROMPTS } from "./prompts";
 import { audioSchema, parseAudio, parseVisual, visualSchema } from "./schema";
@@ -68,8 +69,16 @@ export async function withThinkingFallback<T>(
   }
 }
 
+/** The cost-ledger kind of a call, from its first media part (P50). */
+export function costKindOf(parts: { inlineData: { mimeType: string; data: string } }[]): CostKind {
+  const mime = parts[0]?.inlineData.mimeType ?? "";
+  if (mime.startsWith("image/")) return "visual";
+  if (mime.startsWith("audio/")) return "audio";
+  return "text";
+}
+
 /** The real call through Firebase AI Logic, cloud only. Built per call so the model can change. */
-export function firebaseModelCall(ai: AI): ModelCall {
+export function firebaseModelCall(ai: AI, opts: { kind?: CostKind } = {}): ModelCall {
   return async ({ model, prompt, parts, schema, timeoutMs, thinking }) => {
     const content = [prompt, ...parts.map((p) => ({ type: "inlineData" as const, ...p }))];
     const res = await withThinkingFallback(model, (level) =>
@@ -92,12 +101,18 @@ export function firebaseModelCall(ai: AI): ModelCall {
       thinking,
     );
     const u = res.response.usageMetadata;
-    return {
-      text: res.response.text(),
-      usage: u
-        ? { inputTokens: u.promptTokenCount ?? 0, outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) }
-        : null,
-    };
+    const usage = u
+      ? { inputTokens: u.promptTokenCount ?? 0, outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) }
+      : null;
+    recordCost({
+      at: Date.now(),
+      kind: opts.kind ?? costKindOf(parts),
+      model,
+      where: "cloud",
+      inputTokens: usage?.inputTokens ?? 0,
+      outputTokens: usage?.outputTokens ?? 0,
+    });
+    return { text: res.response.text(), usage };
   };
 }
 

@@ -5,7 +5,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
+import { installCostConsole } from "./inference/cost/ledger";
 import "./styles.css";
+
+installCostConsole();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

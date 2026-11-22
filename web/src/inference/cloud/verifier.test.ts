@@ -4,7 +4,7 @@ import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import type { CloudConfig } from "./config";
 import type { Frame, VisualInput } from "./types";
-import { classifyError, cloudFramesFor, createCloudVerifier, thinkingLevelFor, withThinkingFallback, type ModelCall } from "./verifier";
+import { classifyError, cloudFramesFor, costKindOf, createCloudVerifier, thinkingLevelFor, withThinkingFallback, type ModelCall } from "./verifier";
 
 const rule = (id: string): Rule => BUILTINS.find((b) => b.id === id)!;
 const config: CloudConfig = { modelName: "test-model", promptVersion: 1, source: "default" };
@@ -204,5 +204,13 @@ describe("cloudFramesFor (P46)", () => {
     const call = fake(async () => ({ text: reply(), usage: null }));
     await createCloudVerifier({ call, config }).verifyVisual(visual([300, 100, 200].map(frame)));
     expect(call.mock.calls[0][0].parts.map((p) => p.inlineData.data)).toEqual(["F300"]);
+  });
+});
+
+describe("costKindOf (P50)", () => {
+  it("names the call by its first part media type", () => {
+    expect(costKindOf([{ inlineData: { mimeType: "image/jpeg", data: "" } }])).toBe("visual");
+    expect(costKindOf([{ inlineData: { mimeType: "audio/webm", data: "" } }])).toBe("audio");
+    expect(costKindOf([])).toBe("text");
   });
 });
