@@ -1,3 +1,4 @@
+import { STOP_REASON, type CloudStop } from "../../inference/router/cap";
 import type { EventDoc, Rule, Severity } from "../../rules/model";
 import { decisionPath, type PathKind } from "./decisionPath";
 import { VERDICT_OUTCOMES, type HubDecision } from "./routerPort";
@@ -25,8 +26,25 @@ function forSource(d: HubDecision, s: SourceRef): boolean {
 function decisionBadge(d: HubDecision): TileBadge {
   if (d.kind === "audio") return "audio · cloud";
   if (d.kind === "vision") return "cloud vision";
-  if (d.kind === "confirm") return d.outcome === "dismissed" ? "cloud ✗" : "cloud ✓";
+  if (d.kind === "confirm") return d.outcome === "dismissed" ? "cloud ✗" : d.outcome === "undecided" ? "cloud ?" : "cloud ✓";
   return "on-device";
+}
+
+/** P58: why the cloud was not asked, from the router's decision reason. */
+function stopOf(d: HubDecision): CloudStop | null {
+  if (d.reason === STOP_REASON.limit) return "limit";
+  if (d.reason === STOP_REASON.paused) return "paused";
+  return null;
+}
+
+const STOP_LEAD: Record<CloudStop, string> = { limit: "Cloud limit reached", paused: "Cloud AI paused" };
+
+/**
+ * A capped vision frame or skipped audio check that the cap or the owner's pause refused.
+ * One that left a cooling rule out keeps P57's rule (never the verdict); the hub banner names the stop.
+ */
+function stoppedCheck(d: HubDecision): boolean {
+  return (d.outcome === "capped" || d.outcome === "skipped") && stopOf(d) !== null && (d.heldRuleIds?.length ?? 0) === 0;
 }
 
 function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean): TileVerdict {
@@ -43,8 +61,15 @@ function fromDecision(d: HubDecision, rules: Map<string, Rule>, failed: boolean)
       return { ...base, text: `⚠ ${rule?.name ?? "Rule matched"}`, tone: severityTone(rule?.severity) };
     case "dismissed":
       return { ...base, text: "Cloud said no — false alarm avoided", tone: "muted" };
-    case "undecided":
-      return { ...base, text: "Cloud didn't answer", tone: "warning" };
+    case "undecided": {
+      const stop = stopOf(d);
+      return { ...base, text: stop ? `${STOP_LEAD[stop]}, alert sent on-device` : "Cloud didn't answer", tone: "warning" };
+    }
+    case "capped":
+    case "skipped": {
+      const stop = stopOf(d) ?? "limit";
+      return { ...base, text: `${STOP_LEAD[stop]}, ${d.kind === "audio" ? "sound" : "camera"} not checked`, tone: "warning" };
+    }
     case "rejected":
       return { ...base, text: "Not confirmed", tone: "muted" };
     case "failed":
@@ -115,7 +140,7 @@ export function tileVerdict(
         held ??= d;
         continue;
       }
-      if (VERDICT_OUTCOMES.has(d.outcome)) return fromDecision(d, rules, failed);
+      if (VERDICT_OUTCOMES.has(d.outcome) || stoppedCheck(d)) return fromDecision(d, rules, failed);
     }
     if (held) return fromDecision(held, rules, failed);
     return failed ? { ...NONE, text: "Last check failed", lastCheckFailed: true } : NONE;
