@@ -117,6 +117,9 @@ export const MAX_CHECKIN_TRANSCRIPT = 200;
 /** P52: what an escalation achieved (functions/src/notify.ts EscalationResult). */
 export type EscalationResult = "sent" | "no-devices" | "failed";
 
+/** P62: why the cloud was not asked to confirm (same values as the router's CloudStop). */
+export type CloudSkipped = "limit" | "paused";
+
 /** P61: what the primary push achieved (functions/src/notify.ts PrimaryResult). */
 export type PrimaryResult = "sent" | "no-devices";
 
@@ -126,6 +129,8 @@ export type EventDoc = EventInput & {
   ack: Ack | null;
   notifiedAt: Timestamp | null;
   escalatedAt: Timestamp | null;
+  /** P62: the daily cap or the owner's pause kept the cloud from confirming; absent otherwise. */
+  cloudSkipped?: CloudSkipped | null;
   /** Set by the backend with `notifiedAt`; absent on events from before P61. */
   notifyResult?: PrimaryResult | null;
   /** Set by the backend with `escalatedAt` (or on giving up); absent on events from before P52. */

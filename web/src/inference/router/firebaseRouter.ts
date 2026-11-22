@@ -19,7 +19,7 @@ export async function createFirebaseRouter(hid: string): Promise<Router> {
     repos: {
       createEvent: (input) => createEvent(db, hid, input),
       recordCloudVerdict: (id, cloud, status, alertText) => recordCloudVerdict(db, hid, id, cloud, status, alertText),
-      failOpenEvent: (id, alertText) => failOpenEvent(db, hid, id, alertText),
+      failOpenEvent: (id, alertText, stop) => failOpenEvent(db, hid, id, alertText, stop),
       savePresence: (docs) => savePresence(db, hid, docs),
       loadPresence: () => loadPresence(db, hid),
     },
