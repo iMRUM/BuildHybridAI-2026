@@ -799,3 +799,11 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-22: Hosting deploy of master (P58, P59, P61 live)
 
 - **Verified live:** master `276dc6f` deployed, hosting only, to `hearthguard-2026` with the owner's OK. The live bundle carries P61 ("No phone got the last alert", "No phone alerted"), P59 ("couldn't reach your backup contacts") and P58 ("Cloud AI is paused by the owner."). Functions and rules were already deployed by P61. Owner owes nothing more for P58, P59 or P61 deploys.
+
+## 2026-11-22: P63 done (capped or paused fire check badge)
+
+- **Changed:** a hub tile for a fire confirmation that the daily cloud cap or the owner's pause skipped now shows the "On this laptop" badge beside "Cloud limit reached / Cloud AI paused, alert sent on-device", instead of "Cloud didn't answer". A real cloud failure still shows "Cloud didn't answer". One branch in `decisionBadge` (`web/src/ui/hub/verdict.ts`).
+- **Tests:** `npm --prefix web test` → 1526 passed, 1 expected fail; `tsc --noEmit` clean. Fresh reviewer: no critical or important findings.
+- **Not live yet:** hub UI only; reaches `hearthguard-2026` with the next hosting deploy.
+- **Next:** P62 makes the event timeline (and the no-router tile fallback) name the skip; until then the timeline row for the same alert still reads "Cloud didn't answer".
+- **Owner owes:** nothing for P63. Optional polish (not queued): show the decision reason in HybridStrip's "Last 10 decisions" row.
