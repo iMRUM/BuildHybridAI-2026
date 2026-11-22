@@ -46,6 +46,7 @@
     <label>Batch <select id="batch"><option value="">all</option></select></label>
     <label><input type="checkbox" id="todo" checked> unreviewed only</label>
     <label><input type="checkbox" id="p53"> P53: sample and flagged only</label>
+    <label><input type="checkbox" id="flagged"> flagged only (the cloud run disagreed)</label>
     <strong id="count"></strong>
     <button id="reload" type="button">Reload</button>
   </div>
@@ -59,7 +60,7 @@ const NAMES = {"smoke-alarm": "smoke alarm", "baby-crying": "baby crying", "glas
   "dangerous-waves": "dangerous waves", "wildfire-smoke": "wildfire smoke", "animal-in-field": "animal in the field",
   "flooding": "flooding", "plants-wilting": "plants wilting", "chainsaw-forest": "chainsaw", "frogs-calling": "frogs calling"};
 // P53: the label-check sample, plus clips the cloud run disagreed with.
-const inScope = (c, b) => (!b || c.batch === b) && (!$("#p53").checked || c.sampled || c.flag);
+const inScope = (c, b) => (!b || c.batch === b) && (!$("#p53").checked || c.sampled || c.flag) && (!$("#flagged").checked || c.flag);
 let clips = [];
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -124,6 +125,7 @@ $("#list").addEventListener("click", (e) => e.target.closest(".card .prompt")?.c
 $("#batch").addEventListener("change", render);
 $("#todo").addEventListener("change", render);
 $("#p53").addEventListener("change", render);
+$("#flagged").addEventListener("change", render);
 $("#reload").addEventListener("click", load);
 load();
 </script>
