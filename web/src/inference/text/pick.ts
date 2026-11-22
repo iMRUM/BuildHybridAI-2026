@@ -109,7 +109,9 @@ export function renderDigest(pick: Pick, log: CompactLog, opts: Opts): string {
   const totals =
     `${plural(h.total, "event")} while you were out: ${h.real} real (${types.join(", ")}${moreTypes > 0 ? `, and ${moreTypes} more types` : ""})` +
     (h.falseAlarms ? `, ${plural(h.falseAlarms, "false alarm")} avoided` : "") +
-    (h.unacked ? `; ${h.unacked} not acknowledged.` : "; all acknowledged.");
+    (h.unacked ? `; ${h.unacked} not acknowledged` : "; all acknowledged") +
+    // P59: an escalation that reached nobody is the most serious thing to say, so the first sentence names it.
+    (h.unreached ? `; ${plural(h.unreached, "alert")} couldn't reach your backup contacts.` : ".");
   const rest = pick.answer === "events" ? picked(pick, log).map((l) => lineSentence(l, opts)) : [];
   return [totals, ...rest].join(" ");
 }

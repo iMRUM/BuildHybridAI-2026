@@ -780,3 +780,10 @@ Dated entries, newest last. Grep, do not read whole.
   - The timeline's "cloud didn't answer, alert sent anyway" still shows for a capped or paused confirm, because the event doc has no reason field and fixing it needs `firestore.rules`.
   - The confirm badge label "Cloud didn't answer" sits beside the limit text.
 - **Owner owes:** a hosting deploy of master after merge, when convenient.
+
+## 2026-11-22: P59 digest says when escalation reached nobody (done)
+
+- **What changed:** the away digest and Ask-your-home read P52's `escalationResult`. `no-devices` and `failed` now read "couldn't reach backup contacts" and are no longer counted as escalated. The digest's first sentence adds "; N alert(s) couldn't reach your backup contacts." Events from before P52 keep "escalated to backup contacts". One helper, `escalationOutcome` (`web/src/inference/text/compact.ts`), decides this.
+- **Tests:** web 1477 passed (1 expected fail), build OK, texteval 62 passed (offline).
+- **Next:** P60 (results for each backup contact) would let the digest say who was reached. A small follow-up could tell "no backup contacts at all" apart from "backups had alerts off" (the backend writes `no-devices` for both).
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting when convenient, so the new digest wording goes live on `hearthguard-2026`.

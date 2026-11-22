@@ -1,7 +1,7 @@
 // A demo-shaped event log (P36), times relative to `now`. Tests and the dev seed use it;
 // P14's demo household can reuse it as its seed.
 import { Timestamp } from "firebase/firestore";
-import type { EventDoc, Modality, Severity } from "../../rules/model";
+import type { EscalationResult, EventDoc, Modality, Severity } from "../../rules/model";
 
 const H = 3_600_000;
 const M = 60_000;
@@ -22,6 +22,8 @@ export type EventSpec = {
   ack: "seen" | "false_alarm" | null;
   escalated: boolean;
   unattended: boolean | null;
+  /** P52 outcome; omitted for events from before P52. */
+  escalationResult?: EscalationResult;
 };
 
 export function eventFromSpec(now: number, s: EventSpec): EventDoc {
@@ -48,6 +50,7 @@ export function eventFromSpec(now: number, s: EventSpec): EventDoc {
     ack: s.ack ? { by: "owner", at: Timestamp.fromMillis(at + 5 * M), kind: s.ack } : null,
     notifiedAt: Timestamp.fromMillis(at + 2000),
     escalatedAt: s.escalated ? Timestamp.fromMillis(at + 60_000) : null,
+    ...(s.escalationResult ? { escalationResult: s.escalationResult } : {}),
   };
 }
 
