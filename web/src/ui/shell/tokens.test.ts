@@ -71,4 +71,29 @@ describe("Lamplight tokens", () => {
   it("critical text never uses --crit (a fill) as a text colour", () => {
     for (const f of cssFiles) expect(f.src, f.name).not.toMatch(/(^|[;{\s])color:\s*var\(--crit\)/m);
   });
+
+  it("icons and inline styles never draw with --crit either (P43)", () => {
+    for (const f of cssFiles) {
+      expect(f.src, f.name).not.toMatch(/(^|[;{\s])(fill|stroke):\s*var\(--crit\)/m);
+    }
+    for (const f of files.filter((x) => x.name.endsWith(".tsx"))) {
+      expect(f.src, f.name).not.toMatch(/(color|fill|stroke)\s*[:=]\s*["'{]*\s*["']?var\(--crit\)/);
+    }
+  });
+
+  it("transitions only opacity and transform (brief §5, P43)", () => {
+    for (const f of cssFiles) {
+      for (const m of f.src.matchAll(/transition:\s*([^;]+);/g)) {
+        const props = m[1].split(",").map((p) => p.trim().split(/\s+/)[0]);
+        expect(props.filter((p) => !["opacity", "transform", "none"].includes(p)), `${f.name}: ${m[0]}`).toEqual([]);
+      }
+    }
+  });
+
+  it("checkboxes and chips draw with --accent-line, which meets 3:1 in light (P43)", () => {
+    for (const f of cssFiles) {
+      expect(f.src, f.name).not.toMatch(/accent-color:\s*var\(--accent\)/);
+    }
+    expect(css).not.toMatch(/\.chip:has\(input:checked\)\s*\{[^}]*border-color:\s*var\(--accent\)[;\s]/);
+  });
 });

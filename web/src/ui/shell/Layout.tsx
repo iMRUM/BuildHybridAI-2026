@@ -61,7 +61,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
           Couldn't sign out. Check your connection and try again.
         </p>
       )}
-      <main id="main" className="container">
+      <main id="main" tabIndex={-1} className="container">
         <Outlet />
       </main>
     </>
