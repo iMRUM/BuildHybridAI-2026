@@ -71,3 +71,16 @@ describe("audioSchema", () => {
     expect(json.properties.results.items.properties.ruleId.enum).toEqual(["a", "b"]);
   });
 });
+
+describe("audioSchema with source (P46)", () => {
+  it("adds a source property ordered before results", () => {
+    const json = JSON.parse(JSON.stringify(audioSchema(["a"], { source: true })));
+    expect(json.properties.source).toBeDefined();
+    expect(json.propertyOrdering).toEqual(["source", "results"]);
+  });
+
+  it("is unchanged without options", () => {
+    expect(JSON.stringify(audioSchema(["a"], {}))).toBe(JSON.stringify(audioSchema(["a"])));
+    expect(JSON.parse(JSON.stringify(audioSchema(["a"]))).properties.source).toBeUndefined();
+  });
+});

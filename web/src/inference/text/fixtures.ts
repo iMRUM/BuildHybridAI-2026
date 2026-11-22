@@ -6,7 +6,7 @@ import type { EventDoc, Modality, Severity } from "../../rules/model";
 const H = 3_600_000;
 const M = 60_000;
 
-type Spec = {
+export type EventSpec = {
   id: string;
   ago: number;
   ruleId: string;
@@ -24,7 +24,7 @@ type Spec = {
   unattended: boolean | null;
 };
 
-function event(now: number, s: Spec): EventDoc {
+export function eventFromSpec(now: number, s: EventSpec): EventDoc {
   const at = now - s.ago;
   return {
     id: s.id,
@@ -56,12 +56,12 @@ const base = { ruleKind: "builtin" as const, ack: null, escalated: false, unatte
 /** 7 events, newest first: baby crying, fall, unattended fire (escalated), dismissed fire, cat ×3. */
 export function demoEvents(now: number): EventDoc[] {
   return [
-    event(now, { ...base, id: "e-baby", ago: 1 * H, ruleId: "baby-crying", ruleName: "Baby crying", severity: "warning", modality: "audio", room: "Nursery", sourceName: "Nursery mic", status: "confirmed", cloud: true, alertText: "A baby is crying in the Nursery." }),
-    event(now, { ...base, id: "e-fall", ago: 2 * H, ruleId: "person-fallen", ruleName: "Person fallen", severity: "critical", modality: "visual", room: "Hallway", sourceName: "Hallway phone", status: "confirmed", cloud: true, alertText: "Someone has fallen in the Hallway and is not moving.", ack: "seen" }),
-    event(now, { ...base, id: "e-fire", ago: 3 * H, ruleId: "fire-unattended", ruleName: "Unattended fire", severity: "critical", modality: "visual", room: "Kitchen", sourceName: "Kitchen laptop", status: "confirmed", cloud: true, alertText: "Smoke near the stove in the Kitchen and no one is in the room.", escalated: true, unattended: true }),
-    event(now, { ...base, id: "e-fire-fa", ago: 5 * H, ruleId: "fire-unattended", ruleName: "Unattended fire", severity: "critical", modality: "visual", room: "Kitchen", sourceName: "Kitchen laptop", status: "dismissed", cloud: false, alertText: null, unattended: true }),
+    eventFromSpec(now, { ...base, id: "e-baby", ago: 1 * H, ruleId: "baby-crying", ruleName: "Baby crying", severity: "warning", modality: "audio", room: "Nursery", sourceName: "Nursery mic", status: "confirmed", cloud: true, alertText: "A baby is crying in the Nursery." }),
+    eventFromSpec(now, { ...base, id: "e-fall", ago: 2 * H, ruleId: "person-fallen", ruleName: "Person fallen", severity: "critical", modality: "visual", room: "Hallway", sourceName: "Hallway phone", status: "confirmed", cloud: true, alertText: "Someone has fallen in the Hallway and is not moving.", ack: "seen" }),
+    eventFromSpec(now, { ...base, id: "e-fire", ago: 3 * H, ruleId: "fire-unattended", ruleName: "Unattended fire", severity: "critical", modality: "visual", room: "Kitchen", sourceName: "Kitchen laptop", status: "confirmed", cloud: true, alertText: "Smoke near the stove in the Kitchen and no one is in the room.", escalated: true, unattended: true }),
+    eventFromSpec(now, { ...base, id: "e-fire-fa", ago: 5 * H, ruleId: "fire-unattended", ruleName: "Unattended fire", severity: "critical", modality: "visual", room: "Kitchen", sourceName: "Kitchen laptop", status: "dismissed", cloud: false, alertText: null, unattended: true }),
     ...[6 * H, 6 * H + 20 * M, 6 * H + 40 * M].map((ago, i) =>
-      event(now, { ...base, id: `e-cat-${i}`, ago, ruleId: "cat-counter", ruleName: "Cat on counter", ruleKind: "custom", severity: "warning", modality: "visual", room: "Kitchen", sourceName: "Kitchen laptop", status: "confirmed", cloud: null, alertText: "Cat on counter in the Kitchen.", ack: "seen" }),
+      eventFromSpec(now, { ...base, id: `e-cat-${i}`, ago, ruleId: "cat-counter", ruleName: "Cat on counter", ruleKind: "custom", severity: "warning", modality: "visual", room: "Kitchen", sourceName: "Kitchen laptop", status: "confirmed", cloud: null, alertText: "Cat on counter in the Kitchen.", ack: "seen" }),
     ),
   ];
 }

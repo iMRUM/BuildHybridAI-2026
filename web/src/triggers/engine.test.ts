@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TRIGGER_DEFAULTS } from "./defaults";
 import { TriggerEngine, type AudioEngineEvent } from "./engine";
 import { concat, mix, noise, RATE, silence, tone } from "./testSignals";
 
@@ -58,7 +59,11 @@ describe("TriggerEngine audio", () => {
     expect(events[0].reason).toBe("spike");
   });
 
-  it("clip() waits for the 1 s tail, then gives a 5 s WAV", async () => {
+  it("the clip window is 2 s before + 3 s after the trigger (P55)", () => {
+    expect(TRIGGER_DEFAULTS).toMatchObject({ clipBeforeMs: 2000, clipAfterMs: 3000 });
+  });
+
+  it("clip() waits for the 3 s tail, then gives a 5 s WAV", async () => {
     const e = new TriggerEngine(0);
     const events = feed(e, concat(room(4), tone(800, 0.1, 0.5)));
     expect(events).toHaveLength(1);
@@ -67,6 +72,9 @@ describe("TriggerEngine audio", () => {
     await Promise.resolve();
     expect(blob).toBeNull();
     feed(e, room(1.2, 3), 4100);
+    await Promise.resolve();
+    expect(blob).toBeNull();
+    feed(e, room(2, 4), 5300);
     await p;
     expect(blob!.type).toBe("audio/wav");
     expect(blob!.size).toBe(44 + 5 * RATE * 2);
@@ -94,7 +102,7 @@ describe("TriggerEngine clip lifecycle (review fixes)", () => {
 
   it("an event in the first seconds gets a shorter clip, not 'expired'", async () => {
     const e = new TriggerEngine(0, { warmupSec: 0.2 });
-    const events = feed(e, concat(room(0.5), tone(800, 0.1, 0.5), room(1.5, 3)));
+    const events = feed(e, concat(room(0.5), tone(800, 0.1, 0.5), room(3.5, 3))); // the 3 s tail must arrive
     expect(events.length).toBeGreaterThan(0);
     await expect(e.clip(events[0].at)).resolves.toBeInstanceOf(Blob);
   });

@@ -1,5 +1,7 @@
 // Text to speech through Firebase AI Logic (spec §10.2). Returns WAV bytes.
 import { getGenerativeModel, ResponseModality, type AI } from "firebase/ai";
+import { recordCost } from "../inference/cost/ledger";
+import { browserKV, CloudCaps, guardCall } from "../inference/router/cap";
 import { pcmToWav } from "./wav";
 
 export const TTS_MODEL = "gemini-3.1-flash-tts-preview";
@@ -15,16 +17,31 @@ export function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-export function createFirebaseSynth(ai: AI): Synth {
+export function createFirebaseSynth(
+  ai: AI,
+  voice: string = TTS_VOICE,
+  deps: { caps?: { tryCall(atMs: number): boolean }; now?: () => number } = {},
+): Synth {
+  const caps = deps.caps ?? new CloudCaps(browserKV());
+  const now = deps.now ?? Date.now;
   const model = getGenerativeModel(ai, {
     model: TTS_MODEL,
     generationConfig: {
       responseModalities: [ResponseModality.AUDIO],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } }, languageCode: "en-US" },
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } }, languageCode: "en-US" },
     },
   });
   return async (text) => {
-    const r = await model.generateContent(`${TTS_STYLE} ${text}`);
+    const r = await guardCall(caps, now, () => model.generateContent(`${TTS_STYLE} ${text}`));
+    const u = r.response.usageMetadata;
+    recordCost({
+      at: now(),
+      kind: "tts",
+      model: TTS_MODEL,
+      where: "cloud",
+      inputTokens: u?.promptTokenCount ?? 0,
+      outputTokens: u?.candidatesTokenCount ?? 0,
+    });
     const data = r.response.inlineDataParts()?.[0]?.inlineData.data;
     if (!data) throw new Error("no audio in response");
     return pcmToWav(base64ToBytes(data));

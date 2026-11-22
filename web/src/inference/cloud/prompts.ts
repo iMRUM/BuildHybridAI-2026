@@ -4,7 +4,12 @@
 import type { BuiltinRule, Rule } from "../../rules/model";
 import type { AudioInput, VisualInput } from "./types";
 
-export type CloudPrompt = { visual(input: VisualInput): string; audio(input: AudioInput): string };
+export type CloudPrompt = {
+  visual(input: VisualInput): string;
+  audio(input: AudioInput): string;
+  /** The audio reply starts with a "source" field (schema.ts audioSchema). */
+  audioSource?: boolean;
+};
 
 export const MAX_ALERT_CHARS = 140;
 const UNATTENDED_PHRASE = "and no one is in the room";
@@ -159,7 +164,20 @@ const v5: CloudPrompt = {
   audio: (input) => lookalikeAudio(input, input.rules.some((r) => r.id === "call-for-help") ? HELP_COUNTS : []),
 };
 
-export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4, 5: v5 };
+// v6 (2026-11-21, P46): v5 plus a "source" field the model fills before the verdicts (structured
+// output, not more wording), as P32 suggested for the microwave/kettle smoke-alarm matches.
+const SOURCE_FIRST = [
+  "",
+  'First fill "source": in a few words, what is making the sound (for example "microwave beeping", "adult shouting for help", "kettle whistling"). Then decide each rule from that source.',
+];
+const v6: CloudPrompt = {
+  visual: v1.visual,
+  audio: (input) =>
+    lookalikeAudio(input, [...(input.rules.some((r) => r.id === "call-for-help") ? HELP_COUNTS : []), ...SOURCE_FIRST]),
+  audioSource: true,
+};
+
+export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4, 5: v5, 6: v6 };
 /**
  * The version to use when Remote Config has none: the harness winner, not the newest.
  * 2026-11-18 (flash-lite): v2 scored best; v3 was no better on smoke alarms and worse on babies.

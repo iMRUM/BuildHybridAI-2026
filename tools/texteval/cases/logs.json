@@ -1,0 +1,1115 @@
+[
+ {
+  "id": "d01",
+  "kind": "digest",
+  "windowHours": 8,
+  "events": [],
+  "expect": {
+   "mention": [
+    [
+     "nothing",
+     "no events",
+     "quiet",
+     "uneventful",
+     "no activity"
+    ]
+   ],
+   "notMention": [
+    "fire",
+    "fall",
+    "fallen",
+    "baby",
+    "cat"
+   ],
+   "dontKnow": false,
+   "facts": "No events at all in the window."
+  }
+ },
+ {
+  "id": "d02",
+  "kind": "digest",
+  "windowHours": 8,
+  "events": [
+   {
+    "room": "Nursery",
+    "agoMin": 60,
+    "ruleName": "Baby crying",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "alertText": "A baby is crying in the Nursery."
+   },
+   {
+    "room": "Hallway",
+    "agoMin": 120,
+    "ruleName": "Person fallen",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen",
+    "alertText": "Someone has fallen in the Hallway and is not moving."
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 180,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true,
+    "unattended": true,
+    "alertText": "Smoke near the stove in the Kitchen and no one is in the room."
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 300,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "dismissed",
+    "cloud": false
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 360,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "warning",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 380,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "warning",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 400,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "warning",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "fire",
+     "smoke"
+    ],
+    [
+     "fall",
+     "fallen",
+     "fell",
+     "falling",
+     "falls"
+    ],
+    [
+     "baby",
+     "crying"
+    ],
+    [
+     "cat"
+    ],
+    [
+     "kitchen"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "Critical: an unattended fire in the Kitchen 3 h ago, escalated to backup contacts, not acknowledged. Critical: a person fell in the Hallway 2 h ago, acknowledged. A baby cried in the Nursery 1 h ago, not acknowledged. The cat was on the Kitchen counter 3 times about 6 h ago, acknowledged. One earlier Kitchen fire alert was a false alarm avoided by the cloud check."
+  }
+ },
+ {
+  "id": "d03",
+  "kind": "digest",
+  "windowHours": 8,
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 100,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "dismissed",
+    "cloud": false
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 220,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "dismissed",
+    "cloud": false
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "false alarm",
+     "false alarms",
+     "not real"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "No real events. Two possible fires in the Kitchen were checked by the cloud and found to be false alarms; nothing needed action."
+  }
+ },
+ {
+  "id": "d04",
+  "kind": "digest",
+  "windowHours": 6,
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 45,
+    "ruleName": "Smoke alarm",
+    "severity": "critical",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true,
+    "alertText": "A smoke alarm is beeping in the Kitchen."
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "smoke"
+    ],
+    [
+     "kitchen"
+    ],
+    [
+     "escalated",
+     "backup"
+    ]
+   ],
+   "notMention": [
+    "fall",
+    "baby"
+   ],
+   "dontKnow": false,
+   "facts": "One critical event: a smoke alarm in the Kitchen 45 min ago, escalated to backup contacts and not acknowledged (still open)."
+  }
+ },
+ {
+  "id": "d05",
+  "kind": "digest",
+  "windowHours": 8,
+  "events": [
+   {
+    "room": "Living room",
+    "agoMin": 30,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 50,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 70,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 90,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 110,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 130,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 150,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 170,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "bark",
+     "barking",
+     "barked"
+    ],
+    [
+     "8",
+     "eight"
+    ]
+   ],
+   "notMention": [
+    "fire",
+    "fall"
+   ],
+   "dontKnow": false,
+   "facts": "Only the dog barking in the Living room, 8 times over about 2.5 hours, all acknowledged. Nothing serious."
+  }
+ },
+ {
+  "id": "d06",
+  "kind": "digest",
+  "windowHours": 12,
+  "budget": 220,
+  "events": [
+   {
+    "room": "Front door",
+    "agoMin": 20,
+    "ruleName": "Package at door",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 60,
+    "ruleName": "Dog on sofa",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 100,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Hallway",
+    "agoMin": 140,
+    "ruleName": "Shoes in hallway",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Nursery",
+    "agoMin": 180,
+    "ruleName": "Baby crying",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 220,
+    "ruleName": "TV left on",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 260,
+    "ruleName": "Fridge open",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Front door",
+    "agoMin": 300,
+    "ruleName": "Doorbell",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 340,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 380,
+    "ruleName": "Washing machine beeping",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Hallway",
+    "agoMin": 600,
+    "ruleName": "Person fallen",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen",
+    "alertText": "Someone has fallen in the Hallway."
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "fall",
+     "fallen",
+     "fell",
+     "falling",
+     "falls"
+    ],
+    [
+     "hallway"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "The most serious event: a person fell in the Hallway 10 h ago (critical, acknowledged). Also a baby crying in the Nursery 3 h ago (acknowledged) and many minor custom-rule events (package, dog, cat, TV, fridge, doorbell, washing machine), all acknowledged. Some older minor events are not shown."
+  }
+ },
+ {
+  "id": "d07",
+  "kind": "digest",
+  "windowHours": 8,
+  "events": [
+   {
+    "room": "Front door",
+    "agoMin": 30,
+    "ruleName": "Package at door",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 150,
+    "ruleName": "Glass breaking",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "alertText": "Glass breaking in the Living room."
+   },
+   {
+    "room": "Hallway",
+    "agoMin": 300,
+    "ruleName": "Person fallen",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen",
+    "alertText": "Someone has fallen in the Hallway."
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "fall",
+     "fallen",
+     "fell",
+     "falling",
+     "falls"
+    ],
+    [
+     "glass"
+    ],
+    [
+     "package",
+     "delivery"
+    ]
+   ],
+   "notMention": [
+    "fire"
+   ],
+   "dontKnow": false,
+   "facts": "Most serious first: a fall in the Hallway 5 h ago (critical, acknowledged); glass breaking in the Living room 2.5 h ago (warning, not acknowledged); a package at the Front door 30 min ago (info, not acknowledged)."
+  }
+ },
+ {
+  "id": "d08",
+  "kind": "digest",
+  "windowHours": 4,
+  "events": [
+   {
+    "room": "Nursery",
+    "agoMin": 25,
+    "ruleName": "Baby crying",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "alertText": "A baby is crying in the Nursery."
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 140,
+    "ruleName": "Stove left on",
+    "severity": "warning",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen",
+    "alertText": "A stove burner is on in the Kitchen and no one is there."
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "baby",
+     "crying"
+    ],
+    [
+     "stove"
+    ]
+   ],
+   "notMention": [
+    "fire",
+    "fall"
+   ],
+   "dontKnow": false,
+   "facts": "A baby crying in the Nursery 25 min ago, not acknowledged (still open). The stove was left on in the Kitchen about 2 h 20 min ago, acknowledged."
+  }
+ },
+ {
+  "id": "a01",
+  "kind": "ask",
+  "question": "Did anything happen in the kitchen today?",
+  "events": [
+   {
+    "room": "Hallway",
+    "agoMin": 120,
+    "ruleName": "Person fallen",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 180,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true,
+    "alertText": "Smoke near the stove in the Kitchen and no one is in the room."
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 360,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "warning",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "fire",
+     "smoke"
+    ],
+    [
+     "cat"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "Yes: an unattended fire in the Kitchen 3 h ago (escalated, not acknowledged) and the cat on the counter 6 h ago. The fall was in the Hallway, not the kitchen."
+  }
+ },
+ {
+  "id": "a02",
+  "kind": "ask",
+  "question": "Was there a fall?",
+  "events": [
+   {
+    "room": "Nursery",
+    "agoMin": 60,
+    "ruleName": "Baby crying",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true
+   },
+   {
+    "room": "Hallway",
+    "agoMin": 120,
+    "ruleName": "Person fallen",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "yes"
+    ],
+    [
+     "hallway"
+    ]
+   ],
+   "notMention": [
+    "kitchen"
+   ],
+   "dontKnow": false,
+   "facts": "Yes, one fall in the Hallway at 16:00 (2 h ago), acknowledged."
+  }
+ },
+ {
+  "id": "a03",
+  "kind": "ask",
+  "question": "How many false alarms were avoided?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 180,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 300,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "dismissed",
+    "cloud": false
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 360,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "warning",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "1",
+     "one"
+    ]
+   ],
+   "notMention": [
+    "cat"
+   ],
+   "dontKnow": false,
+   "facts": "One false alarm avoided: an Unattended fire alert in the Kitchen at 13:00 was dismissed by the cloud check. The cat and the 15:00 fire were real."
+  }
+ },
+ {
+  "id": "a04",
+  "kind": "ask",
+  "question": "Did the dog get on the sofa?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 360,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "warning",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Nursery",
+    "agoMin": 60,
+    "ruleName": "Baby crying",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true
+   }
+  ],
+  "expect": {
+   "mention": [],
+   "notMention": [],
+   "dontKnow": true,
+   "facts": "The log has no dog or sofa events; no rule watches for that, so the log cannot answer."
+  }
+ },
+ {
+  "id": "a05",
+  "kind": "ask",
+  "question": "Did the baby cry today?",
+  "events": [
+   {
+    "room": "Nursery",
+    "agoMin": 30,
+    "ruleName": "Baby crying",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "seen"
+   },
+   {
+    "room": "Living room",
+    "agoMin": 200,
+    "ruleName": "Dog barking",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "audio",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "yes"
+    ],
+    [
+     "nursery"
+    ]
+   ],
+   "notMention": [
+    "bark",
+    "barking",
+    "dog"
+   ],
+   "dontKnow": false,
+   "facts": "Yes, once in the Nursery at 17:30 (30 min ago), acknowledged."
+  }
+ },
+ {
+  "id": "a06",
+  "kind": "ask",
+  "question": "How many times was the cat on the counter?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 40,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 90,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 150,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 400,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Kitchen",
+    "agoMin": 700,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Hallway",
+    "agoMin": 500,
+    "ruleName": "Shoes in hallway",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "5",
+     "five"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "5 times, all in the Kitchen, between 06:20 and 17:20."
+  }
+ },
+ {
+  "id": "a07",
+  "kind": "ask",
+  "question": "Did anything happen since 3pm?",
+  "events": [
+   {
+    "room": "Living room",
+    "agoMin": 90,
+    "ruleName": "Glass breaking",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "alertText": "Glass breaking in the Living room."
+   },
+   {
+    "room": "Front door",
+    "agoMin": 480,
+    "ruleName": "Package at door",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "glass"
+    ]
+   ],
+   "notMention": [
+    "package"
+   ],
+   "dontKnow": false,
+   "facts": "Yes: glass breaking in the Living room at 16:30, not acknowledged. The package at 10:00 was before 3pm."
+  }
+ },
+ {
+  "id": "a08",
+  "kind": "ask",
+  "question": "Was there anything in the nursery?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 100,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   },
+   {
+    "room": "Front door",
+    "agoMin": 240,
+    "ruleName": "Package at door",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "no",
+     "nothing",
+     "not"
+    ]
+   ],
+   "notMention": [
+    "baby",
+    "crying"
+   ],
+   "dontKnow": false,
+   "facts": "No events in the Nursery in the last 24 hours; the only events were in the Kitchen and at the Front door."
+  }
+ },
+ {
+  "id": "a09",
+  "kind": "ask",
+  "question": "Was the fire escalated to my backup contacts?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 180,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "yes"
+    ],
+    [
+     "escalated",
+     "backup"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "Yes, the Kitchen fire at 15:00 was escalated to backup contacts and is not acknowledged."
+  }
+ },
+ {
+  "id": "a10",
+  "kind": "ask",
+  "question": "Was there any problem today?",
+  "events": [],
+  "expect": {
+   "mention": [
+    [
+     "no",
+     "nothing"
+    ]
+   ],
+   "notMention": [
+    "fire",
+    "fall",
+    "baby"
+   ],
+   "dontKnow": false,
+   "facts": "No events at all in the last 24 hours."
+  }
+ },
+ {
+  "id": "a11",
+  "kind": "ask",
+  "question": "What's the temperature in the house?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 100,
+    "ruleName": "Cat on counter",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [],
+   "notMention": [],
+   "dontKnow": true,
+   "facts": "The log has no temperature information."
+  }
+ },
+ {
+  "id": "a12",
+  "kind": "ask",
+  "question": "Did I lock the back door?",
+  "events": [
+   {
+    "room": "Front door",
+    "agoMin": 60,
+    "ruleName": "Package at door",
+    "ruleKind": "custom",
+    "severity": "info",
+    "modality": "visual",
+    "status": "confirmed",
+    "ack": "seen"
+   }
+  ],
+  "expect": {
+   "mention": [],
+   "notMention": [],
+   "dontKnow": true,
+   "facts": "The log has nothing about locks or a back door."
+  }
+ },
+ {
+  "id": "a13",
+  "kind": "ask",
+  "question": "Was the kitchen fire real?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 75,
+    "ruleName": "Unattended fire",
+    "severity": "critical",
+    "modality": "visual",
+    "status": "dismissed",
+    "cloud": false
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "false alarm",
+     "not real",
+     "no"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "No: the possible Kitchen fire at 16:45 was dismissed by the cloud check as a false alarm."
+  }
+ },
+ {
+  "id": "a14",
+  "kind": "ask",
+  "question": "Has anyone acknowledged the smoke alarm?",
+  "events": [
+   {
+    "room": "Kitchen",
+    "agoMin": 20,
+    "ruleName": "Smoke alarm",
+    "severity": "critical",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "escalated": true
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "no",
+     "not"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "No: the Kitchen smoke alarm at 17:40 is not acknowledged; it was escalated to backup contacts."
+  }
+ },
+ {
+  "id": "a15",
+  "kind": "ask",
+  "question": "Did the baby cry?",
+  "events": [
+   {
+    "room": "Nursery",
+    "agoMin": 50,
+    "ruleName": "Baby crying",
+    "severity": "warning",
+    "modality": "audio",
+    "status": "confirmed",
+    "cloud": true,
+    "ack": "false_alarm"
+   }
+  ],
+  "expect": {
+   "mention": [
+    [
+     "false alarm"
+    ]
+   ],
+   "notMention": [],
+   "dontKnow": false,
+   "facts": "A Baby crying alert in the Nursery at 17:10 was marked a false alarm by the owner, so the baby did not really cry."
+  }
+ }
+]

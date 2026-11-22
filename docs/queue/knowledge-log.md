@@ -633,3 +633,119 @@ Dated entries, newest last. Grep, do not read whole.
   - Testing a check-in, the phone's own speaker can't answer it on the live-track path: echo cancellation removes its own output. Use a person or a second device.
   - With the emulators, sign a page in without the popup: `GoogleAuthProvider.credential(JSON.stringify({sub, email}))` + `signInWithCredential`, importing the app's `auth` from `/src/firebase/app.ts` and `firebase/auth` from the Vite deps URL the page already loaded (same module instance). Works on a phone over Chrome DevTools (`adb forward tcp:9333 localabstract:chrome_devtools_remote`).
 - **Owner owes:** OK to redeploy hosting with the two Galaxy fixes (the live site has the merged branch without them).
+
+## 2026-11-21: P46 cost/quality sweep round 2 done
+
+- **What changed:**
+  - **Harness sweep mode** (`tools/harness`): runs a list of configs back to back and saves every record. It reports precision/recall per rule in two columns ("cloud alone" and "app"), real tokens, $ per call and $ per correct verdict. A keep / ask / drop verdict against a base config applies the owner's keep rule. The harness also does offline cheap-then-better handoff, per-rule report, and a dev-only `POST /save` to `docs/evidence/runs/`.
+  - **Harness audio now matches the app:** 16 kHz mono WAV, the app's `TriggerEngine` run over the clip, and the trigger window.
+  - **App:** the cloud visual check sends 1 frame for fire and stove and 5 for falls and custom rules (`cloudFramesFor`). The router counts only the frames sent.
+  - **Also added:** a `thinking` override for the verifier, and prompt v6 ("source" first). v6 is not the default.
+  - **Report:** `docs/evidence/accuracy.md`.
+- **Results** (flash-lite v5, app column, P/R; full tables in the P46 Log):
+
+  | | smoke | baby | glass | help | visual | $/call (visual · audio) |
+  |---|---|---|---|---|---|---|
+  | live (4 s + 1 s, 5 frames) | 100/75 | 100/63 | 50/60 | 79/63 | 100/100 | $0.0010 · $0.00081 |
+  | shipped now (1 frame fire/stove) | same | same | same | same | 100/100 | $0.00055 · $0.00081 |
+  | after follow-up (2 s + 3 s) | 100/97 | 100/94 | 95/45 | 81/66 | – | – · $0.00081 |
+
+- **Findings for other items:**
+  - **P32 overstated audio accuracy:** it sent whole clips, but the app's window held only ~1 s of the event.
+  - **The beep-pattern gate already removes every cloud smoke false alarm** (microwave, kettle, piano). P47's pre-filter is about recall and speed, not false alarms.
+  - **No price lever except frame count:** JPEG size, thinking level and audio length change nothing. On flash-lite, the prompt and the reply make up the price.
+  - **Tried and not worth it:** prompt v6, example sounds, `gemini-3.8-flash`, and cheap-then-better handoff. flash-lite's mistakes are confident, so a handoff is never triggered where it would help.
+  - **flash-lite is not repeatable at temperature 0:** with 4–5 positives per audio rule, compare only pooled repeats.
+- **Blockers:** none.
+- **New work:** move the audio clip window to 2 s before + 3 s after the trigger (`web/src/triggers/defaults.ts` `clipBeforeMs` 2000, `clipAfterMs` 3000), after P47 merges, and re-run the harness. Also add more glass and help positives: P45's generator.
+- **Gotchas:**
+  - Harness: keep the tab visible.
+  - While Nano runs, Chrome can fail to load some videos ("video never loaded"). Those clips are now errors instead of ending the run.
+  - Editing any harness or imported app file hot-reloads the page and kills a running sweep.
+  - The quota guard refuses calls after Mon 2026-11-23 23:59 PT.
+- **Next:** the audio-window follow-up (after P47); P18 and the Devpost text can quote `docs/evidence/accuracy.md`.
+- **Owner owes:** nothing for P46. The hosting deploy with the 1-frame change is approved and done at merge; see the check below.
+- **Verified live (2026-11-21):** P46 merged into master (`8451c1a`, web 1287 passed and harness 107 passed on the merged tree). Hosting only was deployed to `hearthguard-2026`. The live bundle `assets/index-CqAyquSo.js` is the same file as the merged build and contains `cloudFramesFor` (one frame for unattended-fire, fire-attended and stove-left-on, else 5). Remote Config was not touched (`gemini-3.5-flash-lite`, prompt v5).
+
+## 2026-11-21: P47 beep-pattern filter done
+
+- **What changed:** `detectAlarmPattern(pcm, rate)` in `web/src/triggers/beeps.ts`. Stress tests in `alarmStress.test.ts`: real alarms made distant (gain, pink noise, echo) keep T3; synthetic appliance beeps show no pattern. Tuning: `beepBandRatio` 0.6→0.5 and T3 beep length ≤1000 ms. The harness side (filtered "app" column) had already come with P46.
+- **Verified:** across the P46 sweep, every smoke-alarm positive carried T3 and no negative did. The filter loses no real alarm and removes every cloud smoke false alarm.
+- **Known limits (kept as tests):** a timer that copies T3 exactly passes. `smoke-alarm-real-1` with echo gives only one cycle in 6 s.
+- **Blockers:** none. **Next:** P55 (audio window 2 s + 3 s) is unblocked. When P45 merges, its new clips are picked up by `alarmStress.test.ts` automatically (it reads the manifest).
+- **Owner owes:** nothing.
+
+## 2026-11-21: P49 voice eval (check-in classifier and TTS voice) done
+
+- **What changed:** `tools/voiceeval` page (quota only) with 50 generated, labelled check-in replies; the check-in prompt (`web/src/checkin/cloudCheckin.ts`) is now v2: ok only for an English reply from a person in the room, other languages are needs-help, TV/radio voices are no-answer, never guess words. Results in `tools/voiceeval/README.md` and `results/`.
+- **Key numbers:** shipped flash-lite + v2: tune 87% outcome / 92% action / 83% fine kept / $0.0002 per check-in; holdout 75% / 83% / 3 of 4.
+- **Do not use gemini-3.8-flash for the check-in:** it "heard" "I'm fine" in pure silence.
+- **Known limit (owner accepted):** a TV saying exactly "I'm fine, I don't need help", with nobody answering, comes back ok. Neither model separates it, and neither does a person/device field. The primary contact is still pushed at the fall.
+- **TTS:** Kore stays. All 6 voices scored 99–100% clear through room noise; $0.0018 per phrase.
+- **For P19 (video) / P18 (README):** the honest claim is "an eval of 50 synthetic replies; it fails safe on unclear audio and other languages".
+- **Lessons:**
+  - In a burst, limited-use App Check tokens hit the token exchange's 429. An eval page should use cached tokens.
+  - A Vite edit reloads the page and kills an in-browser batch, so don't edit page files while a run is going.
+  - Gemini TTS blocks some "(sobbing)" stage text (SAFETY); a style line like "Say while crying" works instead.
+- **Next (optional, not queued):** speak the check-in question with Gemini TTS instead of `speechSynthesis`; real recorded replies (the owner's voice, a real TV) to confirm the synthetic numbers.
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the v2 check-in prompt goes live on `hearthguard-2026`.
+
+## 2026-11-22 — P51 generated media (done)
+
+- `assets/generated/` holds 12 synthetic b-roll clips (Veo) and 6 instrumental music beds (Lyria 2) for the demo video, with `prompts.json` and `LICENSES.md` (each file "Synthetic (generated)", with its model id and date). Generator: `tools/mediagen/` (refuses quota calls after 2026-11-23 23:59 PT).
+- The UI gets no generated images: brief §1 has empty states use drawn SVG. There's no voiceover: P19 has no script yet.
+- Next: P19 cuts the video with these as b-roll and music. The real friend's-house opening and the real cat footage stay real.
+- Owner still owes: the author email in commit history before the repo goes public (existing note). Optional: a listen-through of the 6 music beds to choose the one used in the edit.
+
+## 2026-11-22: P55 audio clip window 2 s + 3 s done
+
+- **What changed:** the hub's audio clip is now [trigger − 2 s, trigger + 3 s] (was − 4 s / + 1 s). `web/src/triggers/defaults.ts` holds the window; `web/src/inference/router/audio.ts` and the harness `LIVE_CONFIG` derive from it. Audio alerts reach the cloud ~2 s later, at the same price.
+- **Smoke-alarm hold:** unchanged acceptance (pattern within 6 s of the trigger). The cloud verdict now lands ~trigger + 5 s.
+- **Verified:** quota run (3 repeats): app smoke 100/83, baby 100/100, glass 83/67, help 78/58. Remaining misses: `smoke-alarm-t3-noisy` (pattern heard; model says "microwave timer" in 2 of 3), `glass-break-3`, `help-shout-2`, `distress-scream`; false glass alarm on `children-playing` (2 of 3).
+- **Deferred minors (from the final review):** the router always says the clip is ~5 s, even when `dispose()` or an event in the first 2 s gives a shorter one; `accuracy.md`'s opening line still says "Measured 2026-11-21 (P46)" (a footnote explains the P55 audio rows); `tools/harness/src/audioWindow.ts` overrides only `clipBeforeMs` on its engine (harmless).
+- **Gotcha:** editing `tools/harness/index.html` while a sweep runs makes Vite reload the page and kills the sweep.
+- **Blockers:** none. **Next:** the remaining audio misses are model misses on shouted help, screams and one bottle smash; P45's larger eval set would show whether they hold.
+- **Owner owes:** nothing for P55.
+- **Verified live (2026-11-22):** P55 merged into master (`96a0054`, web 1358 passed and harness 108 passed on master). Hosting only was deployed to `hearthguard-2026` (owner approved; it also took P49's v2 check-in prompt live, as P49 asked). The live bundle `assets/index-YiMP5xqN.js` is byte-identical to the merged build and contains `clipBeforeMs:2e3,clipAfterMs:3e3`; P49's prompt text is in the live assets. The hosted hub loads (Nano ready). Not exercised: a live audio trigger on the hosted hub (would need a sound played at the laptop mic). Remote Config not touched.
+
+## 2026-11-22: P48 text assistants eval (digest, Ask, rule writer) done
+
+- **What changed:** `tools/texteval` page (quota, port 5181) grades the rule writer (48 cases) and digest/Ask (23 cases, Gemini judge) on Nano and cloud models through the app's real prompts and `parseRuleDraft`. Fixes: no greetings and no trailing "the log covers…" (prompt + `tidyAnswer`), "nothing was detected" for empty rooms/windows in Ask, rule-writer repairs for sound commands, stated cooldowns, backup contacts and non-rules.
+- **Key numbers (after):** gemini-3.5-flash-lite (shipped) rules 47/48, digest/Ask 23/23, $0.0002–0.0004 per answer, 0.9 s. Nano rules 89/96, digest/Ask 25/46. 3.8-flash no better, 4–19× dearer, 7× slower.
+- **Decision:** keep gemini-3.5-flash-lite for text; no `text_model_name` key. gemini-2.5-flash-lite is retired (404) on Firebase AI Logic.
+- **Known limit:** Nano's digest/Ask (54%): long answers and invented dates. Since PREFER_ON_DEVICE uses Nano when it is there, judges with Nano see the weaker answers.
+- **For P19 / P18:** honest claim: "71 graded cases; the cloud fallback passes 70 of 71".
+- **Lessons:** a check every model fails (a08/a10) is a prompt bug, not a model one; a long in-page run should save partial results through the dev server.
+- **Next (optional, not queued):** for digest/Ask, run the fixed checks on Nano's answer and fall back to the cloud when they fail (length, markdown), or prefer the cloud for the digest.
+- **Blockers:** none. **Owner owes:** OK to redeploy hosting so the prompt and parser fixes go live on `hearthguard-2026`.
+- **Verified live (2026-11-22):** hosting redeployed from master `5e8d2c5` with the owner's OK; the live bundle has the new Ask prompt ("nothing was detected"). Owner owes nothing more for P48.
+
+## 2026-11-22 — Generated assets folder and Drive upload (owner rule)
+
+- **Rule (owner):** every AI-generated asset from any item goes in `assets/generated/<item id>/` with a `LICENSES.md` (now a standing constraint in the README). P51's files moved to `assets/generated/P51/` (`tools/mediagen/keep.py` writes there). P33's five Veo clips were copied to `assets/generated/P33/`; the harness keeps its own copies in `tools/harness/clips/visual/`.
+- **Upload:** `tools/drive-upload/` has a systemd user timer that runs `rclone copy` of the main checkout's `assets/generated/` to the owner's Google Drive ("Hearthguard generated assets") every two hours, catching up after the laptop is off and never deleting anything on Drive. The owner chose rclone over Chrome automation, which would run only while one Claude session stayed open.
+- **Owner owes:** `sudo apt install -y rclone`, `rclone config create hearthguard-drive drive scope drive.file` (browser sign-in), then `bash tools/drive-upload/install.sh`.
+
+## 2026-11-22: P50 judge-session cost model and caps done
+
+- **What changed:** a cost ledger for every cloud model call (`web/src/inference/cost/`, `hearthguardCost.summary()` in the console, `?costlog=1`). One daily cap per browser now covers every cloud call (router, text assistants, check-in, TTS), with limits and a `cloud_enabled` kill switch in Remote Config, re-read every 15 minutes. Evidence: `docs/evidence/cost.md`.
+- **Key numbers (quota build):** judge session $0.016 with Nano, $0.020 without (1.5 min); a forgotten demo tab is stopped by the browser cap (about $0.65/day); a Nano home with no events costs $0.
+- **Set on `hearthguard-2026`:** Remote Config 800 calls / 300 frames per browser; AI Logic 50 requests/min per user (all regions); Gemini API flash-lite 10,000 requests/day; budget alert at 25/50/90/100% of ₪30. All read back.
+- **Lessons:**
+  - Looping demo audio is the main cost: every trigger is a cloud call, even while the rule's cooldown will drop the event.
+  - One spoken alert (TTS) costs about as much as four audio checks; phrases are cached per text.
+  - Cloud vision has its own call path (`cloudVisionRunner` in `deviceModel.ts`), separate from the verifier.
+  - The Cloud console lists the AI Logic per-user limit once per region (43 rows); the `(default)` row does not apply.
+- **Blockers:** none.
+- **Next:** deploy master's hosting to `hearthguard-2026` so the new caps and kill switch go live; queue the new work below.
+- **New work:** skip the audio cloud check while every matching rule is in cooldown (P55's area: `web/src/inference/router/audio.ts`); camera tiles at the cap say "Cloud didn't answer" instead of naming the limit; a separate "Cloud AI is paused" message for `cloud_enabled=false`.
+- **Owner owes:** nothing (the hosting deploy below was approved on 2026-11-22).
+- **Verified live (2026-11-22):** master `cd98c86` (includes P50) built and deployed, hosting only, to `hearthguard-2026`. The live page serves `assets/index-CUWkJ76b.js`, byte-identical to the build, which contains the cost ledger and the `cloud_daily_calls` / `cloud_enabled` Remote Config keys (published earlier: 800 / 300 / true). The App Check debug token is not in the production bundle (set only under `import.meta.env.DEV`).
+
+## 2026-11-22 — P57 Audio cloud check respects cooldown (done)
+
+- **What changed:** a looping sound on a mic no longer calls the cloud while its audio rule is cooling down there: cooling rules are left out of `classifyAudio`, and if all cool there is no call and no cap slot used. Rules not cooling are still asked; the smoke-alarm pattern hold is unchanged. The hub tile keeps its last verdict when an audio check left a cooling rule out and matched nothing (`heldRuleIds` on audio decisions, `web/src/ui/hub/verdict.ts`).
+- **Effect on cost (P50):** a looping demo sound costs one audio call per rule per cooldown window (300 s for smoke/baby builtins) instead of about 6 a minute.
+- **Blockers:** none. Live `hearthguardCost.summary()` hub check not run (owner chose to close on tests).
+- **Next:** none required; the change reaches judges with the next hosting deploy of master.
+- **Owner owes:** nothing.

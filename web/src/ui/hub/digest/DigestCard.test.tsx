@@ -36,6 +36,22 @@ describe("DigestCard", () => {
     expect(a.ask.mock.calls[0][0]).toContain("Kitchen 4");
   });
 
+  it("the digest and Ask are logged under their own cost kinds (P50)", async () => {
+    const a = assistant(ok("digest"), ok("answer"));
+    renderCard(a);
+    await screen.findByText("digest");
+    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your home" }), { target: { value: "Anything in the kitchen?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await screen.findByText("answer");
+    expect(a.ask.mock.calls[0][1]).toEqual({ kind: "digest" });
+    expect(a.ask.mock.calls[1][1]).toEqual({ kind: "ask" });
+  });
+
+  it("shows the answer without a greeting or a trailing log-window sentence (P48)", async () => {
+    renderCard(assistant(ok("Good evening. A fire in the Kitchen was escalated. The log covers the last 24 hours.")));
+    expect(await screen.findByText("A fire in the Kitchen was escalated.")).toBeInTheDocument();
+  });
+
   it("cloud label", async () => {
     renderCard(assistant(ok("All quiet.", "cloud")));
     expect(await screen.findByText("Cloud · Gemini")).toHaveClass("where-badge", "where-cloud");

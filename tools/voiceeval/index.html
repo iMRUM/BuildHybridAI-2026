@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hearthguard voice eval</title>
+    <style>
+      :root { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif; }
+      body { margin: 16px; max-width: 1200px; }
+      fieldset { margin: 8px 0; }
+      label { margin-right: 12px; white-space: nowrap; }
+      table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+      th, td { border: 1px solid #8884; padding: 2px 6px; text-align: left; vertical-align: top; }
+      .bad { color: #d33; } .good { color: #2a2; } .muted { opacity: 0.7; }
+      textarea { width: 100%; height: 200px; font-family: ui-monospace, monospace; font-size: 12px; }
+      button { margin-right: 8px; }
+      #log { font-family: ui-monospace, monospace; font-size: 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Voice eval (check-in classifier and TTS voices)</h1>
+    <p id="env" class="muted">Loading…</p>
+    <p id="spend"></p>
+    <fieldset>
+      <legend>Generate</legend>
+      <button id="generate">Generate missing clips</button>
+      <span id="genStatus" class="muted"></span>
+    </fieldset>
+    <fieldset>
+      <legend>Classify</legend>
+      <label><input type="checkbox" class="model" value="gemini-3.5-flash-lite" checked /> gemini-3.5-flash-lite</label>
+      <label><input type="checkbox" class="model" value="gemini-3.8-flash" checked /> gemini-3.8-flash</label>
+      <label>Repeats <input id="repeats" type="number" min="1" max="5" value="3" /></label>
+      <label>Split <select id="split"><option value="tune">tune</option><option value="holdout">holdout</option></select></label>
+      <label>Only ids <input id="only" size="30" placeholder="c01,c02 (empty = all)" /></label>
+      <button id="classify">Classify</button>
+      <button id="stop">Stop</button>
+    </fieldset>
+    <fieldset>
+      <legend>Voices</legend>
+      <button id="voices">Compare TTS voices</button>
+    </fieldset>
+    <fieldset>
+      <legend>Report</legend>
+      <label>Note <input id="note" size="60" /></label>
+      <button id="save">Save report to results/</button>
+      <div id="report"></div>
+      <textarea id="md" readonly></textarea>
+    </fieldset>
+    <div id="log"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

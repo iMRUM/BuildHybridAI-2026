@@ -47,3 +47,27 @@ export function* windows(sig: Float32Array, ms = 50, startAt = 0, rate = RATE): 
   const n = Math.round((ms * rate) / 1000);
   for (let i = 0; i + n <= sig.length; i += n) yield [sig.subarray(i, i + n), startAt + ((i + n) * 1000) / rate];
 }
+
+/** A delayed, attenuated copy added on top (a room reflection). */
+export function echo(sig: Float32Array, delayMs: number, gain: number, rate = RATE): Float32Array {
+  const d = Math.round((delayMs * rate) / 1000);
+  const out = sig.slice();
+  for (let i = d; i < sig.length; i++) out[i] += gain * sig[i - d];
+  return out;
+}
+
+/** Pink-ish noise: white noise through a leaky integrator, renormalised to `amp` peak. */
+export function pink(sec: number, amp: number, seed = 1, rate = RATE): Float32Array {
+  const w = noise(sec, 1, seed, rate);
+  const out = new Float32Array(w.length);
+  let b0 = 0, b1 = 0, b2 = 0;
+  let peak = 0;
+  for (let i = 0; i < w.length; i++) {
+    b0 = 0.99765 * b0 + w[i] * 0.099046;
+    b1 = 0.963 * b1 + w[i] * 0.2965164;
+    b2 = 0.57 * b2 + w[i] * 1.0526913;
+    out[i] = b0 + b1 + b2 + w[i] * 0.1848;
+    peak = Math.max(peak, Math.abs(out[i]));
+  }
+  return out.map((v) => (v / peak) * amp);
+}

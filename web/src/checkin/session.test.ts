@@ -1,5 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { CHECKIN_QUESTION, runCheckin, type CheckinIO, type Clip } from "./session";
+import { CHECKIN_QUESTION, runCheckin, toOutcome, type CheckinIO, type Clip } from "./session";
+
+describe("toOutcome", () => {
+  it("keeps ok only for a real answer and turns anything unclear into needs-help", () => {
+    expect(toOutcome("ok", "I'm fine")).toBe("ok");
+    expect(toOutcome("ok", "")).toBe("needs-help");
+    expect(toOutcome("ok", "are you ok")).toBe("needs-help");
+    expect(toOutcome("no-answer", "x")).toBe("no-answer");
+    expect(toOutcome("weird", "x")).toBe("needs-help");
+  });
+});
 
 const CLIP: Clip = { mimeType: "audio/webm", data: "AAAA" };
 

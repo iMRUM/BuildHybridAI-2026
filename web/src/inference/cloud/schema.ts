@@ -16,14 +16,13 @@ export function visualSchema(): ObjectSchema {
   return Schema.object({ properties: verdictProps() });
 }
 
-export function audioSchema(ruleIds: string[]): ObjectSchema {
-  return Schema.object({
-    properties: {
-      results: Schema.array({
-        items: Schema.object({ properties: { ruleId: Schema.enumString({ enum: ruleIds }), ...verdictProps() } }),
-      }),
-    },
+/** `source` (prompt v6+): the model names the sound source before the per-rule verdicts. */
+export function audioSchema(ruleIds: string[], opts: { source?: boolean } = {}): ObjectSchema {
+  const results = Schema.array({
+    items: Schema.object({ properties: { ruleId: Schema.enumString({ enum: ruleIds }), ...verdictProps() } }),
   });
+  if (!opts.source) return Schema.object({ properties: { results } });
+  return Schema.object({ properties: { source: Schema.string(), results }, propertyOrdering: ["source", "results"] });
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

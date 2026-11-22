@@ -32,6 +32,30 @@ export function browserKV(): KV {
 export const VISION_INTERVAL_MS = 10_000;
 export const DAILY_CLOUD_FRAMES = 300;
 export const DAILY_CLOUD_CALLS = 500;
+
+/** Daily limits per browser and the cloud kill switch (P50); Remote Config sets them via loadCloudConfig. */
+export type CapLimits = { dailyCalls: number; dailyFrames: number; enabled: boolean };
+export const DEFAULT_CAP_LIMITS: CapLimits = { dailyCalls: DAILY_CLOUD_CALLS, dailyFrames: DAILY_CLOUD_FRAMES, enabled: true };
+let limits: CapLimits = DEFAULT_CAP_LIMITS;
+export function setCapLimits(l: CapLimits): void {
+  limits = { ...l };
+}
+export function capLimits(): CapLimits {
+  return { ...limits };
+}
+
+export class CapReachedError extends Error {
+  constructor() {
+    super("Daily cloud limit reached on this device. Try again tomorrow.");
+    this.name = "CapReachedError";
+  }
+}
+
+/** Runs one cloud call if the daily cap allows it (counting it); otherwise rejects with CapReachedError. */
+export async function guardCall<T>(caps: { tryCall(atMs: number): boolean }, now: () => number, fn: () => Promise<T>): Promise<T> {
+  if (!caps.tryCall(now())) throw new CapReachedError();
+  return fn();
+}
 const CAPS_KEY = "hearthguard.cloudCaps";
 const CONSENT_KEY = "hearthguard.cloudVision";
 
@@ -68,17 +92,27 @@ export class CloudCaps {
     const last = this.lastVision.get(sourceId);
     if (last !== undefined && atMs - last < VISION_INTERVAL_MS) return false;
     const c = this.load(atMs);
-    if (c.frames >= DAILY_CLOUD_FRAMES || c.calls >= DAILY_CLOUD_CALLS) return false;
+    if (!limits.enabled || c.frames >= limits.dailyFrames || c.calls >= limits.dailyCalls) return false;
     this.lastVision.set(sourceId, atMs);
     this.save({ ...c, frames: c.frames + 1, calls: c.calls + 1 });
     return true;
   }
 
   tryCall(atMs: number): boolean {
-    const c = this.load(atMs);
-    if (c.calls >= DAILY_CLOUD_CALLS) return false;
-    this.save({ ...c, calls: c.calls + 1 });
+    if (!this.canCall(atMs)) return false;
+    this.countCall(atMs);
     return true;
+  }
+
+  /** Whether a cloud call is allowed now; counts nothing. */
+  canCall(atMs: number): boolean {
+    return limits.enabled && this.load(atMs).calls < limits.dailyCalls;
+  }
+
+  /** Counts a call that already happened (a text answer that turned out to come from the cloud). */
+  countCall(atMs: number): void {
+    const c = this.load(atMs);
+    this.save({ ...c, calls: c.calls + 1 });
   }
 
   counts(atMs: number): { frames: number; calls: number } {

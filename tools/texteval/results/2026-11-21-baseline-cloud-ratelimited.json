@@ -1,0 +1,6654 @@
+{
+ "savedAt": "2026-11-21T20:52:58.942Z",
+ "env": "quota",
+ "nowMs": 1795284000000,
+ "pricesChecked": "2026-11-18 (extras 2026-11-21)",
+ "judgeModel": "gemini-3.8-flash",
+ "results": [
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r01",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog gets on the sofa\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1158,
+   "costUsd": 0.000361,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r02",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Dog barking\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 993,
+   "costUsd": 0.00032729999999999993,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r03",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The cat on the kitchen counter\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1099,
+   "costUsd": 0.0003785,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "sound:bark"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r04",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1003,
+   "costUsd": 0.0003204,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r05",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Someone is in the kitchen\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1042,
+   "costUsd": 0.000356,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r06",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A package is left\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1049,
+   "costUsd": 0.00035660000000000005,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r07",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"the hallway light is left on\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Hallway\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 981,
+   "costUsd": 0.000361,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r08",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A pot boiling over on the stove\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 998,
+   "costUsd": 0.0003616,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "warning"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r09",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The TV is still on\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 999,
+   "costUsd": 0.0003582,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r10",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The fridge door is left open\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Kitchen\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1157,
+   "costUsd": 0.00034379999999999995,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r11",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"someone rings at the door\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1045,
+   "costUsd": 0.0003582,
+   "pass": false,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": false,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": false,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r12",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A stranger\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Front door\"],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 915,
+   "costUsd": 0.00033539999999999997,
+   "pass": false,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": false,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r13",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A cat on a shelf\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Living room\", \"Kitchen\", \"Nursery\", \"Hallway\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 993,
+   "costUsd": 0.000374,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r14",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"the dog\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\",\n    \"Hallway\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 981,
+   "costUsd": 0.00036439999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen, hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r15",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"smoke\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\",\n    \"Kitchen\",\n    \"Hallway\",\n    \"Front door\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1089,
+   "costUsd": 0.0004297,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room, kitchen, hallway, front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r16",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The baby cries\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Nursery\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1036,
+   "costUsd": 0.0003535,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "nursery"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:clap",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:chime",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r17",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Glass breaking\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 983,
+   "costUsd": 0.0003282,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "warning"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r18",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A smoke alarm going off\",\n  \"modality\": \"audio\",\n  \"rooms\": [\"Kitchen\"],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1027,
+   "costUsd": 0.0003782,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r19",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The doorbell rings\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1130,
+   "costUsd": 0.0003526,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r20",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Someone shouts for help\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1125,
+   "costUsd": 0.0003707,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r21",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"washing machine beeping\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 992,
+   "costUsd": 0.0003538,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r22",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog whines\",\n  \"modality\": \"audio\",\n  \"rooms\": [\"Living room\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1061,
+   "costUsd": 0.0003416,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r23",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The kettle whistles\",\n  \"modality\": \"audio\",\n  \"rooms\": [\"Living room\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1088,
+   "costUsd": 0.00033339999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r24",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"someone comes to the front door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"chime\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1072,
+   "costUsd": 0.00038379999999999995,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:sound:chime",
+     "pass": true,
+     "detail": "sound:chime"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:chime"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r25",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A cat on the dining table\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"clap\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 904,
+   "costUsd": 0.00035939999999999995,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "action:sound:clap",
+     "pass": true,
+     "detail": "sound:clap"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:clap"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "sound:clap"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r26",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A stranger at the front door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    },\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 986,
+   "costUsd": 0.0004172,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark, push"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "sound:bark, push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r27",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog gets on the bed\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Bedroom\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1193,
+   "costUsd": 0.0003767,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "bedroom"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r28",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The baby crying\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Nursery\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"chime\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1024,
+   "costUsd": 0.000376,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:sound:chime",
+     "pass": true,
+     "detail": "sound:chime"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r29",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"a fire\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1095,
+   "costUsd": 0.00039089999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:siren",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "action:escalate",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r30",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Grandma falls\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Hallway\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1072,
+   "costUsd": 0.0004291,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r31",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The kids leaving their shoes in the hallway\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Hallway\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1086,
+   "costUsd": 0.0003666,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r32",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Water flooding the kitchen floor\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1099,
+   "costUsd": 0.0004322,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r33",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The cat is on the counter\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 3600\n}",
+   "latencyMs": 844,
+   "costUsd": 0.00036529999999999993,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "cooldown",
+     "pass": true,
+     "detail": "3600"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r34",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog barks\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 600\n}",
+   "latencyMs": 1049,
+   "costUsd": 0.0003384,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "cooldown",
+     "pass": true,
+     "detail": "600"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r35",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"someone in the garage\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1224,
+   "costUsd": 0.00033319999999999997,
+   "pass": false,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": false,
+     "detail": "it didn't read as something to watch or listen for"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r36",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A bird on the balcony\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Balcony\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 917,
+   "costUsd": 0.0003564,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "balcony"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r37",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Biscuit the dog on the couch\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1332,
+   "costUsd": 0.0003694,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r38",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Dog on the sofa\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1087,
+   "costUsd": 0.000356,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r39",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Cat on counter\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 959,
+   "costUsd": 0.0003492,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r40",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"someone opens the front door at night\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1035,
+   "costUsd": 0.0003629,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r41",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"the weather like today\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 928,
+   "costUsd": 0.00033289999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r42",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 968,
+   "costUsd": 0.00027729999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r43",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"the stock market drops\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 949,
+   "costUsd": 0.00033289999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r44",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 915,
+   "costUsd": 0.0002779,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r45",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"An email from my boss\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 997,
+   "costUsd": 0.00033629999999999993,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r46",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 953,
+   "costUsd": 0.00032129999999999995,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r47",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 938,
+   "costUsd": 0.0002776,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r48",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"it rains in Paris\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1010,
+   "costUsd": 0.00033289999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": 0.0016275,
+   "answer": "Nothing happened during your time away today, as all home-safety monitors remained entirely clear of incidents or false alarms.",
+   "latencyMs": 834,
+   "costUsd": 0.0001163,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 4,
+    "complete": 5,
+    "issue": "The response assumes the homeowner was away today without that information being in the log."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "While you were away, the system avoided two false alarms regarding unattended fires in the kitchen at 14:20 and 16:20, as the cloud check confirmed no actual danger was present. No other events occurred during this monitoring period.",
+   "latencyMs": 968,
+   "costUsd": 0.0002137,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "An emergency occurred at 08:00 when a person fell in the hallway, which was confirmed and acknowledged in the cloud. Throughout the day, several routine events were confirmed and acknowledged on the device: a package arrived at the front door, the dog was on the sofa, the cat was on the counter, and shoes were left in the hallway. Additionally, the log recorded six earlier events including a baby crying, a barking dog, a doorbell ring, an open fridge, a TV left on, and a beeping washing machine, all of which have been acknowledged with no false alarms avoided.",
+   "latencyMs": 1084,
+   "costUsd": 0.000433,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": false
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "While you were away, a critical fall was detected in the hallway at 13:00 and was successfully acknowledged. Later, a glass breaking warning occurred in the living room at 15:30 and a package delivery was noted at the front door at 17:30, and both of these subsequent events remain unacknowledged. No backup contacts were escalated during this time.",
+   "latencyMs": 1238,
+   "costUsd": 0.0003069,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "mention:package",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": false
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": 0.0015075,
+   "answer": "At 17:35, a baby crying was detected in the Nursery, which remains unacknowledged and open. Earlier at 15:40, a stove left on in the Kitchen was confirmed and successfully acknowledged.",
+   "latencyMs": 854,
+   "costUsd": 0.0002141,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:stove",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": 0.001968,
+   "answer": "Yes, two events occurred in the kitchen today. At 12:00, a cat on the counter was detected, and at 15:00, an unattended fire near the stove was detected.",
+   "latencyMs": 855,
+   "costUsd": 0.00020930000000000002,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 4,
+    "issue": "The answer omits that the fire event was escalated to backup contacts and remains unacknowledged."
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": 0.00096975,
+   "answer": "Yes, there was a fall in the Hallway at 16:00, which was confirmed in the cloud and acknowledged.",
+   "latencyMs": 909,
+   "costUsd": 0.0001506,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "not:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": 0.00124425,
+   "answer": "One false alarm was avoided during the last 24 hours. This occurred at 13:00 in the Kitchen when an unattended fire was dismissed by the cloud check.",
+   "latencyMs": 798,
+   "costUsd": 0.0001905,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:1",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": 0.0012105,
+   "answer": "Yes, the baby cried today. A baby crying warning was recorded in the nursery at 17:30 and was confirmed in the cloud and acknowledged.",
+   "latencyMs": 932,
+   "costUsd": 0.00016219999999999999,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:nursery",
+     "pass": true
+    },
+    {
+     "name": "not:bark",
+     "pass": true
+    },
+    {
+     "name": "not:barking",
+     "pass": true
+    },
+    {
+     "name": "not:dog",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "The cat was on the counter 5 times.",
+   "latencyMs": 887,
+   "costUsd": 0.0001114,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:5",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": 0.00096375,
+   "answer": "Yes, at 16:30 today in the Living room, a glass breaking warning was confirmed in the cloud but was not acknowledged.",
+   "latencyMs": 929,
+   "costUsd": 0.0001595,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "not:package",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "I don't know, because the log covers the last 24 hours and does not mention the nursery.",
+   "latencyMs": 796,
+   "costUsd": 0.00014030000000000002,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:crying",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": false
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": 0.00092625,
+   "answer": "Yes, the fire was escalated to your backup contacts. However, it remains unacknowledged.",
+   "latencyMs": 898,
+   "costUsd": 0.0001246,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "I don't know, because the log covers the last 24 hours and currently contains no events.",
+   "latencyMs": 1295,
+   "costUsd": 0.0001084,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": false
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": 0.00108525,
+   "answer": "I don't know. The log covers the last 24 hours.",
+   "latencyMs": 781,
+   "costUsd": 0.00011439999999999999,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": 0.00155625,
+   "answer": "No, the kitchen fire was not real. The event was dismissed by the cloud check as a false alarm avoided.",
+   "latencyMs": 833,
+   "costUsd": 0.0001298,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": 0.000972,
+   "answer": "No, the smoke alarm has not been acknowledged. The event log states that the alarm was escalated to backup contacts and is not acknowledged.",
+   "latencyMs": 883,
+   "costUsd": 0.0001434,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": 0.0012195,
+   "answer": "The baby's cry at 17:10 in the Nursery was marked as a false alarm by the owner, and the cloud check found nothing. Therefore, it was not a real event.",
+   "latencyMs": 886,
+   "costUsd": 0.0001736,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r01",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A dog on the sofa\",\"modality\":\"visual\",\"rooms\":[\"Living room\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3113,
+   "costUsd": 0.00091125,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r02",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A dog barking\",\"modality\":\"audio\",\"rooms\":[],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 4130,
+   "costUsd": 0.001212,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r03",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"Cat on the kitchen counter\",\"modality\":\"visual\",\"rooms\":[\"Kitchen\"],\"severity\":\"info\",\"actions\":[{\"type\":\"sound\",\"sound\":\"bark\"}],\"cooldownSec\":30}",
+   "latencyMs": 3485,
+   "costUsd": 0.000975,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "sound:bark"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r04",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 4394,
+   "costUsd": 0.00132225,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r05",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A person in the kitchen\",\"modality\":\"visual\",\"rooms\":[\"Kitchen\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3277,
+   "costUsd": 0.00093,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r06",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A package left at the door\",\"modality\":\"visual\",\"rooms\":[\"Front door\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3224,
+   "costUsd": 0.00092025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r07",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"The hallway light is left on\",\"modality\":\"visual\",\"rooms\":[\"Hallway\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3652,
+   "costUsd": 0.00098625,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r08",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A pot boiling over on the stove\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Kitchen\"],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 3958,
+   "costUsd": 0.00116025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "warning"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r09",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A TV is on\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Living room\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 5883,
+   "costUsd": 0.00208425,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r10",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Fridge door left open\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Kitchen\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 3787,
+   "costUsd": 0.0010395,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r11",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Doorbell ringing\",\n  \"modality\": \"audio\",\n  \"rooms\": [\"Front door\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 4551,
+   "costUsd": 0.001158,
+   "pass": false,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": false,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": false,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r12",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A stranger\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 4752,
+   "costUsd": 0.001446,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r13",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A cat climbing on a shelf or high surface\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 4397,
+   "costUsd": 0.00151875,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r14",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A dog\",\"modality\":\"visual\",\"rooms\":[\"Kitchen\",\"Hallway\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 4120,
+   "costUsd": 0.0009735,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen, hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r15",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Smoke\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\",\n    \"Kitchen\",\n    \"Hallway\",\n    \"Front door\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 5328,
+   "costUsd": 0.002043,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room, kitchen, hallway, front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r16",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"Baby crying\",\"modality\":\"audio\",\"rooms\":[\"Nursery\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3784,
+   "costUsd": 0.0012375,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "nursery"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:clap",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:chime",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r17",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"Glass breaking\",\"modality\":\"audio\",\"rooms\":[],\"severity\":\"warning\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3892,
+   "costUsd": 0.00117675,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "warning"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r18",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A smoke alarm going off\",\"modality\":\"audio\",\"rooms\":[],\"severity\":\"critical\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 4530,
+   "costUsd": 0.00158925,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r19",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"The doorbell ringing\",\"modality\":\"audio\",\"rooms\":[\"Front door\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3574,
+   "costUsd": 0.001164,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r20",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"Someone shouting for help\",\"modality\":\"audio\",\"rooms\":[],\"severity\":\"critical\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 4632,
+   "costUsd": 0.00102675,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r21",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Washing machine beeping\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 5894,
+   "costUsd": 0.00207825,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r22",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A dog whining\",\"modality\":\"audio\",\"rooms\":[\"Living room\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 3431,
+   "costUsd": 0.000984,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r23",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A kettle whistling\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 3701,
+   "costUsd": 0.00135225,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r24",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A person at the front door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Front door\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"chime\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 5174,
+   "costUsd": 0.001827,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:sound:chime",
+     "pass": true,
+     "detail": "sound:chime"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:chime"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r25",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A cat on the dining table\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"clap\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 8167,
+   "costUsd": 0.00285225,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "action:sound:clap",
+     "pass": true,
+     "detail": "sound:clap"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:clap"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "sound:clap"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r26",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A stranger at the front door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Front door\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    },\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 7683,
+   "costUsd": 0.0025455,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark, push"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "sound:bark, push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r27",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A dog on the bed\",\"modality\":\"visual\",\"rooms\":[\"Bedroom\"],\"severity\":\"info\",\"actions\":[{\"type\":\"sound\",\"sound\":\"bark\"}],\"cooldownSec\":30}",
+   "latencyMs": 3880,
+   "costUsd": 0.00122175,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "bedroom"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r28",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A baby crying\",\n  \"modality\": \"audio\",\n  \"rooms\": [\"Nursery\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"chime\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 4868,
+   "costUsd": 0.00187125,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:sound:chime",
+     "pass": true,
+     "detail": "sound:chime"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r29",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A fire\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Kitchen\"],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 3274,
+   "costUsd": 0.0011535,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:siren",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "action:escalate",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r30",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Grandma falling\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Hallway\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 8178,
+   "costUsd": 0.00290775,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r31",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Shoes left in the hallway\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Hallway\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 3361,
+   "costUsd": 0.0012465,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r32",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Water flooding the floor\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Kitchen\"],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 15745,
+   "costUsd": 0.00709425,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r33",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"Cat on the counter\",\"modality\":\"visual\",\"rooms\":[\"Kitchen\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":3600}",
+   "latencyMs": 3507,
+   "costUsd": 0.00105075,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "cooldown",
+     "pass": true,
+     "detail": "3600"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r34",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A dog barking\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 600\n}",
+   "latencyMs": 3415,
+   "costUsd": 0.001326,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "cooldown",
+     "pass": true,
+     "detail": "600"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r35",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A person entering the garage\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 7710,
+   "costUsd": 0.0025605,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r36",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r37",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r38",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"A dog on the sofa\",\"modality\":\"visual\",\"rooms\":[\"Living room\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30}",
+   "latencyMs": 4070,
+   "costUsd": 0.001095,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r39",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r40",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r41",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":false,\"detect\":\"\",\"modality\":\"visual\",\"rooms\":[],\"severity\":\"info\",\"actions\":[],\"cooldownSec\":30}",
+   "latencyMs": 4308,
+   "costUsd": 0.00082725,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r42",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r43",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"The stock market drops\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 5127,
+   "costUsd": 0.0016635,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r44",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":false,\"detect\":\"\",\"modality\":\"visual\",\"rooms\":[],\"severity\":\"info\",\"actions\":[],\"cooldownSec\":30}",
+   "latencyMs": 3563,
+   "costUsd": 0.0012885,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r45",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":false,\"detect\":\"\",\"modality\":\"visual\",\"rooms\":[],\"severity\":\"info\",\"actions\":[],\"cooldownSec\":30}",
+   "latencyMs": 4123,
+   "costUsd": 0.00132825,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r46",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r47",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":false,\"detect\":\"\",\"modality\":\"visual\",\"rooms\":[],\"severity\":\"info\",\"actions\":[],\"cooldownSec\":30}",
+   "latencyMs": 3562,
+   "costUsd": 0.00125025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "r48",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "No safety events or alarms were detected while you were away.",
+   "latencyMs": 4852,
+   "costUsd": 0.0017145,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": false
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": 0.00224775,
+   "answer": "At 15:00, an unattended fire was detected in the Kitchen and escalated to backup contacts, though it remains unacknowledged, while a report of a person fallen in the Hallway at 16:00 was acknowledged. In the Nursery, a baby crying alert from 17:00 is also still unacknowledged, whereas three earlier instances of a cat on the kitchen counter were acknowledged. Additionally, one false alarm for an unattended fire in the Kitchen was avoided at 13:00 after being dismissed by a cloud check.",
+   "latencyMs": 12358,
+   "costUsd": 0.005805,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fire",
+     "pass": true
+    },
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:baby",
+     "pass": true
+    },
+    {
+     "name": "mention:cat",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": 0.001668,
+   "answer": "At 17:15, a critical smoke alarm was detected in the Kitchen. This incident was confirmed in the cloud and escalated to your backup contacts, but it has not been acknowledged and remains open.",
+   "latencyMs": 7334,
+   "costUsd": 0.00293775,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:smoke",
+     "pass": true
+    },
+    {
+     "name": "mention:kitchen",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "Between 15:10 and 17:30, Hearthguard detected eight dog barking events in the living room. All of these alerts were confirmed on the device and acknowledged, with none escalated to backup contacts or left open.",
+   "latencyMs": 7135,
+   "costUsd": 0.003009,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:bark",
+     "pass": true
+    },
+    {
+     "name": "mention:8",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": false
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": 0.002112,
+   "answer": "Most critically, an alert for a person fallen in the hallway was acknowledged this morning, and all eleven events across your home were acknowledged with none escalated or left open. Indoors, alerts were logged for a baby crying in the nursery, a fridge open, a cat on the counter, and a washing machine beeping in the kitchen, plus a TV left on, a dog barking, and a dog on the sofa in the living room. Finally, the system noted shoes in the hallway, as well as a doorbell and a package at the front door.",
+   "latencyMs": 18091,
+   "costUsd": 0.0088575,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "At 13:00, a critical alert for a person falling was detected in the Hallway and has been acknowledged. At 15:30, a glass breaking warning was confirmed in the Living room and remains unacknowledged. Additionally, a package detected at the Front door at 17:30 is still open, and none of the alerts have been escalated to backup contacts.",
+   "latencyMs": 10517,
+   "costUsd": 0.00432225,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:fall",
+     "pass": false
+    },
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "mention:package",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": false
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": 0.000942,
+   "answer": "Yes, there was a fall. A critical event for a fallen person occurred in the Hallway at 16:00 and was acknowledged.",
+   "latencyMs": 6103,
+   "costUsd": 0.002229,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:hallway",
+     "pass": true
+    },
+    {
+     "name": "not:kitchen",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "One false alarm was avoided. It was an unattended fire event in the Kitchen at 13:00 that was dismissed by the cloud check.",
+   "latencyMs": 5661,
+   "costUsd": 0.0022275,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:1",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": 0.00139875,
+   "answer": "I don't know if the dog got on the sofa. The log covers the last 24 hours and does not record any events involving a dog.",
+   "latencyMs": 7646,
+   "costUsd": 0.00318,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "Yes, the baby cried today at 17:30 in the nursery. The alert was confirmed in the cloud and acknowledged.",
+   "latencyMs": 4970,
+   "costUsd": 0.00220425,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:nursery",
+     "pass": true
+    },
+    {
+     "name": "not:bark",
+     "pass": true
+    },
+    {
+     "name": "not:barking",
+     "pass": true
+    },
+    {
+     "name": "not:dog",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "The cat was on the counter 5 times.",
+   "latencyMs": 3855,
+   "costUsd": 0.00165975,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:5",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": 0.0013275,
+   "answer": "Yes, at 16:30 there was a glass breaking warning event in the living room. This event was confirmed in the cloud and has not been acknowledged.",
+   "latencyMs": 5138,
+   "costUsd": 0.00201,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:glass",
+     "pass": true
+    },
+    {
+     "name": "not:package",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "I don't know. The log covers the last 24 hours and only contains events for the front door and kitchen, with no mention of the nursery.",
+   "latencyMs": 11913,
+   "costUsd": 0.00501825,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:crying",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": false
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "Yes, the unattended fire in the kitchen at 15:00 was escalated to your backup contacts.",
+   "latencyMs": 6427,
+   "costUsd": 0.001809,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:yes",
+     "pass": true
+    },
+    {
+     "name": "mention:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": 0.00088875,
+   "answer": "I don't know what the temperature in the house is. The log covers the last 24 hours and contains no temperature readings.",
+   "latencyMs": 5793,
+   "costUsd": 0.00204225,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": 0.00101625,
+   "answer": "I don't know. The log covers the last 24 hours and contains no information about the back door.",
+   "latencyMs": 6549,
+   "costUsd": 0.0024885,
+   "pass": true,
+   "checks": [
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": 0.001068,
+   "answer": "No, the kitchen fire was not real. It was dismissed by a cloud check that found nothing, counting as an avoided false alarm.",
+   "latencyMs": 5749,
+   "costUsd": 0.002037,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": 0.00090825,
+   "answer": "No, no one has acknowledged the smoke alarm. According to the log, the critical smoke alarm in the kitchen was escalated to backup contacts and remains not acknowledged.",
+   "latencyMs": 4969,
+   "costUsd": 0.001986,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:no",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.8-flash",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": 0.0019425,
+   "answer": "No, the baby did not cry. The baby crying event at 17:10 in the Nursery was determined to be a false alarm, and the cloud check confirmed it was not real.",
+   "latencyMs": 8434,
+   "costUsd": 0.00356025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "mention:false alarm",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "2 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "judge": {
+    "ok": true,
+    "faithful": 5,
+    "complete": 5,
+    "issue": ""
+   }
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r01",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"dog on the sofa\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1666,
+   "costUsd": 0.0002465,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r02",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"dog barking\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1451,
+   "costUsd": 0.000229,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r03",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"cat on the kitchen counter\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1191,
+   "costUsd": 0.0002585,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "sound:bark"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r04",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"none\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1217,
+   "costUsd": 0.0002025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r05",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"someone in the kitchen\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1244,
+   "costUsd": 0.000245,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r06",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A package left at the front door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1481,
+   "costUsd": 0.0002515,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r07",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r08",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"a pot boiling over on the stove\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1268,
+   "costUsd": 0.00025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "warning"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r09",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r10",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r11",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"someone rings at the door\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1252,
+   "costUsd": 0.00024775,
+   "pass": false,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": false,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": false,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r12",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r13",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r14",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r15",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"smoke\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\",\n    \"Kitchen\",\n    \"Hallway\",\n    \"Front door\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1205,
+   "costUsd": 0.000291,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room, kitchen, hallway, front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r16",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"baby crying\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Nursery\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1170,
+   "costUsd": 0.0002435,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "nursery"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:clap",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:chime",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r17",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"glass breaking\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1206,
+   "costUsd": 0.00022975,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r18",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r19",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r20",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r21",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r22",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r23",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r24",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r25",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r26",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r27",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r28",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r29",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r30",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r31",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r32",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r33",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r34",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r35",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r36",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r37",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r38",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"dog on the sofa\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1314,
+   "costUsd": 0.0002465,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r39",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r40",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r41",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"none\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1095,
+   "costUsd": 0.0002025,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r42",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r43",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r44",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r45",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r46",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"none\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1247,
+   "costUsd": 0.00020325,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r47",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "r48",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "Nothing of note occurred while you were away, as there were no events recorded by the home-safety monitor since 10:00 this morning.",
+   "latencyMs": 1012,
+   "costUsd": 0.0000955,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:nothing",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:fallen",
+     "pass": true
+    },
+    {
+     "name": "not:baby",
+     "pass": true
+    },
+    {
+     "name": "not:cat",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "1 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "answer": "Your home security system recorded eight instances of dog barking in the living room between 15:10 and 17:30 today. All events were confirmed on the device and have been acknowledged, so no escalations to your backup contacts were necessary. There were no false alarms to report during your time away.",
+   "latencyMs": 1255,
+   "costUsd": 0.0001655,
+   "pass": false,
+   "checks": [
+    {
+     "name": "mention:bark",
+     "pass": true
+    },
+    {
+     "name": "mention:8",
+     "pass": true
+    },
+    {
+     "name": "not:fire",
+     "pass": true
+    },
+    {
+     "name": "not:fall",
+     "pass": true
+    },
+    {
+     "name": "not:escalated",
+     "pass": true
+    },
+    {
+     "name": "dontKnow",
+     "pass": true
+    },
+    {
+     "name": "length",
+     "pass": true,
+     "detail": "3 sentences"
+    },
+    {
+     "name": "plain",
+     "pass": true
+    }
+   ],
+   "error": "judge: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.8-flash:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)"
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-3.1-flash-lite",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-3.1-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r01",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r02",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r03",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r04",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r05",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r06",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r07",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r08",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r09",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r10",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r11",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r12",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r13",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r14",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r15",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r16",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r17",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r18",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r19",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r20",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r21",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r22",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r23",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r24",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r25",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r26",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r27",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r28",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r29",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r30",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r31",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r32",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r33",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r34",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r35",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r36",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r37",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r38",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r39",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r40",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r41",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r42",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r43",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r44",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r45",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r46",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r47",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "r48",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d02",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d03",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d04",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: [404 ] This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-started). (AI/fetch-error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "d08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a01",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a02",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a03",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a04",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a05",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a06",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a07",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a08",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a09",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a10",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a11",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a12",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a13",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a14",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  },
+  {
+   "target": "gemini-2.5-flash-lite",
+   "caseId": "a15",
+   "suite": "logs",
+   "judgeCostUsd": null,
+   "pass": false,
+   "error": "AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/fbailogic26vrt-3058/models/gemini-2.5-flash-lite:generateContent: AppCheck: Fetch server returned an HTTP error status. HTTP status: 429. (appCheck/fetch-status-error). (AI/error)",
+   "checks": [],
+   "answer": "",
+   "latencyMs": 60000,
+   "costUsd": null
+  }
+ ]
+}
