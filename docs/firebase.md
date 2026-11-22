@@ -45,6 +45,7 @@ const firebaseConfig = {
 | Hosting | public dir `web/dist`, SPA rewrite, predeploy builds `web/` | `firebase.json` |
 | FCM | Web Push key pair generated | VAPID key above |
 | TURN relay (P27) | coturn VM `hearthguard-turn` (`us-central1-a`, e2-micro), IP `hearthguard-turn-ip`, firewall `allow-turn`; secrets `turn-shared-secret` and `turn-host`; callable `getIceServers` | `tools/turn/` |
+| Phone sign-in codes (P54) | callables `createSignInCode` / `redeemSignInCode` (App Check enforced); collection `signInCodes` (sha256 ids, client deny-all). `createCustomToken` needs **Service Account Token Creator** for `766983788223-compute@developer.gserviceaccount.com` on itself (granted 2026-11-22 with `gcloud iam service-accounts add-iam-policy-binding`; IAM Credentials API was already on) | `functions/src/signInCodes.ts` |
 | Emulators | auth 9099, firestore 8080, storage 9199, hosting 5000, UI 4000 | `firebase.json` `emulators` |
 
 All CLI commands: `npx -y firebase-tools@latest <command> --project hearthguard-2026`.
