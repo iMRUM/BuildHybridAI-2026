@@ -84,6 +84,15 @@ P72 draws Gemini's labelled boxes on the hub tile only. The person who gets the 
 - Deploy the rules and hosting to `hearthguard-2026`. Before building from this worktree, the owner copies `web/.env*.local` into it with `!`.
 - With the fire tile's toggle on, play the fire clip. Then open the alert on the Pixel and check that the boxes line up. Cost: about 1–2 billed confirm calls.
 
+## Amendment (2026-11-23, during execution)
+
+- **Boxes are stored as one string, not a list of maps.** An emulator probe showed the event create and update rules already sit near Firestore's limit of 1000 expressions per request. A single `{label, box, kind}` map checked field by field went over it on the confirm update.
+- **Format:** `cloud.boxes` is `"<r|p>|<label 1..24>|ymin,xmin,ymax,xmax"`, at most 8 parts joined by `;`, with coordinates 0..1000.
+- **Rules:** `isValidBoxes` checks it with one regex and a length cap of 400. A probe passed 1–8 boxes on both create and update and refused 9.
+- **App code:** `web/src/rules/boxCodec.ts` (`encodeBoxes`, `decodeBoxes`) writes and reads it. Labels lose `|` and `;`.
+- **Unchanged:** approach A (boxes on the verdict, in the same write) and every goal.
+- **Watch for:** any later item that adds checks to event writes may hit the same limit.
+
 ## Done when
 
 - A confirmed fire event's alert page, on the Pixel and in the alerts view, shows the snapshot with the cloud's labelled boxes lined up (photo or screenshot in the Log).
