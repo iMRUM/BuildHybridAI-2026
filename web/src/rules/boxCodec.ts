@@ -8,12 +8,18 @@ import type { StoredBox } from "./model";
 export const MAX_STORED_BOXES = 8;
 const MAX_LABEL = 24;
 const KIND_CODE = { rule: "r", person: "p" } as const;
+/** Any surrogate: an emoji or other character outside the basic plane, or half of one. */
+const SURROGATE = /[\uD800-\uDFFF]/g;
 
 type LooseBox = { label: string; box: readonly number[]; kind: string; ruleId?: string };
 
 function bound(b: LooseBox): StoredBox | null {
   if (b.kind !== "rule" && b.kind !== "person") return null;
-  const label = typeof b.label === "string" ? b.label.replace(/[|;]/g, " ").trim().slice(0, MAX_LABEL).trim() : "";
+  // Labels keep basic-plane characters only. Emoji cost the rules' regex more (8 emoji labels
+  // went over Firestore's 1000-expression limit in a probe, losing the verdict write), and
+  // half an emoji might be refused outright. Then a 24-unit cut is a 24-character cut.
+  const clean = typeof b.label === "string" ? b.label.replace(SURROGATE, "").replace(/[|;]/g, " ").replace(/\s+/g, " ").trim() : "";
+  const label = clean.slice(0, MAX_LABEL).trim();
   if (!label) return null;
   if (!Array.isArray(b.box) || b.box.length !== 4 || !b.box.every((n) => typeof n === "number" && Number.isFinite(n))) return null;
   const [y0, x0, y1, x1] = b.box.map((n) => Math.min(1000, Math.max(0, Math.round(n))));
@@ -32,7 +38,7 @@ export function encodeBoxes(boxes: readonly LooseBox[] | undefined): string | un
   return parts.length > 0 ? parts.join(";") : undefined;
 }
 
-const PART = /^([rp])\|([^|;]{1,24})\|(\d{1,4}),(\d{1,4}),(\d{1,4}),(\d{1,4})$/;
+const PART = /^([rp])\|([^|;]{1,24})\|(\d{1,4}),(\d{1,4}),(\d{1,4}),(\d{1,4})$/u;
 
 /** The boxes stored on an event; bad parts are skipped, anything but a string reads as none. */
 export function decodeBoxes(s: unknown): StoredBox[] {

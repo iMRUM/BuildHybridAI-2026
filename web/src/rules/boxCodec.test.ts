@@ -16,6 +16,15 @@ describe("encodeBoxes (P74)", () => {
     expect(encodeBoxes([{ label: "a|b;c", box: [0, 0, 10, 10], kind: "rule" }])).toBe("r|a b c|0,0,10,10");
   });
 
+  it("drops emoji and lone surrogates from labels, so the rules' regex stays under its limit", () => {
+    // Characters outside the basic plane cost the rules' regex more: 8 such labels go over
+    // Firestore's 1000-expression limit (emulator probe), which would lose the verdict write.
+    expect(encodeBoxes([{ label: "fire 🔥", box: [0, 0, 10, 10], kind: "rule" }])).toBe("r|fire|0,0,10,10");
+    expect(encodeBoxes([{ label: "a\uD83Db", box: [0, 0, 10, 10], kind: "rule" }])).toBe("r|ab|0,0,10,10");
+    expect(encodeBoxes([{ label: "🔥🔥", box: [0, 0, 10, 10], kind: "rule" }])).toBeUndefined();
+    expect(encodeBoxes([{ label: "火".repeat(30), box: [0, 0, 10, 10], kind: "rule" }])).toBe(`r|${"火".repeat(24)}|0,0,10,10`);
+  });
+
   it("caps at 8 boxes", () => {
     const many = Array.from({ length: 10 }, (_, i) => ({ label: `x${i}`, box: [0, 0, 10, 10], kind: "rule" }));
     expect(encodeBoxes(many)!.split(";")).toHaveLength(8);
@@ -43,6 +52,11 @@ describe("decodeBoxes (P74)", () => {
       { label: "flame", box: [100, 200, 300, 400], kind: "rule" },
       { label: "person", box: [0, 0, 1000, 300], kind: "person" },
     ]);
+  });
+
+  it("reads back a 24-character non-ASCII label", () => {
+    const label = `${"a".repeat(20)}火災検知`;
+    expect(decodeBoxes(encodeBoxes([{ label, box: [1, 2, 3, 4], kind: "rule" }]))).toEqual([{ label, box: [1, 2, 3, 4], kind: "rule" }]);
   });
 
   it("skips bad parts and reads nothing from a non-string", () => {

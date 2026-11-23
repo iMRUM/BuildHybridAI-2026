@@ -442,6 +442,22 @@ describe("events", () => {
       await assertFails(updateDoc(e2, { cloud: { ...cloud, boxes: person } }));
     });
 
+    // Every later update re-checks the whole event, so the boxes count against the 1000-expression
+    // limit on each one. The costliest strings encodeBoxes writes: 8 boxes, 24-character
+    // non-ASCII labels (it drops emoji: 8 emoji labels went over the limit in a probe).
+    const widest = Array(8).fill(`p|${"火".repeat(24)}|1000,1000,1000,1000`).join(";");
+
+    it("accepts the widest boxes, then the snapshot path, a primary ack and a secondary ack", async () => {
+      await assertSucceeds(setDoc(ref(), event({ device: null, cloud: { ...cloud, boxes: widest }, status: "confirmed" })));
+      await assertSucceeds(updateDoc(ref(), { snapshotPath: "households/alice/events/e1/snapshot.jpg" }));
+      await assertSucceeds(updateDoc(ref(), { clipPath: "households/alice/events/e1/clip.webm" }));
+      await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+      const e2 = doc(alice(), "households/alice/events/e2");
+      await assertSucceeds(setDoc(e2, event()));
+      await assertSucceeds(updateDoc(e2, { cloud: { ...cloud, boxes: widest }, status: "confirmed", alertText: "Fire" }));
+      await assertSucceeds(updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "false_alarm" } }));
+    });
+
     it("still accepts a verdict without boxes", async () => {
       await assertSucceeds(setDoc(ref(), event()));
       await assertSucceeds(updateDoc(ref(), { cloud, status: "dismissed" }));
