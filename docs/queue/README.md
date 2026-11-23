@@ -130,7 +130,7 @@ short label for grouping.
 | P65 | [Digest says which backups were reached](items/P65-digest-says-which-backups-were-reached.md) | done | P60 | web/src/inference/text | D |
 | P67 | [Text-eval case for partial reach](items/P67-text-eval-case-for-partial-reach.md) | done | P65 | tools/texteval, web/src/inference/text | D |
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | done |  | web/src/auth, web/src/ui/hub, functions/, hosted:firebase | D |
-| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
+| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | done | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |

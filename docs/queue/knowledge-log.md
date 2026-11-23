@@ -902,3 +902,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **What changed:** a code error clears once someone signs in; the code redeem runs once per page load (safe under React StrictMode); both sign-in-code callables time out at 15 s (was the SDK's 70 s); the hub draws the pairing QR, link and Copy only once the first code is ready, re-mints when the tab wakes with a code a minute old or more, and backs off failed mints (60 s doubling, up to 10 min); open codes per user raised from 5 to 20 so several open QRs don't delete each other's codes.
 - **Not fixed (by design):** Chrome may keep the original URL (with the code) in history; the code is dead once redeemed. The router's stale hash is unread.
 - **Tests:** web 1609 passed + 1 expected fail; builds ok; functions 102/102, emulator 97/97. Deployed Hosting + `createSignInCode` to `hearthguard-2026` with the owner's OK. **Owner owes:** nothing.
+
+## 2026-11-23: P43 done (design audit and polish pass)
+
+- **What changed:** every audit, carried and critique finding is fixed or rejected with a reason (`docs/design/p43/findings.md`); generated SVG empty states, two painted illustrations and two quiet phone UI sounds shipped (brief §1 amended); hub is dark before first paint; Household Remove/Revoke have an 8 s Undo; `useHousehold` is live; rules editor guards unsaved changes. Hosting deployed to `hearthguard-2026`.
+- **Tests:** web 1701 passed + 1 expected fail; build ok; mediagen 33 OK; contrast 57/57 PASS.
+- **Learned:** on the quota project Gemini text models (`gemini-3.8-flash`) answer only on the **global** Vertex endpoint; `us-central1` and every `*-pro` id return 404; the image model 429s often when other jobs share the quota. A 3 min/screenshot Gemini critique is a useful second critic but most of its findings repeat the brief back or misread a screenshot: verify each one.
+- **For P19 (video):** the look is frozen: first screen has the lamplit hallway; the empty hub shows the lantern picture; "Seen it" plays a soft chime on the phone (UI sounds switch at the foot of Alerts). Screenshots in `docs/design/p43/after/`.
+- **Blockers:** none. **Owner owes:** nothing.
+- **Deferred minors (not queued):** see the P43 item Log (svg banned-tag list, tile age window, escalation box reload, silent unmount commit, Undo focus, remote-edit dirty flag).
+
