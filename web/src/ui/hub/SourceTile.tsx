@@ -162,7 +162,13 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
   const canBox = !!onToggleBoxes && s.modalities.includes("video");
-  const shown = canBox && boxesOn ? boxes : null;
+  // P72 review: boxes belong to one live session of the source. A restart (same id, maybe a new
+  // angle) starts a new session, so boxes from before it are never drawn over the new stream.
+  const session = useRef<{ status: string; stream: MediaStream | null; since: number | null } | null>(null);
+  if (!session.current || session.current.status !== view.status || session.current.stream !== view.stream)
+    session.current = { status: view.status, stream: view.stream, since: view.status === "live" ? Date.now() : null };
+  const since = session.current.since;
+  const shown = canBox && boxesOn && boxes && since !== null && boxes.at >= since ? boxes : null;
   const Icon = KIND_ICON[s.kind];
   const badge = verdict.badge ? whereBadge(verdict.badge) : null;
   const cls = ["tile", alert && `alert-${alert}`, alert === "critical" && "alarm-pulse", awake && alert !== "critical" && "awake"];
@@ -186,7 +192,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
         </div>
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
-        {canBox && boxesOn && (
+        {canBox && boxesOn && view.status === "live" && (
           <div className="tile-boxes-caption muted small">
             {shown ? `cloud · ${ago(shown.at, now)}` : `Boxes come from cloud checks, none yet${nanoPath ? " (on-device checks don't draw boxes)" : ""}`}
           </div>

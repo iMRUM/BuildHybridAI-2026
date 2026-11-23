@@ -57,7 +57,9 @@ export function parseVisual(text: string, ruleId: string, opts: { boxes?: boolea
   const json = tryJson(text);
   const v = toVerdict(json, ruleId);
   if (!v || !opts.boxes || !isObj(json)) return v;
-  return { ...v, boxes: capBoxes([...parseBoxes(json.boxes, "rule", ruleId), ...parseBoxes(json.people, "person")]) };
+  // A "no" never draws a rule box, whatever the model returned (P72 review).
+  const ruleBoxes = v.match ? parseBoxes(json.boxes, "rule", ruleId) : [];
+  return { ...v, boxes: capBoxes([...ruleBoxes, ...parseBoxes(json.people, "person")]) };
 }
 
 /** By rule id: unknown ids are ignored, the first duplicate wins, missing rules are absent. */

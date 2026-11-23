@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Box } from "../../inference/cloud/boxes";
 import type { LiveSource } from "../../sources/types";
 import { SourceTile } from "./SourceTile";
@@ -19,6 +19,30 @@ const tile = (p: Partial<Parameters<typeof SourceTile>[0]> = {}) =>
   render(<SourceTile view={view()} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} now={20_000} onToggleBoxes={noop} {...p} />);
 
 describe("SourceTile boxes (P72)", () => {
+  // The tile went live at t=1 s; the boxes below are from t=8 s.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_000);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("hides boxes from before the source went live again, and while it is not live", () => {
+    const props = { view: view(), verdict, alert: null, onRetry: noop, onPickFile: noop, onRemove: noop, now: 20_000, onToggleBoxes: noop, boxesOn: true, boxes: { boxes: [flame], at: 8_000 } };
+    const { container, rerender } = render(<SourceTile {...props} />);
+    expect(container.querySelector(".box-overlay")).not.toBeNull();
+
+    rerender(<SourceTile {...props} view={{ ...view(), status: "ended" }} />);
+    expect(screen.queryByText(/^cloud · /)).toBeNull();
+
+    vi.setSystemTime(30_000);
+    rerender(<SourceTile {...props} now={31_000} />);
+    expect(container.querySelector(".box-overlay")).toBeNull();
+    expect(screen.getByText(/Boxes come from cloud checks, none yet/)).toBeInTheDocument();
+
+    rerender(<SourceTile {...props} now={33_000} boxes={{ boxes: [flame], at: 32_000 }} />);
+    expect(container.querySelector(".box-overlay")).not.toBeNull();
+  });
+
   it("draws nothing while the toggle is off, even with boxes", () => {
     const { container } = tile({ boxesOn: false, boxes: { boxes: [flame], at: 8_000 } });
     expect(container.querySelector(".box-overlay")).toBeNull();

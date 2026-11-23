@@ -181,6 +181,15 @@ describe("box variant for cloud vision (P72)", () => {
     ]);
   });
 
+  it("drops boxes of a low-confidence yes the router treats as no", () => {
+    const r = parseDeviceReply(
+      reply({ answers: [{ q: 1, match: true, confidence: 0.3, note: "", boxes: [box("flame")] }], peopleVisible: 0, people: [] }),
+      qs,
+      { boxes: true },
+    );
+    expect(r.ok && r.value.boxes).toEqual([]);
+  });
+
   it("gives [] when box fields are missing, and no key without the option", () => {
     const text = reply({ answers: [{ q: 1, match: true, confidence: 0.9, note: "" }], peopleVisible: 0 });
     const on = parseDeviceReply(text, qs, { boxes: true });

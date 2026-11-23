@@ -128,8 +128,10 @@ export function parseDeviceReply(
     if (!valid.has(a.q) || answers.has(a.q)) continue;
     const confidence = Number.isFinite(a.confidence) ? Math.min(1, Math.max(0, a.confidence)) : 0;
     const note = typeof a.note === "string" ? a.note.slice(0, MAX_NOTE) : "";
-    answers.set(a.q, { q: a.q, match: a.match, confidence, note });
-    if (opts.boxes && a.match) ruleBoxes.push(...parseBoxes(a.boxes, "rule", questions.find((x) => x.q === a.q)?.ruleIds[0]));
+    const answer = { q: a.q, match: a.match, confidence, note };
+    answers.set(a.q, answer);
+    // Only an answer the router counts as a match draws a rule box (P72 review).
+    if (opts.boxes && isDeviceMatch(answer)) ruleBoxes.push(...parseBoxes(a.boxes, "rule", questions.find((x) => x.q === a.q)?.ruleIds[0]));
   }
   const unanswered = questions.map((x) => x.q).filter((q) => !answers.has(q));
   const value: ParsedDevice = { personPresent: people > 0, answers };

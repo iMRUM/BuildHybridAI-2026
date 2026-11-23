@@ -112,6 +112,13 @@ describe("boxes (P72)", () => {
     expect(many).toHaveLength(8);
   });
 
+  it("drops rule boxes when the verdict does not match, keeps people", () => {
+    const box = (label: string) => ({ label, box_2d: [100, 100, 200, 200] });
+    expect(parseVisual(v({ match: false, boxes: [box("flame")], people: [box("person")] }), "fire", { boxes: true })?.boxes).toEqual([
+      { label: "person", box: [100, 100, 200, 200], kind: "person" },
+    ]);
+  });
+
   it("has no boxes key without the option", () => {
     expect(parseVisual(v({ boxes: [{ label: "f", box_2d: [1, 2, 3, 4] }] }), "fire")).not.toHaveProperty("boxes");
   });
