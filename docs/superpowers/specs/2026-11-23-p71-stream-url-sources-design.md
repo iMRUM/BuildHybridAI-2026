@@ -25,7 +25,7 @@ The owner wants users to add any camera or stream (RTSP, RTMP, HLS, MP4, HTTP-FL
 
 Open questions settled (builder's calls, approved with the design):
 
-- **go2rtc registration:** `POST /api/webrtc?src=<url>&name=hg-<sourceId>`. go2rtc's `GetOrPatch` creates that stream in memory. Not `PUT /api/streams`, which may patch the config file and could write credentials into the committed `go2rtc.yaml`.
+- **go2rtc registration:** the offer goes over go2rtc's WebSocket API, `/api/ws?src=<url>&name=hg-<sourceId>`, whose `GetOrPatch` creates that stream in memory. Not `PUT /api/streams`, which writes to the config file and could put credentials into the committed `go2rtc.yaml`. *Amended 2026-11-23 during the live check:* the spec first said `POST /api/webrtc?src=<url>&name=…`, but go2rtc 1.9.15's HTTP endpoint looks `src` up by name only and returned 404. Configured stream names keep the HTTP POST.
 - **Direct or relay:** classify by URL, then probe. `rtsp(s)://`, `rtmp(s)://`, `.flv`, and MJPEG-looking URLs (`mjpeg`, `mjpg`, `.cgi`) always relay. `http(s)` URLs ending in `.m3u8`, `.mp4` or `.webm` get a short direct-play probe at add time (a hidden `<video crossOrigin="anonymous">`, play, and a check that `captureStream()` yields a video track). A pass saves a `file` source; a failure (CORS, codec, timeout) falls back to the relay. Other `http(s)` URLs relay.
 - **Testing RTMP and HLS:** local publishers (below).
 - **Hosted HTTPS to localhost:** live-checked from the already-deployed hosted app (P17's RTSP path is live there) against local go2rtc; recorded in the Log either way. No deploy.

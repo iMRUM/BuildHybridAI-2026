@@ -48,7 +48,7 @@ decides how to play it:
 | `rtmp://`, `rtmps://` | Through go2rtc |
 | `http://….flv` (HTTP-FLV), MJPEG (`…mjpg`, `…/video.cgi`), any other `http(s)` link | Through go2rtc |
 
-The hub hands the URL to go2rtc when it connects (`/api/webrtc?src=<url>`). go2rtc keeps it in
+The hub hands the URL to go2rtc when it connects, over go2rtc's WebSocket API (`/api/ws?src=<url>`). go2rtc keeps it in
 memory only, so you never edit YAML and nothing is written to `go2rtc.yaml`. If go2rtc is not
 running, the tile says "go2rtc is not running at http://localhost:1984. Start it with
 tools/go2rtc/run.sh". Start it, then press retry on the tile.
