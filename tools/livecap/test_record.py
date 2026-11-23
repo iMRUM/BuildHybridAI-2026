@@ -48,5 +48,47 @@ class PruneTest(unittest.TestCase):
             self.assertTrue(files["cut10"].exists())
 
 
+class StallTest(unittest.TestCase):
+    def test_newest_segment_older_than_10_min_is_a_stall(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d)
+            now = 1_000_000.0
+            self.assertTrue(record.stalled(raw, now, started=now - 1200))  # 20 min and no segment at all
+            p = raw / "a.mkv"
+            p.write_bytes(b"x")
+            os.utime(p, (now - 700, now - 700))
+            self.assertTrue(record.stalled(raw, now, started=now - 1200))
+            os.utime(p, (now - 100, now - 100))
+            self.assertFalse(record.stalled(raw, now, started=now - 1200))
+
+    def test_a_fresh_start_is_not_a_stall(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertFalse(record.stalled(Path(d), 1_000_000.0, started=1_000_000.0 - 300))
+
+
+class SupervisorTest(unittest.TestCase):
+    def test_unresolvable_stream_is_retried_until_stopped(self):
+        import threading
+        stop = threading.Event()
+        calls = []
+        real_resolve, real_backoff = record.resolve, record.backoff
+        def failing(ytdlp, url, fmt):
+            calls.append(url)
+            if len(calls) >= 3:
+                stop.set()
+            raise RuntimeError("HLS URL expired")
+        record.resolve, record.backoff = failing, lambda n: 0
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                s = {"id": "s", "url": "https://x", "audio": False}
+                t = threading.Thread(target=record.run_stream, args=(s, Path(d), "yt-dlp", stop))
+                t.start()
+                t.join(5)
+                self.assertFalse(t.is_alive())
+                self.assertEqual(len(calls), 3)
+        finally:
+            record.resolve, record.backoff = real_resolve, real_backoff
+
+
 if __name__ == "__main__":
     unittest.main()

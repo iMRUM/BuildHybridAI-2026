@@ -151,5 +151,21 @@ class QueueTest(unittest.TestCase):
         self.assertEqual(label.queue_entries(side, {r["id"]: r for r in RULES}, set(), {}), [])
 
 
+class NetworkErrorTest(unittest.TestCase):
+    def test_connection_errors_are_retried_not_counted(self):
+        import urllib.error
+        import urllib.request
+        real = urllib.request.urlopen
+        try:
+            for exc in (urllib.error.URLError("dns"), TimeoutError("slow"), ConnectionResetError("reset")):
+                def boom(*a, exc=exc, **k):
+                    raise exc
+                urllib.request.urlopen = boom
+                with self.assertRaises(oracle.RateLimited):
+                    oracle.call({"contents": []}, "tok")
+        finally:
+            urllib.request.urlopen = real
+
+
 if __name__ == "__main__":
     unittest.main()

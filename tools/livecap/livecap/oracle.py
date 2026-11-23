@@ -93,3 +93,6 @@ def call(req: dict, tok: str, model: str = MODEL, timeout: int = 180) -> dict:
         if e.code in (429, 500, 502, 503, 504):
             raise RateLimited(f"HTTP {e.code}: {body}") from None
         raise OracleError(f"HTTP {e.code}: {body}") from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        # Network trouble is not the clip's fault: retry with backoff, without using up its attempts.
+        raise RateLimited(f"network: {e}") from None

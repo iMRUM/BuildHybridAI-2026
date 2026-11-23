@@ -45,6 +45,14 @@ def prune(raw_dir: Path, now: float) -> list[Path]:
     return gone
 
 
+def stalled(out_dir: Path, now: float, started: float, max_age: float = 600) -> bool:
+    """ffmpeg is running but has written nothing for max_age seconds (its newest segment stopped growing)."""
+    if now - started < max_age:
+        return False
+    newest = max((p.stat().st_mtime for p in out_dir.glob("*.mkv")), default=0.0)
+    return now - max(newest, started) >= max_age
+
+
 def resolve(ytdlp: str, url: str, fmt: str) -> str:
     out = subprocess.run([ytdlp, "-g", "-f", fmt, url], capture_output=True, text=True, timeout=90)
     lines = [l for l in out.stdout.splitlines() if l.startswith("http")]
@@ -66,17 +74,24 @@ def run_stream(stream: dict, raw_root: Path, ytdlp: str, stop: threading.Event) 
         try:
             v = resolve(ytdlp, stream["url"], VIDEO_FMT)
             a = resolve(ytdlp, stream["url"], AUDIO_FMT) if stream["audio"] else None
-            proc = subprocess.Popen(ffmpeg_cmd(v, a, out_dir), stdin=subprocess.DEVNULL,
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-            common.log(UNIT, f"{stream['id']}: recording")
-            while proc.poll() is None and not stop.wait(15):
-                pass
-            if proc.poll() is None:
-                proc.terminate()
-                proc.wait(30)
+            if stop.is_set() or common.past_stop():
                 return
-            err = (proc.stderr.read() or "").strip().splitlines()[-1:] if proc.stderr else []
-            common.log(UNIT, f"{stream['id']}: ffmpeg exited {proc.returncode} {err}")
+            # stderr to a file: a pipe nobody reads fills up and blocks ffmpeg on a long run.
+            with (raw_root / f"{stream['id']}.ffmpeg.log").open("a") as errlog:
+                proc = subprocess.Popen(ffmpeg_cmd(v, a, out_dir), stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.DEVNULL, stderr=errlog)
+                common.log(UNIT, f"{stream['id']}: recording")
+                while proc.poll() is None and not stop.wait(15):
+                    if stalled(out_dir, time.time(), started):
+                        common.log(UNIT, f"{stream['id']}: no new data for 10 min: restarting ffmpeg")
+                        proc.terminate()
+                        proc.wait(30)
+                        break
+                if proc.poll() is None:
+                    proc.terminate()
+                    proc.wait(30)
+                    return
+            common.log(UNIT, f"{stream['id']}: ffmpeg exited {proc.returncode}")
         except Exception as e:  # a dead or unresolvable stream must never stop the others
             common.log(UNIT, f"{stream['id']}: {e}")
         failures = 0 if time.time() - started > 600 else failures + 1
