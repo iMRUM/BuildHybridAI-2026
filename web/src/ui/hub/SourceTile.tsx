@@ -9,6 +9,8 @@ import type { HubSourceView } from "./useHubSources";
 import type { TileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import { FilmIcon, MicIcon, NetCamIcon, PhoneIcon, WebcamIcon } from "./icons";
+import type { Box } from "../../inference/cloud/boxes";
+import { BoxOverlay } from "./BoxOverlay";
 
 type Props = {
   view: HubSourceView;
@@ -26,6 +28,12 @@ type Props = {
   toDataUrl?: (text: string) => Promise<string>;
   /** P54: the QR's sign-in code minter (tests pass null). */
   mintCode?: MintSignInCode | null;
+  /** P72: the newest cloud boxes for this tile (null = none yet), and the per-tile switch. */
+  boxes?: { boxes: Box[]; at: number } | null;
+  boxesOn?: boolean;
+  onToggleBoxes?(on: boolean): void;
+  /** P72: checks run on Nano now, which never draws boxes. */
+  nanoPath?: boolean;
 };
 
 const PHONE_RECONNECT_MS = 30_000;
@@ -41,12 +49,19 @@ export function phoneStatusText(v: HubSourceView, now: number): string | null {
 
 const KIND_ICON = { local: WebcamIcon, file: FilmIcon, webrtc: PhoneIcon, rtsp: NetCamIcon } as const;
 
-function Preview({ stream }: { stream: MediaStream | null }) {
+function Preview({ stream, boxes }: { stream: MediaStream | null; boxes: Box[] | null }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream;
+    setVideo(ref.current);
   }, [stream]);
-  return <video ref={ref} className="tile-video" muted autoPlay playsInline />;
+  return (
+    <>
+      <video ref={ref} className="tile-video" muted autoPlay playsInline />
+      {boxes && <BoxOverlay boxes={boxes} video={video} />}
+    </>
+  );
 }
 
 function endedText(v: HubSourceView): string {
@@ -55,7 +70,7 @@ function endedText(v: HubSourceView): string {
   return "Camera disconnected";
 }
 
-function Body({ view: v, onRetry, onPickFile, now }: Pick<Props, "view" | "onRetry" | "onPickFile"> & { now: number }) {
+function Body({ view: v, onRetry, onPickFile, now, boxes }: Pick<Props, "view" | "onRetry" | "onPickFile"> & { now: number; boxes: Box[] | null }) {
   const audioOnly = !v.source.modalities.includes("video");
   switch (v.status) {
     case "live":
@@ -66,7 +81,7 @@ function Body({ view: v, onRetry, onPickFile, now }: Pick<Props, "view" | "onRet
         </div>
       ) : (
         <div className="tile-media">
-          <Preview stream={v.stream} />
+          <Preview stream={v.stream} boxes={boxes} />
         </div>
       );
     case "needs-input":
@@ -142,16 +157,18 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode }: Props) {
+export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode, boxes = null, boxesOn = false, onToggleBoxes, nanoPath = false }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
+  const canBox = !!onToggleBoxes && s.modalities.includes("video");
+  const shown = canBox && boxesOn ? boxes : null;
   const Icon = KIND_ICON[s.kind];
   const badge = verdict.badge ? whereBadge(verdict.badge) : null;
   const cls = ["tile", alert && `alert-${alert}`, alert === "critical" && "alarm-pulse", awake && alert !== "critical" && "awake"];
   return (
     <article className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`}>
-      <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} />
+      <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} boxes={shown?.boxes ?? null} />
       <div className="tile-info">
         <div className="tile-title">
           <Icon className="tile-kind" />
@@ -169,6 +186,11 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
         </div>
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
+        {canBox && boxesOn && (
+          <div className="tile-boxes-caption muted small">
+            {shown ? `cloud · ${ago(shown.at, now)}` : `Boxes come from cloud checks, none yet${nanoPath ? " (on-device checks don't draw boxes)" : ""}`}
+          </div>
+        )}
         {view.error && view.status !== "error" && (
           // The pipeline failed while the source itself is fine (or idle): checks have stopped.
           <div className="tile-checks-stopped small">
@@ -177,6 +199,11 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
         )}
         {showQr && hid && <PairPhoneQr url={joinUrl(origin ?? joinOrigin(), { hid, sourceId: s.id })} toDataUrl={toDataUrl} {...(mintCode !== undefined && { mintCode })} />}
         <div className="tile-actions">
+          {canBox && (
+            <button className="link" aria-pressed={boxesOn} onClick={() => onToggleBoxes!(!boxesOn)}>
+              {boxesOn ? "Hide boxes" : "Show boxes"}
+            </button>
+          )}
           {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
           {isWebRtcSource(s) && hid && (
             <button className="link" onClick={() => setShowQr((x) => !x)}>

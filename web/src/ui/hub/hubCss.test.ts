@@ -20,6 +20,14 @@ describe("hub.css (P43)", () => {
     expect(d).toMatch(/overflow-y:\s*auto/);
     expect(d).not.toMatch(/flex:\s*none/);
   });
+  it("the P72 box overlay sits over the video and never takes clicks", () => {
+    const o = rule(".box-overlay");
+    expect(o).toMatch(/position:\s*absolute/);
+    expect(o).toMatch(/inset:\s*0/);
+    expect(o).toMatch(/pointer-events:\s*none/);
+    expect(rule(".box")).toMatch(/position:\s*absolute/);
+    expect(rule(".box-rule")).toMatch(/border-color:\s*var\(--crit-line\)/);
+  });
   it("below 680 px the pools stack and the joining lines hide", () => {
     const narrow = css.match(/@media \(max-width: 680px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
     expect(narrow).toMatch(/\.path-pools\s*\{[^}]*flex-direction:\s*column/);
