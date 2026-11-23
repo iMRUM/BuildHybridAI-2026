@@ -109,7 +109,16 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
     );
   }, [hid, anonymous, isPrimary, watchI]);
 
-  if (anonymous) return <Empty title="Sign in with Google to add a backup contact." />;
+  if (anonymous)
+    return (
+      <section className="household">
+        <h1>Household</h1>
+        <Empty
+          title="Sign in with Google to add a backup contact."
+          hint="A backup contact gets a critical alert when nobody here answers it in time. Guests can watch and get alerts, but can't invite anyone."
+        />
+      </section>
+    );
   if (state.status === "error") return <HouseholdError state={state} />;
   if (state.status === "loading") return <Loading label="Loading household…" />;
 

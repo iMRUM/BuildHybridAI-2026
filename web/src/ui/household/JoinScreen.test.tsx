@@ -36,7 +36,8 @@ beforeEach(() => vi.clearAllMocks());
 describe("JoinScreen", () => {
   it("asks an anonymous user to sign in without previewing", () => {
     const { preview } = setup({ anonymous: true });
-    expect(screen.getByText("Sign in with Google to accept")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "You're invited to a household" })).toBeTruthy();
+    expect(screen.getByText("Sign in with Google to see who invited you and accept.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
     expect(preview).not.toHaveBeenCalled();
   });

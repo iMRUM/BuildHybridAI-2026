@@ -195,12 +195,12 @@
 .digest-answer .muted { font-size: var(--t-sm); }
 .digest-error { color: var(--crit-text); }
 .digest-ask { display: flex; gap: var(--s2); }
-.digest-ask input, .add-row input, .add-row select {
+.digest-ask input, .add-row input:not([type="checkbox"]), .add-row select {
   font: inherit; padding: 0.45rem 0.65rem; min-height: 40px; border: 1px solid var(--line);
   border-radius: var(--r-sm); background: var(--bg); color: var(--fg);
 }
 .digest-ask input { flex: 1; min-width: 0; }
-.digest-ask input:focus-visible, .add-row input:focus-visible, .add-row select:focus-visible {
+.digest-ask input:focus-visible, .add-row input:not([type="checkbox"]):focus-visible, .add-row select:focus-visible {
   outline: 2px solid var(--accent-line); outline-offset: 1px;
 }
 .digest-note { font-size: var(--t-sm); color: var(--muted); }
@@ -236,3 +236,10 @@
   .path-line { display: none; }
   .path-meta { align-items: flex-start; text-align: left; }
 }
+
+/* P43 critique: the video file picker's button looks like the app's buttons. */
+.add-row input[type="file"]::file-selector-button {
+  font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--r-sm); padding: 0.3rem 0.7rem; margin-right: var(--s2); cursor: pointer;
+}
+.add-row input[type="checkbox"] { accent-color: var(--accent-line); width: 1.1rem; height: 1.1rem; }

@@ -262,7 +262,7 @@ a.card:hover { border-color: var(--accent-line); }
 }
 .state-empty {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2);
-  padding: var(--s4); border: 1px dashed var(--line); border-radius: var(--r-md);
+  padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card);
 }
 .state-empty p { margin: 0; }
 .state-title { font-weight: 600; }
@@ -325,6 +325,8 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
   .header .spacer { display: none; }
   .header-account { flex-basis: 100%; gap: var(--s3); }
   .header-who { flex: 1; }
+  /* P43 critique: 44 px phone targets for the account controls. */
+  .header-account a, .header-account button { min-height: 44px; display: inline-flex; align-items: center; }
   .header-status:has(.pill.error) { order: 3; flex-basis: 100%; }
   .header .pill.error { white-space: normal; border-radius: var(--r-sm); flex: 1; }
   .container { padding: var(--s4) var(--s3); }
@@ -347,3 +349,5 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
   .modes-picture { display: block; }
 }
 .alerts-foot { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
+/* P43 critique: the guest button keeps a visible edge on parchment. */
+.first-screen button:not(.primary) { border-color: color-mix(in srgb, var(--fg) 28%, var(--line)); }

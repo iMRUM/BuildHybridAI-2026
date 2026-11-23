@@ -819,7 +819,7 @@ describe("P43 answered rows", () => {
     expect(links[1].className).not.toContain("answered");
   });
   it("the stylesheet draws the warning bar only on unanswered rows", () => {
-    expect(alertsCss).toMatch(/\.alert-row\.sev-warning:not\(\.answered\)\s*\{[^}]*border-left/);
+    expect(alertsCss).toMatch(/\.alert-row\.sev-warning:not\(\.answered\)\s*\{[^}]*inset 4px/);
   });
 });
 

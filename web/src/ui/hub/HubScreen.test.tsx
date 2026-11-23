@@ -341,7 +341,7 @@ describe("HubScreen sound actions (P12)", () => {
       />,
     );
     const src = { id: "s1", name: "Kitchen cam", room: "Kitchen", kind: "file" as const, modalities: ["video" as const] };
-    await waitFor(() => expect(screen.getByText("🔊 Sound on")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Sound on", { exact: false })).toBeInTheDocument());
     act(() => router.emitConfirmed({ eventId: "e1", rule: rule({ actions: [{ type: "siren" }] }), source: src, at: 1 }));
     expect(await screen.findByRole("button", { name: "Stop siren" })).toBeInTheDocument();
     act(() => push([event({ id: "e1", ack: { by: "u", at: Timestamp.fromMillis(2), kind: "seen" } })]));

@@ -97,7 +97,8 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
     return (
       <section className="join panel">
         <Mark size={40} />
-        <p>Sign in with Google to accept</p>
+        <h1>You're invited to a household</h1>
+        <p>Sign in with Google to see who invited you and accept.</p>
         <button type="button" className="primary" disabled={signingIn} onClick={onSignIn}>
           Sign in
         </button>

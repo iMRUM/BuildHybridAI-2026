@@ -138,6 +138,7 @@ describe("HouseholdScreen", () => {
 
   it("guest is asked to sign in", () => {
     setup({ anonymous: true });
+    expect(screen.getByRole("heading", { level: 1, name: "Household" })).toBeTruthy();
     expect(screen.getByText("Sign in with Google to add a backup contact.")).toBeTruthy();
   });
 
