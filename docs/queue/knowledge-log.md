@@ -991,3 +991,15 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:** nothing.
   - Push is still off on the Pixel ("No phone got this alert"). Turn it on before filming (P19).
   - The Pixel is now signed in as iMRUM.
+
+## 2026-11-23: P69 closed without shipping (custom audio rules over-fire)
+
+- **What changed:** no app behaviour. One mislabelled frog positive (`gen-p53-frogs-calling-p3-0`, no frogs) was dropped from the P53 set. The accuracy report now states the custom-audio limit and the two prompts that were tried.
+- **Learned:**
+  - Custom audio rules on flash-lite fire on similar sounds (chainsaw 60/92, frogs 51/96), and prompt wording does not move flash-lite.
+  - Describe-first (v8) on `gemini-3.8-flash` removes the false alarms (94-100% precision), but the model names most real frog calls as birds, ducks or a cat (recall 42%).
+  - The quota project's 429s came from App Check token fetches, and describe-first doubles the call rate. Any later sweep needs pacing or a retry.
+  - Prompts v7/v8 and the harness `customAudioWith` option stay in the code, unused by the app.
+- **Blockers:** none.
+- **Next:** none for custom audio before submission. The demo video and judge path (P14, P38) matter more.
+- **Owner owes:** nothing.
