@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Source } from "../rules/model";
-import { createRtspSource, webrtcUrl } from "./rtsp";
+import type { SourceBinding } from "./types";
+import { createRtspSource, GO2RTC_HINT, webrtcUrl } from "./rtsp";
 
 class FakeTrack extends EventTarget {
   stopped = false;
@@ -69,13 +70,22 @@ const V: Source = { ...AV, modalities: ["video"] };
 const binding = { go2rtcUrl: "http://localhost:1984", go2rtcStream: "fakecam" };
 
 function setup(
-  opts: { fetch?: typeof fetch; tracks?: ("video" | "audio")[]; timeoutMs?: number; doc?: Source; staleMs?: number } = {},
+  opts: {
+    fetch?: typeof fetch;
+    tracks?: ("video" | "audio")[];
+    timeoutMs?: number;
+    doc?: Source;
+    staleMs?: number;
+    binding?: SourceBinding;
+    fetchTimeoutMs?: number;
+  } = {},
 ) {
   const peer = new FakePeer();
   const fetchFn =
     opts.fetch ?? (vi.fn(async () => new Response("ANSWER-SDP", { status: 201 })) as unknown as typeof fetch);
-  const s = createRtspSource(opts.doc ?? AV, binding, {
+  const s = createRtspSource(opts.doc ?? AV, opts.binding ?? binding, {
     fetch: fetchFn,
+    ...(opts.fetchTimeoutMs !== undefined && { fetchTimeoutMs: opts.fetchTimeoutMs }),
     createPeer: () => {
       // Emit tracks once the answer is set, like a real peer.
       const orig = peer.setRemoteDescription.bind(peer);
@@ -104,6 +114,9 @@ describe("webrtcUrl", () => {
   it("joins the address and encoded stream name, ignoring a trailing slash", () => {
     expect(webrtcUrl("http://localhost:1984/", "fake cam")).toBe("http://localhost:1984/api/webrtc?src=fake%20cam");
     expect(webrtcUrl("http://localhost:1984", "fakecam")).toBe("http://localhost:1984/api/webrtc?src=fakecam");
+    expect(webrtcUrl("http://localhost:1984/", "rtsp://u:p@ss@h/1", "hg-abc")).toBe(
+      "http://localhost:1984/api/webrtc?src=rtsp%3A%2F%2Fu%3Ap%40ss%40h%2F1&name=hg-abc",
+    );
   });
 });
 
@@ -111,11 +124,10 @@ describe("RtspSource", () => {
   it("posts the offer to go2rtc and goes live with the received tracks", async () => {
     const { s, peer, fetchFn } = setup();
     const stream = await s.start();
-    expect(fetchFn).toHaveBeenCalledWith("http://localhost:1984/api/webrtc?src=fakecam", {
-      method: "POST",
-      headers: { "Content-Type": "application/sdp" },
-      body: "OFFER-SDP",
-    });
+    expect(fetchFn).toHaveBeenCalledWith(
+      "http://localhost:1984/api/webrtc?src=fakecam",
+      expect.objectContaining({ method: "POST", headers: { "Content-Type": "application/sdp" }, body: "OFFER-SDP" }),
+    );
     expect(peer.remote).toEqual({ type: "answer", sdp: "ANSWER-SDP" });
     expect(stream.getTracks().map((t) => t.kind)).toEqual(["video", "audio"]);
     expect(peer.transceivers).toEqual([
@@ -131,11 +143,77 @@ describe("RtspSource", () => {
     expect(peer.transceivers).toEqual([{ kind: "video", direction: "recvonly" }]);
   });
 
-  it("says go2rtc is not reachable when the request fails", async () => {
+  it("unreachable go2rtc gives the start hint", async () => {
     const { s, peer } = setup({ fetch: vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch });
-    await expect(s.start()).rejects.toThrow(/go2rtc not reachable at http:\/\/localhost:1984/);
+    const msg = "go2rtc is not running at http://localhost:1984. Start it with tools/go2rtc/run.sh";
+    const errors: (string | undefined)[] = [];
+    s.onStatus((_st, err) => errors.push(err));
+    await expect(s.start()).rejects.toThrow(msg);
     expect(s.status()).toBe("error");
+    expect(errors.at(-1)).toBe(msg);
+    expect(GO2RTC_HINT).toBe("Start it with tools/go2rtc/run.sh");
     expect(peer.closed).toBe(true);
+  });
+
+  it("a go2rtc request that never answers times out with the start hint", async () => {
+    let signal: AbortSignal | undefined;
+    const hang = vi.fn((_u: string, init: RequestInit) => {
+      signal = init.signal ?? undefined;
+      return new Promise<Response>(() => {});
+    }) as unknown as typeof fetch;
+    const { s } = setup({ fetch: hang, fetchTimeoutMs: 30 });
+    await expect(s.start()).rejects.toThrow(/go2rtc is not running at http:\/\/localhost:1984\. Start it with tools\/go2rtc\/run\.sh/);
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("posts src=<streamUrl>&name=hg-<id> for a stream-URL binding", async () => {
+    const { s, fetchFn } = setup({ binding: { go2rtcUrl: "http://localhost:1984/", streamUrl: "rtsp://u:p@ss@h/1" } });
+    expect(s.name).toBe("Porch cam");
+    await s.start();
+    expect(fetchFn).toHaveBeenCalledWith(
+      "http://localhost:1984/api/webrtc?src=rtsp%3A%2F%2Fu%3Ap%40ss%40h%2F1&name=hg-r1",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("a late open() after stop and restart does not close the new connection", async () => {
+    const peers: FakePeer[] = [];
+    let releaseFirst: (r: Response) => void = () => {};
+    let calls = 0;
+    const fetchFn = vi.fn(() => {
+      calls++;
+      if (calls === 1) return new Promise<Response>((r) => (releaseFirst = r));
+      return Promise.resolve(new Response("ANSWER-SDP", { status: 201 }));
+    }) as unknown as typeof fetch;
+    const s = createRtspSource(V, binding, {
+      fetch: fetchFn,
+      createPeer: () => {
+        const p = new FakePeer();
+        const orig = p.setRemoteDescription.bind(p);
+        p.setRemoteDescription = async (d) => {
+          await orig(d);
+          queueMicrotask(() => p.emitTrack("video"));
+        };
+        peers.push(p);
+        return p as unknown as RTCPeerConnection;
+      },
+      timeoutMs: 50,
+      stallCheckMs: 10,
+      staleMs: 60_000,
+    });
+    const first = s.start().catch((e: unknown) => e);
+    await new Promise((r) => setTimeout(r, 0));
+    s.stop();
+    await s.start();
+    expect(s.status()).toBe("live");
+    releaseFirst(new Response("ANSWER-SDP", { status: 201 }));
+    await first;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(peers).toHaveLength(2);
+    expect(peers[0].closed).toBe(true);
+    expect(peers[1].closed).toBe(false);
+    expect(s.status()).toBe("live");
+    s.stop();
   });
 
   it("passes on go2rtc's error text for an unknown stream", async () => {
@@ -188,7 +266,7 @@ describe("RtspSource", () => {
   });
 
   it("needs setting up on a hub without a binding", async () => {
-    for (const b of [undefined, { go2rtcUrl: "http://localhost:1984" }]) {
+    for (const b of [undefined, { go2rtcUrl: "http://localhost:1984" }, { streamUrl: "rtsp://h/1" }, { go2rtcStream: "x" }]) {
       const s = createRtspSource(AV, b);
       expect(s.status()).toBe("needs-input");
       await expect(s.start()).rejects.toThrow(/set up this RTSP camera on this hub/);

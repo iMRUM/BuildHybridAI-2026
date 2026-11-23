@@ -12,13 +12,25 @@ export type RtspDeps = {
   stallCheckMs?: number;
   /** No new video bytes for this long means the camera is gone. */
   staleMs?: number;
+  /** How long to wait for go2rtc to answer the offer. */
+  fetchTimeoutMs?: number;
 };
+
+export const GO2RTC_HINT = "Start it with tools/go2rtc/run.sh";
 
 const ICE_WAIT_MS = 2000;
 
-/** go2rtc's WebRTC endpoint for one stream. */
-export function webrtcUrl(base: string, stream: string): string {
-  return `${base.replace(/\/+$/, "")}/api/webrtc?src=${encodeURIComponent(stream)}`;
+/**
+ * go2rtc's WebRTC endpoint. `src` is a configured stream name, or a camera/stream URL that go2rtc
+ * then keeps in memory under `name` (never written to its config file).
+ */
+export function webrtcUrl(base: string, src: string, name?: string): string {
+  const q = `src=${encodeURIComponent(src)}${name ? `&name=${encodeURIComponent(name)}` : ""}`;
+  return `${base.replace(/\/+$/, "")}/api/webrtc?${q}`;
+}
+
+function superseded(): DOMException {
+  return new DOMException("source stopped while starting", "AbortError");
 }
 
 function iceComplete(pc: RTCPeerConnection): Promise<void> {
@@ -44,7 +56,8 @@ class RtspSource extends StreamSource {
   constructor(
     doc: Source,
     private readonly base: string,
-    private readonly streamName: string,
+    private readonly src: string,
+    private readonly relayName: string | undefined,
     private readonly deps: RtspDeps,
   ) {
     super(doc);
@@ -70,15 +83,32 @@ class RtspSource extends StreamSource {
     await iceComplete(pc);
 
     const doFetch = this.deps.fetch ?? fetch;
+    const abort = new AbortController();
+    const fetchTimer = setTimeout(() => abort.abort(), this.deps.fetchTimeoutMs ?? 8000);
     let res: Response;
     try {
-      res = await doFetch(webrtcUrl(this.base, this.streamName), {
-        method: "POST",
-        headers: { "Content-Type": "application/sdp" },
-        body: pc.localDescription?.sdp ?? "",
-      });
+      res = await Promise.race([
+        doFetch(webrtcUrl(this.base, this.src, this.relayName), {
+          method: "POST",
+          headers: { "Content-Type": "application/sdp" },
+          body: pc.localDescription?.sdp ?? "",
+          signal: abort.signal,
+        }),
+        new Promise<never>((_, reject) => abort.signal.addEventListener("abort", () => reject(new Error("timeout")))),
+      ]);
     } catch {
-      throw new Error(`go2rtc not reachable at ${this.base}`);
+      if (this.pc !== pc) {
+        pc.close();
+        throw superseded();
+      }
+      throw new Error(`go2rtc is not running at ${this.base}. ${GO2RTC_HINT}`);
+    } finally {
+      clearTimeout(fetchTimer);
+    }
+    // stop() (and perhaps a new start) arrived while go2rtc answered: this open must not touch the new one.
+    if (this.pc !== pc) {
+      pc.close();
+      throw superseded();
     }
     if (!res.ok) throw new Error(`go2rtc: ${res.status} ${(await res.text()).trim()}`);
     await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
@@ -87,7 +117,11 @@ class RtspSource extends StreamSource {
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([arrived, new Promise<void>((r) => (timer = setTimeout(r, timeoutMs)))]);
     clearTimeout(timer);
-    if (!tracks.some((t) => t.kind === "video")) throw new Error(`no video from go2rtc stream "${this.streamName}"`);
+    if (this.pc !== pc) {
+      pc.close();
+      throw superseded();
+    }
+    if (!tracks.some((t) => t.kind === "video")) throw new Error(this.relayName ? "no video from go2rtc for this stream URL (check it on the go2rtc page)" : `no video from go2rtc stream "${this.src}"`);
 
     const endTracks = () => {
       for (const t of tracks) {
@@ -148,7 +182,8 @@ class RtspSource extends StreamSource {
 
 export function createRtspSource(doc: Source, binding: SourceBinding | undefined, deps: RtspDeps = {}): LiveSource {
   const url = binding?.go2rtcUrl?.trim();
+  const streamUrl = binding?.streamUrl?.trim();
   const stream = binding?.go2rtcStream?.trim();
-  if (!url || !stream) return new UnavailableSource(doc, "set up this RTSP camera on this hub");
-  return new RtspSource(doc, url, stream, deps);
+  if (!url || (!streamUrl && !stream)) return new UnavailableSource(doc, "set up this RTSP camera on this hub");
+  return streamUrl ? new RtspSource(doc, url, streamUrl, `hg-${doc.id}`, deps) : new RtspSource(doc, url, stream!, undefined, deps);
 }
