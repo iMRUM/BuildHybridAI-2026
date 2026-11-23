@@ -5,6 +5,7 @@ import {
   buildDevicePrompt,
   buildQuestions,
   DEVICE_JSON_SCHEMA,
+  deviceCloudSchema,
   isDeviceMatch,
   parseDeviceReply,
 } from "./devicePrompt";
@@ -130,5 +131,61 @@ describe("isDeviceMatch", () => {
     expect(isDeviceMatch({ q: 1, match: true, confidence: 0.49, note: "" })).toBe(false);
     expect(isDeviceMatch({ q: 1, match: false, confidence: 0.99, note: "" })).toBe(false);
     expect(isDeviceMatch(undefined)).toBe(false);
+  });
+});
+
+describe("box variant for cloud vision (P72)", () => {
+  const qs = buildQuestions(visual);
+  const box = (label: string) => ({ label, box_2d: [100, 100, 300, 300] });
+
+  it("leaves the prompt unchanged when boxes are off", () => {
+    expect(buildDevicePrompt(qs, { boxes: false })).toBe(buildDevicePrompt(qs));
+    expect(buildDevicePrompt(qs)).not.toContain("box_2d");
+  });
+
+  it("asks for boxes and people when on", () => {
+    const p = buildDevicePrompt(qs, { boxes: true });
+    expect(p).toContain("box_2d");
+    expect(p).toContain('"people"');
+    expect(p).toContain("peopleVisible");
+  });
+
+  it("never puts boxes in Nano's schema", () => {
+    expect(JSON.stringify(DEVICE_JSON_SCHEMA)).not.toContain("box");
+  });
+
+  it("adds boxes to the cloud schema only when on", () => {
+    expect(JSON.stringify(deviceCloudSchema({ boxes: false }))).toBe(JSON.stringify(deviceCloudSchema()));
+    expect(JSON.stringify(deviceCloudSchema())).not.toContain("box_2d");
+    const on = JSON.parse(JSON.stringify(deviceCloudSchema({ boxes: true })));
+    expect(on.properties.answers.items.properties.boxes).toBeDefined();
+    expect(on.properties.people).toBeDefined();
+  });
+
+  it("maps matched answers' boxes to their first rule and adds people", () => {
+    const r = parseDeviceReply(
+      reply({
+        answers: [
+          { q: 1, match: true, confidence: 0.9, note: "", boxes: [box("flame")] },
+          { q: 2, match: false, confidence: 0.1, note: "", boxes: [box("ghost")] },
+        ],
+        peopleVisible: 1,
+        people: [box("person")],
+      }),
+      qs,
+      { boxes: true },
+    );
+    expect(r.ok && r.value.boxes).toEqual([
+      { label: "flame", box: [100, 100, 300, 300], kind: "rule", ruleId: qs[0].ruleIds[0] },
+      { label: "person", box: [100, 100, 300, 300], kind: "person" },
+    ]);
+  });
+
+  it("gives [] when box fields are missing, and no key without the option", () => {
+    const text = reply({ answers: [{ q: 1, match: true, confidence: 0.9, note: "" }], peopleVisible: 0 });
+    const on = parseDeviceReply(text, qs, { boxes: true });
+    expect(on.ok && on.value.boxes).toEqual([]);
+    const off = parseDeviceReply(text, qs);
+    expect(off.ok && off.value).not.toHaveProperty("boxes");
   });
 });
