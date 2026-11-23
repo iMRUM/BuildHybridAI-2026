@@ -20,13 +20,15 @@ rm -f "$tmp/args"; out="$(FAKE_PULL_FAIL=1 DRIVE_PULL=1 GIT="$tmp/git" RCLONE="$
 rm -f "$tmp/gitcalls"; RCLONE="$tmp/rclone" GIT="$tmp/git" bash "$here/upload.sh" >/dev/null 2>&1
 [ ! -s "$tmp/gitcalls" ] || ! grep -q pull "$tmp/gitcalls" && echo "ok   no pull without DRIVE_PULL" || { echo "FAIL pulled without DRIVE_PULL"; fail=1; }
 # DRIVE_RAW=1 (the Pi): also copies every ~/hearthguard-*/tools/*/.out to <folder>/raw/<dir>/<tool>.
-fakehome="$tmp/home"; mkdir -p "$fakehome/hearthguard-gen/tools/clipgen/.out" "$fakehome/hearthguard-media/tools/mediagen/.out" "$fakehome/other/tools/x/.out"
+fakehome="$tmp/home"; mkdir -p "$fakehome/hearthguard-gen/tools/clipgen/.out" "$fakehome/hearthguard-media/tools/mediagen/.out" "$fakehome/other/tools/x/.out" "$fakehome/hearthguard-live/clips" "$fakehome/hearthguard-live/raw"
 printf '#!/usr/bin/env bash\n[ "$1" = listremotes ] && { echo hearthguard-drive:; exit 0; }\necho "$2 -> $3" >> "%s/copies"\n[ "${FAKE_FAIL_RAW:-}" = 1 ] && [[ "$2" == *clipgen* ]] && exit 1\nexit 0\n' "$tmp" > "$tmp/rclone2"; chmod +x "$tmp/rclone2"
 rm -f "$tmp/copies"; HOME="$fakehome" DRIVE_RAW=1 RCLONE="$tmp/rclone2" bash "$here/upload.sh" >/dev/null 2>&1; rc=$?
 c="$(cat "$tmp/copies" 2>/dev/null)"
 grep -q "assets/generated -> hearthguard-drive:Hearthguard generated assets$" <<<"$c" && echo "ok   raw mode still uploads assets/generated" || { echo "FAIL assets: $c"; fail=1; }
 grep -q "hearthguard-gen/tools/clipgen/.out -> hearthguard-drive:Hearthguard generated assets/raw/hearthguard-gen/clipgen$" <<<"$c" && echo "ok   clipgen raw outputs uploaded" || { echo "FAIL clipgen: $c"; fail=1; }
 grep -q "hearthguard-media/tools/mediagen/.out -> hearthguard-drive:Hearthguard generated assets/raw/hearthguard-media/mediagen$" <<<"$c" && echo "ok   mediagen raw outputs uploaded" || { echo "FAIL mediagen: $c"; fail=1; }
+grep -q "hearthguard-live/clips -> hearthguard-drive:Hearthguard generated assets/raw/hearthguard-live/clips$" <<<"$c" && echo "ok   live clips uploaded" || { echo "FAIL live clips: $c"; fail=1; }
+! grep -q "hearthguard-live/raw" <<<"$c" && echo "ok   live raw segments stay on the Pi" || { echo "FAIL live raw: $c"; fail=1; }
 ! grep -q "other/" <<<"$c" && echo "ok   only ~/hearthguard-* folders" || { echo "FAIL other: $c"; fail=1; }
 [ $rc -eq 0 ] && echo "ok   exit 0 when all copies pass" || { echo "FAIL rc $rc"; fail=1; }
 rm -f "$tmp/copies"; HOME="$fakehome" FAKE_FAIL_RAW=1 DRIVE_RAW=1 RCLONE="$tmp/rclone2" bash "$here/upload.sh" >/dev/null 2>&1; rc=$?
