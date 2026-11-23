@@ -103,7 +103,7 @@ function DetailBody({ myHid, household, deps }: { myHid: string; household: Deta
   const anonymous = !user || !!user.isAnonymous;
   const backups = useBackups(mine ? hid : "", household, anonymous, uid ?? "", deps.watchProfiles ?? watchProfilesFn);
   const countdown = (ev: EventDoc) =>
-    backups && <Countdown event={ev} household={household} backups={backups} viewerUid={uid ?? ""} clock={deps.now} />;
+    backups && <Countdown event={ev} household={household} backups={backups} viewerUid={uid ?? ""} clock={deps.now} now={now} />;
 
   let body;
   if (!mine) body = <ErrorState message="This alert belongs to another household." />;

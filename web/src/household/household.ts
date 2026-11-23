@@ -74,7 +74,12 @@ export function watchHousehold(
       const role = Object.hasOwn(h.members, uid) ? h.members[uid] : undefined;
       onChange(role ? { ...h, myRole: role } : null);
     },
-    (e) => console.warn("watchHousehold failed", e),
+    // Removed from the household: the rules end the listener with permission-denied, which means
+    // "no longer a member" (P43 final review). Other errors (offline) keep what is on screen.
+    (e) => {
+      if ((e as { code?: unknown } | null)?.code === "permission-denied") onChange(null);
+      else console.warn("watchHousehold failed", e);
+    },
   );
 }
 

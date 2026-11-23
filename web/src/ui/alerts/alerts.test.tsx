@@ -849,3 +849,23 @@ describe("P43 art and sounds on the phone", () => {
   });
 });
 
+describe("a stuck send does not freeze the box (P43 final review)", () => {
+  afterEach(() => vi.useRealTimers());
+  it("'Sending to Dana…' still follows the detail screen's clock and ends after the escalation window", () => {
+    vi.useFakeTimers();
+    let t = NOW;
+    const profiles = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u2", displayName: "Dana" }]);
+      return () => {};
+    });
+    const hh = { members: { u1: "primary" as const, u2: "secondary" as const }, settings: { unattendedWindowSec: 120, escalateAfterSec: 60 }, myRole: "primary" as const };
+    detail("/alerts/u1/e1", baseEvent({ actions: [{ type: "escalate" }], createdAt: Timestamp.fromMillis(NOW - 120_000) }), {
+      household: hh, watchProfiles: profiles, now: () => t,
+    });
+    expect(screen.getByText(/Sending to Dana/)).toBeTruthy();
+    t = NOW + 2 * 3_600_000;
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(screen.queryByText(/Sending to Dana/)).toBeNull();
+  });
+});
+
