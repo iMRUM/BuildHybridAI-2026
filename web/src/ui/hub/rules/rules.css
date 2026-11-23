@@ -60,3 +60,6 @@
 
 /* P43 critique: section headings in the serif, like every heading. */
 .rules-group h3 { font-family: var(--font-serif); font-weight: 600; }
+
+/* P43 critique pass 2: red is for live danger, so a switched-off rule shows its severity muted. */
+.rule-row.off .sev { color: var(--muted); }

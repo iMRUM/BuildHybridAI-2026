@@ -325,7 +325,7 @@ describe("detail", () => {
   it("shows uploading, stayed-home and expired states", async () => {
     const push = { type: "push" } as never;
     const a = detail("/alerts/u1/e1", event({ actions: [push], createdAt: Timestamp.fromMillis(NOW - 5_000) }));
-    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    expect(await screen.findByText("The picture is on its way…")).toBeTruthy();
     a.unmount();
 
     const b = detail("/alerts/u1/e1", event({ actions: [] }));
@@ -414,11 +414,11 @@ describe("detail", () => {
   it("shows clip uploading for a fresh escalate event, nothing for push-only, and expired", async () => {
     const at = Timestamp.fromMillis(NOW - 5_000);
     const a = detail("/alerts/u1/e1", event({ actions: [{ type: "escalate" }], createdAt: at }));
-    expect(await screen.findByText("Clip uploading…")).toBeTruthy();
+    expect(await screen.findByText("The video clip is on its way…")).toBeTruthy();
     a.unmount();
 
     const b = detail("/alerts/u1/e1", event({ actions: [{ type: "push" }], createdAt: at }));
-    await screen.findByText("Snapshot uploading…");
+    await screen.findByText("The picture is on its way…");
     expect(screen.queryByText(/Clip/)).toBeNull();
     expect(document.querySelector("video")).toBeNull();
     b.unmount();
@@ -433,10 +433,10 @@ describe("detail", () => {
     const push = { type: "push" } as never;
     const at = Timestamp.fromMillis(NOW - 5_000);
     const v = detail("/alerts/u1/e1", event({ actions: [push], createdAt: at }), { loadSnapshot });
-    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    expect(await screen.findByText("The picture is on its way…")).toBeTruthy();
     v.push(event({ actions: [push], createdAt: at, snapshotPath: "households/u1/events/e1/snapshot.jpg" }));
     await waitFor(() => expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:live"));
-    expect(screen.queryByText("Snapshot uploading…")).toBeNull();
+    expect(screen.queryByText("The picture is on its way…")).toBeNull();
   });
 
   it("shows an error when the snapshot loader rejects", async () => {

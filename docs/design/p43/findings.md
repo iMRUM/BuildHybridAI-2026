@@ -172,6 +172,51 @@ Every finding was checked against the screenshot and the code before acting. 35 
 | R94 | medium | signin-light | The 'Continue as guest' button has a very faint outline and near-identical fill against the parchment backg… | fixed `a2727b3` (stronger edge on the guest button) |
 | R95 | low | signin-light | The subtitle omits the signature privacy reassurance recommended for the first screen, describing only surv… | rejected: the demo button and footer line arrive with P14 (owner, P40) |
 
+## Gemini critique, pass 2 (`critique-2.json`, after screenshots of the hub and the phone alert, 38 findings)
+
+Mostly repeats of pass 1. 4 fixed, 34 rejected with the reason.
+
+| # | sev | screen | finding (shortened) | status |
+|---|---|---|---|---|
+| S0 | high | alert-detail-dark | The screen includes desktop hub session controls ('Guest', 'Switch mode', 'Sign out') and a bare underlined… | rejected: one header on every screen (see pass 1) |
+| S1 | high | alert-detail-dark | The metadata ('Kitchen · 7:19') and description text inside the red banner are rendered in semi-transparent… | rejected: the red block text is --crit-fg, no transparency (5.59:1) |
+| S2 | high | alert-detail-dark | 'Snapshot uploading...' and 'Clip uploading...' are displayed as raw text strings without an image containe… | rejected: seeded event (H10); wording made calmer, see #4 |
+| S3 | medium | alert-detail-dark | The 'Add one' action inside the escalation card is an inline text link with an inadequate touch target (und… | rejected: "Add one" is a 44 px target since P42 |
+| S4 | low | alert-detail-dark | 'Snapshot uploading...' and 'Clip uploading...' read as technical debug status strings rather than calm, hu… | fixed (pass 2 commit) ("The picture is on its way…") |
+| S5 | high | alert-detail-light | The snapshot is rendered as bare technical status text ('Snapshot uploading...', 'Clip uploading...') direc… | rejected: seeded event (H10) |
+| S6 | medium | alert-detail-light | 'All alerts' is rendered as a plain text link placed awkwardly above the full-width alert banner, with a to… | rejected: the back link is 44 px tall |
+| S7 | medium | alert-detail-light | Desktop hub session controls ('Guest', 'Switch mode', 'Sign out') are shown at the top of a phone alert scr… | rejected: one header on every screen (see pass 1) |
+| S8 | low | alert-detail-light | Separate text strings ('Snapshot uploading...', 'Clip uploading...') expose raw technical upload operations… | fixed (pass 2 commit) |
+| S9 | medium | alerts-feed-dark | The badge text reads 'On the laptop' instead of the established terminology 'On this laptop'. | rejected: "the laptop" on the phone (P42) |
+| S10 | medium | alerts-feed-dark | The non-critical alert card has a bright amber border, which elevates a routine pet event into high urgency… | rejected: unanswered-warning bar (P42) |
+| S11 | medium | alerts-feed-dark | Card titles ('Unattended fire', 'Cat on the counter') and room names ('Kitchen') are rendered in Atkinson H… | rejected: brief §1 (Literata for headings and tile room names) |
+| S12 | low | alerts-feed-dark | The room name 'Kitchen' immediately follows the title with only an unstyled space, causing it to read as ru… | rejected: title and room are separate spans with a gap |
+| S13 | low | alerts-feed-dark | 'Switch mode' is styled as an underlined text link while 'Sign out' is an outlined pill button, creating mi… | rejected: one header on every screen (see pass 1) |
+| S14 | low | alerts-feed-dark | The switch control is placed to the left of the 'UI sounds' label rather than following standard mobile lay… | rejected: switch-then-label is the app's control pattern |
+| S15 | high | alerts-feed-light | Alert titles ('Unattended fire', 'Cat on the counter') and room names ('Kitchen') are rendered in Atkinson … | rejected: brief §1 |
+| S16 | high | alerts-feed-light | 'Switch mode' is rendered as a tight text link with a touch target height well below the mandatory 44 px mi… | rejected: 44 px phone targets since `a2727b3` |
+| S17 | medium | alerts-feed-light | The verdict badge reads 'On the laptop' instead of the required copy 'On this laptop'. | rejected: P42 wording |
+| S18 | medium | alerts-feed-light | Cards 2 and 3 display irregular, asymmetric borders/drop shadows (Card 2 has a red top/left border with dar… | rejected: not so at full size (inset bar follows the corner) |
+| S19 | medium | alerts-feed-light | The 'Cloud confirmed' and 'On the laptop' badges have white fills with colored outlines that resemble click… | rejected: badges have --device-bg / --cloud-bg fills |
+| S20 | high | hub-add-camera | The camera addition inputs float directly on the dark background without a card container or section header… | rejected: the form is inside a card |
+| S21 | high | hub-add-camera | Multiple input mechanisms ('Scan devices', 'or a video file', 'or a video URL', 'or an RTSP camera via go2r… | rejected: redesign, out of scope |
+| S22 | medium | hub-add-camera | 'Sign in with Google to pair a phone' is placed immediately beside the 'Phone camera' radio button without … | rejected: the note sits next to the option it explains |
+| S23 | low | hub-add-camera | The placeholder text 'https://example.com/clip.n' is truncated within the input box. | fixed (pass 2 commit) ("Link to an .mp4…") |
+| S24 | low | hub-add-camera | The 'Fake data' debug pill is displayed prominently in the primary navigation next to 'Gemini Nano ready'. | rejected: dev-only pill |
+| S25 | medium | hub-empty | The large hybrid count numbers ('0') are rendered in a geometric sans-serif typeface rather than the specif… | rejected: counts are Literata |
+| S26 | medium | hub-empty | The empty state content (illustration, heading, description, and button) is cramped into the left third of … | rejected: first-run state (H9) |
+| S27 | medium | hub-empty | A raw, unstyled HTML checkbox for 'Read critical alerts aloud' is placed directly between pill buttons in t… | rejected: the read-aloud toggle is a labelled pill (P35) |
+| S28 | medium | hub-empty | Confusing and redundant audio controls: a 'Sound off' button, a 'Sounds' navigation button, and a warning b… | rejected: the pill states this tab's audio; the banner says how to fix it |
+| S29 | low | hub-empty | Duplicate primary '+ Add a camera' call-to-action buttons are shown simultaneously in the top toolbar and i… | rejected: an empty state repeats its one action |
+| S30 | low | hub-empty | 'Guest' and 'Switch mode' visually collide with minimal spacing and no delimiter or role badge styling. | rejected: one header on every screen (see pass 1) |
+| S31 | low | hub-empty | The 'Fake data' pill uses a vivid yellow fill that commands high visual prominence directly adjacent to the… | rejected: dev-only pill |
+| S32 | high | hub-rules-open | The connector line between cloud confirmations and frames exported is rendered as a blue dashed line rather… | rejected: brief §6 |
+| S33 | medium | hub-rules-open | The third pool of the hybrid strip ('frames left the home') is pushed tightly against and visually clipped … | rejected: the drawer overlays by design (P15) |
+| S34 | medium | hub-rules-open | Metadata strings under each rule run together without delimiters between the verification source, target sc… | rejected: the parts are separated by middots |
+| S35 | medium | hub-rules-open | The 'Critical' tag on rule definitions uses red text on dormant and disabled configuration rows, violating … | fixed (pass 2 commit) (muted on switched-off rules) |
+| S36 | medium | hub-rules-open | A 'Sound on' toggle is placed in the hub toolbar, conflicting with the mandate that UI sounds belong only o… | rejected: it is the tab's audio state |
+| S37 | low | hub-rules-open | A bright yellow 'Fake data' developer badge is rendered in the hub header with high contrast, competing wit… | rejected: dev-only pill |
+
 ## Checked and passing (guidelines)
 
 icon buttons labelled; no `div onClick`; no `autoFocus`; no `transition: all`; no `...`; `touch-action`, tap highlight, `overscroll-behavior: contain` on drawer and timeline, `content-visibility` on long event lists, `color-scheme`, `theme-color`, balanced headings, `tabular-nums`, font preload with `swap`, `role="status"`/`alert` on async updates (26 sites), one `h1` per screen.

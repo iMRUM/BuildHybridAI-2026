@@ -120,7 +120,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
               or a video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
             <label>
-              or a video URL <input name="videoUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/clip.mp4…" />
+              or a video URL <input name="videoUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link to an .mp4…" />
             </label>
           </div>
           <div className="add-row">

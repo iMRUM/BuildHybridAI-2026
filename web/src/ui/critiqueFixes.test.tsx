@@ -51,4 +51,13 @@ describe("critique fixes (P43)", () => {
   it("drawer section headings use the serif", () => {
     expect(read("ui/hub/rules/rules.css")).toMatch(/\.rules-group h3\s*\{[^}]*font-family:\s*var\(--font-serif\)/);
   });
+
+  it("pass 2: a switched-off rule's severity is muted, so red stays for live danger", () => {
+    expect(read("ui/hub/rules/rules.css")).toMatch(/\.rule-row\.off \.sev\s*\{[^}]*color:\s*var\(--muted\)/);
+  });
+
+  it("pass 2: the video URL placeholder fits its field", () => {
+    expect(read("ui/hub/AddSourcePanel.tsx")).toMatch(/placeholder="Link to an \.mp4…"/);
+  });
 });
+

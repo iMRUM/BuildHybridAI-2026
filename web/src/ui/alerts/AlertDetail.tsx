@@ -219,7 +219,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
       <CheckinLine ev={ev} now={now} />
       <div className="snapshot">
         {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />}
-        {snap.kind === "uploading" && <p className="muted">Snapshot uploading…</p>}
+        {snap.kind === "uploading" && <p className="muted">The picture is on its way…</p>}
         {snap.kind === "stayed-home" && <p className="muted">No snapshot — this event's image stayed in the home.</p>}
         {snap.kind === "expired" && <p className="muted">Snapshot expired (deleted after 7 days).</p>}
         {snap.kind === "error" && <p className="error">Couldn't load the snapshot: {snap.message}</p>}
@@ -237,7 +237,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
               aria-label={`Clip: ${ev.ruleName} in ${ev.room}`}
             />
           )}
-          {clip.kind === "uploading" && <p className="muted">Clip uploading…</p>}
+          {clip.kind === "uploading" && <p className="muted">The video clip is on its way…</p>}
           {clip.kind === "expired" && <p className="muted">Clip expired (deleted after 7 days).</p>}
           {clip.kind === "error" && <p className="error">Couldn't load the clip: {clip.message}</p>}
         </div>
