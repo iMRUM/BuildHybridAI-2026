@@ -20,7 +20,7 @@ import { PresenceTracker } from "../../rules/presence";
 import { StillnessTracker } from "../../rules/stillness";
 import type { LiveSource } from "../../sources/types";
 import type { FrameCandidate, Pipeline } from "../../triggers";
-import { cloudFramesFor, decide, toCloudVerdict, type CloudVerifier } from "../cloud";
+import { cloudFramesFor, decide, toCloudVerdict, type Box, type CloudVerifier } from "../cloud";
 import { AudioCoordinator } from "./audio";
 import { blobToBase64 as defaultBlobToBase64, framesFromBlobs } from "./blob";
 import { CloudCaps, cloudStop, STOP_REASON, VisionConsent, type CloudStop, type Consent, type KV } from "./cap";
@@ -404,7 +404,13 @@ export function createRouter(deps: RouterDeps): Router {
       record({ ...base(c), where, kind, ruleIds: s.ruleIds, outcome: s.outcome, latencyMs: null, framesSent: 0 });
     // Record from the on-device match, not every trigger: idle heartbeats must not encode video.
     if (out.candidates.some((x) => shouldUploadClip(x.rule.actions))) startClip(a.source, now());
-    for (const cand of out.candidates) void write(cand, source, c, recent, vision);
+    // P74: a vision event keeps its own question's rule boxes plus every person box.
+    const boxesFor = (ruleId: string): Box[] | undefined => {
+      if (!wantBoxes) return undefined;
+      const ids = questions.find((q) => q.ruleIds.includes(ruleId))?.ruleIds ?? [ruleId];
+      return (parsed.value.boxes ?? []).filter((b) => b.kind === "person" || (b.ruleId !== undefined && ids.includes(b.ruleId)));
+    };
+    for (const cand of out.candidates) void write(cand, source, c, recent, vision, boxesFor(cand.rule.id));
   }
 
   function savePresence(): void {
@@ -420,7 +426,7 @@ export function createRouter(deps: RouterDeps): Router {
     );
   }
 
-  async function write(cand: VisualCandidate, source: Source, c: FrameCandidate, recent: Blob[], vision: boolean): Promise<void> {
+  async function write(cand: VisualCandidate, source: Source, c: FrameCandidate, recent: Blob[], vision: boolean, visionBoxes?: Box[]): Promise<void> {
     const { rule, device, unattended, localText } = cand;
     const logErr = (err: unknown) =>
       record({ ...base(c), where: "cloud", kind: "confirm", ruleIds: [rule.id], outcome: "error", latencyMs: null, reason: message(err), framesSent: 0 });
@@ -428,7 +434,8 @@ export function createRouter(deps: RouterDeps): Router {
     const held = holdClip(rule, source);
     try {
       if (vision) {
-        const { personPresent: _p, ...cloud } = device;
+        const { personPresent: _p, ...verdict } = device;
+        const cloud = visionBoxes && visionBoxes.length > 0 ? { ...verdict, boxes: visionBoxes } : verdict;
         const id = await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText });
         snap(id, rule, source, c.jpeg);
         clip(id, rule, source, held);
@@ -486,11 +493,13 @@ export function createRouter(deps: RouterDeps): Router {
       emitConfirmed(id, rule, source, localText);
       return;
     }
+    // P74: the boxes travel with the verdict write that already happens (box-enabled tiles only).
+    const verdict = wantBoxes && r.boxes && r.boxes.length > 0 ? { ...toCloudVerdict(r), boxes: r.boxes } : toCloudVerdict(r);
     if (outcome === "confirmed") {
-      await repos.recordCloudVerdict(id, toCloudVerdict(r), "confirmed", r.alertText || localText);
+      await repos.recordCloudVerdict(id, verdict, "confirmed", r.alertText || localText);
       clip(id, rule, source, held);
       emitConfirmed(id, rule, source, r.alertText || localText);
-    } else await repos.recordCloudVerdict(id, toCloudVerdict(r), "dismissed");
+    } else await repos.recordCloudVerdict(id, verdict, "dismissed");
   }
 
   // ---- availability -------------------------------------------------------

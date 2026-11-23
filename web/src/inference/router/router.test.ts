@@ -1311,14 +1311,72 @@ describe("createRouter: boxes (P72)", () => {
     expect(vision.boxesAt).toBe(von.getNow());
   });
 
-  it("boxes never reach Firestore", async () => {
-    const c = await confirmRun(true);
-    const v = await visionRun(true);
-    for (const t of [c, v]) {
+  it("toggle off writes today's events and verdicts (no boxes key) (P74)", async () => {
+    for (const t of [await confirmRun(false), await visionRun(false)]) {
       expect(t.events.length).toBeGreaterThan(0);
       expect(JSON.stringify(t.events)).not.toContain('"boxes"');
       expect(JSON.stringify(t.verdicts)).not.toContain('"boxes"');
     }
+  });
+
+  it("toggle on writes the confirm's boxes with the verdict, not at the pending create (P74)", async () => {
+    const t = await confirmRun(true);
+    expect(t.verdicts).toHaveLength(1);
+    expect(t.verdicts[0].cloud.boxes).toEqual([flame]);
+    expect(JSON.stringify(t.events)).not.toContain('"boxes"');
+  });
+
+  it("a box-enabled confirm whose reply has no boxes writes no boxes key (P74)", async () => {
+    const t = setup({ visual: (async (i: VisualInput) => ({ ...cloudOk(i.rule.id, true), boxes: [] })) as never });
+    await t.router.start();
+    t.attach();
+    t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verdicts).toHaveLength(1);
+    expect(t.verdicts[0].cloud).not.toHaveProperty("boxes");
+  });
+
+  it("a capped box-enabled confirm writes no verdict and no boxes (P74)", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 0, calls: 500 }));
+    const t = setup({ kv, visual: boxedVerifier as never });
+    await t.router.start();
+    t.attach();
+    t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+    expect(t.verdicts).toHaveLength(0);
+    expect(t.failOpen).toHaveLength(1);
+  });
+
+  it("toggle on gives a vision event its own rule's boxes plus every person (P74)", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.router.setBoxes("cam1", true);
+    t.setReply(
+      JSON.stringify({
+        peopleVisible: 0,
+        people: [{ label: "person", box_2d: [50, 600, 900, 800] }],
+        answers: [
+          { q: 1, match: true, confidence: 0.96, note: "flames", boxes: [{ label: "flame", box_2d: [100, 100, 300, 300] }] },
+          { q: 2, match: false, confidence: 0.01, note: "", boxes: [{ label: "other", box_2d: [400, 400, 500, 500] }] },
+          { q: 3, match: false, confidence: 0.01, note: "", boxes: [] },
+        ],
+      }),
+    );
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    const ev = t.events.find((e) => e.cloud)!;
+    expect(ev.cloud!.boxes?.map((b) => `${b.kind}:${b.label}`)).toEqual(["rule:flame", "person:person"]);
   });
 
   it("detach forgets the flag", async () => {
