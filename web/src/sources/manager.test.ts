@@ -120,4 +120,69 @@ describe("SourceManager", () => {
     const loaded = await new SourceManager(repo, { storage }).load();
     expect(loaded[0].status()).toBe("idle");
   });
+
+  describe("addStream", () => {
+    const base = { name: "Yard", room: "Yard", audio: true, go2rtcUrl: "http://localhost:1984" };
+    const mk = (probeResult: boolean) => {
+      const repo = memRepo();
+      const storage = memStorage();
+      const probe = vi.fn(async () => probeResult);
+      return { repo, storage, probe, m: new SourceManager(repo, { storage, probe }) };
+    };
+
+    it("a relay URL saves an rtsp doc with no URL and binds {go2rtcUrl, streamUrl}", async () => {
+      const { repo, storage, probe, m } = mk(true);
+      const s = await m.addStream({ ...base, url: "rtmp://127.0.0.1:1935/feed" });
+      const doc = repo.docs.get(s.id);
+      expect(doc).toEqual({ name: "Yard", room: "Yard", kind: "rtsp", modalities: ["video", "audio"] });
+      expect(JSON.stringify(doc)).not.toMatch(/rtmp|1935/);
+      expect(loadBindings(storage)[s.id]).toEqual({ go2rtcUrl: "http://localhost:1984", streamUrl: "rtmp://127.0.0.1:1935/feed" });
+      expect(probe).not.toHaveBeenCalled();
+    });
+
+    it("a direct HLS URL that plays saves a file doc bound to fileUrl", async () => {
+      const { repo, storage, probe, m } = mk(true);
+      const url = "https://cdn.example/live/index.m3u8";
+      const s = await m.addStream({ ...base, url });
+      expect(probe).toHaveBeenCalledWith(url);
+      expect(repo.docs.get(s.id)).toEqual({ name: "Yard", room: "Yard", kind: "file", modalities: ["video", "audio"] });
+      expect(JSON.stringify(repo.docs.get(s.id))).not.toMatch(/m3u8|example/);
+      expect(loadBindings(storage)[s.id]).toEqual({ fileUrl: url });
+    });
+
+    it("a direct candidate that fails the probe falls back to the relay", async () => {
+      const { repo, storage, m } = mk(false);
+      const url = "http://127.0.0.1:8089/live.m3u8";
+      const s = await m.addStream({ ...base, url });
+      expect(repo.docs.get(s.id)?.kind).toBe("rtsp");
+      expect(loadBindings(storage)[s.id]).toEqual({ go2rtcUrl: "http://localhost:1984", streamUrl: url });
+    });
+
+    it("audio off gives video-only modalities on both routes", async () => {
+      const { repo, m } = mk(true);
+      const a = await m.addStream({ ...base, audio: false, url: "rtsp://h/1" });
+      const b = await m.addStream({ ...base, audio: false, url: "https://h/a.mp4" });
+      expect(repo.docs.get(a.id)?.modalities).toEqual(["video"]);
+      expect(repo.docs.get(b.id)?.modalities).toEqual(["video"]);
+    });
+
+    it("trims the URL and keeps credentials only in the local binding", async () => {
+      const { repo, storage, m } = mk(true);
+      const s = await m.addStream({ ...base, url: "  rtsp://u:pw@h/1 " });
+      expect(JSON.stringify(repo.docs.get(s.id))).not.toMatch(/pw|u:|h\/1/);
+      expect(loadBindings(storage)[s.id]?.streamUrl).toBe("rtsp://u:pw@h/1");
+    });
+
+    it("refuses an unsupported URL and saves nothing", async () => {
+      const { repo, m } = mk(true);
+      await expect(m.addStream({ ...base, url: "ftp://h/x" })).rejects.toThrow("give an rtsp://, rtmp:// or http(s):// stream URL");
+      expect(repo.docs.size).toBe(0);
+    });
+
+    it("refuses a relay URL with an empty go2rtc address", async () => {
+      const { repo, m } = mk(true);
+      await expect(m.addStream({ ...base, go2rtcUrl: " ", url: "rtsp://h/1" })).rejects.toThrow("give the go2rtc address");
+      expect(repo.docs.size).toBe(0);
+    });
+  });
 });
