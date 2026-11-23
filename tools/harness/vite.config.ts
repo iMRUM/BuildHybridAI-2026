@@ -50,15 +50,17 @@ export default defineConfig({
           if (req.method !== "POST") return next();
           const { mkdirSync, writeFileSync } = await import("node:fs");
           const { resolve } = await import("node:path");
-          const { safePngName } = await import("./src/boxes");
-          const name = safePngName(decodeURIComponent((req.url ?? "/").split("?")[0]).replace(/^\/+/, ""));
+          const { MAX_PNG_BYTES, parsePngName, readBody } = await import("./src/savePng");
+          const name = parsePngName(req.url);
           if (!name) {
             res.statusCode = 400;
             return res.end("bad name");
           }
-          const chunks: Buffer[] = [];
-          for await (const c of req) chunks.push(c as Buffer);
-          const body = Buffer.concat(chunks);
+          const body = await readBody(req as AsyncIterable<Buffer>, MAX_PNG_BYTES);
+          if (!body) {
+            res.statusCode = 413;
+            return res.end("too large");
+          }
           if (body.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
             res.statusCode = 400;
             return res.end("not PNG");
