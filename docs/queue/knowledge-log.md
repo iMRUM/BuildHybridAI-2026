@@ -929,3 +929,19 @@ Dated entries, newest last. Grep, do not read whole.
 - **Tests:** web 1749 passed + 1 expected fail; tsc clean. Live: RTSP, RTMP and relayed HLS each fired cloud-confirmed fire; direct HLS with go2rtc stopped too; the start hint shows when go2rtc is down.
 - **Blockers:** none. **Owner owes:** nothing.
 - **Candidate follow-up:** go2rtc's `api.origin: "*"` (from P17) lets any page call go2rtc, which now holds pasted camera URLs while it runs; tighten the origin to the hub's origins, or document it. Deferred minors are in P71's Log.
+
+## 2026-11-23: P73 done (go2rtc origin guard)
+
+- **What changed:** `tools/go2rtc/run.sh` now starts go2rtc on an internal port (127.0.0.1:11984) behind `tools/go2rtc/guard.py` on 127.0.0.1:1984.
+  - Only the hub's web origins may call it (dev 5173/5177, hosted `web.app`/`firebaseapp.com`, plus `GO2RTC_ALLOWED_ORIGINS`).
+  - Other sites get 403, including Origin-less `<img>`/no-cors/link requests, caught by `Sec-Fetch-Site`.
+  - DNS-rebinding names and `0.0.0.0` get 421.
+  - Local tools with no Origin still pass. The hub's code is unchanged.
+- **Learned:**
+  - go2rtc 1.9.15's `api.origin` is all or nothing.
+  - go2rtc GET endpoints (`/api/frame.jpeg?src=…`) create sources, including `exec:`, so blocking cross-origin fetches alone is not enough.
+  - Chrome sends no Sec-Fetch-* to non-trustworthy origins, so a Host check is needed against DNS rebinding.
+  - Chrome's local-network permission prompt appears for a public site calling localhost.
+  - go2rtc's own page now opens by typed address or bookmark, not from links on other sites.
+- **Tests:** guard 16/16; web 1749 passed + 1 expected fail. Live: dev and hosted hub OK through the guard; a foreign origin was refused on every path.
+- **Blockers:** none. **Owner owes:** nothing. **Note:** anyone running go2rtc must now use `tools/go2rtc/run.sh` (or run `guard.py` beside go2rtc on Windows); the hub still calls `http://localhost:1984`.
