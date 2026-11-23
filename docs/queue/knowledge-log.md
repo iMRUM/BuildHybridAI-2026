@@ -945,3 +945,25 @@ Dated entries, newest last. Grep, do not read whole.
   - go2rtc's own page now opens by typed address or bookmark, not from links on other sites.
 - **Tests:** guard 16/16; web 1749 passed + 1 expected fail. Live: dev and hosted hub OK through the guard; a foreign origin was refused on every path.
 - **Blockers:** none. **Owner owes:** nothing. **Note:** anyone running go2rtc must now use `tools/go2rtc/run.sh` (or run `guard.py` beside go2rtc on Windows); the hub still calls `http://localhost:1984`.
+
+## 2026-11-23: P72 done (bounding-box overlay)
+
+- **What changed:**
+  - Hub tiles have an opt-in **Show boxes** toggle (per source, in localStorage, off by default).
+  - With it on, the cloud fire confirm and cloud-vision checks that already run also return Gemini `box_2d` boxes (rule things plus people). The tile draws them over the video with "cloud · N s ago".
+  - With it off, prompts, schemas and call counts are unchanged, and tests check this.
+  - Boxes never reach Firestore.
+  - `web/src/noMlDeps.test.ts` fails on any detector library.
+- **Learned:**
+  - Gemini Nano (Chrome Prompt API) names things correctly but cannot place boxes (spike: off target or whole-frame), so boxes are cloud-only.
+  - `gemini-3.5-flash-lite` boxes line up on the tree fire and the candle+person clip (`docs/evidence/p72/`).
+- **Tests:** web 1803 passed + 1 expected fail; harness 124 passed. **Cost:** 2 billed calls.
+- **Deferred minors** (from the final review):
+  - Before the video size is known, boxes are placed by plain percentages, which ignores the cover crop.
+  - A box decision can fall out of the 200-entry router log, and the caption then says "none yet".
+  - The off-path tests compare the default against `{boxes:false}`, not a pinned pre-P72 snapshot.
+  - The harness `/save-p72` middleware has no try/catch around the path decode and no body-size limit.
+  - The toggle is in the tile actions, not the header.
+  - The person-box colour is a literal, not a token.
+- **Blockers:** none.
+- **Owner owes:** nothing. Optional follow-ups: boxes in event snapshots and alerts (left out on purpose), and a cat clip if CC0 footage turns up.
