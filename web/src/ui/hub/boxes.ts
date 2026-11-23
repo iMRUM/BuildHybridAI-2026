@@ -32,3 +32,8 @@ export function coverRect(box: Box["box"], video: Size, el: Size): Rect | null {
 export function latestBoxes(byId: HubRouterSnapshot["latestBoxes"] | null, sourceId: string): { boxes: Box[]; at: number } | null {
   return byId?.[sourceId] ?? null;
 }
+
+/** P76: the box labels as captions say them, in box order, each once ("flame, person"). */
+export function boxLabels(boxes: Box[]): string {
+  return [...new Set(boxes.map((b) => b.label))].join(", ");
+}

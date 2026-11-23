@@ -11,6 +11,7 @@ import { whereBadge } from "./where";
 import { FilmIcon, MicIcon, NetCamIcon, PhoneIcon, WebcamIcon } from "./icons";
 import type { Box } from "../../inference/cloud/boxes";
 import { BoxOverlay } from "./BoxOverlay";
+import { boxLabels } from "./boxes";
 
 type Props = {
   view: HubSourceView;
@@ -200,7 +201,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
         {canBox && boxesOn && view.status === "live" && (
           <div className="tile-boxes-caption muted small">
-            {shown ? `cloud · ${ago(shown.at, now)}` : `Boxes come from cloud checks, none yet${nanoPath ? " (on-device checks don't draw boxes)" : ""}`}
+            {shown ? ["cloud", boxLabels(shown.boxes), ago(shown.at, now)].filter(Boolean).join(" · ") : `Boxes come from cloud checks, none yet${nanoPath ? " (on-device checks don't draw boxes)" : ""}`}
           </div>
         )}
         {view.error && view.status !== "error" && (

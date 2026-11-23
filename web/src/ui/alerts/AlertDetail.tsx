@@ -8,6 +8,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db, storage } from "../../firebase/app";
 import { decodeBoxes } from "../../rules/boxCodec";
 import { BoxOverlay } from "../hub/BoxOverlay";
+import { boxLabels } from "../hub/boxes";
 import { ackEvent, type watchEvent as watchEventFn } from "../../rules/eventsRepo";
 import { DEFAULT_SETTINGS, type AckKind, type EventDoc } from "../../rules/model";
 import type { Household } from "../../household/household";
@@ -229,7 +230,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
               {/* The image is shown whole (not cropped), so plain 0..1000 percentages line up. */}
               {boxes.length > 0 && <BoxOverlay boxes={boxes} video={null} fit="whole" />}
             </div>
-            {boxes.length > 0 && <p className="muted box-caption">Boxes from the cloud check</p>}
+            {boxes.length > 0 && <p className="muted box-caption">{`Boxes from the cloud check: ${boxLabels(boxes)}`}</p>}
           </>
         )}
         {snap.kind === "uploading" && <p className="muted">The picture is on its way…</p>}

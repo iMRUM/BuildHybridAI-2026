@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../inference/cloud/boxes";
-import { coverRect, latestBoxes } from "./boxes";
+import { boxLabels, coverRect, latestBoxes } from "./boxes";
 
 describe("coverRect", () => {
   it("maps a full box on a same-aspect video to the whole element", () => {
@@ -42,5 +42,15 @@ describe("latestBoxes", () => {
   it("is null for a source with no boxes, or with no router", () => {
     expect(latestBoxes({}, "s1")).toBeNull();
     expect(latestBoxes(null, "s1")).toBeNull();
+  });
+});
+
+describe("boxLabels (P76)", () => {
+  const b = (label: string, kind: Box["kind"] = "rule"): Box => ({ label, box: [0, 0, 10, 10], kind });
+  it("lists labels in box order, each once", () => {
+    expect(boxLabels([b("flame"), b("person", "person"), b("person", "person")])).toBe("flame, person");
+  });
+  it("is empty for no boxes", () => {
+    expect(boxLabels([])).toBe("");
   });
 });

@@ -110,6 +110,25 @@ describe("SourceTile boxes (P72)", () => {
     expect(screen.getByText(/^cloud · /)).toBeInTheDocument();
   });
 
+  it("names the boxes in the caption (P76)", () => {
+    tile({ boxesOn: true, boxes: { boxes: [flame, person], at: 8_000 } });
+    expect(screen.getByText("cloud · flame, person · 12 s ago")).toBeInTheDocument();
+  });
+
+  it("an empty box list says only where and when (P76)", () => {
+    tile({ boxesOn: true, boxes: { boxes: [], at: 8_000 } });
+    expect(screen.getByText("cloud · 12 s ago")).toBeInTheDocument();
+  });
+
+  it("a live video that never reports its size draws no box but keeps the caption (P76)", () => {
+    unmeasure();
+    unmeasure = () => {};
+    const { container } = tile({ boxesOn: true, boxes: { boxes: [flame], at: 8_000 } });
+    expect(container.querySelector("video")?.videoWidth).toBe(0);
+    expect(container.querySelector(".box")).toBeNull();
+    expect(container.querySelector(".tile-boxes-caption")?.textContent).toMatch(/^cloud · .* s ago$/);
+  });
+
   it("says boxes come from the cloud when there are none yet", () => {
     tile({ boxesOn: true, boxes: null, nanoPath: true });
     expect(screen.getByText("Boxes come from cloud checks, none yet (on-device checks don't draw boxes)")).toBeInTheDocument();

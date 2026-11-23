@@ -464,9 +464,9 @@ describe("boxes on the snapshot (P74)", () => {
 
   it("draws the cloud's labelled boxes over a loaded snapshot", async () => {
     detail("/alerts/u1/e1", event({ cloud: { ...verdict, boxes: "r|flame|100,200,500,600;p|person|0,0,900,300" } }), { loadSnapshot: loaded() });
-    await screen.findByText("Boxes from the cloud check");
+    await screen.findByText("Boxes from the cloud check: flame, person");
     // P75: said once, by the visible caption; the overlay itself is hidden from screen readers.
-    expect(screen.queryByLabelText("Boxes from the cloud check")).toBeNull();
+    expect(screen.queryByLabelText(/Boxes from the cloud check/)).toBeNull();
     const overlay = document.querySelector<HTMLElement>(".box-overlay")!;
     expect(overlay.getAttribute("aria-hidden")).toBe("true");
     const boxes = overlay.querySelectorAll<HTMLElement>(".box");
@@ -474,8 +474,13 @@ describe("boxes on the snapshot (P74)", () => {
     expect(boxes[0].className).toContain("box-rule");
     expect(boxes[1].className).toContain("box-person");
     expect(boxes[0].style).toMatchObject({ left: "20%", top: "10%", width: "40%", height: "40%" });
-    expect(screen.getByText("Boxes from the cloud check")).toBeTruthy();
+    expect(screen.getByText("Boxes from the cloud check: flame, person")).toBeTruthy();
     expect(overlay.closest(".snapshot-frame")?.querySelector("img")).toBeTruthy();
+  });
+
+  it("names two people once in the caption (P76)", async () => {
+    detail("/alerts/u1/e1", event({ cloud: { ...verdict, boxes: "p|person|0,0,500,300;p|person|0,500,900,900" } }), { loadSnapshot: loaded() });
+    expect(await screen.findByText("Boxes from the cloud check: person")).toBeTruthy();
   });
 
   it("keeps the same snapshot image when boxes arrive (P75)", async () => {
@@ -483,7 +488,7 @@ describe("boxes on the snapshot (P74)", () => {
     await waitFor(() => expect(document.querySelector(".snapshot img")).toBeTruthy());
     const img = document.querySelector(".snapshot img");
     v.push(event({ cloud: { ...verdict, boxes: "r|flame|100,200,500,600" } }));
-    await screen.findByText("Boxes from the cloud check");
+    await screen.findByText("Boxes from the cloud check: flame");
     expect(document.querySelectorAll(".snapshot img")).toHaveLength(1);
     expect(document.querySelector(".snapshot img")).toBe(img);
     expect(document.querySelector(".box-overlay")).toBeTruthy();
@@ -496,7 +501,7 @@ describe("boxes on the snapshot (P74)", () => {
       expect(document.querySelector(".box-overlay")).toBeNull();
       // P75: the frame is always there (one img either way); it holds nothing but the picture.
       expect(document.querySelector(".snapshot-frame")?.children).toHaveLength(1);
-      expect(screen.queryByText("Boxes from the cloud check")).toBeNull();
+      expect(screen.queryByText(/Boxes from the cloud check/)).toBeNull();
       v.unmount();
     }
   });
