@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../inference/cloud/boxes";
 import { coverRect, latestBoxes } from "./boxes";
-import type { HubDecision } from "./routerPort";
 
 describe("coverRect", () => {
   it("maps a full box on a same-aspect video to the whole element", () => {
@@ -34,31 +33,14 @@ describe("coverRect", () => {
 
 describe("latestBoxes", () => {
   const flame: Box = { label: "flame", box: [1, 2, 3, 4], kind: "rule" };
-  const d = (o: Partial<HubDecision>): HubDecision => ({
-    at: 1,
-    where: "cloud",
-    kind: "confirm",
-    sourceId: "s1",
-    sourceName: "Cam",
-    room: "Kitchen",
-    ruleIds: [],
-    outcome: "confirmed",
-    latencyMs: 1,
-    framesSent: 1,
-    ...o,
+
+  it("reads the router's latest boxes for the source", () => {
+    expect(latestBoxes({ s1: { boxes: [flame], at: 6 }, s2: { boxes: [], at: 8 } }, "s1")).toEqual({ boxes: [flame], at: 6 });
+    expect(latestBoxes({ s2: { boxes: [], at: 8 } }, "s2")).toEqual({ boxes: [], at: 8 });
   });
 
-  it("returns the newest decision with boxes for the source (recent is newest first)", () => {
-    const recent = [d({ at: 9, kind: "frame-check", where: "device" }), d({ at: 8, sourceId: "s2", boxes: [flame], boxesAt: 8 }), d({ at: 7, boxes: [flame], boxesAt: 6 }), d({ at: 5, boxes: [], boxesAt: 5 })];
-    expect(latestBoxes(recent, "s1")).toEqual({ boxes: [flame], at: 6 });
-  });
-
-  it("counts an empty box list as checked", () => {
-    expect(latestBoxes([d({ boxes: [], boxesAt: 4 })], "s1")).toEqual({ boxes: [], at: 4 });
-  });
-
-  it("is null with no box decisions or no decisions", () => {
-    expect(latestBoxes([d({})], "s1")).toBeNull();
+  it("is null for a source with no boxes, or with no router", () => {
+    expect(latestBoxes({}, "s1")).toBeNull();
     expect(latestBoxes(null, "s1")).toBeNull();
   });
 });

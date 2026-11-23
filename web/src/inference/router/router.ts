@@ -572,6 +572,7 @@ export function createRouter(deps: RouterDeps): Router {
         if (attached.get(id)?.offs === offs) {
           attached.delete(id);
           boxSources.delete(id);
+          stats.forgetBoxes(id);
         }
       };
     },

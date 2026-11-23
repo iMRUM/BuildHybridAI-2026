@@ -1277,6 +1277,20 @@ describe("createRouter: boxes (P72)", () => {
     return t;
   }
 
+  it("forgets a source's latest boxes when it detaches (P75)", async () => {
+    const t = setup({ visual: boxedVerifier as never });
+    await t.router.start();
+    const detach = t.attach();
+    t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.router.stats.snapshot().latestBoxes.cam1?.boxes).toEqual([flame]);
+    detach();
+    expect(t.router.stats.snapshot().latestBoxes).toEqual({});
+  });
+
   it("toggle off makes the same calls as today", async () => {
     const c = await confirmRun(false);
     expect(c.verifier.verifyVisual.mock.calls[0]).toHaveLength(1);

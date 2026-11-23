@@ -44,6 +44,7 @@ export function toHubSnapshot(s: StatsSnapshot, a: NanoAvailability): HubRouterS
     framesUploadedWithoutCause: s.framesUploadedWithoutCause,
     queueDepth: s.queueDepth,
     recent: s.log,
+    latestBoxes: s.latestBoxes,
   };
 }
 

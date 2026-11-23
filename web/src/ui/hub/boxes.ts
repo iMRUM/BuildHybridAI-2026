@@ -1,6 +1,6 @@
 // P72: pure helpers for the tile's box overlay.
 import type { Box } from "../../inference/cloud/boxes";
-import type { HubDecision } from "./routerPort";
+import type { HubRouterSnapshot } from "./routerPort";
 
 export type Size = { w: number; h: number };
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -28,8 +28,7 @@ export function coverRect(box: Box["box"], video: Size, el: Size): Rect | null {
   return { x: r2(left), y: r2(top), w: r2(right - left), h: r2(bottom - top) };
 }
 
-/** The newest boxes the router returned for this source (`recent` is newest first); null = none yet. */
-export function latestBoxes(decisions: HubDecision[] | null, sourceId: string): { boxes: Box[]; at: number } | null {
-  const d = decisions?.find((x) => x.sourceId === sourceId && x.boxes !== undefined);
-  return d ? { boxes: d.boxes!, at: d.boxesAt ?? d.at } : null;
+/** The newest boxes the router returned for this source (P75: kept apart from the log); null = none yet. */
+export function latestBoxes(byId: HubRouterSnapshot["latestBoxes"] | null, sourceId: string): { boxes: Box[]; at: number } | null {
+  return byId?.[sourceId] ?? null;
 }

@@ -166,3 +166,29 @@ describe("counterText", () => {
     );
   });
 });
+
+describe("RouterStats latest boxes (P75)", () => {
+  const flame = { label: "flame", box: [1, 2, 3, 4] as [number, number, number, number], kind: "rule" as const };
+
+  it("keeps a source's latest boxes after LOG_SIZE newer decisions", () => {
+    const { s } = setup();
+    s.record(d({ where: "cloud", kind: "confirm", sourceId: "s1", outcome: "confirmed", boxes: [flame], boxesAt: 5 }));
+    for (let i = 0; i < LOG_SIZE; i++) s.record(d({ sourceId: "s1" }));
+    expect(s.snapshot().log.some((x) => x.boxes)).toBe(false);
+    expect(s.snapshot().latestBoxes).toEqual({ s1: { boxes: [flame], at: 5 } });
+  });
+
+  it("lets a newer empty box list replace older boxes", () => {
+    const { s } = setup();
+    s.record(d({ where: "cloud", kind: "confirm", sourceId: "s1", boxes: [flame], boxesAt: 5 }));
+    s.record(d({ where: "cloud", kind: "vision", sourceId: "s1", boxes: [], at: 9 }));
+    expect(s.snapshot().latestBoxes.s1).toEqual({ boxes: [], at: 9 });
+  });
+
+  it("forgets a source's boxes", () => {
+    const { s } = setup();
+    s.record(d({ where: "cloud", kind: "confirm", sourceId: "s1", boxes: [flame], boxesAt: 5 }));
+    s.forgetBoxes("s1");
+    expect(s.snapshot().latestBoxes).toEqual({});
+  });
+});

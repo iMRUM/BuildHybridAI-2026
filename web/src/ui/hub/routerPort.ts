@@ -96,6 +96,8 @@ export type HubRouterSnapshot = {
   queueDepth: number;
   /** Newest first, at most 200. */
   recent: HubDecision[];
+  /** P75: the newest cloud boxes per source id, outliving `recent`. */
+  latestBoxes: Record<string, { boxes: Box[]; at: number }>;
   /** Why the router could not start (state "off"). */
   error?: string;
 };
@@ -136,5 +138,6 @@ export function emptySnapshot(model: HubModelStatus): HubRouterSnapshot {
     framesUploadedWithoutCause: 0,
     queueDepth: 0,
     recent: [],
+    latestBoxes: {},
   };
 }

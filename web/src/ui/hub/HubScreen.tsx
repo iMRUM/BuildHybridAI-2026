@@ -365,7 +365,7 @@ function HubBody({
               <BoxedSourceTile
                 key={v.source.id}
                 router={router}
-                boxes={latestBoxes(decisions, v.source.id)}
+                boxes={latestBoxes(snap.connected ? snap.latestBoxes : null, v.source.id)}
                 nanoPath={snap.state === "running"}
                 view={v}
                 verdict={tileVerdict(v.source, decisions, evs, rules)}

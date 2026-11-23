@@ -77,6 +77,8 @@ export type StatsSnapshot = {
   /** Escalation clips that left the home (P26), one per clip. */
   videoClipsUploaded: number;
   log: Decision[];
+  /** P75: the newest boxes per source, kept apart from the log so they outlive its 200 entries. */
+  latestBoxes: Record<string, { boxes: Box[]; at: number }>;
 };
 
 export const LOG_SIZE = 200;
@@ -108,6 +110,7 @@ export class RouterStats {
   private deviceLat: number[] = [];
   private cloudLat: number[] = [];
   private log: Decision[] = [];
+  private boxes: Record<string, { boxes: Box[]; at: number }> = {};
   private cached: StatsSnapshot | null = null;
   private subs = new Set<() => void>();
   private pending = false;
@@ -149,8 +152,17 @@ export class RouterStats {
     }
     if (d.kind === "confirm") this.frames.confirm += d.framesSent;
     if (d.kind === "vision") this.frames.vision += d.framesSent;
+    if (d.boxes !== undefined && d.sourceId !== undefined) this.boxes = { ...this.boxes, [d.sourceId]: { boxes: d.boxes, at: d.boxesAt ?? d.at } };
     this.log.unshift(d);
     if (this.log.length > LOG_SIZE) this.log.length = LOG_SIZE;
+    this.changed();
+  }
+
+  /** P75: a detached source's boxes are never drawn over whatever is attached under its id next. */
+  forgetBoxes(sourceId: string): void {
+    if (!(sourceId in this.boxes)) return;
+    const { [sourceId]: _gone, ...rest } = this.boxes;
+    this.boxes = rest;
     this.changed();
   }
 
@@ -184,6 +196,7 @@ export class RouterStats {
         framesUploadedWithoutCause: 0,
         videoClipsUploaded: this.videoClips,
         log: [...this.log],
+        latestBoxes: this.boxes,
       };
     return this.cached;
   }
