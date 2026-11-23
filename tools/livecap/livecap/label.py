@@ -55,7 +55,10 @@ def label_one(side: dict, clips: Path, rules: list[dict], caller, at: datetime |
 
 
 def done(side: dict) -> bool:
-    return "labels" in side or side.get("attempts", 0) >= MAX_ATTEMPTS
+    if "labels" in side:
+        return True
+    # Failures from an expired token were never the clip's fault: retry those.
+    return side.get("attempts", 0) >= MAX_ATTEMPTS and not str(side.get("error", "")).startswith("HTTP 401")
 
 
 def _h(seed: str, rule: str, cid: str) -> float:
@@ -155,13 +158,16 @@ def main() -> None:
         if not todo:
             time.sleep(20)
             continue
-        if time.time() - tok_at > 1800:
+        # gcloud may return a cached token close to expiry, so refresh often and at once after any 401.
+        if time.time() - tok_at > 600:
             tok, tok_at = oracle.token(), time.time()
         caller = lambda req, t=tok: oracle.call(req, t)  # noqa: E731
 
         def work(side):
             try:
                 return label_one(side, clips, rules, caller)
+            except oracle.AuthExpired:
+                return "auth"
             except oracle.RateLimited as e:
                 common.log(UNIT, f"{side['id']}: {e}")
                 return "rate"
@@ -172,6 +178,9 @@ def main() -> None:
         with ThreadPoolExecutor(WORKERS) as ex:
             results = list(ex.map(work, todo[: WORKERS * 4]))
         rate = sum(1 for r in results if r == "rate")
+        if "auth" in results:
+            common.log(UNIT, f"{results.count('auth')} calls got 401: refreshing the token")
+            tok_at = 0.0
         with calls.open("a") as f:
             for r in results:
                 if isinstance(r, dict):

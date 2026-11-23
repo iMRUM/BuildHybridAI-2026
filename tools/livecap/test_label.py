@@ -97,6 +97,18 @@ class LabelOneTest(unittest.TestCase):
         self.assertNotIn("labels", side)
 
 
+class AuthExpiryTest(LabelOneTest):
+    def test_expired_token_propagates_without_an_attempt(self):
+        def expired(req):
+            raise oracle.AuthExpired("HTTP 401")
+        with self.assertRaises(oracle.AuthExpired):
+            label.label_one(dict(self.side), self.clips, RULES, expired, BEFORE)
+
+    def test_clips_that_failed_only_on_401_are_retried(self):
+        self.assertFalse(label.done({"attempts": 3, "error": "HTTP 401: {expired}"}))
+        self.assertTrue(label.done({"attempts": 3, "error": "bad JSON"}))
+
+
 class SampleTest(unittest.TestCase):
     def clips(self, pos, neg):
         return ([{"id": f"p{i}", "labels": {"r": True}} for i in range(pos)] +

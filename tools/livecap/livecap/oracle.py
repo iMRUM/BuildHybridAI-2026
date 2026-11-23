@@ -20,6 +20,10 @@ class RateLimited(OracleError):
     pass
 
 
+class AuthExpired(RateLimited):
+    """HTTP 401: the access token expired. Retry with a fresh token; not the clip's fault."""
+
+
 INSTRUCTIONS = """You are a careful annotator building a ground-truth set from live public webcam footage.
 You get one short clip (video, and for some cameras its audio as a separate track). For each rule below, decide
 whether the rule's statement is true of this clip. Judge only what can be seen (visual rules) or heard (audio
@@ -84,6 +88,8 @@ def call(req: dict, tok: str, model: str = MODEL, timeout: int = 180) -> dict:
             return json.loads(resp.read())
     except urllib.error.HTTPError as e:
         body = e.read()[:300].decode(errors="replace")
+        if e.code == 401:
+            raise AuthExpired(f"HTTP 401: {body}") from None
         if e.code in (429, 500, 502, 503, 504):
             raise RateLimited(f"HTTP {e.code}: {body}") from None
         raise OracleError(f"HTTP {e.code}: {body}") from None
