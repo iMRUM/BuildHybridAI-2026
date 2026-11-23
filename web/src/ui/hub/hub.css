@@ -123,6 +123,16 @@
 }
 .tile-name { font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1000 auto; min-width: 0; }
 .tile-title .spacer { flex: 1 0 var(--s2); }
+.tile-title .tile-boxes-toggle { flex: none; white-space: nowrap; font-size: var(--t-sm); min-height: 36px; }
+/* P75 (owner): on a narrow tile the boxes toggle drops to its own line, so the room name keeps the header. */
+.tile-info { container: tile-info / inline-size; }
+@container tile-info (max-width: 360px) {
+  .tile-title { flex-wrap: wrap; }
+  .tile-title .tile-room { flex: 1 1 0; }
+  .tile-title .tile-name { display: none; }
+  .tile-title .spacer { flex: 0 0 var(--s2); }
+  .tile-title .tile-boxes-toggle { flex: 1 0 100%; justify-content: flex-end; text-align: right; min-height: 0; }
+}
 .tile-verdict { font-size: var(--t-md); }
 .tile-verdict .muted { font-size: var(--t-sm); }
 .tone-ok > span:first-child { color: var(--fg); }

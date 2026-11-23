@@ -186,6 +186,12 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
               {badge.label}
             </span>
           )}
+          {canBox && (
+            // P72 spec / P75: the per-tile switch sits in the header, next to the badge.
+            <button className="link tile-boxes-toggle" aria-pressed={boxesOn} onClick={() => onToggleBoxes!(!boxesOn)}>
+              {boxesOn ? "Hide boxes" : "Show boxes"}
+            </button>
+          )}
         </div>
         <div className={`tile-verdict tone-${verdict.tone}`}>
           <span>{verdict.text}</span>
@@ -205,11 +211,6 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
         )}
         {showQr && hid && <PairPhoneQr url={joinUrl(origin ?? joinOrigin(), { hid, sourceId: s.id })} toDataUrl={toDataUrl} {...(mintCode !== undefined && { mintCode })} />}
         <div className="tile-actions">
-          {canBox && (
-            <button className="link" aria-pressed={boxesOn} onClick={() => onToggleBoxes!(!boxesOn)}>
-              {boxesOn ? "Hide boxes" : "Show boxes"}
-            </button>
-          )}
           {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
           {isWebRtcSource(s) && hid && (
             <button className="link" onClick={() => setShowQr((x) => !x)}>

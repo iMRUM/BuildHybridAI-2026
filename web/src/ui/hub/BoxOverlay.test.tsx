@@ -130,6 +130,13 @@ describe("SourceTile boxes (P72)", () => {
     expect(onToggleBoxes).toHaveBeenLastCalledWith(false);
   });
 
+  it("puts the boxes toggle in the tile header (P75)", () => {
+    tile({ boxesOn: false });
+    const btn = screen.getByRole("button", { name: "Show boxes" });
+    expect(btn.closest(".tile-title")).not.toBeNull();
+    expect(btn.closest(".tile-actions")).toBeNull();
+  });
+
   it("has no toggle on audio-only tiles", () => {
     tile({ view: view(["audio"]) });
     expect(screen.queryByRole("button", { name: /boxes/ })).toBeNull();
