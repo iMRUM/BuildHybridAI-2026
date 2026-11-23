@@ -63,8 +63,8 @@ export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final", Partia
   final: [{ label: "final" }],
 };
 
-/** The quota project is free until Mon 2026-11-23 23:59:59 PT (PST, UTC−8); after that it bills. */
-export const QUOTA_ENDS_MS = Date.parse("2026-11-24T07:59:59Z");
+/** The quota project is free until Sun 2026-11-22 23:59:59 PT (PST, UTC−8); after that it bills. */
+export const QUOTA_ENDS_MS = Date.parse("2026-11-23T07:59:59Z");
 export const quotaOpen = (nowMs: number): boolean => nowMs <= QUOTA_ENDS_MS;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

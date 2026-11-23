@@ -5,7 +5,7 @@ A local Chrome page that grades the text assistants (spec §10.3) on Gemini Nano
 ## Run
 
 ```bash
-npm --prefix web run texteval:quota   # http://localhost:5181, quota project (free until Mon 2026-11-23 23:59 PT)
+npm --prefix web run texteval:quota   # http://localhost:5181, quota project (free until Sun 2026-11-22 23:59 PT (Mon 00:00 PT))
 npm --prefix web run texteval         # judged project: cloud runs need "main project" ticked
 npm --prefix web run test:texteval    # type check + unit tests (no live calls)
 ```

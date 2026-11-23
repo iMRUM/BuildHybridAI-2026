@@ -9,7 +9,7 @@ A local Chrome page that measures the fall check-in classifier (`web/src/checkin
 
 ## Run
 
-Quota project only, until Mon 2026-11-23 23:59 PT. The page refuses to call after that, and on any other project.
+Quota project only, free until Sun 2026-11-22 23:59 PT (Mon 00:00 PT). The page refuses to call on any other project; its own time guard (`src/guard.ts`) still uses Mon 2026-11-23 23:59 PT, so do not run it on the quota now.
 
 ```bash
 HARNESS_ENV_DIR=<main checkout>/web npm --prefix web run voiceeval:quota   # http://localhost:5182

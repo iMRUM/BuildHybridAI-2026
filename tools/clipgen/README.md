@@ -6,7 +6,7 @@ This is asset tooling, outside the app. The app's runtime AI is unchanged and st
 
 ## Deadline and cost
 
-The quota project `fbailogic26vrt-3058` is free only until **Mon 2026-11-23 midnight PT**. After that, use is billed. Do not run this script after that date. Existing outputs are skipped, so a rerun pays only for missing clips.
+The quota project `fbailogic26vrt-3058` is free only until **Sun 2026-11-22 23:59 PT (Mon 00:00 PT)**. After that, use is billed. Do not run this script after that date. Existing outputs are skipped, so a rerun pays only for missing clips.
 
 ## One-time setup
 
