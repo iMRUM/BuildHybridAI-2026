@@ -154,3 +154,30 @@
 - [ ] **Step 2:** Make the changes above. Run `npm --prefix web test -- --run` and `npm --prefix web run test:harness`. Expected: all pass. Record the exact counts for the Log.
 - [ ] **Step 3:** Commit `feat(P69): prompt v7 is the default; accuracy report`.
 - [ ] **Step 4:** Ask the owner (`AskUserQuestion`, approval): "Deploy P69 to hearthguard-2026: Remote Config cloud_prompt_version → 7 (plus cloud_custom_audio_model if 4b) and a hosting deploy?" Only on Approve: deploy the Remote Config template and hosting as `docs/firebase.md` describes, then load the hosted app once and check that Remote Config reads 7. On "Not yet": leave it pending in the Log.
+
+---
+
+## Addendum (2026-11-23): describe-first, after Task 4 missed the bar
+
+The spec's amendment D. Task 5 then ships whichever of v7/v8 and model clears the bar. Task 4b stays the model fallback.
+
+### Task 6: Prompt v8 and the two-call audio path
+
+**Files:** `web/src/inference/cloud/prompts.ts` (v8, `CloudPrompt.describeFirst`), `web/src/inference/cloud/schema.ts` (`soundsSchema(ruleIds: string[])`: `{sounds, results?}` with `sounds` first; no `results` when `ruleIds` is empty), `web/src/inference/cloud/verifier.ts` (`classifyAudio`). Tests: `prompts.test.ts`, `schema.test.ts`, `verifier.test.ts`.
+
+**Interfaces:** `CloudPrompt.describeFirst?: { describe(input: AudioInput): string; match(input: AudioInput, sounds: string): string }`. Here `describe` gets only the built-in rules (possibly none), and `match` gets only the custom rules. `CLOUD_PROMPTS[8]`.
+
+- [ ] Failing tests:
+  - v8 with built-ins only equals v5's audio text and makes one call with v5's schema.
+  - A custom-only describe prompt contains neither the custom detect text nor the room, and asks for "sounds".
+  - A mixed describe prompt keeps v5's built-in text and adds the sounds line.
+  - The match prompt contains the sounds string, every custom id and detect, and the "similar source is not a match" line.
+  - Verifier, mixed rules: 2 calls, the second with `parts: []` and a schema enum of custom ids only. Results come back in input order. The custom results' latency is the sum of both calls, and the first result's usage is the summed usage.
+  - Verifier: a failed audio call fails all rules, and a failed text call fails only the custom rules.
+  - `soundsSchema([])` has no `results`.
+- [ ] Implement, run `npm --prefix web test -- --run src/inference/cloud`, then the full web suite and `test:harness`. Commit `feat(P69): prompt v8 - describe the sounds first, then match custom audio rules in a text call`.
+
+### Task 7: Sweep 2
+
+- [ ] Add a `PRESETS.p69b` preset: `c-v8-lite` (v8, P53_AUDIO, 2 repeats), `c-v8-flash` (3.8-flash, v8, P53_AUDIO, 2 repeats), `b-v8-mixed` (v8, AUDIO_RULES + P53_AUDIO, builtin, 3 repeats), plus a **P69b** button. Extend the "every preset parses" known prompts to include 8. Run `test:harness`, then commit.
+- [ ] Reload the harness page, run **P69b**, and save the results to `docs/evidence/runs/2026-11-23-p69-sweep2-quota.json`. Decide by Task 4 Step 4's rule over v7 and v8. If nothing clears the bar, ask the owner with the full table.

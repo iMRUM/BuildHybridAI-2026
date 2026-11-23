@@ -47,3 +47,19 @@ P53's two custom audio rules fire on ordinary forest sound: on flash-lite v5, fr
 - The exact v7 wording, and whether the "heard" field is a schema field or a note-first instruction. The schema already has `audioSource` for v6, which hurt built-ins, so here it is used only when a custom rule is present.
 - How the harness expresses "custom rules in the built-in call", and the per-rule model choice if the fallback is needed.
 - Repeat count. At least 2 for the custom set and 3 for the built-ins, as in P46.
+
+## Amendment (2026-11-23, after sweep 1): describe-first, prompt v8
+
+Sweep 1 (`docs/evidence/runs/2026-11-23-p69-sweep-quota.json`) results, pooled cloud-alone, 2 repeats:
+- flash-lite v5: chainsaw 60/92, frogs 51/96.
+- flash-lite v7: chainsaw 60/92, frogs 54/94.
+- 3.8-flash v7: chainsaw 84/84, frogs 59/90.
+
+Extra wording does not move flash-lite. Eight negatives fire in every run on both models, and the owner had already confirmed four of them as true negatives. The model hears the rule's sound because the rule names it. The owner chose **describe-first** (2026-11-23):
+
+- **D. Prompt v8.** When the audio call holds a custom rule, the audio call does not see the custom rules. It fills `"sounds"`: every source it hears, loudest first, naming the specific animal, insect or engine, or "unclear". Built-in rules in the same call are asked as in v5. The room name is left out of a custom-only describe prompt, because the place is not evidence.
+
+  A second, **text-only** call on the same model (no audio) then gets that description and the custom rules. It matches only when the description names the rule's own source. Similar sources, or "unclear", do not count.
+
+  Calls without a custom rule are exactly v5. If the audio call fails, every rule fails. If the text call fails, only the custom rules fail. The custom rules' latency is the sum of both calls, and the summed usage rides on the first result.
+- Bar and built-in checks are unchanged. Sweep 2 runs `c-v8-lite`, `c-v8-flash` and `b-v8-mixed` (3 repeats) on the quota.
