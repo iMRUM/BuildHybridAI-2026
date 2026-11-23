@@ -15,7 +15,7 @@ SSH=(ssh -i "$REVIEW_KEY" -o IdentityAgent=none -o BatchMode=yes)
 dest="$REVIEW_USER@$REVIEW_HOST"
 L='hearthguard-live'
 rs() { rsync -a -e "${SSH[*]}" "$@"; }
-UNITS="${LIVECAP_UNITS:-hearthguard-live-rec hearthguard-live-cut hearthguard-live-label hearthguard-live-review}"
+UNITS="${LIVECAP_UNITS:-hearthguard-live-rec hearthguard-live-cut hearthguard-live-label hearthguard-live-review hearthguard-live-archive hearthguard-live-stills}"
 
 case "${1:-}" in
   push)
@@ -31,7 +31,7 @@ case "${1:-}" in
     "${SSH[@]}" "$dest" "for u in $UNITS; do echo \$u \$(systemctl --user is-active \$u 2>/dev/null); done; df -h \$HOME | tail -1
       echo recording: \$(find $L/raw -name '*.mkv' -mmin -6 2>/dev/null | xargs -r -n1 dirname | sort -u | wc -l) streams wrote in the last 6 min
       (cd $L/app && python3 -m livecap.stats) || true
-      for f in rec cut label; do echo \"--- \$f\"; tail -n 4 $L/\$f.log 2>/dev/null; done"
+      for f in rec cut label archive stills; do echo \"--- \$f\"; tail -n 4 $L/\$f.log 2>/dev/null; done"
     ;;
   fetch)
     mkdir -p "$here/.fetch"
