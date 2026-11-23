@@ -381,7 +381,7 @@ async function runConfig(
   const byId = new Map(clips.map((c) => [c.id, c]));
   let verifier: ReturnType<typeof createCloudVerifier> | null = null;
   return runConfigWith(cfg, {
-    jobs: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules),
+    jobs: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules, cfg.customAudioWith),
     prepare: cfg.references ? async () => void (call = withReferences(call, await references())) : undefined,
     runJob: (job) => {
       verifier ??= createCloudVerifier({ call, config, thinking: cfg.thinking });
@@ -444,7 +444,7 @@ async function run() {
   } finally {
     if (rec) {
       const markdown = render(rec.rows, meta(rec.costUsd));
-      window.__harness.lastRun = { meta: { ...meta(rec.costUsd), config: cfg, calls: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules).length }, rows: rec.rows, markdown };
+      window.__harness.lastRun = { meta: { ...meta(rec.costUsd), config: cfg, calls: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules, cfg.customAudioWith).length }, rows: rec.rows, markdown };
       showBudget(`Last run: $${rec.costUsd.toFixed(4)}.`);
     }
     end();
@@ -505,7 +505,7 @@ function planSweep(): RunConfig[] | null {
     $("sweepStatus").innerHTML = `<span class="bad">${errors.map(esc).join("<br>")}</span>`;
     return null;
   }
-  const calls = configs.map((c) => planJobs(clips, c.rules, c.repeats, c.frames, customRules).length);
+  const calls = configs.map((c) => planJobs(clips, c.rules, c.repeats, c.frames, customRules, c.customAudioWith).length);
   const deadline = onQuota ? ` Quota closes ${new Date(QUOTA_ENDS_MS).toLocaleString()} (Mon 2026-11-23 23:59 PT).` : "";
   $("sweepStatus").innerHTML =
     `${configs.length} configs, ${calls.reduce((a, b) => a + b, 0)} calls: ` +

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClipEntry } from "./manifest";
 import type { CloudResult, Usage } from "../../../web/src/inference/cloud/types";
-import { callCostUsd, estimateJobUsd, estimateRunUsd, planJobs } from "./plan";
+import { AUDIO_RULES, callCostUsd, estimateJobUsd, estimateRunUsd, planJobs } from "./plan";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -101,6 +101,33 @@ describe("planJobs with custom rules (P53)", () => {
       ["smoke-alarm", "baby-crying"],
       ["chainsaw-forest", "frogs-calling"],
     ]);
+  });
+});
+
+describe("planJobs customAudioWith builtin (P69)", () => {
+  const repo = join(fileURLToPath(import.meta.url), "../../../..");
+  const custom = parseCustomRules(JSON.parse(readFileSync(join(repo, "tools/harness/clips/custom-rules.json"), "utf8")), BUILTIN_IDS).rules;
+  const frogsOnly = custom.filter((r) => r.id === "frogs-calling");
+  const sel = [...AUDIO_RULES, "frogs-calling"];
+  const smoke: ClipEntry = { id: "s", file: "s.wav", modality: "audio", labels: { "smoke-alarm": true }, room: "Kitchen" };
+  const pond: ClipEntry = { id: "p", file: "p.mp3", modality: "audio", labels: { "frogs-calling": false }, room: "Forest" };
+
+  it("builtin mode: a built-in audio clip asks customs too but scores built-ins only", () => {
+    expect(planJobs([smoke], sel, 1, 5, frogsOnly, "builtin").map((j) => [j.callRuleIds, j.score])).toEqual([
+      [[...AUDIO_RULES, "frogs-calling"], { "smoke-alarm": true }],
+    ]);
+  });
+
+  it("builtin mode: a custom clip is scored on its custom label", () => {
+    expect(planJobs([pond], sel, 1, 5, frogsOnly, "builtin").map((j) => [j.callRuleIds, j.score])).toEqual([
+      [[...AUDIO_RULES, "frogs-calling"], { "frogs-calling": false }],
+    ]);
+  });
+
+  it("own mode is unchanged", () => {
+    const own = planJobs([smoke, pond], sel, 1, 5, frogsOnly, "own");
+    expect(own.map((j) => j.callRuleIds)).toEqual([[...AUDIO_RULES], ["frogs-calling"]]);
+    expect(own).toEqual(planJobs([smoke, pond], sel, 1, 5, frogsOnly));
   });
 });
 

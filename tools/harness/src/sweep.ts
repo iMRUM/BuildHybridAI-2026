@@ -3,7 +3,7 @@
 import type { ThinkingMode } from "../../../web/src/inference/cloud/verifier";
 import { appDecision, scoreRun, usd, type Column, type Outcome } from "./metrics";
 import { decide } from "../../../web/src/inference/cloud/decide";
-import { AUDIO_RULES, VISUAL_RULES } from "./plan";
+import { AUDIO_RULES, VISUAL_RULES, type CustomAudioWith } from "./plan";
 import { TRIGGER_DEFAULTS } from "../../../web/src/triggers/defaults";
 
 export type RunConfig = {
@@ -23,7 +23,12 @@ export type RunConfig = {
   references: boolean;
   rules: string[];
   repeats: number;
+  /** P69: "builtin" asks custom audio rules inside the built-in audio call, as the app does. Absent: "own". */
+  customAudioWith?: CustomAudioWith;
 };
+
+/** P69: the two P53 custom audio rules (tools/harness/clips/custom-rules.json). */
+export const P53_AUDIO = ["chainsaw-forest", "frogs-calling"];
 
 /** What the hosted app runs (P55, 2026-11-22: audio 2 s before + 3 s after the trigger). */
 export const LIVE_CONFIG: RunConfig = {
@@ -42,7 +47,7 @@ export const LIVE_CONFIG: RunConfig = {
 };
 
 /** Spec §5.4. Each entry overrides LIVE_CONFIG; edit the JSON in the page before running. */
-export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final", Partial<RunConfig>[]> = {
+export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final" | "p69", Partial<RunConfig>[]> = {
   baseline: [{ label: "live" }],
   price: [
     { label: "think-off", thinking: "off", repeats: 2 },
@@ -61,6 +66,14 @@ export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final", Partia
     { label: "flash-v6", model: "gemini-3.8-flash", promptVersion: 6, repeats: 2 },
   ],
   final: [{ label: "final" }],
+  // P69: custom audio over-fire (spec docs/superpowers/specs/2026-11-23-p69-custom-audio-over-fire-design.md).
+  p69: [
+    { label: "c-v5-lite", promptVersion: 5, rules: P53_AUDIO, repeats: 2 },
+    { label: "c-v7-lite", promptVersion: 7, rules: P53_AUDIO, repeats: 2 },
+    { label: "c-v7-flash", model: "gemini-3.8-flash", promptVersion: 7, rules: P53_AUDIO, repeats: 2 },
+    { label: "b-v5", promptVersion: 5, rules: AUDIO_RULES, repeats: 3 },
+    { label: "b-v7-mixed", promptVersion: 7, rules: [...AUDIO_RULES, ...P53_AUDIO], customAudioWith: "builtin", repeats: 3 },
+  ],
 };
 
 /** The quota project is free until Mon 2026-11-23 23:59:59 PT (PST, UTC−8); after that it bills. */
@@ -104,6 +117,8 @@ export function parseSweep(
     range("repeats", 1, 3, true);
     if (!Array.isArray(c.rules) || c.rules.length === 0) err("rules must list at least one rule");
     else for (const r of c.rules) if (!knownRules.includes(r)) err(`unknown rule "${String(r)}"`);
+    if (c.customAudioWith !== undefined && c.customAudioWith !== "own" && c.customAudioWith !== "builtin")
+      err("customAudioWith must be own or builtin");
     if (typeof c.references !== "boolean") err("references must be true or false");
     else if (c.references && !opts.referencesAvailable) err("references not available yet");
     if (errors.length === before) configs.push(c);
