@@ -7,7 +7,7 @@
 One generateContent call per screenshot: the image, the design brief and the checklists. Writes
 {"model", "date", "findings": [{screen, area, finding, severity, brief_section, suggestion}], "errors": [...]}.
 A second critic only: every finding is verified by hand before anything is changed (P43 spec §7.4).
-Reuses clipgen's Vertex client and its deadline guard (refuses after 2026-11-23 23:59 PT, exit 3).
+Reuses clipgen's Vertex client and its deadline guard (refuses after 2026-11-22 23:59 PT, exit 3).
 """
 import argparse, base64, datetime, importlib.util, json, os, sys, tempfile
 from pathlib import Path

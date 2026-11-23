@@ -49,7 +49,7 @@ Each entry in `prompts.json` has a `kind` (default `video`). P45 added the other
 
 - `allowScreens: true` drops "screens, television, phone" from the negative prompt for that entry, and `allowText: true` drops the text terms. Use them only for the TV and sign traps.
 - `labels`, `room`, `unattended`, `batch` and `frames` are not sent to a model: the harness build and the review page read them.
-- **Deadline guard:** every quota request is refused after 2026-11-23 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
+- **Deadline guard:** every quota request is refused after 2026-11-22 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
 - `CLIPGEN_PROMPTS` points at another prompts file (tests, smoke runs).
 
 ## Review on the Pi (P45)
