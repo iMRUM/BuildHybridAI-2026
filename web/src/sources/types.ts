@@ -22,6 +22,6 @@ export interface LiveSource {
 }
 
 /** What links a source doc to something on this hub (browser-local, never in Firestore). */
-export type SourceBinding = { videoDeviceId?: string; audioDeviceId?: string; fileUrl?: string; fileName?: string; go2rtcUrl?: string; go2rtcStream?: string };
+export type SourceBinding = { videoDeviceId?: string; audioDeviceId?: string; fileUrl?: string; fileName?: string; go2rtcUrl?: string; go2rtcStream?: string; streamUrl?: string };
 
 export type LiveSourceFactory = (doc: Source, binding: SourceBinding | undefined) => LiveSource;

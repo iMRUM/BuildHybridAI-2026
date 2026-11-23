@@ -921,3 +921,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Deferred minors (not queued):** see the P43 item Log (svg banned-tag list, tile age window, escalation box reload, silent unmount commit, Undo focus, remote-edit dirty flag).
 
 - 2026-11-23: the Sprint 2 quota (`fbailogic26vrt-3058`) ended Sun 2026-11-22 23:59 PT (Mon 00:00 PT), not Mon 23:59 PT; the lab account was revoked on the laptop and the Pi on 2026-11-23. The harness `QUOTA_ENDS_MS` now matches.
+
+## 2026-11-23: P71 done (stream URL sources)
+
+- **What changed:** Add source has one "Stream URL" field. RTSP, RTMP, HTTP-FLV, MJPEG and HLS without CORS go through the local go2rtc, registered at runtime over its WebSocket API (in memory, no YAML). HLS/MP4/WebM with CORS play directly in Chrome, even with go2rtc stopped. URLs stay in browser storage only; Firestore docs unchanged; no rules change or deploy. Test publishers: `tools/go2rtc/publish.sh [--rtmp]`, `tools/go2rtc/serve-hls.sh [--no-cors]`.
+- **Learned:** go2rtc 1.9.15's `POST /api/webrtc` accepts only configured stream names (404 for a URL); `/api/ws` creates streams from a URL in memory; `PUT /api/streams` writes to the config file, so never use it with credentials. Chrome 158 plays HLS natively and `captureStream` works on it. The hosted https app reached `http://localhost:1984` with no prompt in the lab profile (it may have granted access before).
+- **Tests:** web 1749 passed + 1 expected fail; tsc clean. Live: RTSP, RTMP and relayed HLS each fired cloud-confirmed fire; direct HLS with go2rtc stopped too; the start hint shows when go2rtc is down.
+- **Blockers:** none. **Owner owes:** nothing.
+- **Candidate follow-up:** go2rtc's `api.origin: "*"` (from P17) lets any page call go2rtc, which now holds pasted camera URLs while it runs; tighten the origin to the hub's origins, or document it. Deferred minors are in P71's Log.

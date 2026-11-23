@@ -52,6 +52,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -92,6 +93,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -121,6 +123,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -158,6 +161,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -182,6 +186,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -228,6 +233,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -251,6 +257,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -277,6 +284,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -318,6 +326,7 @@ describe("HubScreen sound actions (P12)", () => {
     addFile: vi.fn(),
     addWebRtc: vi.fn(),
     addRtsp: vi.fn(),
+    addStream: vi.fn(),
     provideFile: vi.fn(),
     remove: vi.fn(),
   });
@@ -423,6 +432,7 @@ function twoCams(): HubSourceManager {
     addFile: vi.fn(),
     addWebRtc: vi.fn(),
     addRtsp: vi.fn(),
+    addStream: vi.fn(),
     provideFile: vi.fn(),
     remove: vi.fn(),
   };
