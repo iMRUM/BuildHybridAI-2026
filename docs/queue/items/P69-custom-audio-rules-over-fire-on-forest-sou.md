@@ -37,3 +37,30 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-22: added by `/superbrainstorming` extend mode from P53's knowledge-log entry (owner accepted the recommendation).
+- 2026-11-23: **in progress, paused** (session `aa741335-7fcd-4986-b972-4b639206e940`; owner shutting down). Spec `docs/superpowers/specs/2026-11-23-p69-custom-audio-over-fire-design.md` (amended: describe-first), plan `docs/superpowers/plans/2026-11-23-p69-custom-audio-over-fire.md` (Tasks 1-3 and 6 done; 4 and 7 run; 5 not started).
+  - **Labels.** The owner listened to the 10 negatives that 3.8-flash also heard as the target. Only `gen-p53-frogs-calling-n8-1` has frogs, and it was dropped (manifest, both LICENSES, `assets/generated/P53`).
+  - **Code.** Prompt v7 (custom-audio guidance plus a "source" field, only with a custom rule in the call). Prompt v8 (describe-first: the audio call lists sounds without seeing the custom rules, then a text-only call matches them). Calls with only built-in rules are exactly v5 in both. Harness `customAudioWith: "builtin"` and presets P69/P69b. `LATEST_PROMPT_VERSION` is still 5, and nothing is deployed. Tests: web 1718 passed; `test:harness` 124 passed, 1 skipped.
+  - **Sweep 1** (`docs/evidence/runs/2026-11-23-p69-sweep-quota.json`; pooled cloud-alone P/R, 2 repeats):
+
+    | config | chainsaw | frogs |
+    |---|---|---|
+    | flash-lite v5 | 60/92 | 51/96 |
+    | flash-lite v7 | 60/92 | 54/94 |
+    | 3.8-flash v7 | 84/84 | 59/90 |
+
+    Built-in baseline b-v5 (3 repeats): smoke 65/92, baby 92/92, glass 100/47, help 86/50. b-v7-mixed was stopped after 27 of 441 calls, because v7 cannot ship.
+  - **Sweep 2** (`docs/evidence/runs/2026-11-23-p69-sweep2-quota.json`):
+
+    | config | chainsaw | frogs | unscored errors |
+    |---|---|---|---|
+    | flash-lite v8 | 100/40 | 80/13 | 63 |
+    | 3.8-flash v8 | 100/83 | 94/41 | 71 |
+
+    The errors are mostly quota 429s, because describe-first doubles the call rate. b-v8-mixed (flash-lite): smoke 56/83, baby 100/75, glass 86/80, help 83/42. The custom rules in it are worse still, because flash-lite cannot name the sounds.
+  - **Findings.** Wording does not move flash-lite. Without the rule text, flash-lite names a chainsaw as "cat meow", "snoring" or "lawn mower". 3.8-flash v8 names the chainsaw well, but calls most frog positives "duck quacking", "bird chirping", "cuckoo" or "cat purring". The generated frog positives may not sound like frogs, since P53's review mostly checked negatives.
+  - **Next.**
+    1. The owner listens to about 6 frog positives that 3.8-flash v8 named as something else (e.g. p0-0, p3-1, p4-1, p5-1, p4-2, p1-2). If they are not clearly frogs, fix the frog labels or set first.
+    2. Re-run the 429-failed clips of `c-v8-flash` slowly, for a complete chainsaw score.
+    3. Decide what ships. The leading candidate is 3.8-flash v8 for custom audio only (Task 4b routing), with built-ins left on flash-lite v5.
+
+    The quota stops being free at Mon 2026-11-23 23:59 PT. Later runs bill the Blaze project (owner OK'd this at this size).
