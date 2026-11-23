@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioSchema, parseAudio, parseVisual } from "./schema";
+import { audioSchema, parseAudio, parseVisual, soundsSchema } from "./schema";
 
 const v = (o: Record<string, unknown>) => JSON.stringify({ match: true, confidence: 0.9, alertText: "Fire in the Kitchen.", note: "flame", ...o });
 const r = (ruleId: string, o: Record<string, unknown> = {}) => ({ ruleId, match: true, confidence: 0.8, alertText: `${ruleId} heard.`, note: "n", ...o });
@@ -82,5 +82,19 @@ describe("audioSchema with source (P46)", () => {
   it("is unchanged without options", () => {
     expect(JSON.stringify(audioSchema(["a"], {}))).toBe(JSON.stringify(audioSchema(["a"])));
     expect(JSON.parse(JSON.stringify(audioSchema(["a"]))).properties.source).toBeUndefined();
+  });
+});
+
+describe("soundsSchema (P69)", () => {
+  it("orders sounds before results", () => {
+    const json = JSON.parse(JSON.stringify(soundsSchema(["a"])));
+    expect(json.properties.sounds).toBeDefined();
+    expect(json.properties.results.items.properties.ruleId.enum).toEqual(["a"]);
+    expect(json.propertyOrdering).toEqual(["sounds", "results"]);
+  });
+  it("has no results when no rule is asked", () => {
+    const json = JSON.parse(JSON.stringify(soundsSchema([])));
+    expect(json.properties.sounds).toBeDefined();
+    expect(json.properties.results).toBeUndefined();
   });
 });

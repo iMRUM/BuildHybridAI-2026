@@ -9,6 +9,11 @@ export type CloudPrompt = {
   audio(input: AudioInput): string;
   /** The audio reply starts with a "source" field (schema.ts audioSchema); per call for v7. Read it with audioSourceFor. */
   audioSource?: boolean | ((input: AudioInput) => boolean);
+  /**
+   * v8+: with a custom rule in the call, the audio call gets `describe` (built-in rules only, possibly none)
+   * and fills "sounds"; a text-only call then gets `match` (custom rules only) with that description.
+   */
+  describeFirst?: { describe(input: AudioInput): string; match(input: AudioInput, sounds: string): string };
 };
 
 export const MAX_ALERT_CHARS = 140;
@@ -200,12 +205,57 @@ const v7: CloudPrompt = {
   audioSource: hasCustom,
 };
 
+// v8 (2026-11-23, P69, after v7 missed): describe first. A model told the rule ("frogs calling") hears it in
+// crickets or ducks, and wording did not stop that on flash-lite. With a custom rule in the call, the audio
+// call never sees the custom rules: it lists the sound sources it hears ("sounds"), and a text-only call
+// matches that list against the custom rules. Built-in rules in the same audio call are asked as in v5.
+const SOUNDS_LINE =
+  'Fill "sounds": every sound source you actually hear, a few words each, the loudest first (for example "ducks quacking, water splashing, wind"). ' +
+  'Name the specific animal, bird, insect, engine or machine when you can tell; write "unclear animal call" or "unclear engine" when you cannot.';
+
+function describeSounds(input: AudioInput): string {
+  if (input.rules.length) return lookalikeAudio(input, [...(input.rules.some((r) => r.id === "call-for-help") ? HELP_COUNTS : []), "", SOUNDS_LINE]);
+  // Custom rules only: no rule text and no room or source name, because neither is evidence of a sound.
+  return [
+    "You listen to a short audio clip from a home-safety microphone.",
+    `The attached audio is about ${(input.clip.durationMs / 1000).toFixed(0)} seconds long.`,
+    "",
+    SOUNDS_LINE,
+    "",
+    'Answer with JSON only: {"sounds": "..."}.',
+  ].join("\n");
+}
+
+function matchSounds(input: AudioInput, sounds: string): string {
+  const { rules, room, sourceName } = input;
+  return [
+    `A home-safety microphone called "${sourceName}" in the room "${room}" recorded a clip.`,
+    `A careful listener described the sound sources in it as: "${sounds}".`,
+    "",
+    "For each rule below, decide from that description alone whether the rule's sound is present:",
+    ...rules.map((r) => `- ${r.id}: ${r.detect}`),
+    "",
+    "Match only when the description names the rule's own sound source. " +
+      "A different source that sounds similar is not a match: another animal, bird or insect, another engine or machine, water, wind or rain. " +
+      'An "unclear" source is not a match either.',
+    "",
+    'Answer with JSON only: {"results": [...]}, exactly one object per rule id above, each with:',
+    '"ruleId": the rule id;',
+    '"match": true only if the description names that exact sound source;',
+    CONFIDENCE_LINE,
+    alertLine(room, null),
+    '"note": at most 15 words quoting the sound source from the description that decided it.',
+  ].join("\n");
+}
+
+const v8: CloudPrompt = { visual: v1.visual, audio: v5.audio, describeFirst: { describe: describeSounds, match: matchSounds } };
+
 /** Whether this audio call's schema asks for a "source" field first. */
 export function audioSourceFor(prompt: CloudPrompt, input: AudioInput): boolean {
   return typeof prompt.audioSource === "function" ? prompt.audioSource(input) : prompt.audioSource === true;
 }
 
-export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4, 5: v5, 6: v6, 7: v7 };
+export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4, 5: v5, 6: v6, 7: v7, 8: v8 };
 /**
  * The version to use when Remote Config has none: the harness winner, not the newest.
  * 2026-11-18 (flash-lite): v2 scored best; v3 was no better on smoke alarms and worse on babies.

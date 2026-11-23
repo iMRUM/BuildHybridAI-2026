@@ -197,6 +197,35 @@ describe("prompt v7 (P69)", () => {
     expect(v7.visual).toBe(CLOUD_PROMPTS[1].visual);
   });
 
+  describe("v8 describe-first", () => {
+    const v8 = CLOUD_PROMPTS[8];
+    const d = v8.describeFirst!;
+    it("built-in-only audio is v5", () => {
+      expect(v8.audio(input(builtinAudio))).toBe(CLOUD_PROMPTS[5].audio(input(builtinAudio)));
+    });
+    it("custom-only describe names neither the rule nor the room, and asks for sounds", () => {
+      const p = d.describe(input([]));
+      expect(p).not.toContain("Frogs are calling");
+      expect(p).not.toContain("Forest");
+      expect(p).toContain('"sounds"');
+    });
+    it("mixed describe keeps v5's built-in text and adds the sounds line", () => {
+      const p = d.describe(input(builtinAudio));
+      expect(p).toContain(CLOUD_PROMPTS[5].audio(input(builtinAudio)).split("\n").slice(0, 6).join("\n"));
+      expect(p).toContain('"sounds"');
+      expect(p).not.toContain("Frogs are calling");
+    });
+    it("match prompt has the sounds, every custom rule and the lookalike line", () => {
+      const p = d.match(input([frogs, chainsaw]), "ducks quacking, water");
+      expect(p).toContain("ducks quacking, water");
+      for (const r of [frogs, chainsaw]) {
+        expect(p).toContain(r.id);
+        expect(p).toContain(r.detect);
+      }
+      expect(p).toContain("A different source that sounds similar");
+    });
+  });
+
   it("audioSourceFor still reads the boolean form", () => {
     expect(audioSourceFor(CLOUD_PROMPTS[5], input([frogs]))).toBe(false);
     expect(audioSourceFor(CLOUD_PROMPTS[6], input(builtinAudio))).toBe(true);

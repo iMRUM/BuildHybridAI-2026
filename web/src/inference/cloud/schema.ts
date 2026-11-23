@@ -25,7 +25,22 @@ export function audioSchema(ruleIds: string[], opts: { source?: boolean } = {}):
   return Schema.object({ properties: { source: Schema.string(), results }, propertyOrdering: ["source", "results"] });
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Prompt v8 (P69): the sound sources heard, before any built-in verdicts; no `results` when no rule is asked. */
+export function soundsSchema(ruleIds: string[]): ObjectSchema {
+  const sounds = Schema.string();
+  if (ruleIds.length === 0) return Schema.object({ properties: { sounds } });
+  const { results } = audioSchema(ruleIds).properties;
+  return Schema.object({ properties: { sounds, results }, propertyOrdering: ["sounds", "results"] });
+}
+
+/** The "sounds" field of a v8 audio reply, or null when it is missing or empty. */
+export function parseSounds(text: string): string | null {
+  const json = tryJson(text);
+  if (!isObj(json) || typeof json.sounds !== "string" || !json.sounds.trim()) return null;
+  return json.sounds.trim().slice(0, MAX_NOTE);
+}
+
+const isObj =(v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function tryJson(text: string): unknown {
   try {
