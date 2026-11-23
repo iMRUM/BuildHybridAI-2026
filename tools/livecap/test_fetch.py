@@ -67,6 +67,11 @@ class ClearedTest(unittest.TestCase):
         self.assertFalse(fetch.cleared(side("a", {}, pv=True)))
         self.assertFalse(fetch.cleared(dict(side("a", {}), people_visible=None)))
 
+    def test_youtube_is_never_cleared_even_public_domain(self):
+        s = side("a", {})
+        s["license"] = dict(s["license"], kind="public-domain", source="https://www.youtube.com/watch?v=HggWKlZv9yk")
+        self.assertFalse(fetch.cleared(s))
+
 
 class WriteTest(unittest.TestCase):
     def test_scored_only_and_over_budget_go_local(self):

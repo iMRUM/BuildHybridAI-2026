@@ -18,13 +18,13 @@ def stream(**kw):
 
 
 class CutoffTest(unittest.TestCase):
-    def test_default_cutoff_is_monday_0845_pt(self):
-        self.assertEqual(common.STOP_AT, datetime.fromisoformat("2026-11-23T08:45:00-08:00"))
+    def test_default_cutoff_is_monday_2359_pt(self):
+        self.assertEqual(common.STOP_AT, datetime.fromisoformat("2026-11-23T23:59:00-08:00"))
 
     def test_past_stop_flips_at_cutoff(self):
-        self.assertFalse(common.past_stop(datetime.fromisoformat("2026-11-23T08:44:59-08:00")))
-        self.assertTrue(common.past_stop(datetime.fromisoformat("2026-11-23T08:45:00-08:00")))
-        self.assertTrue(common.past_stop(datetime(2026, 11, 23, 17, 0, tzinfo=timezone.utc)))
+        self.assertFalse(common.past_stop(datetime.fromisoformat("2026-11-23T23:58:59-08:00")))
+        self.assertTrue(common.past_stop(datetime.fromisoformat("2026-11-23T23:59:00-08:00")))
+        self.assertTrue(common.past_stop(datetime(2026, 11, 24, 8, 0, tzinfo=timezone.utc)))
 
 
 class StreamsTest(unittest.TestCase):

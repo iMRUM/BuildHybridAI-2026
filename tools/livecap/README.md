@@ -13,8 +13,13 @@ against those labels. Spec: `docs/superpowers/specs/2026-11-22-p70-live-outdoor-
 | `hearthguard-live-label` | `livecap.label` | sends each new clip to the oracle (`livecap/oracle.py`), writes labels, reasons and `people_visible` into the sidecar, and keeps `review/queue.json` (a stable ~20 % sample per rule, flags first) |
 | `hearthguard-live-review` | `tools/clipgen/review/server.py` (unchanged copy) | the review page on port 8791 |
 
-Stops: all units stop at `LIVECAP_STOP_AT` (default **Mon 2026-11-23 08:45 PT**), before P53's loop revokes the
-quota login at 09:00 PT. If the account is still signed in at 09:15 PT, the label unit revokes it. Disk floor 5 GB.
+Stops: all units stop at `LIVECAP_STOP_AT` (default **Mon 2026-11-23 23:59 PT**, the end of the free quota), when
+P53's loop also revokes the quota login. If the account is still signed in at 00:00 PT, the label unit revokes it.
+Disk floor 5 GB.
+
+Priority (owner, 2026-11-23): the labeller takes clips from hackathon-allowed sources (a free license, not fetched
+from YouTube) first, and labels clips from other sources only when no allowed clip is waiting. Clips from YouTube are
+never committed, whatever their license (`common.allowed`); they may go to Drive.
 
 ## Commands (laptop)
 

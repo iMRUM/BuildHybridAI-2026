@@ -1,6 +1,6 @@
 """Labels each new clip with the oracle as soon as it is cut, and keeps the live review queue up to date.
 
-Stops before any call at the cutoff. At REVOKE_AT, if the quota account is still signed in on the Pi (P53's 09:00
+Stops before any call at the cutoff. At REVOKE_AT, if the quota account is still signed in on the Pi (P53's 23:59
 PT revoke did not run), it revokes it itself, then exits.
 Run: python3 -m livecap.label [--queue-only]   (unit hearthguard-live-label)
 """
@@ -59,6 +59,11 @@ def done(side: dict) -> bool:
         return True
     # Failures from an expired token were never the clip's fault: retry those.
     return side.get("attempts", 0) >= MAX_ATTEMPTS and not str(side.get("error", "")).startswith("HTTP 401")
+
+
+def pick_batch(todo: list[dict], n: int) -> list[dict]:
+    """Allowed sources first; clips from unallowed sources only when no allowed clip is waiting (owner, 2026-11-23)."""
+    return ([s for s in todo if common.allowed(s)] or todo)[:n]
 
 
 def _h(seed: str, rule: str, cid: str) -> float:
@@ -175,8 +180,9 @@ def main() -> None:
                 common.log(UNIT, f"{side['id']}: {e}")
                 return dict(side, attempts=side.get("attempts", 0) + 1, error=str(e)[:300])
 
+        batch = pick_batch(todo, WORKERS * 4)
         with ThreadPoolExecutor(WORKERS) as ex:
-            results = list(ex.map(work, todo[: WORKERS * 4]))
+            results = list(ex.map(work, batch))
         rate = sum(1 for r in results if r == "rate")
         if "auth" in results:
             common.log(UNIT, f"{results.count('auth')} calls got 401: refreshing the token")
@@ -189,7 +195,7 @@ def main() -> None:
                                         "error": r.get("error"), **(r.get("oracle") or {})}) + "\n")
         n = write_queue(clips, review, rules)
         common.log(UNIT, f"labelled {sum(1 for r in results if isinstance(r, dict) and 'labels' in r)}"
-                         f"/{len(results)}, rate-limited {rate}, backlog {len(todo) - len(results)}, queue {n}")
+                         f"/{len(results)}, rate-limited {rate}, backlog {len(todo) - len(results)} (allowed {sum(map(common.allowed, todo))}), queue {n}")
         pause = min(max(pause * 2, 15), 300) if rate else 0
         time.sleep(pause)
     common.log(UNIT, "cutoff reached: no more oracle calls")

@@ -1,5 +1,5 @@
 [Unit]
-Description=Hearthguard P53 autonomous clip generation (quota, stops Mon 2026-11-23 09:00 PT)
+Description=Hearthguard P53 autonomous clip generation (quota, stops Mon 2026-11-23 23:59 PT)
 After=network-online.target
 
 [Service]

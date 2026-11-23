@@ -4,12 +4,12 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from livecap import label, oracle
+from livecap import common, label, oracle
 
 RULES = [{"id": "bird-on-nest", "modality": "visual", "detect": "A bird is on the nest"},
          {"id": "birdsong", "modality": "audio", "detect": "Birds are singing"}]
 BEFORE = datetime.fromisoformat("2026-11-23T08:00:00-08:00")
-AFTER = datetime.fromisoformat("2026-11-23T08:45:00-08:00")
+AFTER = datetime.fromisoformat("2026-11-23T23:59:00-08:00")
 
 
 def reply(obj, finish="STOP"):
@@ -169,3 +169,29 @@ class NetworkErrorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def side_from(src, kind="public-domain"):
+    return {"id": src, "license": {"kind": kind, "source": src}}
+
+
+class PriorityTest(unittest.TestCase):
+    YT = side_from("https://www.youtube.com/watch?v=x")
+    YT_PD = side_from("https://youtu.be/y", "public-domain")
+    NPS = side_from("https://www.nps.gov/cam.jpg")
+    COMMONS = side_from("https://commons.wikimedia.org/x.webm", "cc-by-sa")
+    SCORED = side_from("https://example.org/live", "scored-only")
+
+    def test_allowed_needs_a_free_license_and_no_youtube(self):
+        self.assertTrue(common.allowed(self.NPS))
+        self.assertTrue(common.allowed(self.COMMONS))
+        self.assertFalse(common.allowed(self.YT_PD))
+        self.assertFalse(common.allowed(self.SCORED))
+        self.assertFalse(common.allowed({"id": "x"}))
+
+    def test_allowed_clips_only_while_any_wait(self):
+        todo = [self.YT, self.NPS, self.SCORED, self.COMMONS, self.YT_PD]
+        self.assertEqual(label.pick_batch(todo, 10), [self.NPS, self.COMMONS])
+
+    def test_unallowed_clips_once_no_allowed_clip_waits(self):
+        self.assertEqual(label.pick_batch([self.YT, self.SCORED, self.YT_PD], 2), [self.YT, self.SCORED])

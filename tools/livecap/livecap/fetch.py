@@ -12,6 +12,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from . import common
+
 CAP_POS, CAP_NEG = 30, 40
 BUDGET = 25_000_000
 FRAMES = {"startSec": 1, "count": 3, "spacingMs": 2500}
@@ -89,7 +91,7 @@ def select(sides: list[dict], verdicts: dict, rules: list[dict], cap_pos: int = 
 
 
 def cleared(side: dict) -> bool:
-    return (side.get("license", {}).get("kind", "scored-only") != "scored-only" and side.get("people") is False
+    return (common.allowed(side) and side.get("people") is False
             and side.get("people_visible") is False)
 
 
