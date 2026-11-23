@@ -1393,6 +1393,54 @@ describe("createRouter: boxes (P72)", () => {
     expect(ev.cloud!.boxes).toBe("r|flame|100,100,300,300;p|person|50,600,900,800");
   });
 
+  it("two rules on one cloud-vision frame each keep their own rule boxes plus every person (P75)", async () => {
+    // Two custom rules: both fire on one matching frame (fallen-person needs a still run, fire is grouped).
+    const custom = (id: string, detect: string): Rule => ({
+      id, name: id, kind: "custom", modality: "visual", detect, sources: "all", severity: "info",
+      actions: [{ type: "push" }], cooldownSec: 60, confirmInCloud: false, enabled: true,
+    });
+    const t = setup({ avail: "unavailable", rules: [custom("cat-counter", "a cat on the counter"), custom("dog-sofa", "a dog on the sofa")] });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.router.setBoxes("cam1", true);
+    t.setReply(
+      JSON.stringify({
+        peopleVisible: 0,
+        people: [{ label: "person", box_2d: [50, 600, 900, 800] }],
+        answers: [
+          { q: 1, match: true, confidence: 0.96, note: "cat", boxes: [{ label: "cat", box_2d: [100, 100, 300, 300] }] },
+          { q: 2, match: true, confidence: 0.95, note: "dog", boxes: [{ label: "dog", box_2d: [600, 100, 900, 500] }] },
+        ],
+      }),
+    );
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    const byRule = Object.fromEntries(t.events.filter((e) => e.cloud).map((e) => [e.ruleId, e.cloud!.boxes]));
+    expect(byRule).toEqual({
+      "cat-counter": "r|cat|100,100,300,300;p|person|50,600,900,800",
+      "dog-sofa": "r|dog|600,100,900,500;p|person|50,600,900,800",
+    });
+  });
+
+  it("a dismissed box-enabled confirm keeps its boxes on the log and the dismissed verdict (P75)", async () => {
+    const t = setup({ visual: (async (i: VisualInput) => ({ ...cloudOk(i.rule.id, false), boxes: [flame] })) as never });
+    await t.router.start();
+    t.attach();
+    t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    const confirm = t.router.stats.snapshot().log.find((d) => d.kind === "confirm")!;
+    expect(confirm.outcome).toBe("dismissed");
+    expect(confirm.boxes).toEqual([flame]);
+    expect(t.verdicts).toHaveLength(1);
+    expect(t.verdicts[0].cloud!.match).toBe(false);
+    expect(t.verdicts[0].cloud!.boxes).toBe("r|flame|100,100,300,300");
+  });
+
   it("detach forgets the flag", async () => {
     const t = setup({ visual: boxedVerifier as never });
     await t.router.start();
