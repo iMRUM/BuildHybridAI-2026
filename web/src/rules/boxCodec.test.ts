@@ -47,6 +47,12 @@ describe("encodeBoxes (P74)", () => {
 });
 
 describe("decodeBoxes (P74)", () => {
+  it("refuses zero-padded coordinates but reads a plain 0 (P75)", () => {
+    expect(decodeBoxes("r|flame|0100,0,200,300")).toEqual([]);
+    expect(decodeBoxes("r|flame|00,0,200,300")).toEqual([]);
+    expect(decodeBoxes("r|flame|0,0,200,300")).toEqual([{ label: "flame", box: [0, 0, 200, 300], kind: "rule" }]);
+  });
+
   it("reads back what encodeBoxes wrote", () => {
     expect(decodeBoxes("r|flame|100,200,300,400;p|person|0,0,1000,300")).toEqual([
       { label: "flame", box: [100, 200, 300, 400], kind: "rule" },

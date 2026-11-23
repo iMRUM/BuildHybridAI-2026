@@ -38,7 +38,9 @@ export function encodeBoxes(boxes: readonly LooseBox[] | undefined): string | un
   return parts.length > 0 ? parts.join(";") : undefined;
 }
 
-const PART = /^([rp])\|([^|;]{1,24})\|(\d{1,4}),(\d{1,4}),(\d{1,4}),(\d{1,4})$/u;
+// P75: a coordinate is 0..1000 with no leading zero ("0100" is refused), the same atom as firestore.rules.
+const N = "(1000|0|[1-9][0-9]{0,2})";
+const PART = new RegExp(`^([rp])\\|([^|;]{1,24})\\|${N},${N},${N},${N}$`, "u");
 
 /** The boxes stored on an event; bad parts are skipped, anything but a string reads as none. */
 export function decodeBoxes(s: unknown): StoredBox[] {

@@ -315,11 +315,11 @@ service cloud.firestore {
     }
 
     // P74: up to 8 cloud boxes as one string, "<r|p>|<label 1..24>|ymin,xmin,ymax,xmax" joined
-    // by ";", coordinates 0..1000. One regex, not a per-box check: event writes already sit
+    // by ";", coordinates 0..1000 with no leading zero (P75). One regex, not a per-box check: event writes already sit
     // near the 1000-expression limit, and a single list-of-maps box went over it.
     function isValidBoxes(s) {
       return s is string && s.size() <= 400
-        && s.matches("^[rp][|][^|;]{1,24}[|](1000|[0-9]{1,3}),(1000|[0-9]{1,3}),(1000|[0-9]{1,3}),(1000|[0-9]{1,3})(;[rp][|][^|;]{1,24}[|](1000|[0-9]{1,3}),(1000|[0-9]{1,3}),(1000|[0-9]{1,3}),(1000|[0-9]{1,3})){0,7}$");
+        && s.matches("^[rp][|][^|;]{1,24}[|](1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2})(;[rp][|][^|;]{1,24}[|](1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2})){0,7}$");
     }
 
     function isScopedMediaPath(hid, p) {

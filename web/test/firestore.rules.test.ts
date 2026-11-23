@@ -458,6 +458,13 @@ describe("events", () => {
       await assertSucceeds(updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "false_alarm" } }));
     });
 
+    it("refuses zero-padded coordinates and accepts a plain 0 (P75)", async () => {
+      await assertSucceeds(setDoc(ref(), event()));
+      await assertFails(updateDoc(ref(), { cloud: { ...cloud, boxes: "r|flame|0100,0,200,300" }, status: "confirmed", alertText: "Fire" }));
+      await assertFails(updateDoc(ref(), { cloud: { ...cloud, boxes: `${box};p|person|00,0,10,10` }, status: "confirmed", alertText: "Fire" }));
+      await assertSucceeds(updateDoc(ref(), { cloud: { ...cloud, boxes: "r|flame|0,0,200,300" }, status: "confirmed", alertText: "Fire" }));
+    });
+
     it("still accepts a verdict without boxes", async () => {
       await assertSucceeds(setDoc(ref(), event()));
       await assertSucceeds(updateDoc(ref(), { cloud, status: "dismissed" }));
