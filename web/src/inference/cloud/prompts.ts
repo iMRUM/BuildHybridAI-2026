@@ -7,8 +7,8 @@ import type { AudioInput, VisualInput } from "./types";
 export type CloudPrompt = {
   visual(input: VisualInput): string;
   audio(input: AudioInput): string;
-  /** The audio reply starts with a "source" field (schema.ts audioSchema). */
-  audioSource?: boolean;
+  /** The audio reply starts with a "source" field (schema.ts audioSchema); per call for v7. Read it with audioSourceFor. */
+  audioSource?: boolean | ((input: AudioInput) => boolean);
 };
 
 export const MAX_ALERT_CHARS = 140;
@@ -177,7 +177,35 @@ const v6: CloudPrompt = {
   audioSource: true,
 };
 
-export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4, 5: v5, 6: v6 };
+// v7 (2026-11-23, P69): P53's custom audio rules matched forest ambience and lookalike sources
+// (a motorbike as a chainsaw, crickets or ducks as frogs). v5, plus guidance and a "source" field
+// first, only when the call holds a custom rule: built-in-only calls are exactly v5.
+export const CUSTOM_AUDIO_HEADER = (ids: string) => `The user wrote these rules themselves: ${ids}. For them:`;
+export const CUSTOM_AUDIO_LINES = [
+  "- Where the microphone is (the room or place) is not evidence. Sounds you would expect there do not count unless you actually hear them.",
+  "- A different source that sounds similar is not a match: another engine or motor, a different animal, bird or insect, water, wind or rain. Match only when what you hear is exactly the source the rule describes.",
+];
+const CUSTOM_SOURCE_LINE =
+  'First fill "source": every sound source you actually hear, a few words each. Then decide those rules from that list.';
+const hasCustom = (input: AudioInput) => input.rules.some((r) => r.kind === "custom");
+const v7: CloudPrompt = {
+  visual: v1.visual,
+  audio: (input) => {
+    const ids = input.rules.filter((r) => r.kind === "custom").map((r) => r.id);
+    return lookalikeAudio(input, [
+      ...(input.rules.some((r) => r.id === "call-for-help") ? HELP_COUNTS : []),
+      ...(ids.length ? ["", CUSTOM_AUDIO_HEADER(ids.join(", ")), ...CUSTOM_AUDIO_LINES, CUSTOM_SOURCE_LINE] : []),
+    ]);
+  },
+  audioSource: hasCustom,
+};
+
+/** Whether this audio call's schema asks for a "source" field first. */
+export function audioSourceFor(prompt: CloudPrompt, input: AudioInput): boolean {
+  return typeof prompt.audioSource === "function" ? prompt.audioSource(input) : prompt.audioSource === true;
+}
+
+export const CLOUD_PROMPTS: Readonly<Record<number, CloudPrompt>> = { 1: v1, 2: v2, 3: v3, 4: v4, 5: v5, 6: v6, 7: v7 };
 /**
  * The version to use when Remote Config has none: the harness winner, not the newest.
  * 2026-11-18 (flash-lite): v2 scored best; v3 was no better on smoke alarms and worse on babies.

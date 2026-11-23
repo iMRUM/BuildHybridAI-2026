@@ -189,6 +189,18 @@ describe("thinking override (P46)", () => {
     const schema = JSON.parse(JSON.stringify(call.mock.calls[0][0].schema));
     expect(schema.properties.source).toBeDefined();
   });
+
+  it("prompt v7 asks for a sound source only when a custom audio rule is in the call (P69)", async () => {
+    const call = fake(async () => ({ text: JSON.stringify({ source: "frogs", results: [] }), usage }));
+    const v = createCloudVerifier({ call, config: { ...config, promptVersion: 7 } });
+    const clip = { mimeType: "audio/wav", data: "A", durationMs: 5000 };
+    const frogs: Rule = { ...rule("smoke-alarm"), kind: "custom", id: "frogs-calling", detect: "Frogs are calling" } as Rule;
+    await v.classifyAudio({ rules: [rule("smoke-alarm"), frogs], clip, room: "Forest", sourceName: "Mic" });
+    await v.classifyAudio({ rules: [rule("smoke-alarm")], clip, room: "Kitchen", sourceName: "Mic" });
+    const [mixed, builtinOnly] = call.mock.calls.map((c) => JSON.parse(JSON.stringify(c[0].schema)));
+    expect(mixed.properties.source).toBeDefined();
+    expect(builtinOnly.properties.source).toBeUndefined();
+  });
 });
 
 describe("cloudFramesFor (P46)", () => {

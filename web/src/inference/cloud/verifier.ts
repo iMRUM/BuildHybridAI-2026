@@ -10,7 +10,7 @@ import {
 } from "firebase/ai";
 import { recordCost, type CostKind } from "../cost/ledger";
 import type { CloudConfig } from "./config";
-import { CLOUD_PROMPTS } from "./prompts";
+import { audioSourceFor, CLOUD_PROMPTS } from "./prompts";
 import { audioSchema, parseAudio, parseVisual, visualSchema } from "./schema";
 import type { AudioInput, CloudFailReason, CloudResult, ParsedVerdict, Usage, VisualInput } from "./types";
 
@@ -194,7 +194,7 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
         prompt.audio(input),
         // MediaRecorder gives "audio/webm;codecs=opus"; the API's types have no parameters.
         [{ inlineData: { mimeType: input.clip.mimeType.split(";")[0].trim(), data: input.clip.data } }],
-        audioSchema(ids, { source: prompt.audioSource }),
+        audioSchema(ids, { source: audioSourceFor(prompt, input) }),
       );
       // Usage rides on the first entry only, so totals are not double-counted.
       if (!r.ok) return ids.map((id) => failResult(id, r.reason, r.message, r.latencyMs, null));
