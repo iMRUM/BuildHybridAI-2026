@@ -64,3 +64,6 @@ amendments, "premise wrong" corrections.
     3. Decide what ships. The leading candidate is 3.8-flash v8 for custom audio only (Task 4b routing), with built-ins left on flash-lite v5.
 
     The quota stops being free at Mon 2026-11-23 23:59 PT. Later runs bill the Blaze project (owner OK'd this at this size).
+- 2026-11-23: **paused again, claim released** (session `4b5eaecd-e597-46af-a330-f850b556e8f3`) so P72 can take `web/src/inference/cloud`. Merged origin/master into the branch (one conflict in `tools/harness/src/main.ts`: kept `customAudioWith` and master's Sun 2026-11-22 23:59 PT quota date). No new runs. The free quota has ended; later runs bill the Blaze project (owner OK'd).
+  - **Still open, step 1 (owner).** Listen to the frog positives that 3.8-flash v8 never heard as frogs in either repeat: p1-2 (coughing, speech / squeaking, footsteps), p4-1 (cuckoo, wind / birds), p4-2 (birds / snorting, breathing), p5-1 (cat meowing / cat yowling), plus p0-0 (birds, goose / ducks) and p3-0 (error / cat purring). If they are not frogs, fix the labels or the set, then re-score.
+  - Then steps 2-3 of the previous entry: re-run `c-v8-flash`'s 429-failed clips slowly, and decide what ships. Before resuming, merge master, since P72 also edits `web/src/inference/cloud`.
