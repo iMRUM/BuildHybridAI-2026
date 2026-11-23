@@ -132,7 +132,7 @@ class FakeSocket extends EventTarget {
   closed = false;
   constructor(
     readonly url: string,
-    private readonly behaviour: "answer" | "refuse" | "error" | "silent" = "answer",
+    private readonly behaviour: "answer" | "refuse" | "error" | "silent" | "manual" = "answer",
   ) {
     super();
     queueMicrotask(() => {
@@ -148,7 +148,7 @@ class FakeSocket extends EventTarget {
     if (msg.type !== "webrtc/offer") return;
     queueMicrotask(() => {
       if (this.behaviour === "error") return this.emit({ type: "error", value: "streams: unsupported scheme" });
-      if (this.behaviour === "silent") return;
+      if (this.behaviour === "silent" || this.behaviour === "manual") return;
       this.emit({ type: "webrtc/answer", value: "WS-ANSWER" });
       this.emit({ type: "webrtc/candidate", value: "candidate:1 1 udp 1 127.0.0.1 8555 typ host" });
     });
@@ -156,8 +156,14 @@ class FakeSocket extends EventTarget {
   emit(msg: object) {
     this.dispatchEvent(Object.assign(new Event("message"), { data: JSON.stringify(msg) }));
   }
+  answerNow() {
+    this.emit({ type: "webrtc/answer", value: "WS-ANSWER" });
+    this.emit({ type: "webrtc/candidate", value: "candidate:9 1 udp 1 127.0.0.1 8555 typ host" });
+  }
   close() {
+    if (this.closed) return;
     this.closed = true;
+    queueMicrotask(() => this.dispatchEvent(new Event("close")));
   }
 }
 
@@ -261,9 +267,105 @@ describe("RtspSource", () => {
       await expect(s.start()).rejects.toThrow("go2rtc: streams: unsupported scheme");
     });
 
-    it("a socket that never answers times out with the start hint", async () => {
+    it("an open socket that never answers says go2rtc did not answer for this stream URL", async () => {
       const { s, sockets } = wsSetup("silent", 30);
-      await expect(s.start()).rejects.toThrow(/go2rtc is not running at .*Start it with tools\/go2rtc\/run\.sh/);
+      await expect(s.start()).rejects.toThrow("go2rtc did not answer for this stream URL (check it on the go2rtc page)");
+      expect(sockets[0].closed).toBe(true);
+    });
+
+    function raceSetup() {
+      const sockets: FakeSocket[] = [];
+      const peers: FakePeer[] = [];
+      const candidates: unknown[][] = [];
+      const s = createRtspSource(V, urlBinding, {
+        createSocket: (url) => {
+          const ws = new FakeSocket(url, sockets.length === 0 ? "manual" : "answer");
+          sockets.push(ws);
+          return ws as unknown as WebSocket;
+        },
+        createPeer: () => {
+          const p = new FakePeer();
+          const mine: unknown[] = [];
+          candidates.push(mine);
+          Object.assign(p, { addIceCandidate: async (c: unknown) => void mine.push(c) });
+          const orig = p.setRemoteDescription.bind(p);
+          p.setRemoteDescription = async (d) => {
+            await orig(d);
+            queueMicrotask(() => p.emitTrack("video"));
+          };
+          peers.push(p);
+          return p as unknown as RTCPeerConnection;
+        },
+        timeoutMs: 50,
+        stallCheckMs: 10,
+        staleMs: 60_000,
+      });
+      return { s, sockets, peers, candidates };
+    }
+
+    it("a late answer on a stopped start's socket does not touch the new session", async () => {
+      const { s, sockets, peers, candidates } = raceSetup();
+      const first = s.start().catch((e: unknown) => e);
+      await new Promise((r) => setTimeout(r, 0));
+      s.stop();
+      await s.start();
+      sockets[0].answerNow();
+      await first;
+      await new Promise((r) => setTimeout(r, 0));
+      expect(peers[0].closed).toBe(true);
+      expect(sockets[0].closed).toBe(true);
+      expect(peers[1].closed).toBe(false);
+      expect(sockets[1].closed).toBe(false);
+      expect(candidates[1]).toHaveLength(1);
+      expect(s.status()).toBe("live");
+      s.stop();
+      expect(sockets[1].closed).toBe(true);
+    });
+
+    it("a start stopped while gathering ICE opens no socket and leaves the new session alone", async () => {
+      const sockets: FakeSocket[] = [];
+      const peers: FakePeer[] = [];
+      const candidates: unknown[][] = [];
+      const s = createRtspSource(V, urlBinding, {
+        createSocket: (url) => {
+          const ws = new FakeSocket(url, "answer");
+          sockets.push(ws);
+          return ws as unknown as WebSocket;
+        },
+        createPeer: () => {
+          const p = new FakePeer();
+          const mine: unknown[] = [];
+          candidates.push(mine);
+          Object.assign(p, { addIceCandidate: async (c: unknown) => void mine.push(c) });
+          if (peers.length === 0) {
+            // First peer: gathering stays "new" until the test finishes it.
+            p.setLocalDescription = async (d) => void (p.localDescription = d);
+          }
+          const orig = p.setRemoteDescription.bind(p);
+          p.setRemoteDescription = async (d) => {
+            await orig(d);
+            queueMicrotask(() => p.emitTrack("video"));
+          };
+          peers.push(p);
+          return p as unknown as RTCPeerConnection;
+        },
+        timeoutMs: 50,
+        stallCheckMs: 10,
+        staleMs: 60_000,
+      });
+      const first = s.start().catch((e: unknown) => e);
+      await new Promise((r) => setTimeout(r, 0));
+      s.stop();
+      await s.start();
+      peers[0].iceGatheringState = "complete";
+      peers[0].dispatchEvent(new Event("icegatheringstatechange"));
+      await first;
+      await new Promise((r) => setTimeout(r, 0));
+      expect(sockets).toHaveLength(1);
+      expect(sockets[0].closed).toBe(false);
+      expect(candidates[1]).toHaveLength(1);
+      expect(s.status()).toBe("live");
+      s.stop();
       expect(sockets[0].closed).toBe(true);
     });
 

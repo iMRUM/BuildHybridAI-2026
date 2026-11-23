@@ -90,10 +90,20 @@ class RtspSource extends StreamSource {
 
     await pc.setLocalDescription(await pc.createOffer());
     await iceComplete(pc);
+    if (this.pc !== pc) {
+      pc.close();
+      throw superseded();
+    }
 
     let answer: string;
+    let markReady = () => {};
+    let ws: WebSocket | null = null;
     try {
-      answer = this.relayName ? await this.answerViaSocket(pc, this.relayName) : await this.answerViaHttp(pc);
+      if (this.relayName) {
+        const got = await this.answerViaSocket(pc, this.relayName, (sock) => (ws = sock));
+        answer = got.answer;
+        markReady = got.markReady;
+      } else answer = await this.answerViaHttp(pc);
     } catch (e) {
       if (this.pc !== pc) {
         pc.close();
@@ -104,10 +114,11 @@ class RtspSource extends StreamSource {
     // stop() (and perhaps a new start) arrived while go2rtc answered: this open must not touch the new one.
     if (this.pc !== pc) {
       pc.close();
+      (ws as WebSocket | null)?.close();
       throw superseded();
     }
     await pc.setRemoteDescription({ type: "answer", sdp: answer });
-    this.remoteSet?.();
+    markReady();
 
     const timeoutMs = this.deps.timeoutMs ?? 8000;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -170,15 +181,23 @@ class RtspSource extends StreamSource {
     return res.text();
   }
 
-  /** Resolves once the answer is set, so trickled candidates wait for it. */
-  private remoteSet: (() => void) | null = null;
-
-  /** Offer over go2rtc's WebSocket; the socket stays open for the session and trickles candidates. */
-  private answerViaSocket(pc: RTCPeerConnection, name: string): Promise<string> {
+  /**
+   * Offer over go2rtc's WebSocket; the socket stays open for the session and trickles candidates.
+   * Everything here is local to one open(), so a superseded start cannot touch the next one.
+   * `markReady` releases the candidates once the answer is set.
+   */
+  private answerViaSocket(
+    pc: RTCPeerConnection,
+    name: string,
+    onSocket: (ws: WebSocket) => void,
+  ): Promise<{ answer: string; markReady: () => void }> {
     const ws = this.deps.createSocket?.(wsUrl(this.base, this.src, name)) ?? new WebSocket(wsUrl(this.base, this.src, name));
-    this.ws = ws;
-    const ready = new Promise<void>((r) => (this.remoteSet = r));
-    return new Promise<string>((resolve, reject) => {
+    this.ws = ws; // open() checked this.pc === pc just before, so this socket belongs to the current start
+    onSocket(ws);
+    let markReady = () => {};
+    const ready = new Promise<void>((r) => (markReady = r));
+    let opened = false;
+    return new Promise((resolve, reject) => {
       let answered = false;
       const fail = (e: Error) => {
         if (answered) return;
@@ -187,8 +206,11 @@ class RtspSource extends StreamSource {
         ws.close();
         reject(e);
       };
-      const timer = setTimeout(() => fail(this.notRunning()), this.deps.fetchTimeoutMs ?? 8000);
-      ws.addEventListener("open", () => ws.send(JSON.stringify({ type: "webrtc/offer", value: pc.localDescription?.sdp ?? "" })));
+      const timer = setTimeout(
+        () => fail(opened ? new Error("go2rtc did not answer for this stream URL (check it on the go2rtc page)") : this.notRunning()),
+        this.deps.fetchTimeoutMs ?? 8000,
+      );
+      ws.addEventListener("open", () => (opened = true) && ws.send(JSON.stringify({ type: "webrtc/offer", value: pc.localDescription?.sdp ?? "" })));
       ws.addEventListener("error", () => fail(this.notRunning()));
       ws.addEventListener("close", () => fail(this.notRunning()));
       ws.addEventListener("message", (ev) => {
@@ -201,7 +223,7 @@ class RtspSource extends StreamSource {
         if (msg.type === "webrtc/answer" && !answered) {
           answered = true;
           clearTimeout(timer);
-          resolve(msg.value ?? "");
+          resolve({ answer: msg.value ?? "", markReady });
         } else if (msg.type === "webrtc/candidate" && msg.value) {
           const candidate = msg.value;
           void ready.then(() => pc.addIceCandidate({ candidate, sdpMid: "0" })).catch(() => {});
