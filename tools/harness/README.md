@@ -39,6 +39,10 @@ Runs a list of configs back to back and prints one comparison table. Design: `do
 
 Set **Where** to *on-device* to run the visual rules through Gemini Nano in this Chrome instead of the cloud. There is no dry run and no budget gate (nothing is spent); the page shows "Nano unavailable" if Nano is not ready. All selected visual rules go in one batched prompt per frame (the hub's real prompt, `DEVICE_PROMPT_VERSION`). A clip matches a rule when any frame does. Extra rows: **presence** (person-present per frame vs `unattended`) and **fire-on-stove+** (how often the fire question also matches `stove-left-on` clips). The raw run is in `window.__harness.lastDeviceRun`.
 
+## Boxes (P72)
+
+`http://localhost:5180/boxes.html` runs the live confirm prompt with boxes on (`verifyVisual(input, { boxes: true })`) on `tree-fire-full` and `gen-fire-attended`: one billed call per clip, outside the P06 budget counter. It draws each clip's newest frame with its boxes (rule boxes red, people blue), prints the checks (`src/boxes.ts`: a matched rule has a box, every box is in the frame and has area), and saves the picture to `docs/evidence/p72/<clip>.png` through the dev server. Results are in `window.__boxes`. Nano is not tried: its boxes were off target in the 2026-11-23 spike, so the hub draws cloud boxes only.
+
 ## Budget
 
 The owner capped all of P06's live calls at **$1.50** (2026-11-18). The running total is kept in this browser's `localStorage` (`hearthguard.p06.spentUsd`), using the real token counts from each reply. Prices are in `src/pricing.ts`, with the date they were checked. Ask the owner before any run that would go past the cap.
