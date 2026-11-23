@@ -392,7 +392,8 @@ export function createRouter(deps: RouterDeps): Router {
     const out = decider.decide({ source, rules, questions, parsed: parsed.value, at: c.at, latencyMs, settings });
     const heldRuleIds = [...new Set(out.skipped.filter((s) => s.outcome === "cooldown").flatMap((s) => s.ruleIds))];
     const decidedRuleIds = [...new Set([...out.candidates.map((x) => x.rule.id), ...heldRuleIds])];
-    const boxes = wantBoxes ? { boxes: parsed.value.boxes ?? [], boxesAt: c.at } : {};
+    // P76: a source detached (or switched off) while the call ran keeps no boxes.
+    const boxes = wantBoxes && boxSources.has(source.id) ? { boxes: parsed.value.boxes ?? [], boxesAt: c.at } : {};
     record({ ...base(c), where, kind, ruleIds, decidedRuleIds, ...(heldRuleIds.length > 0 ? { heldRuleIds } : {}), outcome, latencyMs, framesSent, ...(unanswered ? { reason: unanswered } : {}), ...boxes });
     lastFrames.set(source.id, { personPresent: parsed.value.personPresent, answers: [...parsed.value.answers.values()], at: c.at });
 
@@ -487,7 +488,8 @@ export function createRouter(deps: RouterDeps): Router {
     const r = wantBoxes ? await verifier.verifyVisual(input, { boxes: true }) : await verifier.verifyVisual(input);
     if (r.usage) stats.addTokens(r.usage.inputTokens + r.usage.outputTokens);
     const outcome = decide(r);
-    const boxes = wantBoxes && r.ok ? { boxes: r.boxes ?? [], boxesAt: Math.max(...frames.map((f) => f.atMs)) } : {};
+    // P76: the tile's latest boxes only while the source is still attached with boxes on.
+    const boxes = wantBoxes && r.ok && boxSources.has(source.id) ? { boxes: r.boxes ?? [], boxesAt: Math.max(...frames.map((f) => f.atMs)) } : {};
     record({ ...d, outcome, latencyMs: r.latencyMs, framesSent: frames.length, ...(r.ok ? {} : { reason: r.reason }), ...boxes });
     if (!r.ok || outcome === "undecided") {
       await repos.failOpenEvent(id, localText);

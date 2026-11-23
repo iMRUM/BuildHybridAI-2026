@@ -1291,6 +1291,56 @@ describe("createRouter: boxes (P72)", () => {
     expect(t.router.stats.snapshot().latestBoxes).toEqual({});
   });
 
+  /** A confirm whose cloud call waits until `release` runs; `stop` is what happens meanwhile. */
+  async function heldConfirm(stop: (t: ReturnType<typeof setup>, detach: () => void) => void) {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const t = setup({ visual: (async (i: VisualInput, o?: { boxes?: boolean }) => (await gate, boxedVerifier(i, o))) as never });
+    await t.router.start();
+    const detach = t.attach();
+    t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verifier.verifyVisual).toHaveBeenCalledTimes(1);
+    stop(t, detach);
+    release();
+    await t.flush();
+    return t;
+  }
+
+  it("a confirm still running at detach records no boxes (P76)", async () => {
+    const t = await heldConfirm((_t, detach) => detach());
+    expect(t.router.stats.snapshot().latestBoxes).toEqual({});
+  });
+
+  it("toggle off mid-call records no boxes (P76)", async () => {
+    const t = await heldConfirm((t) => t.router.setBoxes("cam1", false));
+    expect(t.router.stats.snapshot().latestBoxes).toEqual({});
+    // The verdict still lands: only the tile's boxes are dropped.
+    expect(t.router.stats.snapshot().log).toContainEqual(expect.objectContaining({ kind: "confirm", outcome: "confirmed" }));
+  });
+
+  it("a cloud-vision check still running at detach records no boxes (P76)", async () => {
+    const t = setup({ avail: "unavailable" });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    t.cloudVision.mockImplementationOnce(async () => (await gate, { text: visionReply, tokens: 500 }));
+    await t.router.start();
+    const detach = t.attach();
+    t.router.consent.give();
+    t.router.setBoxes("cam1", true);
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(1);
+    detach();
+    release();
+    await t.flush();
+    expect(t.router.stats.snapshot().latestBoxes).toEqual({});
+  });
+
   it("toggle off makes the same calls as today", async () => {
     const c = await confirmRun(false);
     expect(c.verifier.verifyVisual.mock.calls[0]).toHaveLength(1);
