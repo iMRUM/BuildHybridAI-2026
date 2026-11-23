@@ -95,6 +95,7 @@ short label for grouping.
 | P73 | [Tighten go2rtc's API origin](items/P73-tighten-go2rtc-s-api-origin.md) | done |  | tools/go2rtc, web/src/sources | D |
 | P74 | [Boxes in event snapshots and alerts](items/P74-boxes-in-event-snapshots-and-alerts.md) | done |  | web/src/inference/router, web/src/ui/alerts, firestore.rules, hosted:firebase | D |
 | P75 | [P72 review minors](items/P75-p72-review-minors.md) | done |  | web/src/ui/hub, web/src/inference/cloud, web/src/inference/router, tools/harness, web/src/ui/alerts, web/src/rules, firestore.rules, hosted:firebase | D |
+| P76 | [P75 review minors](items/P76-p75-review-minors.md) | todo |  | web/src/inference/router, web/src/ui/hub, web/src/ui/alerts, firestore.rules, tools/harness | D |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
 | P26 | [Escalation clip upload](items/P26-escalation-clip-upload.md) | done |  | web/src/inference/router, storage.rules, hosted:firebase | D |
 | P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | done | P09, P12 | web/src/ui | D |
