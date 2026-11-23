@@ -1026,3 +1026,17 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** merge P75 soon, so `master` carries the deployed rules.
 - **Owner owes:** nothing.
+
+## 2026-11-23: P76 done (P75 review minors)
+
+- **What changed:**
+  - A cloud call still running when its source detaches (or its boxes toggle goes off) no longer records the tile's latest boxes.
+  - Captions name the boxes: hub tile "cloud · flame, person · 12 s ago", alert "Boxes from the cloud check: flame, person". Screen readers now hear the labels.
+  - The narrow-tile rule (under 360px) only applies to tiles with the boxes toggle, so audio-only tiles keep their source name.
+  - `firestore.rules` header comment says "no leading zero" (comment only, not deployed).
+  - Harness `/save` and `/repo` no longer throw on a malformed `%` escape.
+- **Tests:** web 1862 passed + 1 expected fail; harness 143 passed + 1 skipped; rules 175 passed.
+- **Deferred minors (not queued):** router box check is per source id, not per attachment (a detach and re-attach mid-call records old boxes; the tile hides them); the CSS test pins only the `.tile-name` scope; a label with a comma reads as two labels.
+- **Blockers:** none.
+- **Next:** nothing queued from this item.
+- **Owner owes:** nothing. Worth a glance on the Pixel: the longer hub caption wraps on narrow tiles.

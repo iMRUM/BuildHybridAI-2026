@@ -43,3 +43,12 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-23: created from P75's final review, at the owner's request.
+- 2026-11-23: done. Spec `docs/superpowers/specs/2026-11-23-p76-p75-review-minors-design.md`, plan `docs/superpowers/plans/2026-11-23-p76-p75-review-minors.md`. Session `96cf0882-9d7f-4624-9487-930647dadd68` (not dispatched).
+  1. Router re-checks `boxSources` when it records latest boxes (cloud-vision and confirm); event writes keep the call-start decision. Tests: confirm/vision still running at detach, toggle off mid-call (all failed first).
+  2. SourceTile test for an unmeasured live video: no `.box`, caption "cloud · … s ago". Passed on first run: it pins P75's behaviour.
+  3. The under-360px container rules are scoped to `.tile-title:has(.tile-boxes-toggle)`; `hubCss.test.ts` pins it (failed first).
+  4. `firestore.rules` header says "with no leading zero". Comment only: no test, no deploy.
+  5. Owner chose: captions name the boxes. Hub "cloud · flame, person · 12 s ago"; alert "Boxes from the cloud check: flame, person"; labels in order, each once (`boxLabels` in `web/src/ui/hub/boxes.ts`). Tests failed first (empty-list guard passed first: today's caption already had no empty part).
+  6. Harness `/save` uses `parseRunName` (400 on a bad escape), `/repo` uses `repoPath` (falls through). Tests failed first.
+  - Tests: web 1862 passed + 1 expected fail (148 files); harness 143 passed + 1 skipped; rules 175 passed; `tsc --noEmit` clean. Alert page still draws boxes over the snapshot (alerts.test.tsx).
+  - Final whole-branch review (fresh reviewer): no Critical/Important. Deferred minors: per-id (not per-attachment) box check in the router, a re-attach mid-call records old boxes that the tile's session check hides; the CSS test pins only the `.tile-name` scope; a label containing a comma reads as two.
