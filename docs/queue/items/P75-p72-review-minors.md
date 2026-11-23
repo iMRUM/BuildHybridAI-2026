@@ -50,3 +50,16 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-23: amended. Folded in P74's four deferred minors (points 7-10), at the owner's request. Touches gained `web/src/ui/alerts`, `web/src/rules`, `firestore.rules` and `hosted:firebase`. Point 1 must keep percentage placement for the alert image.
+- 2026-11-23: done. Spec `docs/superpowers/specs/2026-11-23-p75-p72-review-minors-design.md`, plan `docs/superpowers/plans/2026-11-23-p75-p72-review-minors.md`. Session `bae3e23a-5910-46fe-bbe7-5495558e20d3` (`claude --resume bae3e23a-5910-46fe-bbe7-5495558e20d3`). Claimed with `--force` over P45's `tools/harness` overlap (no shared files), with the owner's OK.
+  1. `BoxOverlay` has `fit: "cover" | "whole"`. Tiles (`cover`) draw nothing until the video is measured; the alert image (`whole`) keeps percentages. Test failed first.
+  2. `RouterStats` keeps the newest boxes per source outside the log (`latestBoxes`), forgotten on detach; the tile reads that map. Tests failed first (stats, and a router detach test with `forgetBoxes` removed).
+  3. `web/src/inference/preP72.fixture.json`, generated from `1aed17f^`, pins the boxes-off device prompt, device cloud and Nano schemas, and the vision schema. Could not fail first (no drift); a one-off mutation turned 3 tests red, then restored. `prompts.ts` needs no pin: P72 never changed it.
+  4. `/save-p72` moved to `tools/harness/src/savePng.ts`: a malformed path is a 400, a body over 5 MB a 413. Test failed first (missing module).
+  5. The toggle is in the tile header. Owner chose, from screenshots (`docs/evidence/p75/`), to keep it there and drop it to its own line under 360px (container query on `.tile-info`). Header-placement test failed first.
+  6. Person boxes use the `--box-person` token. Test failed first.
+  7. Router tests: two custom rules on one cloud-vision frame each keep their own rule box plus the person; a dismissed confirm keeps its boxes on the log and verdict. Behaviour was already right; a mutation turned both red.
+  8. The overlay is `aria-hidden`; the visible caption says it once. Test failed first.
+  9. `AlertDetail` renders one `<img>` in an always-present `.snapshot-frame`; the image node survives boxes arriving. Test failed first.
+  10. `decodeBoxes` and `isValidBoxes` use `(1000|0|[1-9][0-9]{0,2})`, so `0100` and `00` are refused. Unit and rules tests failed first. **Deployed** `firestore:rules` to `hearthguard-2026` ("released rules firestore.rules").
+  - Tests at `4e9591d`: web 1852 passed + 1 expected fail (148 files); harness 136 passed + 1 skipped; rules emulator 175 passed (incl. the widest-boxes canary); `tsc` clean.
+  - Final whole-branch review (fresh reviewer): 0 critical, 0 important, 7 minor, all deferred (see the knowledge log).

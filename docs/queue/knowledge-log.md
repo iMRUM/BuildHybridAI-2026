@@ -1003,3 +1003,26 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** none for custom audio before submission. The demo video and judge path (P14, P38) matter more.
 - **Owner owes:** nothing.
+
+## 2026-11-23: P75 done (P72/P74 review minors)
+
+- **What changed:**
+  - Hub tiles draw boxes only once the video is measured; the alert snapshot keeps percentage placement.
+  - The tile's latest boxes no longer vanish when the router's 200-entry log rolls over.
+  - The boxes toggle sits in the tile header; on tiles under 360px it drops to its own line.
+  - Box coordinates with a leading zero (`0100`) are refused by the codec and `firestore.rules` (**deployed** to `hearthguard-2026`).
+  - The boxes-off prompt and schemas are pinned against the pre-P72 text; `/save-p72` returns 400 on a bad path and 413 over 5 MB; the alert image renders once; screen readers hear "Boxes from the cloud check" once.
+- **Learned:**
+  - The rules were deployed from the branch before merge. Until P75 is on `master`, a rules deploy from `master` would bring back the looser regex (safe, but undoes point 10).
+  - A `container-type` on `.tile` would make it the containing block for its positioned media; P75 put the container on `.tile-info` instead.
+- **Tests:** web 1852 passed + 1 expected fail; harness 136 passed + 1 skipped; rules 175 passed.
+- **Deferred minors** (final review):
+  - A cloud call still running when a source detaches re-records its latest boxes (the tile's session check hides them).
+  - An unmeasured live video shows "cloud · N s ago" with no boxes, and no tile-level test pins it.
+  - Under 360px the source name is hidden on every tile, including audio-only tiles with no toggle.
+  - The `firestore.rules` header comment does not say "no leading zero".
+  - With the overlay hidden from screen readers, box labels (flame, person) are not read out.
+  - The harness `/save` and `/repo` middlewares still decode paths unguarded.
+- **Blockers:** none.
+- **Next:** merge P75 soon, so `master` carries the deployed rules.
+- **Owner owes:** nothing.
