@@ -1,0 +1,190 @@
+"""Origin guard in front of go2rtc's API (P73).
+
+go2rtc 1.9.15 can only allow every web origin (api.origin "*") or none, so this small proxy owns
+127.0.0.1:1984 and lets through only the hub's own pages (and local tools that send no Origin).
+It answers CORS preflights itself, removes Origin before forwarding (so go2rtc's own same-host
+WebSocket check passes), and carries exactly one checked request per connection.
+
+    python3 -I guard.py [--listen 127.0.0.1:1984] [--upstream 127.0.0.1:11984]
+    GO2RTC_ALLOWED_ORIGINS=https://my.example,http://localhost:3000  (optional extra origins)
+"""
+import argparse
+import asyncio
+import os
+import sys
+
+HEAD_LIMIT = 64 * 1024
+HEAD_TIMEOUT_S = 10
+DEFAULT_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:5177",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5177",
+    "https://hearthguard-2026.web.app",
+    "https://hearthguard-2026.firebaseapp.com",
+]
+FORBIDDEN_BODY = b"origin not allowed by tools/go2rtc/guard.py"
+DOWN_BODY = b"go2rtc is not running behind the guard (tools/go2rtc/run.sh)"
+
+
+def allowed_origins(port: int, extra: str | None) -> set[str]:
+    out = {o.lower() for o in DEFAULT_ORIGINS}
+    out |= {f"http://localhost:{port}", f"http://127.0.0.1:{port}"}
+    out |= {o.strip().lower() for o in (extra or "").split(",") if o.strip()}
+    return out
+
+
+def _response(status: str, body: bytes = b"", headers: list[str] | None = None) -> bytes:
+    lines = [f"HTTP/1.1 {status}", f"Content-Length: {len(body)}", "Connection: close", *(headers or [])]
+    return ("\r\n".join(lines) + "\r\n\r\n").encode("latin-1") + body
+
+
+def _cors(origin: str) -> list[str]:
+    return [f"Access-Control-Allow-Origin: {origin}", "Vary: Origin"]
+
+
+async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    try:
+        while data := await reader.read(65536):
+            writer.write(data)
+            await writer.drain()
+    except (ConnectionError, asyncio.CancelledError):
+        pass
+    finally:
+        try:
+            writer.write_eof()
+        except (OSError, RuntimeError):
+            pass
+
+
+class Guard:
+    def __init__(self, up_host: str, up_port: int, allowed: set[str]):
+        self.up_host, self.up_port, self.allowed = up_host, up_port, allowed
+
+    async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            await self._handle(reader, writer)
+        except (ConnectionError, asyncio.IncompleteReadError):
+            pass
+        finally:
+            writer.close()
+
+    async def _handle(self, reader, writer) -> None:
+        try:
+            raw = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), HEAD_TIMEOUT_S)
+        except asyncio.LimitOverrunError:
+            writer.write(_response("431 Request Header Fields Too Large"))
+            await writer.drain()
+            return
+        except (asyncio.TimeoutError, asyncio.IncompleteReadError):
+            return
+        lines = raw.decode("latin-1").split("\r\n")[:-2]
+        if not lines or len(lines[0].split(" ")) != 3:
+            writer.write(_response("400 Bad Request"))
+            await writer.drain()
+            return
+        request_line, headers = lines[0], lines[1:]
+        method, path = request_line.split(" ")[:2]
+        fields = {}
+        for h in headers:
+            name, _, value = h.partition(":")
+            fields[name.strip().lower()] = value.strip()
+        origin = fields.get("origin")
+        if origin is not None:
+            origin = origin.lower()
+            if origin not in self.allowed:
+                print(f"refused origin={origin} path={path}", file=sys.stderr, flush=True)
+                writer.write(_response("403 Forbidden", FORBIDDEN_BODY))
+                await writer.drain()
+                return
+            if method == "OPTIONS":
+                writer.write(
+                    _response(
+                        "204 No Content",
+                        headers=[
+                            f"Access-Control-Allow-Origin: {origin}",
+                            "Access-Control-Allow-Methods: GET, POST, OPTIONS",
+                            "Access-Control-Allow-Headers: Content-Type",
+                            "Access-Control-Allow-Private-Network: true",
+                            "Access-Control-Max-Age: 600",
+                            "Vary: Origin",
+                        ],
+                    )
+                )
+                await writer.drain()
+                return
+        upgrade = "websocket" in fields.get("upgrade", "").lower()
+        if "transfer-encoding" in fields and not upgrade:
+            writer.write(_response("411 Length Required"))
+            await writer.drain()
+            return
+        try:
+            length = int(fields.get("content-length", "0"))
+        except ValueError:
+            writer.write(_response("400 Bad Request"))
+            await writer.drain()
+            return
+
+        dropped = {"origin"} if upgrade else {"origin", "connection"}
+        keep = [h for h in headers if h.partition(":")[0].strip().lower() not in dropped]
+        if not upgrade:
+            keep.append("Connection: close")
+        try:
+            up_r, up_w = await asyncio.open_connection(self.up_host, self.up_port, limit=HEAD_LIMIT)
+        except OSError:
+            writer.write(_response("502 Bad Gateway", DOWN_BODY, _cors(origin) if origin else None))
+            await writer.drain()
+            return
+        try:
+            up_w.write(("\r\n".join([request_line, *keep]) + "\r\n\r\n").encode("latin-1"))
+            if length:
+                up_w.write(await reader.readexactly(length))
+            await up_w.drain()
+            resp = await up_r.readuntil(b"\r\n\r\n")
+            if origin:
+                resp = resp[:-2] + "\r\n".join(_cors(origin)).encode("latin-1") + b"\r\n\r\n"
+            writer.write(resp)
+            await writer.drain()
+            if upgrade:
+                # A WebSocket: one long-lived exchange, checked once at the upgrade.
+                await asyncio.gather(_pipe(reader, up_w), _pipe(up_r, writer))
+            else:
+                # Plain HTTP: never read past this request's body, so nothing unchecked reaches go2rtc.
+                await _pipe(up_r, writer)
+        finally:
+            up_w.close()
+
+
+async def serve(listen_host: str, listen_port: int, up_host: str, up_port: int, allowed: set[str]):
+    g = Guard(up_host, up_port, allowed)
+    return await asyncio.start_server(g.handle, listen_host, listen_port, limit=HEAD_LIMIT)
+
+
+def _hostport(s: str) -> tuple[str, int]:
+    host, _, port = s.rpartition(":")
+    return host, int(port)
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--listen", default="127.0.0.1:1984")
+    ap.add_argument("--upstream", default="127.0.0.1:11984")
+    args = ap.parse_args(argv)
+    lh, lp = _hostport(args.listen)
+    uh, up = _hostport(args.upstream)
+    allowed = allowed_origins(lp, os.environ.get("GO2RTC_ALLOWED_ORIGINS"))
+
+    async def run():
+        server = await serve(lh, lp, uh, up, allowed)
+        print(f"guard listening on {lh}:{lp} -> go2rtc {uh}:{up}; allowed origins: {', '.join(sorted(allowed))}", flush=True)
+        async with server:
+            await server.serve_forever()
+
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
