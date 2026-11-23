@@ -920,3 +920,4 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. **Owner owes:** nothing.
 - **Deferred minors (not queued):** see the P43 item Log (svg banned-tag list, tile age window, escalation box reload, silent unmount commit, Undo focus, remote-edit dirty flag).
 
+- 2026-11-23: the Sprint 2 quota (`fbailogic26vrt-3058`) ended Sun 2026-11-22 23:59 PT (Mon 00:00 PT), not Mon 23:59 PT; the lab account was revoked on the laptop and the Pi on 2026-11-23. The harness `QUOTA_ENDS_MS` now matches.

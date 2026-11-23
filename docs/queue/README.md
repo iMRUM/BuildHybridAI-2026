@@ -40,7 +40,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Platform: one TypeScript web app (Vite + React) for Chrome. No native apps.
 - No ML outside Firebase AI Logic. Triggers are plain signal processing.
 - On-device Nano accepts only single-turn text plus a JPEG/PNG image (about 9k tokens), with JSON output. Audio and multi-frame checks go to the cloud.
-- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Mon 2026-11-23 midnight PT (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
+- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Sun 2026-11-22 23:59 PT (Mon 00:00 PT) (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
 - Generated assets (owner, 2026-11-22): every AI-generated asset (Veo, Lyria, Gemini image or TTS) from any item goes in `assets/generated/<item id>/`, with a `LICENSES.md` listing each file as "Synthetic (generated)" with its model, date and prompt. Tools may keep working copies elsewhere, but the canonical copy lands there. A timer on the Pi (never the laptop) pulls `master` and uploads that folder to the owner's Google Drive every two hours (`tools/drive-upload/`).
@@ -90,6 +90,8 @@ short label for grouping.
 | P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | done | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
 | P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | done | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
 | P29 | [index.html no-cache on Hosting](items/P29-index-html-no-cache-on-hosting.md) | done |  | firebase.json, hosted:firebase | D |
+| P71 | [Stream URL sources (RTSP, RTMP, HLS, more)](items/P71-stream-url-sources-rtsp-rtmp-hls-more.md) | todo |  | web/src/sources, web/src/ui/hub, tools/go2rtc | D |
+| P72 | [Bounding-box overlay (YOLO-like, Gemini-detected)](items/P72-bounding-box-overlay-yolo-like-gemini.md) | todo |  | web/src/inference/cloud, web/src/inference/router, web/src/ui/hub | D |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
 | P26 | [Escalation clip upload](items/P26-escalation-clip-upload.md) | done |  | web/src/inference/router, storage.rules, hosted:firebase | D |
 | P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | done | P09, P12 | web/src/ui | D |

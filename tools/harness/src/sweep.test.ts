@@ -89,9 +89,9 @@ describe("parseSweep", () => {
 });
 
 describe("quotaOpen", () => {
-  it("closes at Mon 2026-11-23 23:59:59 PT", () => {
-    expect(quotaOpen(Date.parse("2026-11-24T07:59:58Z"))).toBe(true);
-    expect(quotaOpen(Date.parse("2026-11-24T08:00:00Z"))).toBe(false);
+  it("closes at Sun 2026-11-22 23:59:59 PT (Mon 00:00 PT)", () => {
+    expect(quotaOpen(Date.parse("2026-11-23T07:59:58Z"))).toBe(true);
+    expect(quotaOpen(Date.parse("2026-11-23T08:00:00Z"))).toBe(false);
   });
 });
 

@@ -26,9 +26,9 @@ describe("usageCostUsd", () => {
 });
 
 describe("callsAllowed", () => {
-  it("allows the quota project until 23:59 PT on 2026-11-23, and never the main project", () => {
-    expect(callsAllowed("quota", new Date("2026-11-24T07:58:00Z")).ok).toBe(true);
-    expect(callsAllowed("quota", new Date("2026-11-24T08:00:00Z")).ok).toBe(false);
+  it("allows the quota project until 23:59 PT on Sun 2026-11-22 (Mon 00:00 PT), and never the main project", () => {
+    expect(callsAllowed("quota", new Date("2026-11-23T07:58:00Z")).ok).toBe(true);
+    expect(callsAllowed("quota", new Date("2026-11-23T08:00:00Z")).ok).toBe(false);
     expect(callsAllowed("main", new Date("2026-11-22T00:00:00Z")).ok).toBe(false);
   });
 });
