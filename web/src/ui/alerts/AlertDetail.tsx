@@ -221,19 +221,17 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
       )}
       <CheckinLine ev={ev} now={now} />
       <div className="snapshot">
-        {snap.kind === "loaded" &&
-          (boxes.length > 0 ? (
-            <>
-              <div className="snapshot-frame">
-                <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
-                {/* The image is shown whole (not cropped), so plain 0..1000 percentages line up. */}
-                <BoxOverlay boxes={boxes} video={null} fit="whole" />
-              </div>
-              <p className="muted box-caption">Boxes from the cloud check</p>
-            </>
-          ) : (
-            <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
-          ))}
+        {snap.kind === "loaded" && (
+          <>
+            {/* P75: one frame and one img either way, so boxes arriving never reload the picture. */}
+            <div className="snapshot-frame">
+              <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
+              {/* The image is shown whole (not cropped), so plain 0..1000 percentages line up. */}
+              {boxes.length > 0 && <BoxOverlay boxes={boxes} video={null} fit="whole" />}
+            </div>
+            {boxes.length > 0 && <p className="muted box-caption">Boxes from the cloud check</p>}
+          </>
+        )}
         {snap.kind === "uploading" && <p className="muted">The picture is on its way…</p>}
         {snap.kind === "stayed-home" && <p className="muted">No snapshot — this event's image stayed in the home.</p>}
         {snap.kind === "expired" && <p className="muted">Snapshot expired (deleted after 7 days).</p>}

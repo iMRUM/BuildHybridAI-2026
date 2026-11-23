@@ -478,12 +478,24 @@ describe("boxes on the snapshot (P74)", () => {
     expect(overlay.closest(".snapshot-frame")?.querySelector("img")).toBeTruthy();
   });
 
+  it("keeps the same snapshot image when boxes arrive (P75)", async () => {
+    const v = detail("/alerts/u1/e1", event({ cloud: verdict }), { loadSnapshot: loaded() });
+    await waitFor(() => expect(document.querySelector(".snapshot img")).toBeTruthy());
+    const img = document.querySelector(".snapshot img");
+    v.push(event({ cloud: { ...verdict, boxes: "r|flame|100,200,500,600" } }));
+    await screen.findByText("Boxes from the cloud check");
+    expect(document.querySelectorAll(".snapshot img")).toHaveLength(1);
+    expect(document.querySelector(".snapshot img")).toBe(img);
+    expect(document.querySelector(".box-overlay")).toBeTruthy();
+  });
+
   it("renders today's snapshot with no boxes", async () => {
     for (const cloud of [null, verdict, { ...verdict, boxes: "garbage" }]) {
       const v = detail("/alerts/u1/e1", event({ cloud }), { loadSnapshot: loaded() });
       await waitFor(() => expect(document.querySelector(".snapshot img")).toBeTruthy());
       expect(document.querySelector(".box-overlay")).toBeNull();
-      expect(document.querySelector(".snapshot-frame")).toBeNull();
+      // P75: the frame is always there (one img either way); it holds nothing but the picture.
+      expect(document.querySelector(".snapshot-frame")?.children).toHaveLength(1);
       expect(screen.queryByText("Boxes from the cloud check")).toBeNull();
       v.unmount();
     }
