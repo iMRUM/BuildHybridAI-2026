@@ -39,6 +39,7 @@ function fakeInner(avail: NanoAvailability = "available") {
       return () => confirmedSubs.delete(cb);
     }),
     muteAudio: vi.fn(),
+    setBoxes: vi.fn(),
   };
   return {
     emitConfirmed: (e: ConfirmedEvent) => confirmedSubs.forEach((cb) => cb(e)),
@@ -302,6 +303,26 @@ describe("createRouterAdapter", () => {
       expect(t.inner.r.muteAudio).not.toHaveBeenCalled();
       t.adapter.muteAudio!(["s1", "s2"], 99);
       expect(t.inner.r.muteAudio).toHaveBeenCalledWith(["s1", "s2"], 99);
+    });
+
+    it("setBoxes before ready reaches the router on attach; later calls pass straight through (P72)", async () => {
+      const t = setup();
+      t.adapter.setBoxes!("s1", true);
+      t.adapter.attach("s1", pipe, src("s1"));
+      await flush();
+      expect(t.inner.r.setBoxes).toHaveBeenCalledWith("s1", true);
+      t.adapter.setBoxes!("s1", false);
+      expect(t.inner.r.setBoxes).toHaveBeenLastCalledWith("s1", false);
+    });
+
+    it("re-applies a source's box flag when it is re-attached (P72)", async () => {
+      const t = setup();
+      await flush();
+      t.adapter.setBoxes!("s1", true);
+      t.adapter.attach("s1", pipe, src("s1"));
+      t.inner.r.setBoxes.mockClear();
+      t.adapter.attach("s1", pipe, src("s1"));
+      expect(t.inner.r.setBoxes).toHaveBeenCalledWith("s1", true);
     });
 
     it("stop() drops listeners", async () => {

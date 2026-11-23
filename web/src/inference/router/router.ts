@@ -87,6 +87,8 @@ export type Router = {
   onConfirmed(cb: (e: ConfirmedEvent) => void): () => void;
   /** Ignore audio events from these sources until `untilMs` (replaces any earlier end, so a smaller value shortens it). */
   muteAudio(sourceIds: string[], untilMs: number): void;
+  /** P72: ask this source's cloud checks (confirm, cloud vision) for boxes too. Forgotten on detach. */
+  setBoxes(sourceId: string, on: boolean): void;
   lastFrame(sourceId: string): { personPresent: boolean; answers: DeviceAnswer[]; at: number } | null;
 };
 
@@ -123,6 +125,8 @@ export function createRouter(deps: RouterDeps): Router {
   const confirmedSubs = new Set<(e: ConfirmedEvent) => void>();
   const fired = new Set<string>();
   const muteUntil = new Map<string, number>();
+  /** P72: sources whose hub tile shows boxes; forgotten on detach. */
+  const boxSources = new Set<string>();
 
   let rules: Rule[] = [];
   let settings: HouseholdSettings = DEFAULT_SETTINGS;
@@ -359,12 +363,14 @@ export function createRouter(deps: RouterDeps): Router {
     if (questions.length === 0 && !presenceNeeded(source)) return;
     const ruleIds = questions.flatMap((q) => q.ruleIds);
     const framesSent = vision ? 1 : 0;
+    // P72: boxes ride on the cloud-vision call only; Nano's prompt never changes.
+    const wantBoxes = vision && boxSources.has(source.id);
 
     const t0 = now();
     let text: string;
     try {
-      const runner = vision ? deps.cloudVision : deps.device;
-      const res = await withDeadline(runner({ prompt: buildDevicePrompt(questions), jpeg: c.jpeg, timeoutMs: DEVICE_TIMEOUT_MS }), DEVICE_TIMEOUT_MS);
+      const args = { prompt: buildDevicePrompt(questions, { boxes: wantBoxes }), jpeg: c.jpeg, timeoutMs: DEVICE_TIMEOUT_MS };
+      const res = await withDeadline(vision ? deps.cloudVision(wantBoxes ? { ...args, boxes: true } : args) : deps.device(args), DEVICE_TIMEOUT_MS);
       text = res.text;
       if (res.tokens) stats.addTokens(res.tokens);
     } catch (err) {
@@ -372,7 +378,7 @@ export function createRouter(deps: RouterDeps): Router {
       return;
     }
     const latencyMs = now() - t0;
-    const parsed = parseDeviceReply(text, questions);
+    const parsed = parseDeviceReply(text, questions, { boxes: wantBoxes });
     if (!parsed.ok) {
       record({ ...base(c), where, kind, ruleIds, outcome: failOutcome, latencyMs, reason: parsed.message, framesSent });
       return;
@@ -385,7 +391,8 @@ export function createRouter(deps: RouterDeps): Router {
     const out = decider.decide({ source, rules, questions, parsed: parsed.value, at: c.at, latencyMs, settings });
     const heldRuleIds = [...new Set(out.skipped.filter((s) => s.outcome === "cooldown").flatMap((s) => s.ruleIds))];
     const decidedRuleIds = [...new Set([...out.candidates.map((x) => x.rule.id), ...heldRuleIds])];
-    record({ ...base(c), where, kind, ruleIds, decidedRuleIds, ...(heldRuleIds.length > 0 ? { heldRuleIds } : {}), outcome, latencyMs, framesSent, ...(unanswered ? { reason: unanswered } : {}) });
+    const boxes = wantBoxes ? { boxes: parsed.value.boxes ?? [], boxesAt: c.at } : {};
+    record({ ...base(c), where, kind, ruleIds, decidedRuleIds, ...(heldRuleIds.length > 0 ? { heldRuleIds } : {}), outcome, latencyMs, framesSent, ...(unanswered ? { reason: unanswered } : {}), ...boxes });
     lastFrames.set(source.id, { personPresent: parsed.value.personPresent, answers: [...parsed.value.answers.values()], at: c.at });
 
     savePresence();
@@ -465,10 +472,14 @@ export function createRouter(deps: RouterDeps): Router {
     }
     // Send (and count as leaving the home) only the frames the cloud check uses.
     const frames = (await framesFromBlobs(recent.length > 0 ? recent : [c.jpeg], c.at)).slice(-cloudFramesFor(rule.id));
-    const r = await verifier.verifyVisual({ rule, frames, device, room: source.room, sourceName: source.name, unattended });
+    const input = { rule, frames, device, room: source.room, sourceName: source.name, unattended };
+    // P72: a box-enabled tile asks the same call for boxes on its last frame (no extra call).
+    const wantBoxes = boxSources.has(source.id);
+    const r = wantBoxes ? await verifier.verifyVisual(input, { boxes: true }) : await verifier.verifyVisual(input);
     if (r.usage) stats.addTokens(r.usage.inputTokens + r.usage.outputTokens);
     const outcome = decide(r);
-    record({ ...d, outcome, latencyMs: r.latencyMs, framesSent: frames.length, ...(r.ok ? {} : { reason: r.reason }) });
+    const boxes = wantBoxes && r.ok ? { boxes: r.boxes ?? [], boxesAt: Math.max(...frames.map((f) => f.atMs)) } : {};
+    record({ ...d, outcome, latencyMs: r.latencyMs, framesSent: frames.length, ...(r.ok ? {} : { reason: r.reason }), ...boxes });
     if (!r.ok || outcome === "undecided") {
       await repos.failOpenEvent(id, localText);
       clip(id, rule, source, held);
@@ -546,7 +557,10 @@ export function createRouter(deps: RouterDeps): Router {
       attached.set(id, { a, offs });
       return () => {
         offs.forEach((o) => o());
-        if (attached.get(id)?.offs === offs) attached.delete(id);
+        if (attached.get(id)?.offs === offs) {
+          attached.delete(id);
+          boxSources.delete(id);
+        }
       };
     },
     setRules(r) {
@@ -586,6 +600,10 @@ export function createRouter(deps: RouterDeps): Router {
     },
     muteAudio(sourceIds, untilMs) {
       for (const id of sourceIds) muteUntil.set(id, untilMs);
+    },
+    setBoxes(sourceId, on) {
+      if (on) boxSources.add(sourceId);
+      else boxSources.delete(sourceId);
     },
     lastFrame: (id) => lastFrames.get(id) ?? null,
   };
