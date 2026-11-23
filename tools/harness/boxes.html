@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hearthguard harness: boxes (P72)</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 1.5rem; background: #1b1510; color: #f3e7d3; }
+      button { font: inherit; padding: 0.4rem 0.9rem; }
+      .clip { margin: 1rem 0; }
+      canvas { max-width: 100%; border: 1px solid #3a2e24; display: block; margin: 0.4rem 0; }
+      .ok { color: #4ade80; } .bad { color: #f87171; }
+      pre { white-space: pre-wrap; font-size: 12px; color: #b8a690; }
+    </style>
+  </head>
+  <body>
+    <h1>Boxes from the cloud confirm (P72)</h1>
+    <p id="config">Loading Remote Config…</p>
+    <p>Runs the live confirm prompt with boxes on each clip's newest frame: one billed call per clip, on the project this page is configured for.</p>
+    <button id="run" disabled>Run (2 billed calls)</button>
+    <span id="status"></span>
+    <div id="out"></div>
+    <script type="module" src="./src/boxesPage.ts"></script>
+  </body>
+</html>

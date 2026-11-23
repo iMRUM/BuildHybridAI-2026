@@ -1,5 +1,6 @@
 // Attribution (spec §5.3): every decision is recorded with where it ran, its latency and
 // its outcome, and counted so the dashboard can show the hybrid split.
+import type { Box } from "../cloud/boxes";
 
 export type Where = "device" | "cloud";
 /** "snapshot": an alert frame uploaded to Storage after its event was written (P24). */
@@ -46,6 +47,10 @@ export type Decision = {
   latencyMs: number | null;
   reason?: string;
   framesSent: number;
+  /** P72: boxes a cloud confirm or vision check returned for a box-enabled source (hub only, never stored). */
+  boxes?: Box[];
+  /** P72: the time of the frame the boxes belong to. */
+  boxesAt?: number;
 };
 
 export type Latency = { last: number | null; median: number | null; p95: number | null };

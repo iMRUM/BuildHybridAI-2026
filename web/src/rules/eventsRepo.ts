@@ -15,6 +15,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { MAX_CHECKIN_TRANSCRIPT, type AckKind, type CheckinResult, type CloudSkipped, type CloudVerdict, type DeviceVerdict, type EventDoc, type EventInput } from "./model";
+import { decodeBoxes, encodeBoxes } from "./boxCodec";
 
 const eventsCol = (db: Firestore, hid: string) => collection(db, `households/${hid}/events`);
 const eventRef = (db: Firestore, hid: string, id: string) => doc(db, `households/${hid}/events/${id}`);
@@ -32,18 +33,22 @@ const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.
 
 export function boundCloudVerdict(v: CloudVerdict | null): CloudVerdict | null {
   if (!v) return null;
+  // P74: re-bound the encoded boxes, so a bad string never costs the verdict its write.
+  const boxes = encodeBoxes(decodeBoxes(v.boxes));
   return {
     match: v.match,
     confidence: clamp(v.confidence, 0, 1),
     note: boundText(v.note, MAX_TEXT),
     latencyMs: clamp(v.latencyMs, 0, MAX_LATENCY_MS),
+    ...(boxes ? { boxes } : {}),
   };
 }
 
 export function boundDeviceVerdict(v: DeviceVerdict | null): DeviceVerdict | null {
   if (!v) return null;
   const { personPresent, ...rest } = v;
-  return { ...(boundCloudVerdict(rest) as CloudVerdict), personPresent };
+  const { boxes: _b, ...verdict } = boundCloudVerdict(rest) as CloudVerdict;
+  return { ...verdict, personPresent };
 }
 
 /** The hub (a primary) records an event. Push and escalation fields start empty. */

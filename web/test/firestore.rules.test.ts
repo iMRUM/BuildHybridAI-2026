@@ -430,6 +430,60 @@ describe("events", () => {
     await assertFails(setDoc(ref(), event({ foo: 1 })));
   });
 
+  describe("cloud boxes (P74)", () => {
+    const box = "r|flame|100,200,300,400";
+    const person = "p|a person label of 24 c|0,0,1000,1000";
+
+    it("accepts boxes on a cloud-vision create and on the confirm update", async () => {
+      await assertSucceeds(setDoc(ref(), event({ device: null, cloud: { ...cloud, boxes: `${box};${person}` }, status: "confirmed" })));
+      const e2 = doc(alice(), "households/alice/events/e2");
+      await assertSucceeds(setDoc(e2, event()));
+      await assertSucceeds(updateDoc(e2, { cloud: { ...cloud, boxes: Array(8).fill(person).join(";") }, status: "confirmed", alertText: "Fire" }));
+      await assertFails(updateDoc(e2, { cloud: { ...cloud, boxes: person } }));
+    });
+
+    // Every later update re-checks the whole event, so the boxes count against the 1000-expression
+    // limit on each one. The costliest strings encodeBoxes writes: 8 boxes, 24-character
+    // non-ASCII labels (it drops emoji: 8 emoji labels went over the limit in a probe).
+    const widest = Array(8).fill(`p|${"火".repeat(24)}|1000,1000,1000,1000`).join(";");
+
+    it("accepts the widest boxes, then the snapshot path, a primary ack and a secondary ack", async () => {
+      await assertSucceeds(setDoc(ref(), event({ device: null, cloud: { ...cloud, boxes: widest }, status: "confirmed" })));
+      await assertSucceeds(updateDoc(ref(), { snapshotPath: "households/alice/events/e1/snapshot.jpg" }));
+      await assertSucceeds(updateDoc(ref(), { clipPath: "households/alice/events/e1/clip.webm" }));
+      await assertSucceeds(updateDoc(ref(), { ack: { by: "alice", at: serverTimestamp(), kind: "seen" } }));
+      const e2 = doc(alice(), "households/alice/events/e2");
+      await assertSucceeds(setDoc(e2, event()));
+      await assertSucceeds(updateDoc(e2, { cloud: { ...cloud, boxes: widest }, status: "confirmed", alertText: "Fire" }));
+      await assertSucceeds(updateDoc(doc(sam(), "households/alice/events/e2"), { ack: { by: "sam", at: serverTimestamp(), kind: "false_alarm" } }));
+    });
+
+    it("still accepts a verdict without boxes", async () => {
+      await assertSucceeds(setDoc(ref(), event()));
+      await assertSucceeds(updateDoc(ref(), { cloud, status: "dismissed" }));
+    });
+
+    it("refuses bad boxes", async () => {
+      await assertSucceeds(setDoc(ref(), event()));
+      const bad: unknown[] = [
+        Array(9).fill(box).join(";"),
+        "r|flame|-1,0,10,10",
+        "r|flame|0,0,10,1001",
+        "r|flame|0,0,10.5,10",
+        "r|flame|0,0,10",
+        "c|flame|0,0,10,10",
+        `r|${"x".repeat(25)}|0,0,10,10`,
+        "r||0,0,10,10",
+        "r|a|b|0,0,10,10",
+        `${box};`,
+        "",
+        [box],
+        { label: "flame", box: [0, 0, 10, 10], kind: "rule" },
+      ];
+      for (const boxes of bad) await assertFails(updateDoc(ref(), { cloud: { ...cloud, boxes }, status: "confirmed" }));
+    });
+  });
+
   it("records the cloud verdict once and then the status is final", async () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertSucceeds(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Smoke in the Kitchen" }));

@@ -45,6 +45,29 @@ export default defineConfig({
           writeFileSync(resolve(dir, name), body);
           res.end(`saved docs/evidence/runs/${name}`);
         });
+        // POST /save-p72/<name>.png writes a box evidence PNG to docs/evidence/p72/ (P72): dev server only.
+        server.middlewares.use("/save-p72", async (req, res, next) => {
+          if (req.method !== "POST") return next();
+          const { mkdirSync, writeFileSync } = await import("node:fs");
+          const { resolve } = await import("node:path");
+          const { safePngName } = await import("./src/boxes");
+          const name = safePngName(decodeURIComponent((req.url ?? "/").split("?")[0]).replace(/^\/+/, ""));
+          if (!name) {
+            res.statusCode = 400;
+            return res.end("bad name");
+          }
+          const chunks: Buffer[] = [];
+          for await (const c of req) chunks.push(c as Buffer);
+          const body = Buffer.concat(chunks);
+          if (body.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
+            res.statusCode = 400;
+            return res.end("not PNG");
+          }
+          const dir = resolve(repoRoot, "docs/evidence/p72");
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(resolve(dir, name), body);
+          res.end(`saved docs/evidence/p72/${name}`);
+        });
         // GET /repo/<path> serves a file under the repo root (assets/ and tools/harness/clips/ only).
         server.middlewares.use("/repo", async (req, res, next) => {
           const { createReadStream, existsSync, statSync } = await import("node:fs");

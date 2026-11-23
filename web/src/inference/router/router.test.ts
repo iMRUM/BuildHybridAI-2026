@@ -1238,3 +1238,158 @@ describe("createRouter: onConfirmed and muteAudio (P12)", () => {
     expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("createRouter: boxes (P72)", () => {
+  const flame = { label: "flame", box: [100, 100, 300, 300] as [number, number, number, number], kind: "rule" as const, ruleId: "unattended-fire" };
+  const boxedVerifier = async (i: VisualInput, o?: { boxes?: boolean }) => ({ ...cloudOk(i.rule.id, true), ...(o?.boxes ? { boxes: [flame] } : {}) });
+  const visionReply = JSON.stringify({
+    peopleVisible: 0,
+    people: [],
+    answers: [
+      { q: 1, match: true, confidence: 0.96, note: "flames", boxes: [{ label: "flame", box_2d: [100, 100, 300, 300] }] },
+      { q: 2, match: false, confidence: 0.01, note: "", boxes: [] },
+      { q: 3, match: false, confidence: 0.01, note: "", boxes: [] },
+    ],
+  });
+
+  async function confirmRun(on: boolean) {
+    const t = setup({ visual: boxedVerifier as never });
+    await t.router.start();
+    t.attach();
+    if (on) t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    return t;
+  }
+
+  async function visionRun(on: boolean) {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    if (on) t.router.setBoxes("cam1", true);
+    t.setReply(visionReply);
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    return t;
+  }
+
+  it("toggle off makes the same calls as today", async () => {
+    const c = await confirmRun(false);
+    expect(c.verifier.verifyVisual.mock.calls[0]).toHaveLength(1);
+    expect(c.device.mock.calls.every(([a]) => !a.boxes && !a.prompt.includes("box_2d"))).toBe(true);
+    const v = await visionRun(false);
+    expect(v.cloudVision.mock.calls[0][0].boxes).toBeFalsy();
+    expect(v.cloudVision.mock.calls[0][0].prompt).not.toContain("box_2d");
+    for (const d of [...c.router.stats.snapshot().log, ...v.router.stats.snapshot().log]) expect(d).not.toHaveProperty("boxes");
+  });
+
+  it("toggle on adds no calls and puts boxes on cloud decisions only", async () => {
+    const off = await confirmRun(false);
+    const on = await confirmRun(true);
+    expect(on.verifier.verifyVisual).toHaveBeenCalledTimes(off.verifier.verifyVisual.mock.calls.length);
+    expect(on.device).toHaveBeenCalledTimes(off.device.mock.calls.length);
+    expect(on.verifier.verifyVisual.mock.calls[0][1]).toEqual({ boxes: true });
+    expect(on.device.mock.calls.every(([a]) => !a.boxes && !a.prompt.includes("box_2d"))).toBe(true);
+    const log = on.router.stats.snapshot().log;
+    const confirm = log.find((d) => d.kind === "confirm")!;
+    const vin = on.verifier.verifyVisual.mock.calls[0][0] as VisualInput;
+    expect(confirm.boxes).toEqual([flame]);
+    expect(confirm.boxesAt).toBe(vin.frames[vin.frames.length - 1].atMs);
+    expect(log.find((d) => d.kind === "frame-check")).not.toHaveProperty("boxes");
+
+    const voff = await visionRun(false);
+    const von = await visionRun(true);
+    expect(von.cloudVision).toHaveBeenCalledTimes(voff.cloudVision.mock.calls.length);
+    expect(von.cloudVision.mock.calls[0][0]).toMatchObject({ boxes: true });
+    expect(von.cloudVision.mock.calls[0][0].prompt).toContain("box_2d");
+    const vision = von.router.stats.snapshot().log.find((d) => d.kind === "vision" && d.boxes)!;
+    expect(vision.boxes?.map((b) => b.label)).toEqual(["flame"]);
+    expect(vision.boxesAt).toBe(von.getNow());
+  });
+
+  it("toggle off writes today's events and verdicts (no boxes key) (P74)", async () => {
+    for (const t of [await confirmRun(false), await visionRun(false)]) {
+      expect(t.events.length).toBeGreaterThan(0);
+      expect(JSON.stringify(t.events)).not.toContain('"boxes"');
+      expect(JSON.stringify(t.verdicts)).not.toContain('"boxes"');
+    }
+  });
+
+  it("toggle on writes the confirm's boxes with the verdict, not at the pending create (P74)", async () => {
+    const t = await confirmRun(true);
+    expect(t.verdicts).toHaveLength(1);
+    expect(t.verdicts[0].cloud.boxes).toBe("r|flame|100,100,300,300");
+    expect(JSON.stringify(t.events)).not.toContain('"boxes"');
+  });
+
+  it("a box-enabled confirm whose reply has no boxes writes no boxes key (P74)", async () => {
+    const t = setup({ visual: (async (i: VisualInput) => ({ ...cloudOk(i.rule.id, true), boxes: [] })) as never });
+    await t.router.start();
+    t.attach();
+    t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verdicts).toHaveLength(1);
+    expect(t.verdicts[0].cloud).not.toHaveProperty("boxes");
+  });
+
+  it("a capped box-enabled confirm writes no verdict and no boxes (P74)", async () => {
+    const kv = memKV();
+    kv.set("hearthguard.cloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), frames: 0, calls: 500 }));
+    const t = setup({ kv, visual: boxedVerifier as never });
+    await t.router.start();
+    t.attach();
+    t.router.setBoxes("cam1", true);
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verifier.verifyVisual).not.toHaveBeenCalled();
+    expect(t.verdicts).toHaveLength(0);
+    expect(t.failOpen).toHaveLength(1);
+  });
+
+  it("toggle on gives a vision event its own rule's boxes plus every person (P74)", async () => {
+    const t = setup({ avail: "unavailable" });
+    await t.router.start();
+    t.attach();
+    t.router.consent.give();
+    t.router.setBoxes("cam1", true);
+    t.setReply(
+      JSON.stringify({
+        peopleVisible: 0,
+        people: [{ label: "person", box_2d: [50, 600, 900, 800] }],
+        answers: [
+          { q: 1, match: true, confidence: 0.96, note: "flames", boxes: [{ label: "flame", box_2d: [100, 100, 300, 300] }] },
+          { q: 2, match: false, confidence: 0.01, note: "", boxes: [{ label: "other", box_2d: [400, 400, 500, 500] }] },
+          { q: 3, match: false, confidence: 0.01, note: "", boxes: [] },
+        ],
+      }),
+    );
+    t.setNow(t.getNow() + 2 * WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    const ev = t.events.find((e) => e.cloud)!;
+    expect(ev.cloud!.boxes).toBe("r|flame|100,100,300,300;p|person|50,600,900,800");
+  });
+
+  it("detach forgets the flag", async () => {
+    const t = setup({ visual: boxedVerifier as never });
+    await t.router.start();
+    const detach = t.router.attach({ source: t.src, pipeline: t.pipe.p });
+    t.router.setBoxes("cam1", true);
+    detach();
+    t.attach();
+    t.setReply(reply(true, false));
+    t.setNow(t.getNow() + WINDOW_MS);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.verifier.verifyVisual.mock.calls[0]).toHaveLength(1);
+  });
+});

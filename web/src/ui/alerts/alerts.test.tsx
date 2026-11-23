@@ -456,6 +456,42 @@ describe("detail", () => {
   });
 });
 
+describe("boxes on the snapshot (P74)", () => {
+  const snapPath = "households/u1/events/e1/snapshot.jpg";
+  const verdict = { match: true, confidence: 0.97, note: "flames", latencyMs: 900 };
+  const loaded = () => vi.fn(async () => ({ kind: "loaded" as const, url: "blob:snap" }));
+  const event = (p: Partial<EventDoc> = {}) => baseEvent({ actions: [{ type: "push" }], snapshotPath: snapPath, ...p });
+
+  it("draws the cloud's labelled boxes over a loaded snapshot", async () => {
+    detail("/alerts/u1/e1", event({ cloud: { ...verdict, boxes: "r|flame|100,200,500,600;p|person|0,0,900,300" } }), { loadSnapshot: loaded() });
+    const overlay = await screen.findByLabelText("Boxes from the cloud check");
+    const boxes = overlay.querySelectorAll<HTMLElement>(".box");
+    expect([...boxes].map((b) => b.textContent)).toEqual(["flame", "person"]);
+    expect(boxes[0].className).toContain("box-rule");
+    expect(boxes[1].className).toContain("box-person");
+    expect(boxes[0].style).toMatchObject({ left: "20%", top: "10%", width: "40%", height: "40%" });
+    expect(screen.getByText("Boxes from the cloud check")).toBeTruthy();
+    expect(overlay.closest(".snapshot-frame")?.querySelector("img")).toBeTruthy();
+  });
+
+  it("renders today's snapshot with no boxes", async () => {
+    for (const cloud of [null, verdict, { ...verdict, boxes: "garbage" }]) {
+      const v = detail("/alerts/u1/e1", event({ cloud }), { loadSnapshot: loaded() });
+      await waitFor(() => expect(document.querySelector(".snapshot img")).toBeTruthy());
+      expect(document.querySelector(".box-overlay")).toBeNull();
+      expect(document.querySelector(".snapshot-frame")).toBeNull();
+      expect(screen.queryByText("Boxes from the cloud check")).toBeNull();
+      v.unmount();
+    }
+  });
+
+  it("draws no boxes until the snapshot has loaded", async () => {
+    detail("/alerts/u1/e1", event({ snapshotPath: null, cloud: { ...verdict, boxes: "r|flame|100,200,500,600" } }));
+    expect(await screen.findByText("The picture is on its way…")).toBeTruthy();
+    expect(document.querySelector(".box-overlay")).toBeNull();
+  });
+});
+
 describe("escalation countdown", () => {
   const event = (p: Partial<EventDoc> = {}) => baseEvent({ actions: [{ type: "escalate" }], ...p });
   const household = (myRole: "primary" | "secondary" = "primary") => ({

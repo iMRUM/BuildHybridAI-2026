@@ -90,8 +90,11 @@ short label for grouping.
 | P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | done | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
 | P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | done | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
 | P29 | [index.html no-cache on Hosting](items/P29-index-html-no-cache-on-hosting.md) | done |  | firebase.json, hosted:firebase | D |
-| P71 | [Stream URL sources (RTSP, RTMP, HLS, more)](items/P71-stream-url-sources-rtsp-rtmp-hls-more.md) | todo |  | web/src/sources, web/src/ui/hub, tools/go2rtc | D |
-| P72 | [Bounding-box overlay (YOLO-like, Gemini-detected)](items/P72-bounding-box-overlay-yolo-like-gemini.md) | todo |  | web/src/inference/cloud, web/src/inference/router, web/src/ui/hub | D |
+| P71 | [Stream URL sources (RTSP, RTMP, HLS, more)](items/P71-stream-url-sources-rtsp-rtmp-hls-more.md) | done |  | web/src/sources, web/src/ui/hub, tools/go2rtc | D |
+| P72 | [Bounding-box overlay (YOLO-like, Gemini-detected)](items/P72-bounding-box-overlay-yolo-like-gemini.md) | done |  | web/src/inference/cloud, web/src/inference/router, web/src/ui/hub | D |
+| P73 | [Tighten go2rtc's API origin](items/P73-tighten-go2rtc-s-api-origin.md) | done |  | tools/go2rtc, web/src/sources | D |
+| P74 | [Boxes in event snapshots and alerts](items/P74-boxes-in-event-snapshots-and-alerts.md) | done |  | web/src/inference/router, web/src/ui/alerts, firestore.rules, hosted:firebase | D |
+| P75 | [P72 review minors](items/P75-p72-review-minors.md) | todo |  | web/src/ui/hub, web/src/inference/cloud, web/src/inference/router, tools/harness, web/src/ui/alerts, web/src/rules, firestore.rules, hosted:firebase | D |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
 | P26 | [Escalation clip upload](items/P26-escalation-clip-upload.md) | done |  | web/src/inference/router, storage.rules, hosted:firebase | D |
 | P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | done | P09, P12 | web/src/ui | D |

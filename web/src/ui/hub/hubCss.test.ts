@@ -4,10 +4,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(fileURLToPath(new URL("./hub.css", import.meta.url)), "utf8");
-const rule = (sel: string) => {
+const read = (f: string) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8");
+const css = read("./hub.css");
+// P74: the box overlay rules moved to their own file, shared with the alert page.
+const boxCss = read("./boxOverlay.css");
+const rule = (sel: string, src = css) => {
   const esc = sel.replace(/[.:()[\]>]/g, "\\$&");
-  return [...css.matchAll(new RegExp(`(^|\\n)\\s*${esc}\\s*\\{([^}]*)\\}`, "g"))].map((m) => m[2]).join(";");
+  return [...src.matchAll(new RegExp(`(^|\\n)\\s*${esc}\\s*\\{([^}]*)\\}`, "g"))].map((m) => m[2]).join(";");
 };
 
 describe("hub.css (P43)", () => {
@@ -19,6 +22,14 @@ describe("hub.css (P43)", () => {
     expect(d).toMatch(/min-height:\s*0/);
     expect(d).toMatch(/overflow-y:\s*auto/);
     expect(d).not.toMatch(/flex:\s*none/);
+  });
+  it("the P72 box overlay sits over the video and never takes clicks", () => {
+    const o = rule(".box-overlay", boxCss);
+    expect(o).toMatch(/position:\s*absolute/);
+    expect(o).toMatch(/inset:\s*0/);
+    expect(o).toMatch(/pointer-events:\s*none/);
+    expect(rule(".box", boxCss)).toMatch(/position:\s*absolute/);
+    expect(rule(".box-rule", boxCss)).toMatch(/border-color:\s*var\(--crit-line\)/);
   });
   it("below 680 px the pools stack and the joining lines hide", () => {
     const narrow = css.match(/@media \(max-width: 680px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";

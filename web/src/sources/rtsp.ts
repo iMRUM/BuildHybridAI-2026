@@ -6,19 +6,39 @@ import type { LiveSource, SourceBinding } from "./types";
 export type RtspDeps = {
   fetch?: typeof fetch;
   createPeer?: () => RTCPeerConnection;
+  createSocket?: (url: string) => WebSocket;
   /** How long to wait for the expected tracks after the answer. */
   timeoutMs?: number;
   /** How often to check that video is still arriving. */
   stallCheckMs?: number;
   /** No new video bytes for this long means the camera is gone. */
   staleMs?: number;
+  /** How long to wait for go2rtc to answer the offer (HTTP or WebSocket). */
+  fetchTimeoutMs?: number;
 };
+
+export const GO2RTC_HINT = "Start it with tools/go2rtc/run.sh";
 
 const ICE_WAIT_MS = 2000;
 
-/** go2rtc's WebRTC endpoint for one stream. */
+/** go2rtc's HTTP WebRTC endpoint for a stream configured in its YAML (it looks `src` up by name only). */
 export function webrtcUrl(base: string, stream: string): string {
   return `${base.replace(/\/+$/, "")}/api/webrtc?src=${encodeURIComponent(stream)}`;
+}
+
+/**
+ * go2rtc's WebSocket API for a camera/stream URL. Unlike the HTTP endpoint it creates the stream
+ * from `src` on the spot and keeps it in memory under `name`; nothing is written to its config.
+ */
+export function wsUrl(base: string, src: string, name: string): string {
+  const root = base.replace(/\/+$/, "").replace(/^http/, "ws");
+  return `${root}/api/ws?src=${encodeURIComponent(src)}&name=${encodeURIComponent(name)}`;
+}
+
+type WsMessage = { type: string; value?: string };
+
+function superseded(): DOMException {
+  return new DOMException("source stopped while starting", "AbortError");
 }
 
 function iceComplete(pc: RTCPeerConnection): Promise<void> {
@@ -38,13 +58,15 @@ function iceComplete(pc: RTCPeerConnection): Promise<void> {
 /** An RTSP camera relayed by a local go2rtc, received over WebRTC. */
 class RtspSource extends StreamSource {
   private pc: RTCPeerConnection | null = null;
+  private ws: WebSocket | null = null;
   private sink: HTMLAudioElement | null = null;
   private watchdog: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     doc: Source,
     private readonly base: string,
-    private readonly streamName: string,
+    private readonly src: string,
+    private readonly relayName: string | undefined,
     private readonly deps: RtspDeps,
   ) {
     super(doc);
@@ -68,26 +90,45 @@ class RtspSource extends StreamSource {
 
     await pc.setLocalDescription(await pc.createOffer());
     await iceComplete(pc);
-
-    const doFetch = this.deps.fetch ?? fetch;
-    let res: Response;
-    try {
-      res = await doFetch(webrtcUrl(this.base, this.streamName), {
-        method: "POST",
-        headers: { "Content-Type": "application/sdp" },
-        body: pc.localDescription?.sdp ?? "",
-      });
-    } catch {
-      throw new Error(`go2rtc not reachable at ${this.base}`);
+    if (this.pc !== pc) {
+      pc.close();
+      throw superseded();
     }
-    if (!res.ok) throw new Error(`go2rtc: ${res.status} ${(await res.text()).trim()}`);
-    await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
+
+    let answer: string;
+    let markReady = () => {};
+    let ws: WebSocket | null = null;
+    try {
+      if (this.relayName) {
+        const got = await this.answerViaSocket(pc, this.relayName, (sock) => (ws = sock));
+        answer = got.answer;
+        markReady = got.markReady;
+      } else answer = await this.answerViaHttp(pc);
+    } catch (e) {
+      if (this.pc !== pc) {
+        pc.close();
+        throw superseded();
+      }
+      throw e;
+    }
+    // stop() (and perhaps a new start) arrived while go2rtc answered: this open must not touch the new one.
+    if (this.pc !== pc) {
+      pc.close();
+      (ws as WebSocket | null)?.close();
+      throw superseded();
+    }
+    await pc.setRemoteDescription({ type: "answer", sdp: answer });
+    markReady();
 
     const timeoutMs = this.deps.timeoutMs ?? 8000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([arrived, new Promise<void>((r) => (timer = setTimeout(r, timeoutMs)))]);
     clearTimeout(timer);
-    if (!tracks.some((t) => t.kind === "video")) throw new Error(`no video from go2rtc stream "${this.streamName}"`);
+    if (this.pc !== pc) {
+      pc.close();
+      throw superseded();
+    }
+    if (!tracks.some((t) => t.kind === "video")) throw new Error(this.relayName ? "no video from go2rtc for this stream URL (check it on the go2rtc page)" : `no video from go2rtc stream "${this.src}"`);
 
     const endTracks = () => {
       for (const t of tracks) {
@@ -110,6 +151,85 @@ class RtspSource extends StreamSource {
       this.sink = a;
     }
     return stream;
+  }
+
+  private notRunning(): Error {
+    return new Error(`go2rtc is not running at ${this.base}. ${GO2RTC_HINT}`);
+  }
+
+  private async answerViaHttp(pc: RTCPeerConnection): Promise<string> {
+    const doFetch = this.deps.fetch ?? fetch;
+    const abort = new AbortController();
+    const fetchTimer = setTimeout(() => abort.abort(), this.deps.fetchTimeoutMs ?? 8000);
+    let res: Response;
+    try {
+      res = await Promise.race([
+        doFetch(webrtcUrl(this.base, this.src), {
+          method: "POST",
+          headers: { "Content-Type": "application/sdp" },
+          body: pc.localDescription?.sdp ?? "",
+          signal: abort.signal,
+        }),
+        new Promise<never>((_, reject) => abort.signal.addEventListener("abort", () => reject(new Error("timeout")))),
+      ]);
+    } catch {
+      throw this.notRunning();
+    } finally {
+      clearTimeout(fetchTimer);
+    }
+    if (!res.ok) throw new Error(`go2rtc: ${res.status} ${(await res.text()).trim()}`);
+    return res.text();
+  }
+
+  /**
+   * Offer over go2rtc's WebSocket; the socket stays open for the session and trickles candidates.
+   * Everything here is local to one open(), so a superseded start cannot touch the next one.
+   * `markReady` releases the candidates once the answer is set.
+   */
+  private answerViaSocket(
+    pc: RTCPeerConnection,
+    name: string,
+    onSocket: (ws: WebSocket) => void,
+  ): Promise<{ answer: string; markReady: () => void }> {
+    const ws = this.deps.createSocket?.(wsUrl(this.base, this.src, name)) ?? new WebSocket(wsUrl(this.base, this.src, name));
+    this.ws = ws; // open() checked this.pc === pc just before, so this socket belongs to the current start
+    onSocket(ws);
+    let markReady = () => {};
+    const ready = new Promise<void>((r) => (markReady = r));
+    let opened = false;
+    return new Promise((resolve, reject) => {
+      let answered = false;
+      const fail = (e: Error) => {
+        if (answered) return;
+        answered = true;
+        clearTimeout(timer);
+        ws.close();
+        reject(e);
+      };
+      const timer = setTimeout(
+        () => fail(opened ? new Error("go2rtc did not answer for this stream URL (check it on the go2rtc page)") : this.notRunning()),
+        this.deps.fetchTimeoutMs ?? 8000,
+      );
+      ws.addEventListener("open", () => (opened = true) && ws.send(JSON.stringify({ type: "webrtc/offer", value: pc.localDescription?.sdp ?? "" })));
+      ws.addEventListener("error", () => fail(this.notRunning()));
+      ws.addEventListener("close", () => fail(this.notRunning()));
+      ws.addEventListener("message", (ev) => {
+        let msg: WsMessage;
+        try {
+          msg = JSON.parse(String((ev as MessageEvent).data)) as WsMessage;
+        } catch {
+          return;
+        }
+        if (msg.type === "webrtc/answer" && !answered) {
+          answered = true;
+          clearTimeout(timer);
+          resolve({ answer: msg.value ?? "", markReady });
+        } else if (msg.type === "webrtc/candidate" && msg.value) {
+          const candidate = msg.value;
+          void ready.then(() => pc.addIceCandidate({ candidate, sdpMid: "0" })).catch(() => {});
+        } else if (msg.type === "error") fail(new Error(`go2rtc: ${msg.value ?? "error"}`));
+      });
+    });
   }
 
   /** go2rtc keeps the link up when the camera drops, so watch the bytes, not the connection. */
@@ -141,6 +261,8 @@ class RtspSource extends StreamSource {
     this.watchdog = null;
     this.pc?.close();
     this.pc = null;
+    this.ws?.close();
+    this.ws = null;
     this.sink?.remove();
     this.sink = null;
   }
@@ -148,7 +270,8 @@ class RtspSource extends StreamSource {
 
 export function createRtspSource(doc: Source, binding: SourceBinding | undefined, deps: RtspDeps = {}): LiveSource {
   const url = binding?.go2rtcUrl?.trim();
+  const streamUrl = binding?.streamUrl?.trim();
   const stream = binding?.go2rtcStream?.trim();
-  if (!url || !stream) return new UnavailableSource(doc, "set up this RTSP camera on this hub");
-  return new RtspSource(doc, url, stream, deps);
+  if (!url || (!streamUrl && !stream)) return new UnavailableSource(doc, "set up this RTSP camera on this hub");
+  return streamUrl ? new RtspSource(doc, url, streamUrl, `hg-${doc.id}`, deps) : new RtspSource(doc, url, stream!, undefined, deps);
 }

@@ -8,7 +8,8 @@ import { blobToBase64 } from "./blob";
 import { DEVICE_JSON_SCHEMA, deviceCloudSchema } from "./devicePrompt";
 
 export type NanoAvailability = "available" | "downloadable" | "downloading" | "unavailable";
-export type FrameRunner = (args: { prompt: string; jpeg: Blob; timeoutMs: number }) => Promise<{ text: string; tokens: number | null }>;
+/** `boxes` (P72): the cloud-vision runner asks for the box schema; the on-device runner ignores it. */
+export type FrameRunner = (args: { prompt: string; jpeg: Blob; timeoutMs: number; boxes?: boolean }) => Promise<{ text: string; tokens: number | null }>;
 
 export const DEVICE_TIMEOUT_MS = 30_000;
 
@@ -84,7 +85,7 @@ export function onDeviceRunner(ai: AI): FrameRunner {
 }
 
 export function cloudVisionRunner(ai: AI, modelName: () => string): FrameRunner {
-  return async ({ prompt, jpeg, timeoutMs }) => {
+  return async ({ prompt, jpeg, timeoutMs, boxes }) => {
     const data = await blobToBase64(jpeg);
     const name = modelName();
     const res = await withThinkingFallback(name, (level) =>
@@ -95,7 +96,7 @@ export function cloudVisionRunner(ai: AI, modelName: () => string): FrameRunner 
             model: name,
             generationConfig: {
               responseMimeType: "application/json",
-              responseSchema: deviceCloudSchema(),
+              responseSchema: deviceCloudSchema({ boxes }),
               temperature: 0,
               ...(level ? { thinkingConfig: { thinkingLevel: level as never } } : {}),
             },

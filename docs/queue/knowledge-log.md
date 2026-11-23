@@ -921,3 +921,73 @@ Dated entries, newest last. Grep, do not read whole.
 - **Deferred minors (not queued):** see the P43 item Log (svg banned-tag list, tile age window, escalation box reload, silent unmount commit, Undo focus, remote-edit dirty flag).
 
 - 2026-11-23: the Sprint 2 quota (`fbailogic26vrt-3058`) ended Sun 2026-11-22 23:59 PT (Mon 00:00 PT), not Mon 23:59 PT; the lab account was revoked on the laptop and the Pi on 2026-11-23. The harness `QUOTA_ENDS_MS` now matches.
+
+## 2026-11-23: P71 done (stream URL sources)
+
+- **What changed:** Add source has one "Stream URL" field. RTSP, RTMP, HTTP-FLV, MJPEG and HLS without CORS go through the local go2rtc, registered at runtime over its WebSocket API (in memory, no YAML). HLS/MP4/WebM with CORS play directly in Chrome, even with go2rtc stopped. URLs stay in browser storage only; Firestore docs unchanged; no rules change or deploy. Test publishers: `tools/go2rtc/publish.sh [--rtmp]`, `tools/go2rtc/serve-hls.sh [--no-cors]`.
+- **Learned:** go2rtc 1.9.15's `POST /api/webrtc` accepts only configured stream names (404 for a URL); `/api/ws` creates streams from a URL in memory; `PUT /api/streams` writes to the config file, so never use it with credentials. Chrome 158 plays HLS natively and `captureStream` works on it. The hosted https app reached `http://localhost:1984` with no prompt in the lab profile (it may have granted access before).
+- **Tests:** web 1749 passed + 1 expected fail; tsc clean. Live: RTSP, RTMP and relayed HLS each fired cloud-confirmed fire; direct HLS with go2rtc stopped too; the start hint shows when go2rtc is down.
+- **Blockers:** none. **Owner owes:** nothing.
+- **Candidate follow-up:** go2rtc's `api.origin: "*"` (from P17) lets any page call go2rtc, which now holds pasted camera URLs while it runs; tighten the origin to the hub's origins, or document it. Deferred minors are in P71's Log.
+
+## 2026-11-23: P73 done (go2rtc origin guard)
+
+- **What changed:** `tools/go2rtc/run.sh` now starts go2rtc on an internal port (127.0.0.1:11984) behind `tools/go2rtc/guard.py` on 127.0.0.1:1984.
+  - Only the hub's web origins may call it (dev 5173/5177, hosted `web.app`/`firebaseapp.com`, plus `GO2RTC_ALLOWED_ORIGINS`).
+  - Other sites get 403, including Origin-less `<img>`/no-cors/link requests, caught by `Sec-Fetch-Site`.
+  - DNS-rebinding names and `0.0.0.0` get 421.
+  - Local tools with no Origin still pass. The hub's code is unchanged.
+- **Learned:**
+  - go2rtc 1.9.15's `api.origin` is all or nothing.
+  - go2rtc GET endpoints (`/api/frame.jpeg?src=…`) create sources, including `exec:`, so blocking cross-origin fetches alone is not enough.
+  - Chrome sends no Sec-Fetch-* to non-trustworthy origins, so a Host check is needed against DNS rebinding.
+  - Chrome's local-network permission prompt appears for a public site calling localhost.
+  - go2rtc's own page now opens by typed address or bookmark, not from links on other sites.
+- **Tests:** guard 16/16; web 1749 passed + 1 expected fail. Live: dev and hosted hub OK through the guard; a foreign origin was refused on every path.
+- **Blockers:** none. **Owner owes:** nothing. **Note:** anyone running go2rtc must now use `tools/go2rtc/run.sh` (or run `guard.py` beside go2rtc on Windows); the hub still calls `http://localhost:1984`.
+
+## 2026-11-23: P72 done (bounding-box overlay)
+
+- **What changed:**
+  - Hub tiles have an opt-in **Show boxes** toggle (per source, in localStorage, off by default).
+  - With it on, the cloud fire confirm and cloud-vision checks that already run also return Gemini `box_2d` boxes (rule things plus people). The tile draws them over the video with "cloud · N s ago".
+  - With it off, prompts, schemas and call counts are unchanged, and tests check this.
+  - Boxes never reach Firestore.
+  - `web/src/noMlDeps.test.ts` fails on any detector library.
+- **Learned:**
+  - Gemini Nano (Chrome Prompt API) names things correctly but cannot place boxes (spike: off target or whole-frame), so boxes are cloud-only.
+  - `gemini-3.5-flash-lite` boxes line up on the tree fire and the candle+person clip (`docs/evidence/p72/`).
+- **Tests:** web 1803 passed + 1 expected fail; harness 124 passed. **Cost:** 2 billed calls.
+- **Deferred minors** (from the final review):
+  - Before the video size is known, boxes are placed by plain percentages, which ignores the cover crop.
+  - A box decision can fall out of the 200-entry router log, and the caption then says "none yet".
+  - The off-path tests compare the default against `{boxes:false}`, not a pinned pre-P72 snapshot.
+  - The harness `/save-p72` middleware has no try/catch around the path decode and no body-size limit.
+  - The toggle is in the tile actions, not the header.
+  - The person-box colour is a literal, not a token.
+- **Blockers:** none.
+- **Owner owes:** nothing. Optional follow-ups: boxes in event snapshots and alerts (left out on purpose), and a cat clip if CC0 footage turns up.
+
+## 2026-11-23: P74 done (boxes in event snapshots and alerts)
+
+- **What changed:**
+  - When a hub tile's **Show boxes** toggle is on, the cloud's boxes ride on the event's cloud verdict (`cloud.boxes`), in the write that already happens.
+  - The alert page (on the phone and in the alerts view) draws them over the snapshot.
+  - With the toggle off, prompts, calls, events and verdicts are unchanged.
+  - Seen on the Pixel 7a. Evidence: `docs/evidence/p74/`.
+- **Learned (matters for later items):**
+  - `firestore.rules` event writes sit near Firestore's limit of **1000 expressions per request**. One box stored as a map, checked field by field, went over it.
+  - So `cloud.boxes` is one encoded string checked by one regex (`web/src/rules/boxCodec.ts`).
+  - Labels drop emoji: 8 emoji labels went over the limit too, while 8 labels of 24 CJK characters pass.
+  - **Any later item that adds checks to event writes should probe the limit first.** The rules test `accepts the widest boxes, then the snapshot path, a primary ack and a secondary ack` is the canary.
+  - The rules suite's 10 s `beforeAll` can time out when the laptop is busy (load ~28 from another project). If it does, run it under `emulators:exec` with `--hookTimeout 60000`.
+- **Also fixed:** alert snapshots got `height: auto`. The `height=720` attribute had stretched them on phones.
+- **Tests:** unit 1821 passed, plus 1 expected fail. Rules 174 passed. **Cost:** 2 billed confirms.
+- **Deferred minors:**
+  - a router test for two rules on one cloud-vision frame, and for a dismissed confirm with boxes;
+  - the caption and aria-label are said twice to screen readers;
+  - the snapshot `<img>` is duplicated in AlertDetail.
+- **Blockers:** none.
+- **Owner owes:** nothing.
+  - Push is still off on the Pixel ("No phone got this alert"). Turn it on before filming (P19).
+  - The Pixel is now signed in as iMRUM.

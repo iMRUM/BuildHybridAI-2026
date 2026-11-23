@@ -11,6 +11,7 @@ import {
 import { recordCost, type CostKind } from "../cost/ledger";
 import type { CloudConfig } from "./config";
 import { audioSourceFor, CLOUD_PROMPTS, type CloudPrompt } from "./prompts";
+import { BOX_PROMPT } from "./boxes";
 import { audioSchema, parseAudio, parseSounds, parseVisual, soundsSchema, visualSchema } from "./schema";
 import type { AudioInput, CloudFailReason, CloudResult, ParsedVerdict, Usage, VisualInput } from "./types";
 
@@ -219,17 +220,19 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
   return {
     config,
 
-    async verifyVisual(input: VisualInput): Promise<CloudResult> {
+    /** `boxes` (P72): ask for boxes on the last frame in the same call. Off = today's prompt and schema. */
+    async verifyVisual(input: VisualInput, opts: { boxes?: boolean } = {}): Promise<CloudResult> {
       if (input.frames.length === 0) throw new RangeError("verifyVisual needs at least one frame");
       const frames = [...input.frames].sort((a, b) => a.atMs - b.atMs).slice(-cloudFramesFor(input.rule.id));
+      const text = prompt.visual({ ...input, frames });
       const r = await run(
-        prompt.visual({ ...input, frames }),
+        opts.boxes ? `${text}\n\n${BOX_PROMPT}` : text,
         frames.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })),
-        visualSchema(),
+        visualSchema({ boxes: opts.boxes }),
       );
       const id = input.rule.id;
       if (!r.ok) return failResult(id, r.reason, r.message, r.latencyMs, null);
-      const v = parseVisual(r.text, id);
+      const v = parseVisual(r.text, id, { boxes: opts.boxes });
       return v ? okResult(v, r.latencyMs, r.usage) : failResult(id, "invalid_response", r.text.slice(0, 200), r.latencyMs, r.usage);
     },
 
