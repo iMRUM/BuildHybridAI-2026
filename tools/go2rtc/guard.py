@@ -60,6 +60,9 @@ async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> N
 class Guard:
     def __init__(self, up_host: str, up_port: int, allowed: set[str]):
         self.up_host, self.up_port, self.allowed = up_host, up_port, allowed
+        # Filled in once the listening port is known. Any other Host (a DNS-rebinding name that
+        # resolves to 127.0.0.1, or 0.0.0.0) is refused: such pages send no Origin and no Sec-Fetch-*.
+        self.hosts: set[str] = set()
 
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -89,6 +92,12 @@ class Guard:
         for h in headers:
             name, _, value = h.partition(":")
             fields[name.strip().lower()] = value.strip()
+        host = fields.get("host", "").lower()
+        if host not in self.hosts:
+            print(f"refused host={host or '(none)'} path={path}", file=sys.stderr, flush=True)
+            writer.write(_response("421 Misdirected Request", b"use http://localhost:<port> for go2rtc"))
+            await writer.drain()
+            return
         origin = fields.get("origin")
         site = fields.get("sec-fetch-site", "").lower()
         if origin is None and site in ("cross-site", "same-site"):
@@ -122,7 +131,11 @@ class Guard:
                 await writer.drain()
                 return
         upgrade = "websocket" in fields.get("upgrade", "").lower()
-        if "transfer-encoding" in fields and not upgrade:
+        if upgrade and ("transfer-encoding" in fields or fields.get("content-length", "0") != "0"):
+            writer.write(_response("400 Bad Request"))
+            await writer.drain()
+            return
+        if "transfer-encoding" in fields:
             writer.write(_response("411 Length Required"))
             await writer.drain()
             return
@@ -153,11 +166,23 @@ class Guard:
                 resp = resp[:-2] + "\r\n".join(_cors(origin)).encode("latin-1") + b"\r\n\r\n"
             writer.write(resp)
             await writer.drain()
-            if upgrade:
+            if upgrade and resp.startswith(b"HTTP/1.1 101"):
                 # A WebSocket: one long-lived exchange, checked once at the upgrade.
                 await asyncio.gather(_pipe(reader, up_w), _pipe(up_r, writer))
+            elif upgrade:
+                # go2rtc refused the upgrade and keeps its side open: relay just this response, then
+                # close, so nothing pipelined after it reaches go2rtc unchecked.
+                size = 0
+                for line in resp.decode("latin-1").split("\r\n"):
+                    name, _, value = line.partition(":")
+                    if name.strip().lower() == "content-length" and value.strip().isdigit():
+                        size = int(value.strip())
+                if size:
+                    writer.write(await asyncio.wait_for(up_r.readexactly(min(size, HEAD_LIMIT)), HEAD_TIMEOUT_S))
+                    await writer.drain()
             else:
-                # Plain HTTP: never read past this request's body, so nothing unchecked reaches go2rtc.
+                # Plain HTTP, or an upgrade go2rtc refused: never read past this request, so nothing
+                # unchecked reaches go2rtc on this connection.
                 await _pipe(up_r, writer)
         finally:
             up_w.close()
@@ -165,7 +190,10 @@ class Guard:
 
 async def serve(listen_host: str, listen_port: int, up_host: str, up_port: int, allowed: set[str]):
     g = Guard(up_host, up_port, allowed)
-    return await asyncio.start_server(g.handle, listen_host, listen_port, limit=HEAD_LIMIT)
+    server = await asyncio.start_server(g.handle, listen_host, listen_port, limit=HEAD_LIMIT)
+    port = server.sockets[0].getsockname()[1]
+    g.hosts = {f"localhost:{port}", f"127.0.0.1:{port}"}
+    return server
 
 
 def _hostport(s: str) -> tuple[str, int]:

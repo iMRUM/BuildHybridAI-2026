@@ -32,6 +32,10 @@ class FakeUpstream:
                         length = int(line.split(":", 1)[1])
                 body = await reader.readexactly(length) if length else b""
                 self.bodies.append(body)
+                if "upgrade: websocket" in lower and "/nonexistent" in lower:
+                    writer.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                    await writer.drain()
+                    continue
                 if "upgrade: websocket" in lower:
                     writer.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
                     await writer.drain()
@@ -62,6 +66,8 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
         self.up_server.close()
 
     async def raw(self, data: bytes, read_until_close=True) -> bytes:
+        # Tests write the hub's usual Host; the guard under test listens on a random port.
+        data = data.replace(b"Host: localhost:1984", f"Host: localhost:{self.port}".encode())
         r, w = await asyncio.open_connection("127.0.0.1", self.port)
         w.write(data)
         await w.drain()
@@ -132,6 +138,33 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
             res = await self.get(None, extra=f"Sec-Fetch-Site: {site}\r\n")
             self.assertTrue(res.startswith(b"HTTP/1.1 200"), (site, res))
 
+    async def test_foreign_host_refused(self):
+        # DNS rebinding: a hostile name resolving to 127.0.0.1 sends no Origin and no Sec-Fetch-*.
+        for host in [f"attacker.example:{self.port}", f"0.0.0.0:{self.port}", "localhost:9", None]:
+            line = f"Host: {host}\r\n" if host else ""
+            res = await self.raw(f"GET /api/frame.jpeg?src=exec:true HTTP/1.1\r\n{line}\r\n".encode())
+            self.assertTrue(res.startswith(b"HTTP/1.1 421"), (host, res))
+        res = await self.raw(f"GET /api HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n\r\n".encode())
+        self.assertTrue(res.startswith(b"HTTP/1.1 200"), res)
+        res = await self.raw(f"GET /api HTTP/1.1\r\nHost: LOCALHOST:{self.port}\r\n\r\n".encode())
+        self.assertTrue(res.startswith(b"HTTP/1.1 200"), res)
+        self.assertEqual(self.up.connections, 2)
+
+    async def test_failed_upgrade_does_not_pass_a_pipelined_request(self):
+        one = b"GET /api/nonexistent HTTP/1.1\r\nHost: localhost:1984\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
+        two = b"GET /api/streams HTTP/1.1\r\nHost: localhost:1984\r\nOrigin: https://evil.example\r\n\r\n"
+        res = await self.raw(one + two)
+        self.assertTrue(res.startswith(b"HTTP/1.1 404"), res)
+        self.assertEqual(len(self.up.heads), 1, self.up.heads)
+
+    async def test_upgrade_with_a_body_refused(self):
+        res = await self.raw(
+            b"GET /api/ws HTTP/1.1\r\nHost: localhost:1984\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            b"Transfer-Encoding: chunked\r\n\r\n0\r\n\r\n"
+        )
+        self.assertTrue(res.startswith(b"HTTP/1.1 400"), res)
+        self.assertEqual(self.up.connections, 0)
+
     async def test_plain_request_forwarded_with_connection_close(self):
         one = b"GET /api HTTP/1.1\r\nHost: localhost:1984\r\nConnection: keep-alive\r\n\r\n"
         two = b"GET /api/streams HTTP/1.1\r\nHost: localhost:1984\r\nOrigin: https://evil.example\r\n\r\n"
@@ -145,7 +178,7 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
     async def test_websocket_upgrade_pipes_both_ways(self):
         r, w = await asyncio.open_connection("127.0.0.1", self.port)
         w.write(
-            b"GET /api/ws?src=fakecam HTTP/1.1\r\nHost: localhost:1984\r\nOrigin: http://localhost:5173\r\n"
+            f"GET /api/ws?src=fakecam HTTP/1.1\r\nHost: localhost:{self.port}\r\n".encode() + b"Origin: http://localhost:5173\r\n"
             b"Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: x\r\nSec-WebSocket-Version: 13\r\n\r\n"
         )
         await w.drain()

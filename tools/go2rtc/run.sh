@@ -51,9 +51,11 @@ command -v python3 >/dev/null || { echo "python3 is not installed (needed for gu
 GO2RTC_PID=$!
 python3 -I "$DIR/guard.py" &
 GUARD_PID=$!
-trap 'kill "$GO2RTC_PID" "$GUARD_PID" 2>/dev/null || true' EXIT INT TERM
+trap 'kill "$GO2RTC_PID" "$GUARD_PID" 2>/dev/null; wait 2>/dev/null || true' EXIT INT TERM
 # Stop both when either one exits.
 set +e
-wait -n "$GO2RTC_PID" "$GUARD_PID"
+# Portable to macOS's bash 3.2 (no `wait -n`): poll until either process is gone.
+while kill -0 "$GO2RTC_PID" 2>/dev/null && kill -0 "$GUARD_PID" 2>/dev/null; do sleep 1; done
+if kill -0 "$GO2RTC_PID" 2>/dev/null; then wait "$GUARD_PID"; else wait "$GO2RTC_PID"; fi
 STATUS=$?
 exit "$STATUS"

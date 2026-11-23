@@ -118,6 +118,8 @@ hub page ──▶ guard.py 127.0.0.1:1984 ──▶ go2rtc API 127.0.0.1:11984 
   browser request that carries no `Origin` but comes from another site (an `<img>` tag, a
   `no-cors` fetch, a link) is refused by its `Sec-Fetch-Site` header: go2rtc's GET endpoints
   (`/api/frame.jpeg?src=…`) can create sources too.
+- Only `Host: localhost:1984` or `127.0.0.1:1984` is served (else `421`), so a hostile web name
+  that resolves to this laptop (DNS rebinding) or `0.0.0.0` cannot slip past the origin check.
 - Open go2rtc's own page by typing <http://localhost:1984> or from a bookmark. Following a link
   to it from another site is refused on purpose: its pages take a `src` from the address.
 - To allow another origin (say a dev server on another port), start with
