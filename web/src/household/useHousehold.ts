@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { User } from "firebase/auth";
 import { db } from "../firebase/app";
-import { ensureProfile, resolveHousehold, type Household } from "./household";
+import { ensureProfile, resolveHousehold, watchHousehold, type Household } from "./household";
 import { classifyHouseholdError, type HouseholdErrorKind } from "./errors";
 
 export type HouseholdState =
@@ -53,10 +53,17 @@ export function useHousehold(user: User | null): HouseholdState {
   useEffect(() => {
     if (!uid) return;
     let current = true; // ignore results that arrive after the user changed or a retry began
+    let stop: (() => void) | null = null;
     resolveHousehold(db, { uid, isAnonymous }).then(
       (household) => {
         if (!current) return;
         setEntry({ uid, attempt: tries, state: { status: "ready", household } });
+        // Live from here on (P43): role, members and settings follow the doc; losing it resolves again.
+        stop = watchHousehold(db, household.id, uid, (h) => {
+          if (!current) return;
+          if (h) setEntry({ uid, attempt: tries, state: { status: "ready", household: h } });
+          else retryHousehold();
+        });
         ensureProfile(db, household.id, { uid, displayName, isAnonymous }).catch((e: unknown) =>
           console.warn("ensureProfile failed", e),
         );
@@ -71,6 +78,7 @@ export function useHousehold(user: User | null): HouseholdState {
     );
     return () => {
       current = false;
+      stop?.();
     };
   }, [uid, isAnonymous, displayName, tries]);
 

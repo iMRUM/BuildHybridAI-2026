@@ -1,15 +1,13 @@
 import type { EventDoc, Rule } from "../../rules/model";
 import { decisionPath, type PathKind } from "./decisionPath";
-import { PATH_BADGE } from "./verdict";
+import { PATH_BADGE, isOpenAlert } from "./verdict";
 import { whereBadge } from "./where";
 import { eventTime } from "./format";
 import type { EventsState } from "./useEvents";
 import { Empty, ErrorState, Loading } from "../shell/states";
+import { EmptyEventsArt } from "../art/lineArt";
 
-/** An event that still wants someone's attention. */
-export function isOpenAlert(e: EventDoc): boolean {
-  return e.ack === null && e.status !== "dismissed" && (e.severity === "warning" || e.severity === "critical");
-}
+export { isOpenAlert } from "./verdict";
 
 /** Kinds whose one-line path says more than the badge does. */
 const DETAILED: ReadonlySet<PathKind> = new Set<PathKind>(["pending", "dismissed", "fail-open", "skipped"]);
@@ -44,7 +42,7 @@ export function EventTimeline({ state, rules, now = Date.now() }: { state: Event
       {state.status === "loading" && <Loading label="Loading events…" />}
       {state.status === "error" && <ErrorState message={`Couldn't load events: ${state.message}`} onRetry={state.retry} />}
       {state.status === "ready" && state.events.length === 0 && (
-        <Empty title="No events yet." hint="When a rule matches, it shows up here." />
+        <Empty title="No events yet." hint="When a rule matches, it shows up here." art={<EmptyEventsArt />} />
       )}
       {state.status === "ready" && state.events.length > 0 && (
         <ol className="events">

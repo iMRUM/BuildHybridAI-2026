@@ -33,6 +33,18 @@ const connected = (): HubRouterSnapshot => ({
   })),
 });
 
+describe("P43 hub details", () => {
+  it("Gemini Nano is never machine-translated", () => {
+    const { container } = render(<ModelStatus snap={emptySnapshot({ state: "available" })} />);
+    const nano = Array.from(container.querySelectorAll('[translate="no"]')).map((e) => e.textContent);
+    expect(nano).toContain("Gemini Nano ready");
+  });
+  it("HybridStrip takes no fake prop", () => {
+    // @ts-expect-error fake was unused on HybridStrip (P41 minor); ModelStatus carries the "Fake data" pill.
+    render(<HybridStrip snap={emptySnapshot({ state: "available" })} fake />);
+  });
+});
+
 describe("HybridStrip", () => {
   it("text tally: shows text answers by where they ran, even before the router connects", () => {
     const { unmount } = render(<HybridStrip snap={emptySnapshot({ state: "available" })} text={{ device: 2, cloud: 1 }} />);
@@ -108,7 +120,7 @@ describe("HybridStrip", () => {
   });
   it("fake label and locked notice", () => {
     const snap = { ...connected(), state: "locked" as const };
-    render(<><ModelStatus snap={snap} fake /><HybridStrip snap={snap} fake /></>);
+    render(<><ModelStatus snap={snap} fake /><HybridStrip snap={snap} /></>);
     expect(screen.getByText("Fake data")).toBeInTheDocument();
     expect(screen.getByText("The hub is already running in another tab.")).toBeInTheDocument();
   });

@@ -43,6 +43,7 @@ import { defaultTextAssistant, useTextTally, type TextAssistant, type TextTally 
 import { DigestCard } from "./digest/DigestCard";
 import { digestWindowStart, useLastSeen, type ListEvents } from "./digest/window";
 import "./hub.css";
+import { EmptyHubPicture } from "../art/pictures";
 
 type Deps = {
   manager: HubSourceManager;
@@ -182,6 +183,7 @@ function HubBody({
   );
   const repo = useMemo(() => rulesRepo ?? firebaseRulesRepo(hid), [rulesRepo, hid]);
   const [showRules, setShowRules] = useState(false);
+  const [closeRules, setCloseRules] = useState(0);
   const awakeHold = useRef<AwakeHold | null>(null);
   const hidden = useHidden();
   const now = useNow();
@@ -248,7 +250,7 @@ function HubBody({
         <span className="spacer" />
         <SoundIndicator player={player} />
         <ReadAloudToggle />
-        <button onClick={() => setShowRules((v) => !v)} aria-expanded={showRules}>
+        <button onClick={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} aria-expanded={showRules}>
           Rules
         </button>
         <button onClick={() => setShowSounds((v) => !v)} aria-expanded={showSounds}>
@@ -276,6 +278,7 @@ function HubBody({
             })
           }
           onClose={() => setShowRules(false)}
+          closeRequest={closeRules}
         />
       )}
       <div className="hub-banners">
@@ -339,6 +342,7 @@ function HubBody({
           )}
           {hub.sources.length === 0 && !adding && (
             <Empty
+              art={<EmptyHubPicture />}
               title="No cameras or mics yet."
               hint="Add this laptop's camera, a phone, or a video file to start watching."
               action={{ label: "Add a camera", onClick: () => setAdding(true) }}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 // Shared empty / loading / error states (P15). Every screen renders these, never ad-hoc text.
 
 export function Loading({ label }: { label: string }) {
@@ -13,13 +14,21 @@ export function Empty({
   title,
   hint,
   action,
+  art,
 }: {
   title: string;
+  /** Decorative art above the title (P43): drawn SVG or a picture; hidden from assistive tech. */
+  art?: ReactNode;
   hint?: string;
   action?: { label: string; onClick: () => void };
 }) {
   return (
     <div className="state-empty">
+      {art && (
+        <div className="state-art" aria-hidden="true">
+          {art}
+        </div>
+      )}
       <p className="state-title">{title}</p>
       {hint && <p className="muted">{hint}</p>}
       {action && (

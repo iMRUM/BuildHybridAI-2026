@@ -2,7 +2,8 @@
 # Copies assets/generated/ from the main checkout to the owner's Google Drive (never deletes anything there).
 #   upload.sh [--dry-run]       env: DRIVE_REMOTE (default hearthguard-drive), DRIVE_FOLDER, RCLONE and GIT (tests)
 #   DRIVE_PULL=1 (set by install.sh on the Pi): pull master into the Pi's clone first.
-#   DRIVE_RAW=1 (set by install.sh on the Pi): also upload every raw output in ~/hearthguard-*/tools/*/.out.
+#   DRIVE_RAW=1 (set by install.sh on the Pi): also upload every raw output in ~/hearthguard-*/tools/*/.out
+#     and the P70 live clips in ~/hearthguard-live/clips.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 main="$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)"   # the main checkout, even from a worktree
@@ -28,5 +29,8 @@ if [ "${DRIVE_RAW:-}" = 1 ]; then
     tool="$(basename "$(dirname "$out")")"; dir="$(basename "$(dirname "$(dirname "$(dirname "$out")")")")"
     copy "$out" "$folder/raw/$dir/$tool"
   done
+  # P70 live clips (Pi-only evaluation, never published): cut clips and their label sidecars, no raw segments.
+  live="$HOME/hearthguard-live/clips"
+  if [ -d "$live" ]; then copy "$live" "$folder/raw/hearthguard-live/clips"; fi
 fi
 exit $rc

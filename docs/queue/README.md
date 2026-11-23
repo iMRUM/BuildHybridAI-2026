@@ -90,6 +90,7 @@ short label for grouping.
 | P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | done | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
 | P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | done | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
 | P29 | [index.html no-cache on Hosting](items/P29-index-html-no-cache-on-hosting.md) | done |  | firebase.json, hosted:firebase | D |
+| P71 | [Stream URL sources (RTSP, RTMP, HLS, more)](items/P71-stream-url-sources-rtsp-rtmp-hls-more.md) | todo |  | web/src/sources, web/src/ui/hub, tools/go2rtc | D |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
 | P26 | [Escalation clip upload](items/P26-escalation-clip-upload.md) | done |  | web/src/inference/router, storage.rules, hosted:firebase | D |
 | P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | done | P09, P12 | web/src/ui | D |
@@ -132,7 +133,7 @@ short label for grouping.
 | P65 | [Digest says which backups were reached](items/P65-digest-says-which-backups-were-reached.md) | done | P60 | web/src/inference/text | D |
 | P67 | [Text-eval case for partial reach](items/P67-text-eval-case-for-partial-reach.md) | done | P65 | tools/texteval, web/src/inference/text | D |
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | done |  | web/src/auth, web/src/ui/hub, functions/, hosted:firebase | D |
-| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
+| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | done | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |

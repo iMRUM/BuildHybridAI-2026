@@ -1,6 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
 import { MemoryRouter, Route, Routes } from "react-router";
+import { readFileSync } from "node:fs";
+vi.mock("../uiSounds", async (orig) => ({ ...(await orig<typeof import("../uiSounds")>()), playUiSound: vi.fn() }));
+import { playUiSound } from "../uiSounds";
+
+const alertsCss = readFileSync(`${process.cwd()}/src/ui/alerts/alerts.css`, "utf8");
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
 import type { PushSupport } from "../../alerts/push";
@@ -320,7 +325,7 @@ describe("detail", () => {
   it("shows uploading, stayed-home and expired states", async () => {
     const push = { type: "push" } as never;
     const a = detail("/alerts/u1/e1", event({ actions: [push], createdAt: Timestamp.fromMillis(NOW - 5_000) }));
-    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    expect(await screen.findByText("The picture is on its way…")).toBeTruthy();
     a.unmount();
 
     const b = detail("/alerts/u1/e1", event({ actions: [] }));
@@ -409,11 +414,11 @@ describe("detail", () => {
   it("shows clip uploading for a fresh escalate event, nothing for push-only, and expired", async () => {
     const at = Timestamp.fromMillis(NOW - 5_000);
     const a = detail("/alerts/u1/e1", event({ actions: [{ type: "escalate" }], createdAt: at }));
-    expect(await screen.findByText("Clip uploading…")).toBeTruthy();
+    expect(await screen.findByText("The video clip is on its way…")).toBeTruthy();
     a.unmount();
 
     const b = detail("/alerts/u1/e1", event({ actions: [{ type: "push" }], createdAt: at }));
-    await screen.findByText("Snapshot uploading…");
+    await screen.findByText("The picture is on its way…");
     expect(screen.queryByText(/Clip/)).toBeNull();
     expect(document.querySelector("video")).toBeNull();
     b.unmount();
@@ -428,10 +433,10 @@ describe("detail", () => {
     const push = { type: "push" } as never;
     const at = Timestamp.fromMillis(NOW - 5_000);
     const v = detail("/alerts/u1/e1", event({ actions: [push], createdAt: at }), { loadSnapshot });
-    expect(await screen.findByText("Snapshot uploading…")).toBeTruthy();
+    expect(await screen.findByText("The picture is on its way…")).toBeTruthy();
     v.push(event({ actions: [push], createdAt: at, snapshotPath: "households/u1/events/e1/snapshot.jpg" }));
     await waitFor(() => expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:live"));
-    expect(screen.queryByText("Snapshot uploading…")).toBeNull();
+    expect(screen.queryByText("The picture is on its way…")).toBeNull();
   });
 
   it("shows an error when the snapshot loader rejects", async () => {
@@ -762,3 +767,105 @@ describe("no phone got it (P61)", () => {
     expect(links[1].textContent).not.toContain("No phone alerted");
   });
 });
+
+describe("P43 polish", () => {
+  afterEach(() => vi.useRealTimers());
+  const escEvent = (p: Partial<EventDoc> = {}) => baseEvent({ actions: [{ type: "escalate" }], ...p });
+  const hh = { members: { u1: "primary" as const, u2: "secondary" as const }, settings: { unattendedWindowSec: 120, escalateAfterSec: 60 }, myRole: "primary" as const };
+
+  it("the snapshot reserves its space before it loads", async () => {
+    detail("/alerts/u1/e1", baseEvent({ snapshotPath: "households/u1/events/e1/snapshot.jpg" }), {
+      loadSnapshot: vi.fn(async () => ({ kind: "loaded" as const, url: "blob:x" })),
+    });
+    const img = await screen.findByRole("img", { name: /Snapshot/ });
+    expect(img.getAttribute("width")).toBe("1280");
+    expect(img.getAttribute("height")).toBe("720");
+  });
+
+  it("no clock ticks while the alert is being sent to the backup", () => {
+    vi.useFakeTimers();
+    const profiles = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u2", displayName: "Dana" }]);
+      return () => {};
+    });
+    detail("/alerts/u1/e1", escEvent({ createdAt: Timestamp.fromMillis(NOW - 120_000) }), { household: hh, watchProfiles: profiles });
+    expect(screen.getByText(/Sending to Dana/)).toBeTruthy();
+    // Only the detail screen's 5 s "ago" clock runs; the countdown's 1 s ticker is off.
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it("the backup's name never flips from a placeholder: the box waits for profiles", () => {
+    let push: (p: { uid: string; displayName: string }[]) => void = () => {};
+    const profiles = vi.fn((_db: unknown, _hid: string, cb: typeof push) => {
+      push = cb;
+      return () => {};
+    });
+    detail("/alerts/u1/e1", escEvent({ createdAt: Timestamp.fromMillis(NOW - 18_000) }), { household: hh, watchProfiles: profiles });
+    expect(screen.queryByText(/your backup contact/)).toBeNull();
+    expect(screen.queryByText(/If nobody answers/)).toBeNull();
+    act(() => push([{ uid: "u2", displayName: "Dana" }]));
+    expect(screen.getByText(/Dana gets this alert/)).toBeTruthy();
+  });
+});
+
+describe("P43 answered rows", () => {
+  it("an answered warning row is marked answered, so it drops the warning bar", async () => {
+    feed([
+      event({ id: "w1", severity: "warning", ruleName: "Answered", ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }),
+      event({ id: "w2", severity: "warning", ruleName: "Open" }),
+    ]);
+    const links = await screen.findAllByRole("link");
+    expect(links[0].className).toContain("answered");
+    expect(links[1].className).not.toContain("answered");
+  });
+  it("the stylesheet draws the warning bar only on unanswered rows", () => {
+    expect(alertsCss).toMatch(/\.alert-row\.sev-warning:not\(\.answered\)\s*\{[^}]*inset 4px/);
+  });
+});
+
+describe("P43 art and sounds on the phone", () => {
+  it("an empty feed shows the drawn art", async () => {
+    feed([]);
+    await screen.findByText("No alerts yet.");
+    expect(document.body.querySelector(".state-art svg")).not.toBeNull();
+  });
+  it("the alerts screen has a UI sounds switch, on by default and remembered", async () => {
+    localStorage.clear();
+    feed([]);
+    const sw = await screen.findByRole("switch", { name: "UI sounds" });
+    expect((sw as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(sw);
+    expect(localStorage.getItem("hg.uiSounds")).toBe("off");
+  });
+  it("Seen it plays the soft chime once the ack is saved; False alarm does not", async () => {
+    vi.mocked(playUiSound).mockClear();
+    detail("/alerts/u1/e1", event());
+    fireEvent.click(await screen.findByRole("button", { name: "Seen it" }));
+    await waitFor(() => expect(playUiSound).toHaveBeenCalledWith("seen-it"));
+    vi.mocked(playUiSound).mockClear();
+    fireEvent.click(await screen.findByRole("button", { name: "False alarm" }));
+    await act(async () => {});
+    expect(playUiSound).not.toHaveBeenCalled();
+  });
+});
+
+describe("a stuck send does not freeze the box (P43 final review)", () => {
+  afterEach(() => vi.useRealTimers());
+  it("'Sending to Dana…' still follows the detail screen's clock and ends after the escalation window", () => {
+    vi.useFakeTimers();
+    let t = NOW;
+    const profiles = vi.fn((_db: unknown, _hid: string, cb: (p: { uid: string; displayName: string }[]) => void) => {
+      cb([{ uid: "u2", displayName: "Dana" }]);
+      return () => {};
+    });
+    const hh = { members: { u1: "primary" as const, u2: "secondary" as const }, settings: { unattendedWindowSec: 120, escalateAfterSec: 60 }, myRole: "primary" as const };
+    detail("/alerts/u1/e1", baseEvent({ actions: [{ type: "escalate" }], createdAt: Timestamp.fromMillis(NOW - 120_000) }), {
+      household: hh, watchProfiles: profiles, now: () => t,
+    });
+    expect(screen.getByText(/Sending to Dana/)).toBeTruthy();
+    t = NOW + 2 * 3_600_000;
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(screen.queryByText(/Sending to Dana/)).toBeNull();
+  });
+});
+

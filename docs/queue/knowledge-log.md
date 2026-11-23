@@ -910,3 +910,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. The Pi loop keeps generating round 3 until Mon 2026-11-23 09:00 PT, then revokes its quota login; nothing more from it is needed for P53.
 - **Next:** put the table in the README and Devpost accuracy section. Audio custom rules (frogs, chainsaw) over-fire on generic forest audio; a prompt or model change for custom audio rules is a candidate item.
 - **Owner owes:** nothing for P53. `tools/clipgen/review/review.json` on this branch holds P45 verdicts too (copied from the Pi); if P45's branch conflicts on it, take the newer Pi copy.
+
+## 2026-11-23: P43 done (design audit and polish pass)
+
+- **What changed:** every audit, carried and critique finding is fixed or rejected with a reason (`docs/design/p43/findings.md`); generated SVG empty states, two painted illustrations and two quiet phone UI sounds shipped (brief §1 amended); hub is dark before first paint; Household Remove/Revoke have an 8 s Undo; `useHousehold` is live; rules editor guards unsaved changes. Hosting deployed to `hearthguard-2026`.
+- **Tests:** web 1701 passed + 1 expected fail; build ok; mediagen 33 OK; contrast 57/57 PASS.
+- **Learned:** on the quota project Gemini text models (`gemini-3.8-flash`) answer only on the **global** Vertex endpoint; `us-central1` and every `*-pro` id return 404; the image model 429s often when other jobs share the quota. A 3 min/screenshot Gemini critique is a useful second critic but most of its findings repeat the brief back or misread a screenshot: verify each one.
+- **For P19 (video):** the look is frozen: first screen has the lamplit hallway; the empty hub shows the lantern picture; "Seen it" plays a soft chime on the phone (UI sounds switch at the foot of Alerts). Screenshots in `docs/design/p43/after/`.
+- **Blockers:** none. **Owner owes:** nothing.
+- **Deferred minors (not queued):** see the P43 item Log (svg banned-tag list, tile age window, escalation box reload, silent unmount commit, Undo focus, remote-edit dirty flag).
+

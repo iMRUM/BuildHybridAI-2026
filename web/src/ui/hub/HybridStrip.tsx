@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ms } from "./format";
 import { decisionRow } from "./verdict";
+import { nanoProps } from "./nano";
 import type { HubModelStatus, HubRouterSnapshot } from "./routerPort";
 
 function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn" | "bad" } {
@@ -45,7 +46,7 @@ export function ModelStatus({ snap, fake = false }: { snap: HubRouterSnapshot; f
   const model = modelText(snap);
   return (
     <>
-      <span className={`pill model-pill pill-${model.tone}`}>
+      <span className={`pill model-pill pill-${model.tone}`} {...nanoProps(model.text)}>
         <span className={`model-dot${model.tone === "ok" ? " glow-static" : ""}`} aria-hidden="true" />
         {model.text}
       </span>
@@ -71,7 +72,7 @@ const word = (count: number | null, one: string, many: string) => (count === 1 ?
  * eye; screen readers get the same counts as one sentence.
  * `text`: P36 text-assistant answers (PREFER_ON_DEVICE) by where they ran.
  */
-export function HybridStrip({ snap, text }: { snap: HubRouterSnapshot; fake?: boolean; text?: { device: number; cloud: number } }) {
+export function HybridStrip({ snap, text }: { snap: HubRouterSnapshot; text?: { device: number; cloud: number } }) {
   const [open, setOpen] = useState(false);
   const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
   const on = snap.connected;

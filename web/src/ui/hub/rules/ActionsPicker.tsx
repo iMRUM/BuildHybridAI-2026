@@ -49,7 +49,7 @@ export function ActionsPicker({
       {flag("escalate", "Escalate to backup contacts", "if nobody responds in time", !has("push"))}
       {sounds.map(({ a, i }, n) => (
         <fieldset key={i} className="sound-row" aria-label={`Sound ${n + 1}`}>
-          <select
+          <select name="sound" autoComplete="off"
               aria-label="Sound"
               value={a.sound}
               onChange={(e) => setAt(i, { ...a, sound: e.target.value })}
@@ -72,7 +72,7 @@ export function ActionsPicker({
               )}
           </select>
           <span className="muted small">on</span>
-          <select aria-label="Play on" value={a.on} onChange={(e) => setAt(i, { ...a, on: e.target.value as SoundTarget })}>
+          <select name="playOn" autoComplete="off" aria-label="Play on" value={a.on} onChange={(e) => setAt(i, { ...a, on: e.target.value as SoundTarget })}>
             {SOUND_TARGETS.map((t) => (
               <option key={t} value={t}>
                 {TARGET_LONG[t]}
@@ -96,15 +96,15 @@ export function ActionsPicker({
       ))}
       {phrases.map(({ a, i }, n) => (
         <fieldset key={i} className="sound-row" aria-label={`Phrase ${n + 1}`}>
-          <input
+          <input name="phrase" autoComplete="off"
             aria-label="Phrase"
             value={a.text}
             maxLength={MAX_SPEAK}
-            placeholder="Off the counter!"
+            placeholder="Off the counter, please…"
             onChange={(e) => setAt(i, { ...a, text: e.target.value })}
           />
           <span className="muted small">on</span>
-          <select aria-label="Say on" value={a.on} onChange={(e) => setAt(i, { ...a, on: e.target.value as SoundTarget })}>
+          <select name="sayOn" autoComplete="off" aria-label="Say on" value={a.on} onChange={(e) => setAt(i, { ...a, on: e.target.value as SoundTarget })}>
             {SOUND_TARGETS.map((t) => (
               <option key={t} value={t}>
                 {TARGET_LONG[t]}

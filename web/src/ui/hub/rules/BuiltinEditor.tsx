@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import type { BuiltinOverride, BuiltinRule, Source } from "../../../rules/model";
 import { ActionsPicker } from "./ActionsPicker";
 import { cooldownError } from "./draft";
 import type { RulesRepo } from "./rulesRepoPort";
 import { SourcesPicker } from "./SourcesPicker";
+import { SEVERITY_LABEL } from "./severity";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -18,6 +19,7 @@ export function BuiltinEditor({
   onPreview,
   onPreviewSpeak,
   onDone,
+  onDirty,
 }: {
   rule: BuiltinRule;
   repo: RulesRepo;
@@ -26,6 +28,8 @@ export function BuiltinEditor({
   onPreview?: (sound: string) => void;
   onPreviewSpeak?: (text: string) => void;
   onDone: () => void;
+  /** Tells the drawer whether leaving now would lose changes (P43). */
+  onDirty?: (dirty: boolean) => void;
 }) {
   const [sel, setSel] = useState(rule.sources);
   const [actions, setActions] = useState(rule.actions);
@@ -39,6 +43,8 @@ export function BuiltinEditor({
   if (!same(actions, rule.actions)) patch.actions = actions;
   if (!cdError && Number(cooldown) !== rule.cooldownSec) patch.cooldownSec = Number(cooldown);
   const dirty = Object.keys(patch).length > 0;
+  const unsaved = dirty || cooldown !== String(rule.cooldownSec);
+  useEffect(() => onDirty?.(unsaved), [unsaved, onDirty]);
 
   const run = async (op: () => Promise<void>) => {
     setBusy(true);
@@ -58,7 +64,7 @@ export function BuiltinEditor({
         <span className="field-label">Watches for</span>
         <p className="readonly">{rule.detect}</p>
         <p className="field-hint">
-          Built-in rule · <span className={`sev sev-${rule.severity}`}>{rule.severity}</span> ·{" "}
+          Built-in rule · <span className={`sev sev-${rule.severity}`}>{SEVERITY_LABEL[rule.severity]}</span> ·{" "}
           {rule.modality === "visual" ? "checked on-device, confirmed in the cloud" : "checked in the cloud"}
         </p>
       </div>
@@ -72,7 +78,7 @@ export function BuiltinEditor({
       </fieldset>
       <div className="field">
         <label htmlFor="builtin-cooldown">Cooldown (seconds)</label>
-        <input
+        <input name="cooldownSec" inputMode="numeric" autoComplete="off"
           id="builtin-cooldown"
           type="number"
           min={0}
