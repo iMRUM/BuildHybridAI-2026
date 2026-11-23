@@ -2745,16 +2745,6 @@
    "note": "synthetic (veo-3.1-fast-generate-001): A stream running over rocks, water burbling. Dusk."
   },
   {
-   "id": "gen-p53-frogs-calling-n8-1",
-   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n8-1.mp3",
-   "modality": "audio",
-   "labels": {
-    "frogs-calling": false
-   },
-   "room": "Wetland",
-   "note": "synthetic (veo-3.1-fast-generate-001): A summer marsh with grasshoppers buzzing in the grass. Dusk."
-  },
-  {
    "id": "gen-p53-frogs-calling-p2-2",
    "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p2-2.mp3",
    "modality": "audio",
