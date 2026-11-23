@@ -29,7 +29,8 @@ Check it at <http://localhost:1984>: the go2rtc page lists `fakecam`. Optional:
 
 1. Download `go2rtc_win64.zip` from the go2rtc
    [v1.9.15 release](https://github.com/AlexxIT/go2rtc/releases/tag/v1.9.15) and unzip `go2rtc.exe` into `tools\go2rtc\bin\`.
-2. In `tools\go2rtc`: `bin\go2rtc.exe -config go2rtc.yaml`
+2. In `tools\go2rtc`, in two terminals: `bin\go2rtc.exe -config go2rtc.yaml` and `python guard.py`
+   (the guard owns port 1984; see "Who can reach it").
 3. Fake camera (needs ffmpeg on PATH), from the repo root:
 
    ```
@@ -98,15 +99,35 @@ or go2rtc's docs). Pick the camera's H.264 stream; Chrome cannot decode H.265 ov
 
 ## Who can reach it
 
-`go2rtc.yaml` binds the API (1984) and RTSP (8554) to `127.0.0.1`, so only this laptop can
-watch the cameras or use go2rtc's API. If you ever open it to your network, set
-`api.username` and `api.password` (and `rtsp.username`/`password`) in `go2rtc.local.yaml` first.
+Everything binds to `127.0.0.1`, so only this laptop can reach it.
+
+Web pages are narrowed further. go2rtc's API can create sources that run commands, and it holds
+the camera URLs (and passwords) you paste in the hub while it runs. go2rtc itself can only allow
+every web page or none, so `run.sh` puts `guard.py` in front of it:
+
+```
+hub page ──▶ guard.py 127.0.0.1:1984 ──▶ go2rtc API 127.0.0.1:11984 (internal)
+```
+
+- A browser request from any other web origin gets `403 origin not allowed`, for both HTTP and
+  WebSocket, and never reaches go2rtc.
+- Allowed: the dev hub (`http://localhost:5173`, `:5177`, and the same on `127.0.0.1`), the hosted
+  hub (`https://hearthguard-2026.web.app`, `https://hearthguard-2026.firebaseapp.com`), and
+  go2rtc's own page at <http://localhost:1984>.
+- Requests with no `Origin` (curl, ffprobe, scripts on this laptop) are trusted and pass.
+- To allow another origin (say a dev server on another port), start with
+  `GO2RTC_ALLOWED_ORIGINS=http://localhost:3000 tools/go2rtc/run.sh` (comma-separated).
+
+If you ever open go2rtc to your network, set `api.username` and `api.password` (and
+`rtsp.username`/`password`) in `go2rtc.local.yaml` first.
 
 ## Troubleshooting
 
 | You see | Fix |
 |---|---|
-| "go2rtc is not running at …" | Start `tools/go2rtc/run.sh`, or fix the go2rtc address. Ports: 1984 (API), 8554 (RTSP), 1935 (RTMP), 8555 (WebRTC). |
+| "go2rtc is not running at …" | Start `tools/go2rtc/run.sh`, or fix the go2rtc address. Ports: 1984 (API, via the guard), 11984 (go2rtc's own API, internal), 8554 (RTSP), 1935 (RTMP), 8555 (WebRTC). |
+| `403 origin not allowed by tools/go2rtc/guard.py` | The page is not one of the hub's origins. Add it with `GO2RTC_ALLOWED_ORIGINS` (see "Who can reach it"). |
+| "go2rtc: 502 go2rtc is not running behind the guard" | The guard runs but go2rtc does not: restart `tools/go2rtc/run.sh`. |
 | "use one of: stream URL, go2rtc stream name, or video file/URL" | Fill in only one of them. |
 | An HLS link goes through go2rtc although it should play directly | Its server does not send `Access-Control-Allow-Origin`, or Chrome cannot decode it. Going through go2rtc is the fallback. |
 | "go2rtc: 404 …" or "no video from go2rtc stream …" | The stream name is wrong, or nothing feeds it (start `publish.sh`, or check the camera URL on the go2rtc page). |

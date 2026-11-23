@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Downloads a pinned go2rtc (once, checksum-verified) and runs it with this folder's config.
+# Downloads a pinned go2rtc (once, checksum-verified) and runs it with this folder's config,
+# behind guard.py on 127.0.0.1:1984, which admits only the hub's own web origins (P73).
 set -euo pipefail
 GO2RTC_VERSION="1.9.15"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,4 +46,14 @@ fi
 
 ARGS=(-config "$DIR/go2rtc.yaml")
 if [[ -f "$DIR/go2rtc.local.yaml" ]]; then ARGS+=(-config "$DIR/go2rtc.local.yaml"); fi
-exec "$BIN" "${ARGS[@]}"
+command -v python3 >/dev/null || { echo "python3 is not installed (needed for guard.py)" >&2; exit 1; }
+"$BIN" "${ARGS[@]}" &
+GO2RTC_PID=$!
+python3 -I "$DIR/guard.py" &
+GUARD_PID=$!
+trap 'kill "$GO2RTC_PID" "$GUARD_PID" 2>/dev/null || true' EXIT INT TERM
+# Stop both when either one exits.
+set +e
+wait -n "$GO2RTC_PID" "$GUARD_PID"
+STATUS=$?
+exit "$STATUS"

@@ -3,8 +3,10 @@
 # Do not put real camera passwords here: use go2rtc.local.yaml (gitignored).
 
 api:
-  listen: "127.0.0.1:1984"   # this laptop only; the hub calls http://localhost:1984/api/webrtc
-  origin: "*"       # allow the hub page (dev or hosted) to call it (CORS)
+  # Internal port: only guard.py talks to it. The hub calls the guard on http://localhost:1984,
+  # which lets through only the hub's own web origins (P73). No `origin` here: go2rtc can only
+  # allow every web page ("*") or none, and the guard handles CORS instead.
+  listen: "127.0.0.1:11984"
 
 rtsp:
   listen: "127.0.0.1:8554"   # this laptop only; publish.sh pushes the fake camera here
