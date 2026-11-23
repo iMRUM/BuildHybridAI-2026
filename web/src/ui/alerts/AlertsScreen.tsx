@@ -15,6 +15,8 @@ import { clockTime } from "./escalation";
 import { reachedNoPhone } from "./noPhone";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import "./alerts.css";
+import { EmptyAlertsArt } from "../art/lineArt";
+import { UiSoundsSwitch } from "../UiSoundsSwitch";
 
 export type AlertsDeps = {
   /** Household id to use directly; otherwise it is resolved with useHousehold. */
@@ -142,7 +144,7 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
       {events.status === "loading" && <Loading label="Loading alerts…" />}
       {events.status === "error" && <ErrorState message={`Couldn't load alerts: ${events.message}`} onRetry={events.retry} />}
       {events.status === "ready" && events.events.length === 0 && (
-        <Empty title="No alerts yet." hint="When something needs your attention, it shows up here." />
+        <Empty title="No alerts yet." hint="When something needs your attention, it shows up here." art={<EmptyAlertsArt />} />
       )}
       {events.status === "ready" && events.events.length > 0 && (
         <ul className="alert-list">
@@ -151,6 +153,9 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
           ))}
         </ul>
       )}
+      <footer className="alerts-foot">
+        <UiSoundsSwitch />
+      </footer>
     </div>
   );
 }
@@ -169,7 +174,7 @@ function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
   const at = e.createdAt ? e.createdAt.toMillis() : null;
   return (
     <li>
-      <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${open ? " open" : ""}${muted ? " muted" : ""}`}>
+      <Link to={`/alerts/${hid}/${e.id}`} className={`alert-row sev-${e.severity}${open ? " open" : ""}${e.ack ? " answered" : ""}${muted ? " muted" : ""}`}>
         <span className="alert-row-head">
           <strong className="alert-row-title">{e.ruleName}</strong> <span className="muted">{e.room}</span>
         </span>

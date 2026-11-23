@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "../../auth/AuthProvider";
 import { retryHousehold, useHousehold } from "../../household/useHousehold";
@@ -16,7 +16,7 @@ const invite = (o: Partial<InviteDoc> = {}): InviteDoc => ({
   usedBy: null, usedAt: null, revoked: false, ...o,
 });
 
-function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?: boolean; invites?: InviteDoc[]; fail?: unknown } = {}) {
+function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?: boolean; invites?: InviteDoc[]; fail?: unknown; undoMs?: number } = {}) {
   const uid = opts.uid ?? "o";
   const role = opts.role ?? "primary";
   vi.mocked(useHousehold).mockReturnValue({
@@ -41,6 +41,7 @@ function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?:
     navigate: vi.fn(),
     origin: "https://h.test",
     now: () => NOW,
+    undoMs: opts.undoMs ?? 0,
   };
   const user = { uid, isAnonymous: !!opts.anonymous } as User;
   render(
@@ -137,6 +138,7 @@ describe("HouseholdScreen", () => {
 
   it("guest is asked to sign in", () => {
     setup({ anonymous: true });
+    expect(screen.getByRole("heading", { level: 1, name: "Household" })).toBeTruthy();
     expect(screen.getByText("Sign in with Google to add a backup contact.")).toBeTruthy();
   });
 
@@ -206,4 +208,54 @@ describe("HouseholdScreen", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("offline");
     expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
   });
+
+  describe("undo (P43)", () => {
+    afterEach(() => vi.useRealTimers());
+    it("Remove waits 8 s with an Undo before it writes", () => {
+      vi.useFakeTimers();
+      const d = setup({ undoMs: 8000, invites: [] });
+      setProfileName(d, "s", "Dana");
+      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+      expect(screen.getByRole("status").textContent).toContain("Removed Dana.");
+      expect(screen.queryByText("Dana")).toBeNull();
+      act(() => vi.advanceTimersByTime(7999));
+      expect(d.removeMember).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      expect(d.removeMember).toHaveBeenCalledWith("o", "s");
+    });
+    it("Undo keeps the member", () => {
+      vi.useFakeTimers();
+      const d = setup({ undoMs: 8000 });
+      setProfileName(d, "s", "Dana");
+      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(d.removeMember).not.toHaveBeenCalled();
+      expect(screen.getByText("Dana")).toBeTruthy();
+    });
+    it("Revoke waits with an Undo too", () => {
+      vi.useFakeTimers();
+      const d = setup({ undoMs: 8000, invites: [invite()] });
+      fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+      expect(screen.getByRole("status").textContent).toContain("Revoked the invite.");
+      expect(screen.queryByText("Expires in 3 h")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      act(() => vi.advanceTimersByTime(20_000));
+      expect(d.revokeInvite).not.toHaveBeenCalled();
+      expect(screen.getByText("Expires in 3 h")).toBeTruthy();
+    });
+  });
+
+  it("the escalation delay input is numeric with a name, no autofill (P43)", () => {
+    setup();
+    const input = screen.getByLabelText("Escalate after (seconds)");
+    expect(input.getAttribute("name")).toBe("escalateAfterSec");
+    expect(input.getAttribute("inputmode")).toBe("numeric");
+    expect(input.getAttribute("autocomplete")).toBe("off");
+  });
 });
+
+function setProfileName(d: ReturnType<typeof setup>, uid: string, name: string) {
+  const push = d.watchProfiles.mock.calls[0][2] as (p: ProfileDoc[]) => void;
+  act(() => push([{ uid: "o", displayName: "Ada" }, { uid, displayName: name }]));
+}

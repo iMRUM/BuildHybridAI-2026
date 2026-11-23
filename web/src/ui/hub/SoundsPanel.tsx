@@ -138,7 +138,7 @@ export function SoundsPanel({
       {canEdit && (
         <form className="sound-upload" onSubmit={(e) => void submit(e)}>
           <label>
-            Name <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+            Name <input name="soundName" autoComplete="off" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </label>
           <label>
             File{" "}

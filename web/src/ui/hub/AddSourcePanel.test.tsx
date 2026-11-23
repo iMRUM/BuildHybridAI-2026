@@ -27,7 +27,7 @@ describe("AddSourcePanel RTSP row", () => {
   it("offers a go2rtc address, a stream name and a ticked audio box", () => {
     setup();
     expect(screen.getByLabelText("go2rtc address")).toHaveProperty("value", "http://localhost:1984");
-    expect(screen.getByLabelText("Stream name")).toHaveProperty("placeholder", "fakecam");
+    expect(screen.getByLabelText("Stream name")).toHaveProperty("placeholder", "fakecam…");
     expect(screen.getByLabelText("Has audio")).toHaveProperty("checked", true);
   });
 

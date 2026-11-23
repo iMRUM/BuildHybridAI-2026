@@ -145,8 +145,8 @@ button, .button {
   font: inherit; padding: 0.75rem 1rem; min-height: 44px; border-radius: var(--r-sm);
   border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+  /* Brief §5: responses animate opacity and transform only; colour changes are instant. */
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 button:hover:not(:disabled), .button:hover { border-color: var(--accent-line); }
 button:active:not(:disabled), .button:active { transform: translateY(1px); }
@@ -184,13 +184,13 @@ textarea { resize: vertical; min-height: 4.5rem; width: 100%; }
 input.switch {
   appearance: none; width: 2.5rem; height: 1.4rem; border-radius: var(--r-pill); padding: 0;
   background: var(--line); position: relative; cursor: pointer; flex: none; border: none;
-  transition: background-color var(--dur-fast) var(--ease-out);
 }
 input.switch::after {
   content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1rem; height: 1rem;
   border-radius: 50%; background: #fff; transition: transform var(--dur-fast) var(--ease-out);
 }
-input.switch:checked { background: var(--accent); }
+/* --accent-line: 3:1 against parchment in light (--accent is about 2:1). */
+input.switch:checked { background: var(--accent-line); }
 input.switch:checked::after { transform: translateX(1.1rem); }
 input.switch:disabled { opacity: 0.55; cursor: default; }
 
@@ -200,8 +200,8 @@ input.switch:disabled { opacity: 0.55; cursor: default; }
   display: inline-flex; align-items: center; gap: var(--s1); padding: 0.3rem 0.7rem; min-height: 36px;
   border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); cursor: pointer; font-size: var(--t-sm);
 }
-.chip input { margin: 0; accent-color: var(--accent); }
-.chip:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.chip input { margin: 0; accent-color: var(--accent-line); }
+.chip:has(input:checked) { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
 .chip:has(input:disabled) { opacity: 0.55; cursor: default; }
 
 /* Segmented control: radios inside .segmented */
@@ -241,7 +241,7 @@ a.card:hover { border-color: var(--accent-line); }
 .badge-device, .where-device { color: var(--device); border-color: var(--device); }
 .badge-cloud, .where-cloud { color: var(--cloud); border-color: var(--cloud); border-style: dashed; }
 .where-none { color: var(--muted); }
-.sev { text-transform: uppercase; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--muted); }
+.sev { font-size: var(--t-sm); font-weight: 700; color: var(--muted); }
 .sev-info .sev, .sev.sev-info { color: var(--muted); }
 .sev-warning .sev, .sev.sev-warning { color: var(--warn); }
 .sev-critical .sev, .sev.sev-critical { color: var(--crit-text); }
@@ -262,7 +262,7 @@ a.card:hover { border-color: var(--accent-line); }
 }
 .state-empty {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2);
-  padding: var(--s4); border: 1px dashed var(--line); border-radius: var(--r-md);
+  padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card);
 }
 .state-empty p { margin: 0; }
 .state-title { font-weight: 600; }
@@ -295,8 +295,7 @@ a.card:hover { border-color: var(--accent-line); }
 .mode-card {
   display: grid; grid-template-columns: 2rem 1fr; align-items: center; gap: var(--s4);
   min-height: 5.25rem; padding: var(--s4) var(--s5); border-radius: var(--r-lg); color: var(--fg);
-  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--glow-line), 0 0 18px var(--glow); transform: translateY(-1px); }
 .mode-card svg { width: 1.75rem; height: 1.75rem; color: var(--accent-line); }
@@ -326,7 +325,29 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
   .header .spacer { display: none; }
   .header-account { flex-basis: 100%; gap: var(--s3); }
   .header-who { flex: 1; }
+  /* P43 critique: 44 px phone targets for the account controls. */
+  .header-account a, .header-account button { min-height: 44px; display: inline-flex; align-items: center; }
   .header-status:has(.pill.error) { order: 3; flex-basis: 100%; }
   .header .pill.error { white-space: normal; border-radius: var(--r-sm); flex: 1; }
   .container { padding: var(--s4) var(--s3); }
 }
+
+/* The skip link focuses <main> (tabIndex -1, P43); the jump itself is the feedback, no ring on the whole page. */
+#main:focus { outline: none; }
+
+/* P43: decorative art in empty states and the generated pictures */
+.state-art { color: var(--accent-line); display: flex; justify-content: flex-start; margin-bottom: var(--s3); }
+.line-art { width: 10rem; height: auto; max-width: 60%; }
+.picture { display: block; width: 100%; height: auto; border-radius: var(--r-md); }
+.state-art .picture { max-width: 28rem; opacity: 0.92; }
+.first-picture { max-height: 14rem; object-fit: cover; margin-bottom: var(--s4); }
+.join .line-art { width: 8rem; margin: var(--s2) auto 0; display: block; color: var(--accent-line); }
+.ui-sounds-switch { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; font-size: var(--t-sm); color: var(--muted); }
+/* The mode picker is a quick choice on a phone: the picture would push the cards below the fold (P43 hand critique). */
+.modes-picture { display: none; }
+@media (min-width: 700px) {
+  .modes-picture { display: block; }
+}
+.alerts-foot { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
+/* P43 critique: the guest button keeps a visible edge on parchment. */
+.first-screen button:not(.primary) { border-color: color-mix(in srgb, var(--fg) 28%, var(--line)); }

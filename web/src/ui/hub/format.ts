@@ -1,14 +1,14 @@
 import type { EventDoc } from "../../rules/model";
 
-const pad = (n: number) => String(n).padStart(2, "0");
+// 24-hour HH:MM in the viewer's locale (Intl, P43); h23 keeps "17:50" rather than "5:50 PM" on the dense timeline.
+const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** "just now" for local pending writes (null createdAt) and the last minute; else local HH:MM. */
 export function eventTime(e: EventDoc, now: number): string {
   if (!e.createdAt) return "just now";
   const at = e.createdAt.toMillis();
   if (now - at < 60_000) return "just now";
-  const d = new Date(at);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return clock.format(at);
 }
 
 export function ago(at: number, now: number): string {

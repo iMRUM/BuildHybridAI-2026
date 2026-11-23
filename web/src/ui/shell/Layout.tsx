@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Outlet } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 import { signOut } from "firebase/auth";
 import { auth } from "../../firebase/app";
 import { useAuth } from "../../auth/AuthProvider";
@@ -27,6 +27,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
       setSignOutFailed(true); // still signed in: auth state is unchanged
     }
   };
+  const { pathname } = useLocation();
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
 
   return (
@@ -52,7 +53,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
         <nav className="header-account" aria-label="Account">
           <span className="header-who">{who}</span>
           {user && !user.isAnonymous && <Link to="/household">Household</Link>}
-          <Link to="/">Switch mode</Link>
+          {pathname !== "/" && <Link to="/">Switch mode</Link>}
           <button onClick={() => void handleSignOut()}>Sign out</button>
         </nav>
       </header>
@@ -61,7 +62,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
           Couldn't sign out. Check your connection and try again.
         </p>
       )}
-      <main id="main" className="container">
+      <main id="main" tabIndex={-1} className="container">
         <Outlet />
       </main>
     </>

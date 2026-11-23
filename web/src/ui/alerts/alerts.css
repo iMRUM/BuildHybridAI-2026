@@ -10,18 +10,18 @@
   display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3) var(--s4); min-height: 44px;
   border: 1px solid var(--line); border-radius: var(--r-md);
   background: var(--card); color: var(--fg); text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 .alert-row-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s1) var(--s2); }
 .alert-row-title { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; }
 .alert-row .alert-text { line-height: 1.5; }
 .alert-row .alert-meta { font-weight: 400; }
 .alert-row-tags { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
-.alert-row.open { border-left: 4px solid var(--crit-line); }
+/* Attention bars as an inset shadow, so they follow the card's rounded corner (P43 critique). */
+.alert-row.open { box-shadow: inset 4px 0 0 var(--crit-line); }
 .alert-row.open .alert-row-title { color: var(--crit-text); }
-.alert-row.sev-warning { border-left: 4px solid var(--warn); }
+/* Answered warnings drop the bar: it means "still wants attention" (P43). */
+.alert-row.sev-warning:not(.answered) { box-shadow: inset 4px 0 0 var(--warn); }
 .alert-row:hover, .alert-row:focus-visible { border-color: var(--accent-line); }
-.alert-row.open:hover, .alert-row.open:focus-visible { border-left-color: var(--crit-line); }
 .alert-row.muted { opacity: 0.6; }
 .alerts .badge { font-size: var(--t-sm); padding: 0.15rem 0.55rem; }
 .alerts .badge-device { background: var(--device-bg); border-style: solid; }

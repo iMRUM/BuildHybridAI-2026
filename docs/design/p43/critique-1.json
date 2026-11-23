@@ -1,0 +1,775 @@
+{
+  "model": "gemini-3.8-flash",
+  "date": "2026-11-22",
+  "findings": [
+    {
+      "screen": "alert-detail-dark",
+      "area": "Snapshot area",
+      "finding": "The snapshot media container is entirely absent; in its place are two raw text strings ('Snapshot uploading...', 'Clip uploading...'). The brief requires a rounded snapshot to provide immediate visual confirmation during an alert.",
+      "severity": "high",
+      "brief_section": "\u00a77",
+      "suggestion": "Render a dedicated aspect-ratio media box with rounded corners (--r-md) and a placeholder/skeleton state while media is loading."
+    },
+    {
+      "screen": "alert-detail-dark",
+      "area": "Header navigation",
+      "finding": "Global desktop/hub controls ('Guest', 'Switch mode', 'Sign out') are shown at the top of a critical emergency mobile alert, adding cognitive noise and distraction when immediate attention is needed.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Hide mode-switching and sign-out controls on phone alert detail views so the user can focus solely on assessing the emergency."
+    },
+    {
+      "screen": "alert-detail-dark",
+      "area": "Status text",
+      "finding": "The 'Snapshot uploading...' and 'Clip uploading...' strings float as loose body text between the alert banner and verdict line without visual containment or progress indicators, causing potential layout shift.",
+      "severity": "medium",
+      "brief_section": "\u00a77",
+      "suggestion": "Integrate the upload status directly into the media container as an overlay or subtle progress badge."
+    },
+    {
+      "screen": "alert-detail-dark",
+      "area": "'All alerts' link",
+      "finding": "'All alerts' is rendered with default browser-style text-decoration underline rather than an intentional back-navigation affordance.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Remove the underline and pair the label with a subtle left chevron or styled back-nav link."
+    },
+    {
+      "screen": "alert-detail-light",
+      "area": "Snapshot area",
+      "finding": "Media loading status is rendered as bare text lines ('Snapshot uploading...', 'Clip uploading...') without a reserved container or placeholder, causing cumulative layout shift when the snapshot renders.",
+      "severity": "high",
+      "brief_section": "\u00a77",
+      "suggestion": "Render a reserved media card using '--r-md' and a subtle container fill to host the uploading state and prevent layout shift."
+    },
+    {
+      "screen": "alert-detail-light",
+      "area": "Header / Brand Mark",
+      "finding": "The header renders the two-colour amber/flame mark intended for dark backgrounds instead of 'mark-mono.svg' tinted to '--accent-line'.",
+      "severity": "medium",
+      "brief_section": "\u00a74",
+      "suggestion": "Switch to 'docs/design/mark-mono.svg' tinted with '--accent-line' (#a85b0c) in light mode."
+    },
+    {
+      "screen": "alert-detail-light",
+      "area": "Verdict line",
+      "finding": "The verdict text ('On-device: match 91% \u00b7 Cloud: confirmed 93%') does not use the required teal for on-device and blue for cloud decisions.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a76",
+      "suggestion": "Use '--device' (#0b6e62) for the on-device verdict and '--cloud' (#2450b0) for the cloud verdict, or introduce the designated provenance badges."
+    },
+    {
+      "screen": "alert-detail-light",
+      "area": "'All alerts' navigation link",
+      "finding": "'All alerts' is rendered as an unpadded text link, falling well below the 44 px touch target requirement on mobile.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Provide at least 44 \u00d7 44 px touch target area and padding for the back navigation action."
+    },
+    {
+      "screen": "alert-detail-light",
+      "area": "Top navigation bar",
+      "finding": "Hub mode controls ('Guest', 'Switch mode', 'Sign out') sit prominently above the critical alert block, weakening the emergency hierarchy on a mobile screen.",
+      "severity": "low",
+      "brief_section": "\u00a77",
+      "suggestion": "Remove or defer the secondary hub session controls on phone alert detail screens so the critical alert takes top priority."
+    },
+    {
+      "screen": "alerts-empty-dark",
+      "area": "Notification banner",
+      "finding": "The 'Enable alerts' button height is approximately 36px, failing the required minimum touch target size of 44px for phone screens.",
+      "severity": "high",
+      "brief_section": "\u00a78",
+      "suggestion": "Set min-height to 44px with vertical padding so it meets mobile touch accessibility standards."
+    },
+    {
+      "screen": "alerts-empty-dark",
+      "area": "Empty state card",
+      "finding": "The empty state card uses a dashed outline that resembles a file dropzone or wireframe placeholder rather than Hearthguard's warm, solid card styling.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Replace the dashed border with a solid 1px border using var(--line) or use the standard card background var(--card) with solid edges."
+    },
+    {
+      "screen": "alerts-empty-dark",
+      "area": "Header navigation",
+      "finding": "'Switch mode' is rendered as an underlined raw text link immediately adjacent to the bordered 'Sign out' button, causing inconsistent component styling and cramped touch targets.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Style 'Switch mode' consistently with 'Sign out' as a quiet pill or text button with at least 44px touch target height and adequate horizontal clearance."
+    },
+    {
+      "screen": "alerts-empty-dark",
+      "area": "Empty state typography",
+      "finding": "The empty state heading 'No alerts yet.' has a trailing period, which conflicts with standard heading punctuation rules.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Remove the terminal period so the title reads 'No alerts yet'."
+    },
+    {
+      "screen": "alerts-empty-dark",
+      "area": "UI sounds toggle",
+      "finding": "The 'UI sounds' switch is small (~22px) and positioned very close to the 'Alerts' title, risking missed taps if the click target is limited to the thumb track.",
+      "severity": "low",
+      "brief_section": "\u00a78",
+      "suggestion": "Wrap the switch and 'UI sounds' label in a row container with a minimum 44px hit height and generous touch padding."
+    },
+    {
+      "screen": "alerts-empty-light",
+      "area": "Enable alerts button",
+      "finding": "The primary 'Enable alerts' button is approximately 36 px tall, failing the phone touch target requirement of at least 44 px.",
+      "severity": "high",
+      "brief_section": "\u00a78",
+      "suggestion": "Increase the button height to at least 44 px with adequate vertical padding."
+    },
+    {
+      "screen": "alerts-empty-light",
+      "area": "App header mark",
+      "finding": "The header uses the two-colour dark-background mark instead of mark-mono.svg rendered in --accent-line for light backgrounds.",
+      "severity": "medium",
+      "brief_section": "\u00a74",
+      "suggestion": "Switch to mark-mono.svg styled with color: var(--accent-line) for light mode."
+    },
+    {
+      "screen": "alerts-empty-light",
+      "area": "Empty state card",
+      "finding": "The dashed border around the 'No alerts yet' card evokes a generic file-upload dropzone rather than a calm, domestic surface.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Replace the dashed border with a solid 1 px border using var(--line) or render the empty state directly on a clean solid card."
+    },
+    {
+      "screen": "alerts-empty-light",
+      "area": "Header actions",
+      "finding": "'Switch mode' is styled as an underlined hyperlink while 'Sign out' is a boxed pill button, creating visual mismatch and touch targets under 44 px.",
+      "severity": "low",
+      "brief_section": "\u00a78",
+      "suggestion": "Align both secondary actions to a consistent quiet button or text-link style with minimum 44 px touch targets."
+    },
+    {
+      "screen": "alerts-feed-dark",
+      "area": "Alert cards",
+      "finding": "Room name 'Kitchen' is rendered in Atkinson Hyperlegible Next (sans-serif) instead of Literata serif.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a73",
+      "suggestion": "Render room names in Literata (weight 500/600) as specified for all room names on screens."
+    },
+    {
+      "screen": "alerts-feed-dark",
+      "area": "Cat on the counter card badge",
+      "finding": "Badge copy reads 'On the laptop' rather than the canonical 'On this laptop'.",
+      "severity": "low",
+      "brief_section": "\u00a76, \u00a78",
+      "suggestion": "Change badge copy to 'On this laptop' to maintain consistency across tiles, timeline, and alerts feed."
+    },
+    {
+      "screen": "alerts-feed-dark",
+      "area": "Cat on the counter card border",
+      "finding": "Non-critical alert card is styled with a prominent amber border, violating the 'calm by default' rule and competing with critical alerts.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a77",
+      "suggestion": "Use the standard subtle border token (--line) on non-critical alert cards; keep loud colored outlines exclusive to critical alerts."
+    },
+    {
+      "screen": "alerts-feed-dark",
+      "area": "Unattended fire card border",
+      "finding": "The red critical border outline is unevenly rendered, appearing strong on the left and bottom-left but vanishing across the top and right edges.",
+      "severity": "medium",
+      "brief_section": "\u00a77, \u00a78",
+      "suggestion": "Render a clean, consistent border ring or an intentional left accent bar rather than a clipped or asymmetric outline."
+    },
+    {
+      "screen": "alerts-feed-dark",
+      "area": "Header actions",
+      "finding": "'Sign out' button and 'Switch mode' link have an optical touch target height well below 44 px on a mobile screen.",
+      "severity": "medium",
+      "brief_section": "\u00a78 (P42)",
+      "suggestion": "Ensure touch targets for all mobile controls and buttons meet the minimum 44 px requirement."
+    },
+    {
+      "screen": "alerts-feed-light",
+      "area": "Alert cards",
+      "finding": "Both alert cards feature an offset left border stripe with mismatched curvature that creates an awkward double-border visual glitch; furthermore, the non-critical alert ('Cat on the counter') uses a dark reddish-brown indicator stripe, violating the rule that red is reserved strictly for danger.",
+      "severity": "high",
+      "brief_section": "\u00a71, \u00a77",
+      "suggestion": "Remove the detached pseudo-element border stripe; indicate critical alert status cleanly using the defined `--crit` tokens, and keep non-critical alerts neutral using `--line` or `--soft` without red or reddish accents."
+    },
+    {
+      "screen": "alerts-feed-light",
+      "area": "Card badges",
+      "finding": "The provenance badges use transparent/white backgrounds with outlines instead of the specified badge fills (`--cloud-bg` and `--device-bg`), and the on-device badge copy reads 'On the laptop' rather than 'On this laptop'.",
+      "severity": "medium",
+      "brief_section": "\u00a72, \u00a76",
+      "suggestion": "Fill badges with `--cloud-bg` (`#dde6fb`) and `--device-bg` (`#d5eee8`) respectively, and update the copy on the teal badge to 'On this laptop'."
+    },
+    {
+      "screen": "alerts-feed-light",
+      "area": "Card headers",
+      "finding": "The room name 'Kitchen' is set in sans-serif directly inline after the alert title with only a space separator ('Unattended fire Kitchen'), causing it to read as a single run-on sentence and missing the requirement to typeset room names in Literata.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a73",
+      "suggestion": "Typeset room names in Literata and visually separate them from the alert title using a delimiter (such as ' \u00b7 ') or place the location on its own metadata line."
+    },
+    {
+      "screen": "alerts-feed-light",
+      "area": "Notification prompt card",
+      "finding": "The 'Enable alerts' button height is approximately 36 px, failing the mobile touch target minimum of at least 44 px.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Increase the button height and touch target to at least 44 px (with appropriate vertical padding)."
+    },
+    {
+      "screen": "alerts-feed-light",
+      "area": "Header navigation",
+      "finding": "The user row shows misaligned items with an unstyled default browser underline on 'Switch mode' and inconsistent baseline alignment across 'Guest', 'Switch mode', and the 'Sign out' button.",
+      "severity": "low",
+      "brief_section": "\u00a78",
+      "suggestion": "Align the header controls along a common vertical center and style 'Switch mode' as a clean quiet button or secondary action without default browser link text-decoration."
+    },
+    {
+      "screen": "household-dark",
+      "area": "Main content area",
+      "finding": "The screen consists of an unstyled empty void with no household content, no list of members or devices, and no drawn SVG empty state to ground the screen.",
+      "severity": "high",
+      "brief_section": "\u00a71",
+      "suggestion": "Introduce an empty state illustration using warm drawn SVG and explanatory copy detailing household members and backup contacts."
+    },
+    {
+      "screen": "household-dark",
+      "area": "Backup contact banner",
+      "finding": "The 'Sign in with Google to add a backup contact' box uses a generic dashed/dotted border reminiscent of a file uploader rather than the system's warm card tokens, and lacks a clear button affordance for signing in.",
+      "severity": "medium",
+      "brief_section": "\u00a72",
+      "suggestion": "Render the prompt inside a standard card with '--card' background and '--line' border, containing an explicit action button with a 44px minimum touch target."
+    },
+    {
+      "screen": "household-dark",
+      "area": "Header action controls",
+      "finding": "'Switch mode' appears as an underlined text link immediately next to 'Sign out' as a bordered button, creating inconsistent control affordances and touch target heights below 44px.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Harmonize 'Switch mode' and 'Sign out' into consistent button styles with touch targets of at least 44px."
+    },
+    {
+      "screen": "household-dark",
+      "area": "Page header",
+      "finding": "There is no page title identifying the view as 'Household'; the screen transitions directly from the global app bar into a contextless guest notification.",
+      "severity": "low",
+      "brief_section": "\u00a73",
+      "suggestion": "Add a 'Household' screen heading in Literata 600 (--t-xl) using cream text (--fg) below the navigation bar."
+    },
+    {
+      "screen": "household-light",
+      "area": "Header / Screen Title",
+      "finding": "The screen lacks a screen title (such as 'Household') in Literata, leaving no context for what this view represents.",
+      "severity": "high",
+      "brief_section": "\u00a73",
+      "suggestion": "Add a page heading ('Household') in Literata 600 at 2rem (--t-xl) below the header bar."
+    },
+    {
+      "screen": "household-light",
+      "area": "Sub-header controls",
+      "finding": "The touch targets for 'Switch mode' and 'Sign out' are visually under 44 px in height, failing mobile touch target standards.",
+      "severity": "high",
+      "brief_section": "\u00a78",
+      "suggestion": "Ensure touch targets for both 'Switch mode' and 'Sign out' have a minimum height and hit area of 44 px."
+    },
+    {
+      "screen": "household-light",
+      "area": "Sign-in prompt card",
+      "finding": "The callout box uses a dashed border without an actionable button, resembling a file dropzone or wireframe placeholder rather than a finished notice.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Use a solid border (--line) or soft background (--soft), and include an explicit, tappable button to initiate sign-in."
+    },
+    {
+      "screen": "household-light",
+      "area": "Main viewport / Empty state",
+      "finding": "The view is overwhelmingly blank below the callout card, missing the required drawn SVG empty state and explanatory copy for household members.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Add a drawn SVG illustration and supportive copy explaining household members and backup contacts."
+    },
+    {
+      "screen": "household-light",
+      "area": "Sub-header / 'Switch mode' link",
+      "finding": "The default browser text-underline on 'Switch mode' looks like a generic web link rather than a styled app control.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Remove the text underline and style 'Switch mode' as a clean secondary text or ghost button."
+    },
+    {
+      "screen": "household-light",
+      "area": "Sub-header / Account state copy",
+      "finding": "Showing a 'Sign out' action for a user identified as 'Guest' is contradictory since guest sessions are not signed into an account.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Change 'Sign out' to 'Exit' or offer 'Sign in' when in guest mode."
+    },
+    {
+      "screen": "hub-add-camera",
+      "area": "Add source form / File input",
+      "finding": "The video file selector renders as an unstyled native browser input ('Choose file No file chosen') with default grey/white chrome, clashing with the dark walnut theme.",
+      "severity": "high",
+      "brief_section": "\u00a72",
+      "suggestion": "Style the file input using a themed button or quiet dropzone styled with --soft background and --fg text."
+    },
+    {
+      "screen": "hub-add-camera",
+      "area": "Add source form / Container and layout",
+      "finding": "The source configuration form floats directly on the page background without a card panel, creating an unanchored sprawl with awkward spacing and vast empty space to the right.",
+      "severity": "high",
+      "brief_section": "\u00a72, \u00a78",
+      "suggestion": "Encapsulate the form within a structured --card panel with defined max-width and unified padding."
+    },
+    {
+      "screen": "hub-add-camera",
+      "area": "Add source form / Hierarchy and inputs",
+      "finding": "Mutually exclusive input mechanisms (webcam/mic, video file, video URL, go2rtc RTSP) are presented all at once with competing 'or' labels, creating high cognitive load and messy alignment.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Use a segmented control or tabs to select the source type (Device, Video file/URL, RTSP stream) so only relevant fields are displayed."
+    },
+    {
+      "screen": "hub-add-camera",
+      "area": "Add source form / Audio checkbox",
+      "finding": "The 'Has audio' checkbox is rendered as an oversized solid amber square with a harsh black checkmark, visually dominating adjacent form controls and lacking optical balance.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a72",
+      "suggestion": "Scale the checkbox to standard control dimensions (18\u201320 px) with proper baseline alignment to its label."
+    },
+    {
+      "screen": "hub-add-camera",
+      "area": "Ask-your-home card",
+      "finding": "Placeholder text inside the question field is abruptly clipped ('...did anything happen in th') by the adjacent 'Ask' button.",
+      "severity": "low",
+      "brief_section": "\u00a73",
+      "suggestion": "Shorten the placeholder text to 'Ask about your home...' so it does not truncate inside narrower side panels."
+    },
+    {
+      "screen": "hub-add-camera",
+      "area": "Header",
+      "finding": "The 'Fake data' pill uses a bright yellow warning fill next to 'Gemini Nano ready', drawing disproportionate visual weight in a calm, dark hub.",
+      "severity": "low",
+      "brief_section": "\u00a71, \u00a72",
+      "suggestion": "Style the development indicator in --soft with --muted text or move debug toggles out of the primary hub header."
+    },
+    {
+      "screen": "hub-empty-1280",
+      "area": "Toolbar / Sound status badge",
+      "finding": "'Sound off' uses a red circular badge for an unmuted/muted audio toggle, violating the rule that red is strictly reserved for danger.",
+      "severity": "high",
+      "brief_section": "\u00a71",
+      "suggestion": "Change the red background on the sound toggle icon to muted (`--muted`) or amber (`--warn`)."
+    },
+    {
+      "screen": "hub-empty-1280",
+      "area": "Empty camera section",
+      "finding": "'No cameras or mics yet.' is set in Atkinson Hyperlegible sans-serif rather than the serif heading typeface.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a73",
+      "suggestion": "Apply Literata 600 (`--t-lg`) to 'No cameras or mics yet.' to match other section titles like 'While you were out' and 'Events'."
+    },
+    {
+      "screen": "hub-empty-1280",
+      "area": "Ask-your-home query input",
+      "finding": "The placeholder text 'Ask about your home, e.g. did anything happen in th' is clipped mid-word by the input boundary.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Shorten the placeholder to 'Ask about your home\u2026' or expand the input container to prevent truncation."
+    },
+    {
+      "screen": "hub-empty-1280",
+      "area": "Hybrid strip connector",
+      "finding": "The connector line between cloud confirmations and frames left the home is rendered as a dashed line rather than a continuous fading line.",
+      "severity": "low",
+      "brief_section": "\u00a76",
+      "suggestion": "Replace the dashed stroke with a solid 2 px rule fading from blue to transparent towards the third pool."
+    },
+    {
+      "screen": "hub-empty-1280",
+      "area": "Header actions",
+      "finding": "Inconsistent control patterns in top right: 'Switch mode' is styled as an underlined hyperlink while 'Sign out' is styled as an outlined button.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Unify 'Switch mode' and 'Sign out' to use consistent button or text link styling with shared padding and alignment."
+    },
+    {
+      "screen": "hub-empty-1280",
+      "area": "Toolbar / Debug controls",
+      "finding": "'Fake data' appears as a high-contrast filled pill among primary system status badges, looking like an unpolished debug relic.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Remove 'Fake data' from the standard header or style it as a quiet, low-contrast ghost button."
+    },
+    {
+      "screen": "hub-empty",
+      "area": "Top toolbar (Sound status)",
+      "finding": "The 'Sound off' badge uses red for its icon, violating the strict rule reserving red exclusively for danger and critical alerts.",
+      "severity": "high",
+      "brief_section": "\u00a71",
+      "suggestion": "Recolor the 'Sound off' icon and pill to use `--muted` or `--warn` instead of red."
+    },
+    {
+      "screen": "hub-empty",
+      "area": "Hybrid strip",
+      "finding": "The large hybrid count metrics ('0') are set in sans-serif Atkinson Hyperlegible Next instead of Literata.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a73, \u00a76",
+      "suggestion": "Render the hybrid counts in Literata 600 at `--t-2xl` with tabular numerals as specified in the brief."
+    },
+    {
+      "screen": "hub-empty",
+      "area": "Camera grid empty state",
+      "finding": "The empty state content (illustration, message, and button) is awkwardly constrained to the top-left corner of a large dashed container, leaving a vast, unbalanced empty void across the main workspace.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a78",
+      "suggestion": "Center the empty state content within the main viewing area or structure the layout so the card sits harmoniously rather than looking like an orphaned grid cell."
+    },
+    {
+      "screen": "hub-empty",
+      "area": "While you were out panel (Ask input)",
+      "finding": "The placeholder text in the 'Ask about your home' input field is truncated mid-word ('did anything happen in th') against the 'Ask' submit button.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Shorten the placeholder text to 'Ask about your home\u2026' so it remains legible without clipping."
+    },
+    {
+      "screen": "hub-empty",
+      "area": "While you were out panel (Header & Refresh)",
+      "finding": "The secondary timestamp and event count ('Since Sat 20:32 \u00b7 0 events') are crammed directly beside the section heading, and the 'Refresh' button floats awkwardly on its own line below.",
+      "severity": "low",
+      "brief_section": "\u00a73",
+      "suggestion": "Move the timestamp metadata onto its own line under the heading and align 'Refresh' as a secondary button in the top-right corner of the panel."
+    },
+    {
+      "screen": "hub-rules-open",
+      "area": "Hybrid strip / Rules drawer layout",
+      "finding": "The hybrid strip is clipped on the right by the Rules drawer; the label 'frames left the home' is truncated to 'frames left the hom', and the secondary metrics (sound clips, latencies) are cut off.",
+      "severity": "high",
+      "brief_section": "\u00a76",
+      "suggestion": "Reflow the hub main column when the drawer opens or overlay the drawer cleanly so the hybrid card does not get awkwardly truncated."
+    },
+    {
+      "screen": "hub-rules-open",
+      "area": "Header / secondary toolbar",
+      "finding": "A 'Sound on' toggle button appears in the hub toolbar, conflicting with the brief's explicit requirement that quiet UI sounds play on phones only and never on the hub.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Remove the UI sound toggle from the hub interface."
+    },
+    {
+      "screen": "hub-rules-open",
+      "area": "Rules drawer (rule rows)",
+      "finding": "Severity tags ('critical', 'warning') are concatenated directly onto rule titles as raw text without visual separation, pill containers, or punctuation (e.g. 'Unattended fire critical', 'Person fallen critical').",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Render severity indicators as distinct badges or pills with proper spacing from the rule name."
+    },
+    {
+      "screen": "hub-rules-open",
+      "area": "Rules drawer (metadata text)",
+      "finding": "The sensor and escalation summary text under rule titles (e.g. 'looks \u00b7 on-device...', 'push \u00b7 siren \u00b7 escalate') is rendered in a very dark tone that appears darker than --muted and risks failing the 4.5:1 WCAG AA contrast ratio against --card.",
+      "severity": "medium",
+      "brief_section": "\u00a72",
+      "suggestion": "Use the designated --muted token (#b8a690) for all rule metadata lines to guarantee sufficient contrast."
+    },
+    {
+      "screen": "hub-rules-open",
+      "area": "Rules drawer (section headers)",
+      "finding": "The section headings 'Built-in' and 'Your rules' are set in sans-serif (Atkinson Hyperlegible Next) instead of Literata 600.",
+      "severity": "low",
+      "brief_section": "\u00a73",
+      "suggestion": "Style section headings with Literata 600 at --t-lg (1.375rem)."
+    },
+    {
+      "screen": "hub-rules-open",
+      "area": "Rules drawer (controls)",
+      "finding": "The drawer close button ('x') and row 'Edit' buttons are visually cramped (under 32 px), creating poor click/touch targets.",
+      "severity": "low",
+      "brief_section": "\u00a78",
+      "suggestion": "Increase the hit target of the close button and row action buttons to at least 44 px using transparent padding."
+    },
+    {
+      "screen": "join-dark",
+      "area": "Header",
+      "finding": "Contradictory authentication state: the header shows 'Guest' with a 'Sign out' button, while the central card prompts 'Sign in with Google to accept' with a 'Sign in' action.",
+      "severity": "high",
+      "brief_section": "\u00a71",
+      "suggestion": "Remove the 'Sign out' button when in guest/unauthenticated join state, or clarify the active session state."
+    },
+    {
+      "screen": "join-dark",
+      "area": "Card typography & hierarchy",
+      "finding": "The card lacks a clear screen heading in Literata 600; 'Sign in with Google to accept' is rendered in plain sans-serif body text without title prominence.",
+      "severity": "medium",
+      "brief_section": "\u00a73",
+      "suggestion": "Add a Literata 600 heading (e.g. 'Join household' or the household name) above the prompt copy."
+    },
+    {
+      "screen": "join-dark",
+      "area": "Card copy",
+      "finding": "Incomplete context in copy: 'Sign in with Google to accept' does not explain what household or invitation is being accepted.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Clarify what is being joined (e.g., 'Sign in to accept your household invitation')."
+    },
+    {
+      "screen": "join-dark",
+      "area": "Sign in button",
+      "finding": "The primary 'Sign in' button height and tap area appear under the required 44 px minimum touch target for mobile phone screens.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Increase the button height to at least 44 px with comfortable tap padding."
+    },
+    {
+      "screen": "join-dark",
+      "area": "Layout",
+      "finding": "Severe vertical imbalance: the join card is clustered tightly into the upper third of the screen, leaving over half of the viewport as dead space.",
+      "severity": "low",
+      "brief_section": "\u00a78",
+      "suggestion": "Center the invitation card vertically within the space below the header or provide room for invitation details."
+    },
+    {
+      "screen": "join-light",
+      "area": "Invitation card heading",
+      "finding": "The screen lacks a Literata heading explaining what is happening or what household is being joined; 'Sign in with Google to accept' is small body text without context.",
+      "severity": "high",
+      "brief_section": "\u00a73",
+      "suggestion": "Add a clear screen title in Literata (e.g. 'Join household' or 'You\u2019ve been invited') and name the household or inviter before the sign-in prompt."
+    },
+    {
+      "screen": "join-light",
+      "area": "Invitation card action",
+      "finding": "The primary 'Sign in' button is compact and appears under 44 px in height, failing mobile touch target standards on phone viewports.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Expand the primary button to full card width or at least 44\u201348 px tall with adequate padding for touch targets."
+    },
+    {
+      "screen": "join-light",
+      "area": "Header status and actions",
+      "finding": "The subheader displays 'Guest' with a 'Sign out' button while the card below prompts 'Sign in with Google', presenting contradictory authentication states.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Clarify guest mode versus signed-out state, or remove 'Sign out' when the user is an unauthenticated guest accepting an invite."
+    },
+    {
+      "screen": "join-light",
+      "area": "Header navigation",
+      "finding": "'Switch mode' is rendered as a plain underlined text link beside an outlined 'Sign out' button, lacking visual consistency and falling below 44 px tap height.",
+      "severity": "low",
+      "brief_section": "\u00a78",
+      "suggestion": "Standardize secondary header controls with consistent pill or text-button styling and ensure minimum 44 px touch targets."
+    },
+    {
+      "screen": "join-light",
+      "area": "Invitation card icon",
+      "finding": "The card duplicates the lantern mark already present in the app header directly above it.",
+      "severity": "low",
+      "brief_section": "\u00a74",
+      "suggestion": "Remove the duplicate lantern mark from inside the card, or replace it with drawn SVG relevant to an invitation."
+    },
+    {
+      "screen": "join-light",
+      "area": "Layout and composition",
+      "finding": "The single small card is cramped at the top of the mobile viewport, leaving roughly three-quarters of the screen as bare parchment.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Center the card vertically in the available viewport space or provide explanatory household onboarding context beneath it."
+    },
+    {
+      "screen": "modes-dark",
+      "area": "Header navigation",
+      "finding": "'Switch mode' is rendered as an active link in the top bar while the user is already on the mode selection screen, creating a circular navigation link.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Omit or disable the 'Switch mode' action from the header when the mode picker view is active."
+    },
+    {
+      "screen": "modes-dark",
+      "area": "Page bottom",
+      "finding": "The mode picker is missing the demo action at the bottom specified in the brief.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Add the secondary demo button ('Try sample clips' / 'Explore demo') below the three mode selection cards."
+    },
+    {
+      "screen": "modes-dark",
+      "area": "Hero branding",
+      "finding": "The lantern mark is duplicated in close proximity: once at ~32 px in the top header and again at 64 px directly beneath the illustration.",
+      "severity": "low",
+      "brief_section": "\u00a74",
+      "suggestion": "Remove the redundant 64 px lantern mark above 'What is this device?' when the persistent header already contains the brand mark."
+    },
+    {
+      "screen": "modes-dark",
+      "area": "Mode selection cards",
+      "finding": "The 'Hub' card displays an amber focus/selected border (--accent-line) while the other cards remain unselected, falsely implying a default or committed choice before the user interacts.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Give all three cards neutral borders (--line) in their rest state, reserving --accent-line for active hover, focus-visible, or confirmed selection."
+    },
+    {
+      "screen": "modes-light",
+      "area": "Bottom of screen",
+      "finding": "The demo button is missing below the mode selection cards.",
+      "severity": "high",
+      "brief_section": "\u00a78",
+      "suggestion": "Add the demo button at the bottom below the 'Alerts' card as specified in \u00a78."
+    },
+    {
+      "screen": "modes-light",
+      "area": "Header navigation",
+      "finding": "The 'Switch mode' link appears in the header while currently on the mode selection screen, creating a redundant and confusing circular state.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Hide or omit 'Switch mode' from the header when the user is on the mode picker view."
+    },
+    {
+      "screen": "modes-light",
+      "area": "Hero / Brand mark",
+      "finding": "The lantern mark is duplicated: it appears once in the top navigation header and again directly below the illustration above the main heading.",
+      "severity": "medium",
+      "brief_section": "\u00a74, \u00a78",
+      "suggestion": "Omit the top header on this first-screen mode picker (matching reading-lamp-first mockups) or remove the redundant standalone mark between the illustration and the heading."
+    },
+    {
+      "screen": "modes-light",
+      "area": "Header actions",
+      "finding": "The secondary header row mixes an unstyled text label ('Guest'), an underlined hyperlink ('Switch mode'), and a bordered button ('Sign out'), appearing unpolished and like a generic template.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Harmonize the header action styling to use consistent quiet button tokens or simplify the onboarding header."
+    },
+    {
+      "screen": "node-dark",
+      "area": "Header actions",
+      "finding": "\"Switch mode\" and \"Sign out\" have cramped spacing and insufficient touch target height (< 44 px) on this phone layout.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Give header controls a minimum 44 px touch target height and at least 8 px spacing between actions."
+    },
+    {
+      "screen": "node-dark",
+      "area": "Instructions card",
+      "finding": "The instruction container uses a dashed outline and transparent background, resembling a generic file-dropzone template rather than a warm home-safety panel.",
+      "severity": "medium",
+      "brief_section": "\u00a71, \u00a72",
+      "suggestion": "Replace the dashed outline with a solid panel styled with token `--card` (`#241c15`) fill and a subtle solid `--line` (`#3a2e24`) border."
+    },
+    {
+      "screen": "node-dark",
+      "area": "Header",
+      "finding": "\"Guest\" sits on a secondary row below the brand title on the far left without contextual styling, creating visual clutter and an unbalanced header.",
+      "severity": "low",
+      "brief_section": "\u00a71, \u00a73",
+      "suggestion": "Style \"Guest\" as a subtle role/status badge in `--muted` alongside the user controls or align it cleanly within a single-row navigation header."
+    },
+    {
+      "screen": "node-dark",
+      "area": "Main viewport layout",
+      "finding": "All content is clustered in the upper third of the screen, leaving over half of the viewport as dead, unanchored dark space.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Increase spacing between the title, phone graphic, and instructions card to let the lamplit illustration breathe and balance the vertical composition."
+    },
+    {
+      "screen": "node-light",
+      "area": "Header actions",
+      "finding": "'Switch mode' and 'Sign out' have touch targets measuring around 28\u201332 px in height, failing the minimum 44 px mobile touch target requirement.",
+      "severity": "high",
+      "brief_section": "\u00a78",
+      "suggestion": "Expand touch targets for both 'Switch mode' and 'Sign out' to a minimum height and width of 44 px."
+    },
+    {
+      "screen": "node-light",
+      "area": "Instruction card",
+      "finding": "The instruction container uses a dashed border, making it resemble a file upload dropzone or wireframe placeholder rather than Hearthguard's warm, homely visual language.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Replace the dashed border with a solid 1 px border in `--line` (`#e0cfb3`) and a solid `--card` (`#fffaf0`) fill."
+    },
+    {
+      "screen": "node-light",
+      "area": "Instruction card",
+      "finding": "The screen describes scanning a QR code with the phone's camera but provides no in-app scanner button, manual pairing code entry, or next action, stranding the user on a static dead-end page.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Add a primary action button (e.g. 'Open camera scanner') and a secondary text option to enter a setup code manually."
+    },
+    {
+      "screen": "node-light",
+      "area": "Header layout",
+      "finding": "The header breaks into two loose rows with 'Guest' misaligned under the brand title and actions pushed right, causing unnecessary vertical sprawl on a phone screen.",
+      "severity": "low",
+      "brief_section": "\u00a78",
+      "suggestion": "Combine the brand mark, screen title or context, and session controls into a cohesive single-row header or compact app bar."
+    },
+    {
+      "screen": "signin-dark",
+      "area": "Hero illustration",
+      "finding": "The image is rendered as a photorealistic, wide-angle interior shot down an empty hallway, which resembles a security/surveillance camera view rather than a warm, homely painted illustration.",
+      "severity": "medium",
+      "brief_section": "\u00a71",
+      "suggestion": "Replace the photorealistic hallway render with a synthetic painted illustration of a cozy lamplit room (per \u00a71 amendment), avoiding security camera perspective framing."
+    },
+    {
+      "screen": "signin-dark",
+      "area": "Layout / Vertical rhythm",
+      "finding": "All screen content is bunched into the upper 60% of the viewport, leaving a large dead zone of empty background space at the bottom.",
+      "severity": "medium",
+      "brief_section": "\u00a78",
+      "suggestion": "Distribute vertical spacing more evenly or anchor the primary actions towards the bottom safe area to create a balanced mobile composition."
+    },
+    {
+      "screen": "signin-dark",
+      "area": "Brand lockup",
+      "finding": "The lantern mark is stacked loosely above 'Hearthguard' rather than integrated as specified in the brief (28\u201340 px beside 'Hearthguard' in the header, or 64 px on the first screen).",
+      "severity": "low",
+      "brief_section": "\u00a74",
+      "suggestion": "Lock up the mark beside 'Hearthguard' in Literata 600 or scale it to 64 px if intended as a standalone hero icon."
+    },
+    {
+      "screen": "signin-dark",
+      "area": "Alignment",
+      "finding": "Visual alignment lacks a clear axis: the hero art has a strong central perspective, the brand icon and body copy are left-aligned, and the buttons feature centered labels.",
+      "severity": "low",
+      "brief_section": "\u00a71",
+      "suggestion": "Adopt a consistent alignment strategy across the hero section and action buttons (either fully centered or consistently left-aligned labels)."
+    },
+    {
+      "screen": "signin-light",
+      "area": "Viewport layout",
+      "finding": "The illustration, brand mark, headings, and authentication buttons are compressed into the top half of the screen, leaving the bottom 40% of the viewport as dead empty space.",
+      "severity": "medium",
+      "brief_section": "1",
+      "suggestion": "Distribute vertical spacing naturally across the screen or anchor the action buttons toward the bottom thumb zone so the illustration and introductory copy have comfortable breathing room."
+    },
+    {
+      "screen": "signin-light",
+      "area": "Header / Brand mark",
+      "finding": "The lantern mark is placed above 'Hearthguard' in a loose left-aligned stack rather than beside the product name as specified in the brief.",
+      "severity": "low",
+      "brief_section": "4",
+      "suggestion": "Lock the mark beside 'Hearthguard' at 28\u201340 px in the header row, or center and scale it deliberately if presenting it as a standalone splash mark."
+    },
+    {
+      "screen": "signin-light",
+      "area": "Secondary action button",
+      "finding": "The 'Continue as guest' button has a very faint outline and near-identical fill against the parchment background (`#f6ecd9`), causing the touch target boundary to dissolve.",
+      "severity": "medium",
+      "brief_section": "2",
+      "suggestion": "Set the secondary button fill to `--soft` (`#efe2cb`) or give it an explicit `--line` (`#e0cfb3`) border so the interactive bounds are clearly distinguishable."
+    },
+    {
+      "screen": "signin-light",
+      "area": "Introductory copy",
+      "finding": "The subtitle omits the signature privacy reassurance recommended for the first screen, describing only surveillance-like capabilities ('watch for fire, falls').",
+      "severity": "low",
+      "brief_section": "8",
+      "suggestion": "Incorporate the brief's suggested first-screen copy: 'Pictures stay home unless something is wrong.' to reinforce the homely, private premise before sign-in."
+    }
+  ],
+  "errors": []
+}

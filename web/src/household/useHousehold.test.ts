@@ -3,9 +3,9 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { User } from "firebase/auth";
 
 vi.mock("../firebase/app", () => ({ db: {} }));
-vi.mock("./household", () => ({ resolveHousehold: vi.fn(), ensureProfile: vi.fn(async () => undefined) }));
+vi.mock("./household", () => ({ resolveHousehold: vi.fn(), ensureProfile: vi.fn(async () => undefined), watchHousehold: vi.fn(() => () => {}) }));
 
-import { resolveHousehold as ensureHousehold, type Household } from "./household";
+import { resolveHousehold as ensureHousehold, watchHousehold, type Household } from "./household";
 import { retryHousehold, useHousehold } from "./useHousehold";
 import { DEFAULT_SETTINGS } from "../rules/model";
 
@@ -110,4 +110,36 @@ describe("useHousehold", () => {
     });
     await waitFor(() => expect(result.current).toEqual({ status: "ready", household: hh("u1") }));
   });
+
+  it("follows live changes to the household after it resolves (P43)", async () => {
+    let push: (h: Household | null) => void = () => {};
+    const stop = vi.fn();
+    vi.mocked(watchHousehold).mockImplementation((_db, _hid, _uid, cb) => {
+      push = cb;
+      return stop;
+    });
+    vi.mocked(ensureHousehold).mockResolvedValueOnce(hh("u1"));
+    const { result, unmount } = renderHook(() => useHousehold(user("u1")));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(vi.mocked(watchHousehold).mock.calls[0].slice(1, 3)).toEqual(["u1", "u1"]);
+    const changed = { ...hh("u1"), settings: { ...DEFAULT_SETTINGS, escalateAfterSec: 90 } };
+    act(() => push(changed));
+    expect(result.current).toEqual({ status: "ready", household: changed });
+    unmount();
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it("removed from the household while watching: resolves again (P43)", async () => {
+    let push: (h: Household | null) => void = () => {};
+    vi.mocked(watchHousehold).mockImplementation((_db, _hid, _uid, cb) => {
+      push = cb;
+      return () => {};
+    });
+    vi.mocked(ensureHousehold).mockResolvedValueOnce(hh("u1")).mockResolvedValueOnce(hh("u1"));
+    const { result } = renderHook(() => useHousehold(user("u1")));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    act(() => push(null));
+    await waitFor(() => expect(ensureHousehold).toHaveBeenCalledTimes(2));
+  });
 });
+
