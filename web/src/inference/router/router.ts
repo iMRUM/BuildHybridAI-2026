@@ -21,6 +21,7 @@ import { StillnessTracker } from "../../rules/stillness";
 import type { LiveSource } from "../../sources/types";
 import type { FrameCandidate, Pipeline } from "../../triggers";
 import { cloudFramesFor, decide, toCloudVerdict, type Box, type CloudVerifier } from "../cloud";
+import { encodeBoxes } from "../../rules/boxCodec";
 import { AudioCoordinator } from "./audio";
 import { blobToBase64 as defaultBlobToBase64, framesFromBlobs } from "./blob";
 import { CloudCaps, cloudStop, STOP_REASON, VisionConsent, type CloudStop, type Consent, type KV } from "./cap";
@@ -435,7 +436,8 @@ export function createRouter(deps: RouterDeps): Router {
     try {
       if (vision) {
         const { personPresent: _p, ...verdict } = device;
-        const cloud = visionBoxes && visionBoxes.length > 0 ? { ...verdict, boxes: visionBoxes } : verdict;
+        const encoded = encodeBoxes(visionBoxes);
+        const cloud = encoded ? { ...verdict, boxes: encoded } : verdict;
         const id = await repos.createEvent({ ...ev, device: null, cloud, status: "confirmed", alertText: localText });
         snap(id, rule, source, c.jpeg);
         clip(id, rule, source, held);
@@ -494,7 +496,8 @@ export function createRouter(deps: RouterDeps): Router {
       return;
     }
     // P74: the boxes travel with the verdict write that already happens (box-enabled tiles only).
-    const verdict = wantBoxes && r.boxes && r.boxes.length > 0 ? { ...toCloudVerdict(r), boxes: r.boxes } : toCloudVerdict(r);
+    const encoded = wantBoxes ? encodeBoxes(r.boxes) : undefined;
+    const verdict = encoded ? { ...toCloudVerdict(r), boxes: encoded } : toCloudVerdict(r);
     if (outcome === "confirmed") {
       await repos.recordCloudVerdict(id, verdict, "confirmed", r.alertText || localText);
       clip(id, rule, source, held);

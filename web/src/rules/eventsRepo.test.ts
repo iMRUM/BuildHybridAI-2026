@@ -1,38 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { boundBoxes, boundCloudVerdict, boundDeviceVerdict, boundText, checkinPatch } from "./eventsRepo";
+import { boundCloudVerdict, boundDeviceVerdict, boundText, checkinPatch } from "./eventsRepo";
 
-describe("boundBoxes (P74)", () => {
-  it("drops ruleId, clamps, trims and caps", () => {
-    const many = Array.from({ length: 10 }, (_, i) => ({ label: `x${i}`, box: [0, 0, 10, 10], kind: "rule", ruleId: "fire" }));
-    const out = boundBoxes(many)!;
-    expect(out).toHaveLength(8);
-    expect(out[0]).toEqual({ label: "x0", box: [0, 0, 10, 10], kind: "rule" });
-    expect(boundBoxes([{ label: "a".repeat(30), box: [-5, 2.4, 1200, 900], kind: "person" }])).toEqual([
-      { label: "a".repeat(24), box: [0, 2, 1000, 900], kind: "person" },
-    ]);
-  });
+describe("cloud verdict boxes (P74)", () => {
+  const v = { match: true, confidence: 0.9, note: "n", latencyMs: 10 };
 
-  it("drops malformed boxes and returns undefined when none are left", () => {
-    expect(
-      boundBoxes([
-        { label: " ", box: [0, 0, 10, 10], kind: "rule" },
-        { label: "a", box: [0, 0, 10], kind: "rule" },
-        { label: "a", box: [0, 0, 10, 10], kind: "cat" },
-        { label: "a", box: [10, 0, 10, 10], kind: "rule" },
-        { label: "a", box: [0, NaN, 10, 10], kind: "rule" },
-      ]),
-    ).toBeUndefined();
-    expect(boundBoxes([])).toBeUndefined();
-    expect(boundBoxes(undefined)).toBeUndefined();
-  });
-
-  it("boundCloudVerdict keeps today's shape without boxes", () => {
-    const v = { match: true, confidence: 0.9, note: "n", latencyMs: 10 };
-    expect(boundCloudVerdict({ ...v, boxes: [] })).toEqual(v);
+  it("keeps today's shape without boxes", () => {
     expect(Object.keys(boundCloudVerdict(v)!)).toEqual(["match", "confidence", "note", "latencyMs"]);
-    expect(boundCloudVerdict({ ...v, boxes: [{ label: "flame", box: [1, 2, 3, 4], kind: "rule" }] })!.boxes).toEqual([
-      { label: "flame", box: [1, 2, 3, 4], kind: "rule" },
-    ]);
+    expect(boundCloudVerdict({ ...v, boxes: "" })).toEqual(v);
+    expect(boundCloudVerdict({ ...v, boxes: "nonsense" })).toEqual(v);
+  });
+
+  it("re-bounds the encoded boxes", () => {
+    expect(boundCloudVerdict({ ...v, boxes: "r|flame|1,2,3,4;p|x|5,5,5,9" })!.boxes).toBe("r|flame|1,2,3,4");
   });
 
   it("a device verdict never gains boxes", () => {

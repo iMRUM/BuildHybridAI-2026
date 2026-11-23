@@ -14,7 +14,8 @@ import {
   type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
-import { MAX_CHECKIN_TRANSCRIPT, type AckKind, type CheckinResult, type CloudSkipped, type CloudVerdict, type DeviceVerdict, type EventDoc, type EventInput, type StoredBox } from "./model";
+import { MAX_CHECKIN_TRANSCRIPT, type AckKind, type CheckinResult, type CloudSkipped, type CloudVerdict, type DeviceVerdict, type EventDoc, type EventInput } from "./model";
+import { decodeBoxes, encodeBoxes } from "./boxCodec";
 
 const eventsCol = (db: Firestore, hid: string) => collection(db, `households/${hid}/events`);
 const eventRef = (db: Firestore, hid: string, id: string) => doc(db, `households/${hid}/events/${id}`);
@@ -30,35 +31,10 @@ export function boundText(s: string, max: number): string {
 
 const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo);
 
-// P74: the same limits as the P72 parser and the rules' cloud.boxes check.
-const MAX_BOXES = 8;
-const MAX_BOX_LABEL = 24;
-const BOX_KINDS = ["rule", "person"] as const;
-
-type LooseBox = { label: string; box: readonly number[]; kind: string };
-
-function boundBox(b: LooseBox): StoredBox | null {
-  const label = typeof b.label === "string" ? b.label.trim().slice(0, MAX_BOX_LABEL) : "";
-  if (!label || !(BOX_KINDS as readonly string[]).includes(b.kind)) return null;
-  if (!Array.isArray(b.box) || b.box.length !== 4 || !b.box.every((n) => typeof n === "number" && Number.isFinite(n))) return null;
-  const [y0, x0, y1, x1] = b.box.map((n) => Math.min(1000, Math.max(0, Math.round(n))));
-  if (y0 >= y1 || x0 >= x1) return null;
-  return { label, box: [y0, x0, y1, x1], kind: b.kind as StoredBox["kind"] };
-}
-
-/** Bounded boxes for the event doc (no ruleId); undefined when none are left. */
-export function boundBoxes(boxes: readonly LooseBox[] | undefined): StoredBox[] | undefined {
-  if (!boxes) return undefined;
-  const out = boxes
-    .map(boundBox)
-    .filter((b): b is StoredBox => b !== null)
-    .slice(0, MAX_BOXES);
-  return out.length > 0 ? out : undefined;
-}
-
 export function boundCloudVerdict(v: CloudVerdict | null): CloudVerdict | null {
   if (!v) return null;
-  const boxes = boundBoxes(v.boxes);
+  // P74: re-bound the encoded boxes, so a bad string never costs the verdict its write.
+  const boxes = encodeBoxes(decodeBoxes(v.boxes));
   return {
     match: v.match,
     confidence: clamp(v.confidence, 0, 1),

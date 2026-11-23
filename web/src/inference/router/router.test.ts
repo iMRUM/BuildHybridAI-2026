@@ -1322,7 +1322,7 @@ describe("createRouter: boxes (P72)", () => {
   it("toggle on writes the confirm's boxes with the verdict, not at the pending create (P74)", async () => {
     const t = await confirmRun(true);
     expect(t.verdicts).toHaveLength(1);
-    expect(t.verdicts[0].cloud.boxes).toEqual([flame]);
+    expect(t.verdicts[0].cloud.boxes).toBe("r|flame|100,100,300,300");
     expect(JSON.stringify(t.events)).not.toContain('"boxes"');
   });
 
@@ -1376,7 +1376,7 @@ describe("createRouter: boxes (P72)", () => {
     t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
     await t.flush();
     const ev = t.events.find((e) => e.cloud)!;
-    expect(ev.cloud!.boxes?.map((b) => `${b.kind}:${b.label}`)).toEqual(["rule:flame", "person:person"]);
+    expect(ev.cloud!.boxes).toBe("r|flame|100,100,300,300;p|person|50,600,900,800");
   });
 
   it("detach forgets the flag", async () => {

@@ -430,6 +430,44 @@ describe("events", () => {
     await assertFails(setDoc(ref(), event({ foo: 1 })));
   });
 
+  describe("cloud boxes (P74)", () => {
+    const box = "r|flame|100,200,300,400";
+    const person = "p|a person label of 24 c|0,0,1000,1000";
+
+    it("accepts boxes on a cloud-vision create and on the confirm update", async () => {
+      await assertSucceeds(setDoc(ref(), event({ device: null, cloud: { ...cloud, boxes: `${box};${person}` }, status: "confirmed" })));
+      const e2 = doc(alice(), "households/alice/events/e2");
+      await assertSucceeds(setDoc(e2, event()));
+      await assertSucceeds(updateDoc(e2, { cloud: { ...cloud, boxes: Array(8).fill(person).join(";") }, status: "confirmed", alertText: "Fire" }));
+      await assertFails(updateDoc(e2, { cloud: { ...cloud, boxes: person } }));
+    });
+
+    it("still accepts a verdict without boxes", async () => {
+      await assertSucceeds(setDoc(ref(), event()));
+      await assertSucceeds(updateDoc(ref(), { cloud, status: "dismissed" }));
+    });
+
+    it("refuses bad boxes", async () => {
+      await assertSucceeds(setDoc(ref(), event()));
+      const bad: unknown[] = [
+        Array(9).fill(box).join(";"),
+        "r|flame|-1,0,10,10",
+        "r|flame|0,0,10,1001",
+        "r|flame|0,0,10.5,10",
+        "r|flame|0,0,10",
+        "c|flame|0,0,10,10",
+        `r|${"x".repeat(25)}|0,0,10,10`,
+        "r||0,0,10,10",
+        "r|a|b|0,0,10,10",
+        `${box};`,
+        "",
+        [box],
+        { label: "flame", box: [0, 0, 10, 10], kind: "rule" },
+      ];
+      for (const boxes of bad) await assertFails(updateDoc(ref(), { cloud: { ...cloud, boxes }, status: "confirmed" }));
+    });
+  });
+
   it("records the cloud verdict once and then the status is final", async () => {
     await assertSucceeds(setDoc(ref(), event()));
     await assertSucceeds(updateDoc(ref(), { cloud, status: "confirmed", alertText: "Smoke in the Kitchen" }));

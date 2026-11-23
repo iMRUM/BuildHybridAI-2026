@@ -82,8 +82,11 @@ export type DeviceVerdict = {
 };
 /** P74: a cloud box kept with the event, in 0..1000 box_2d space; the event names its rule. */
 export type StoredBox = { label: string; box: [number, number, number, number]; kind: "rule" | "person" };
-/** `boxes` (P74) only from a box-enabled hub tile, and only when non-empty. */
-export type CloudVerdict = Omit<DeviceVerdict, "personPresent"> & { boxes?: StoredBox[] };
+/**
+ * `boxes` (P74): only from a box-enabled hub tile, only when non-empty, in the string form of
+ * `rules/boxCodec.ts` (write it with `encodeBoxes`, read it with `decodeBoxes`).
+ */
+export type CloudVerdict = Omit<DeviceVerdict, "personPresent"> & { boxes?: string };
 
 export type EventStatus = "pending" | "confirmed" | "dismissed";
 export type AckKind = "seen" | "false_alarm";
