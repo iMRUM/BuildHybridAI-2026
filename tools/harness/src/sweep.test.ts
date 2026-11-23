@@ -50,6 +50,15 @@ describe("parseSweep customAudioWith (P69)", () => {
   it("the P69 preset validates", () => {
     expect(parseSweep(PRESETS.p69, P69_RULES, [...PROMPTS, 7]).errors).toEqual([]);
   });
+  it("the P69b preset is v8 describe-first: custom rules on both models and the mixed built-in check", () => {
+    const { configs, errors } = parseSweep(PRESETS.p69b, P69_RULES, [...PROMPTS, 7, 8]);
+    expect(errors).toEqual([]);
+    expect(configs.map((c) => [c.label, c.model, c.promptVersion, c.repeats, c.customAudioWith ?? "own"])).toEqual([
+      ["c-v8-lite", "gemini-3.5-flash-lite", 8, 2, "own"],
+      ["c-v8-flash", "gemini-3.8-flash", 8, 2, "own"],
+      ["b-v8-mixed", "gemini-3.5-flash-lite", 8, 3, "builtin"],
+    ]);
+  });
 });
 
 describe("parseSweep", () => {
@@ -75,7 +84,7 @@ describe("parseSweep", () => {
   it("every preset parses with example sounds available", () => {
     // The harness page adds custom rule ids to its known rules at load (main.ts); P69's preset uses two and v7.
     for (const p of Object.values(PRESETS))
-      expect(parseSweep(p, [...RULES, "chainsaw-forest", "frogs-calling"], [...PROMPTS, 7], { referencesAvailable: true }).errors).toEqual([]);
+      expect(parseSweep(p, [...RULES, "chainsaw-forest", "frogs-calling"], [...PROMPTS, 7, 8], { referencesAvailable: true }).errors).toEqual([]);
   });
 });
 

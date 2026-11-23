@@ -47,7 +47,7 @@ export const LIVE_CONFIG: RunConfig = {
 };
 
 /** Spec §5.4. Each entry overrides LIVE_CONFIG; edit the JSON in the page before running. */
-export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final" | "p69", Partial<RunConfig>[]> = {
+export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final" | "p69" | "p69b", Partial<RunConfig>[]> = {
   baseline: [{ label: "live" }],
   price: [
     { label: "think-off", thinking: "off", repeats: 2 },
@@ -73,6 +73,12 @@ export const PRESETS: Record<"baseline" | "price" | "accuracy" | "final" | "p69"
     { label: "c-v7-flash", model: "gemini-3.8-flash", promptVersion: 7, rules: P53_AUDIO, repeats: 2 },
     { label: "b-v5", promptVersion: 5, rules: AUDIO_RULES, repeats: 3 },
     { label: "b-v7-mixed", promptVersion: 7, rules: [...AUDIO_RULES, ...P53_AUDIO], customAudioWith: "builtin", repeats: 3 },
+  ],
+  // P69 sweep 2: describe-first (prompt v8), after v7 missed the bar.
+  p69b: [
+    { label: "c-v8-lite", promptVersion: 8, rules: P53_AUDIO, repeats: 2 },
+    { label: "c-v8-flash", model: "gemini-3.8-flash", promptVersion: 8, rules: P53_AUDIO, repeats: 2 },
+    { label: "b-v8-mixed", promptVersion: 8, rules: [...AUDIO_RULES, ...P53_AUDIO], customAudioWith: "builtin", repeats: 3 },
   ],
 };
 
