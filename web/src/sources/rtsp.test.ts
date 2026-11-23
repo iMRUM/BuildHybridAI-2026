@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Source } from "../rules/model";
 import type { SourceBinding } from "./types";
-import { createRtspSource, GO2RTC_HINT, webrtcUrl } from "./rtsp";
+import { createRtspSource, GO2RTC_HINT, webrtcUrl, wsUrl } from "./rtsp";
 
 class FakeTrack extends EventTarget {
   stopped = false;
@@ -114,11 +114,52 @@ describe("webrtcUrl", () => {
   it("joins the address and encoded stream name, ignoring a trailing slash", () => {
     expect(webrtcUrl("http://localhost:1984/", "fake cam")).toBe("http://localhost:1984/api/webrtc?src=fake%20cam");
     expect(webrtcUrl("http://localhost:1984", "fakecam")).toBe("http://localhost:1984/api/webrtc?src=fakecam");
-    expect(webrtcUrl("http://localhost:1984/", "rtsp://u:p@ss@h/1", "hg-abc")).toBe(
-      "http://localhost:1984/api/webrtc?src=rtsp%3A%2F%2Fu%3Ap%40ss%40h%2F1&name=hg-abc",
-    );
   });
 });
+
+describe("wsUrl", () => {
+  it("turns the go2rtc address into its /api/ws URL with the stream URL as src and a name", () => {
+    expect(wsUrl("http://localhost:1984/", "rtsp://u:p@ss@h/1", "hg-abc")).toBe(
+      "ws://localhost:1984/api/ws?src=rtsp%3A%2F%2Fu%3Ap%40ss%40h%2F1&name=hg-abc",
+    );
+    expect(wsUrl("https://cams.home:1984", "rtmp://h/x", "hg-1")).toBe("wss://cams.home:1984/api/ws?src=rtmp%3A%2F%2Fh%2Fx&name=hg-1");
+  });
+});
+
+/** go2rtc's /api/ws as the hub sees it: JSON messages, answer then trickled candidates. */
+class FakeSocket extends EventTarget {
+  sent: { type: string; value: string }[] = [];
+  closed = false;
+  constructor(
+    readonly url: string,
+    private readonly behaviour: "answer" | "refuse" | "error" | "silent" = "answer",
+  ) {
+    super();
+    queueMicrotask(() => {
+      if (behaviour === "refuse") {
+        this.dispatchEvent(new Event("error"));
+        this.dispatchEvent(new Event("close"));
+      } else this.dispatchEvent(new Event("open"));
+    });
+  }
+  send(data: string) {
+    const msg = JSON.parse(data) as { type: string; value: string };
+    this.sent.push(msg);
+    if (msg.type !== "webrtc/offer") return;
+    queueMicrotask(() => {
+      if (this.behaviour === "error") return this.emit({ type: "error", value: "streams: unsupported scheme" });
+      if (this.behaviour === "silent") return;
+      this.emit({ type: "webrtc/answer", value: "WS-ANSWER" });
+      this.emit({ type: "webrtc/candidate", value: "candidate:1 1 udp 1 127.0.0.1 8555 typ host" });
+    });
+  }
+  emit(msg: object) {
+    this.dispatchEvent(Object.assign(new Event("message"), { data: JSON.stringify(msg) }));
+  }
+  close() {
+    this.closed = true;
+  }
+}
 
 describe("RtspSource", () => {
   it("posts the offer to go2rtc and goes live with the received tracks", async () => {
@@ -166,14 +207,73 @@ describe("RtspSource", () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  it("posts src=<streamUrl>&name=hg-<id> for a stream-URL binding", async () => {
-    const { s, fetchFn } = setup({ binding: { go2rtcUrl: "http://localhost:1984/", streamUrl: "rtsp://u:p@ss@h/1" } });
-    expect(s.name).toBe("Porch cam");
-    await s.start();
-    expect(fetchFn).toHaveBeenCalledWith(
-      "http://localhost:1984/api/webrtc?src=rtsp%3A%2F%2Fu%3Ap%40ss%40h%2F1&name=hg-r1",
-      expect.objectContaining({ method: "POST" }),
-    );
+  describe("a stream-URL binding (signals over /api/ws so go2rtc keeps the URL in memory)", () => {
+    const urlBinding = { go2rtcUrl: "http://localhost:1984/", streamUrl: "rtsp://u:p@ss@h/1" };
+    function wsSetup(behaviour: ConstructorParameters<typeof FakeSocket>[1] = "answer", fetchTimeoutMs?: number) {
+      const sockets: FakeSocket[] = [];
+      const peer = new FakePeer();
+      const candidates: unknown[] = [];
+      Object.assign(peer, { addIceCandidate: async (c: unknown) => void candidates.push(c) });
+      const fetchFn = vi.fn();
+      const s = createRtspSource(AV, urlBinding, {
+        fetch: fetchFn as unknown as typeof fetch,
+        createSocket: (url) => {
+          const ws = new FakeSocket(url, behaviour);
+          sockets.push(ws);
+          return ws as unknown as WebSocket;
+        },
+        createPeer: () => {
+          const orig = peer.setRemoteDescription.bind(peer);
+          peer.setRemoteDescription = async (d) => {
+            await orig(d);
+            queueMicrotask(() => ["video", "audio"].forEach((k) => peer.emitTrack(k as "video" | "audio")));
+          };
+          return peer as unknown as RTCPeerConnection;
+        },
+        timeoutMs: 50,
+        stallCheckMs: 10,
+        staleMs: 60_000,
+        ...(fetchTimeoutMs !== undefined && { fetchTimeoutMs }),
+      });
+      return { s, peer, sockets, candidates, fetchFn };
+    }
+
+    it("sends the offer over /api/ws with src and name, and goes live on the answer", async () => {
+      const { s, peer, sockets, candidates, fetchFn } = wsSetup();
+      expect(s.name).toBe("Porch cam");
+      await s.start();
+      expect(sockets[0].url).toBe("ws://localhost:1984/api/ws?src=rtsp%3A%2F%2Fu%3Ap%40ss%40h%2F1&name=hg-r1");
+      expect(sockets[0].sent).toEqual([{ type: "webrtc/offer", value: "OFFER-SDP" }]);
+      expect(peer.remote).toEqual({ type: "answer", sdp: "WS-ANSWER" });
+      expect(candidates).toEqual([{ candidate: "candidate:1 1 udp 1 127.0.0.1 8555 typ host", sdpMid: "0" }]);
+      expect(fetchFn).not.toHaveBeenCalled();
+      expect(s.status()).toBe("live");
+    });
+
+    it("a refused socket gives the start hint", async () => {
+      const { s, peer } = wsSetup("refuse");
+      await expect(s.start()).rejects.toThrow("go2rtc is not running at http://localhost:1984/. Start it with tools/go2rtc/run.sh");
+      expect(peer.closed).toBe(true);
+    });
+
+    it("passes on go2rtc's error message", async () => {
+      const { s } = wsSetup("error");
+      await expect(s.start()).rejects.toThrow("go2rtc: streams: unsupported scheme");
+    });
+
+    it("a socket that never answers times out with the start hint", async () => {
+      const { s, sockets } = wsSetup("silent", 30);
+      await expect(s.start()).rejects.toThrow(/go2rtc is not running at .*Start it with tools\/go2rtc\/run\.sh/);
+      expect(sockets[0].closed).toBe(true);
+    });
+
+    it("stop() closes the socket and the connection", async () => {
+      const { s, peer, sockets } = wsSetup();
+      await s.start();
+      s.stop();
+      expect(sockets[0].closed).toBe(true);
+      expect(peer.closed).toBe(true);
+    });
   });
 
   it("a late open() after stop and restart does not close the new connection", async () => {
