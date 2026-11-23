@@ -967,3 +967,27 @@ Dated entries, newest last. Grep, do not read whole.
   - The person-box colour is a literal, not a token.
 - **Blockers:** none.
 - **Owner owes:** nothing. Optional follow-ups: boxes in event snapshots and alerts (left out on purpose), and a cat clip if CC0 footage turns up.
+
+## 2026-11-23: P74 done (boxes in event snapshots and alerts)
+
+- **What changed:**
+  - When a hub tile's **Show boxes** toggle is on, the cloud's boxes ride on the event's cloud verdict (`cloud.boxes`), in the write that already happens.
+  - The alert page (on the phone and in the alerts view) draws them over the snapshot.
+  - With the toggle off, prompts, calls, events and verdicts are unchanged.
+  - Seen on the Pixel 7a. Evidence: `docs/evidence/p74/`.
+- **Learned (matters for later items):**
+  - `firestore.rules` event writes sit near Firestore's limit of **1000 expressions per request**. One box stored as a map, checked field by field, went over it.
+  - So `cloud.boxes` is one encoded string checked by one regex (`web/src/rules/boxCodec.ts`).
+  - Labels drop emoji: 8 emoji labels went over the limit too, while 8 labels of 24 CJK characters pass.
+  - **Any later item that adds checks to event writes should probe the limit first.** The rules test `accepts the widest boxes, then the snapshot path, a primary ack and a secondary ack` is the canary.
+  - The rules suite's 10 s `beforeAll` can time out when the laptop is busy (load ~28 from another project). If it does, run it under `emulators:exec` with `--hookTimeout 60000`.
+- **Also fixed:** alert snapshots got `height: auto`. The `height=720` attribute had stretched them on phones.
+- **Tests:** unit 1821 passed, plus 1 expected fail. Rules 174 passed. **Cost:** 2 billed confirms.
+- **Deferred minors:**
+  - a router test for two rules on one cloud-vision frame, and for a dismissed confirm with boxes;
+  - the caption and aria-label are said twice to screen readers;
+  - the snapshot `<img>` is duplicated in AlertDetail.
+- **Blockers:** none.
+- **Owner owes:** nothing.
+  - Push is still off on the Pixel ("No phone got this alert"). Turn it on before filming (P19).
+  - The Pixel is now signed in as iMRUM.

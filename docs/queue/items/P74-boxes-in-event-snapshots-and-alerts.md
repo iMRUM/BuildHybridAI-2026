@@ -35,3 +35,33 @@ P72 draws Gemini's boxes on the hub only. The phone that gets the alert, and the
 
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
+
+- **2026-11-23, done.** Spec `docs/superpowers/specs/2026-11-23-p74-boxes-in-alerts-design.md` (see its Amendment); plan `docs/superpowers/plans/2026-11-23-p74-boxes-in-alerts.md`. Session `a79c19a6-e8fb-4204-b3ee-2cc3c2635e8c` (not dispatched).
+  - **What changed:**
+    - When a hub tile's **Show boxes** is on, the cloud boxes from the confirm or cloud-vision call that already runs are written onto the event's cloud verdict (`cloud.boxes`), in the verdict write that already happens.
+    - With the toggle off, nothing changes.
+    - The alert page draws the boxes over the snapshot, with "Boxes from the cloud check" under it.
+  - **Open questions answered:**
+    - Boxes travel only when the toggle is on (owner).
+    - They are stored on the cloud verdict (owner).
+    - The box frame and the snapshot frame are the same frame (`c.jpeg`, the confirm's last frame).
+  - **Ruling, boxes stored as one string:** the format is `"<r|p>|label|y0,x0,y1,x1"`, up to 8 joined by `;`, checked by one regex in `firestore.rules`.
+    - The event rules already sit near Firestore's limit of 1000 expressions per request, and one box stored as a map went over it on update.
+    - Labels drop emoji: 8 emoji labels also went over the limit.
+    - The encode and decode code is in `web/src/rules/boxCodec.ts`.
+  - **Tests:**
+    - Unit: 1821 passed, plus 1 expected fail (`npm --prefix web test`).
+    - Rules emulator: 174 passed (`vitest run test/ --no-file-parallelism --hookTimeout 60000` under `emulators:exec`). The 60 s hook timeout was needed because the machine was at load ~28.
+    - The router tests show the same number of cloud calls with the toggle on and off, and today's verdict and events with it off.
+  - **Final review:** a fresh reviewer found 0 Critical and 2 Important issues, both fixed with tests:
+    - rules tests for the later updates on an event with boxes (snapshot path, clip path, a primary ack, a secondary ack);
+    - label cuts that could split an emoji.
+  - **Deferred minors:**
+    - no router test for two rules matching one cloud-vision frame, nor for a dismissed confirm with boxes;
+    - the overlay's aria-label repeats the visible caption;
+    - the snapshot `<img>` is duplicated in both branches;
+    - zero-padded coordinates are accepted on read.
+  - **Deployed:** rules and hosting from this branch to `hearthguard-2026`.
+  - **Live check:** the fire clip on the hub with the toggle on gave an unattended-fire event, confirmed in the cloud. The alert page shows a `fire` box around the burning tree on the laptop and on the Pixel 7a (Chrome, signed in as iMRUM, URL opened over adb, since push is off on that phone). Evidence: `docs/evidence/p74/` (`pixel-alert-boxes.jpg`, `alert-page-laptop.jpg`, `alert-snapshot-boxes-zoom.jpg`).
+  - **Cost:** 2 billed cloud confirms on `hearthguard-2026`, one for the people-present fire event and one for the unattended fire.
+  - **Also fixed:** `.snapshot img` gets `height: auto`. The `height=720` attribute had stretched snapshots on narrow screens.
