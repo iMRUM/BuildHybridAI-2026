@@ -528,7 +528,7 @@ function planSweep(): RunConfig[] | null {
     return null;
   }
   const calls = configs.map((c) => planJobs(clips, c.rules, c.repeats, c.frames, customRules).length);
-  const deadline = onQuota ? ` Quota closes ${new Date(QUOTA_ENDS_MS).toLocaleString()} (Mon 2026-11-23 23:59 PT).` : "";
+  const deadline = onQuota ? ` Quota closes ${new Date(QUOTA_ENDS_MS).toLocaleString()} (Sun 2026-11-22 23:59 PT).` : "";
   $("sweepStatus").innerHTML =
     `${configs.length} configs, ${calls.reduce((a, b) => a + b, 0)} calls: ` +
     configs.map((c, i) => `${esc(c.label)} (${calls[i]})`).join(", ") +

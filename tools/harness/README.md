@@ -33,7 +33,7 @@ Runs a list of configs back to back and prints one comparison table. Design: `do
 - Cost: real token counts; an audio call's cost and tokens are split evenly over its rules. The table shows $ per visual call, $ per audio call and $ per correct verdict (app column).
 - **vs base** applies the owner's keep rule against the first saved record, on the (rule, clip) pairs both scored: `keep`, `ask` (gain with a loss, or a gain over 2x cost), `drop`, or `n/a` (nothing shared).
 - Finished configs are saved in `localStorage` (`hearthguard.p46.sweep`) and survive a reload; **Download sweep JSON** keeps them for the item Log. A stopped config is saved as "(partial)".
-- In `quota` mode the runner refuses every call after Mon 2026-11-23 23:59 PT (`QUOTA_ENDS_MS`).
+- In `quota` mode the runner refuses every call after Sun 2026-11-22 23:59 PT (`QUOTA_ENDS_MS`).
 
 ## On-device mode
 
