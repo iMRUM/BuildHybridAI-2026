@@ -41,7 +41,11 @@
 .alert-head.sev-critical { background: var(--crit); border-color: var(--crit); color: var(--crit-fg); padding: var(--s5) var(--s4); }
 .alert-head.sev-critical .alert-meta { color: var(--crit-fg); }
 .snapshot:empty { display: none; }
-.snapshot img { display: block; width: 100%; border-radius: var(--r-md); }
+.snapshot img { display: block; width: 100%; height: auto; border-radius: var(--r-md); }
+/* P74: the cloud's boxes sit over the whole, uncropped snapshot. */
+.snapshot-frame { position: relative; }
+.snapshot-frame .box-overlay { border-radius: var(--r-md); }
+.box-caption { margin: var(--s2) 0 0; font-size: var(--t-sm); }
 .clip video { display: block; width: 100%; border-radius: var(--r-md); background: var(--tile-bg); }
 .verdicts { font-size: var(--t-sm); }
 .escalation, .acked { padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--soft); color: var(--fg); }

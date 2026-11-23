@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { sharedPlayer } from "../../actions/player";
 import { sharedSpeech } from "../../voice";
 import { Link, useParams } from "react-router";
@@ -6,6 +6,8 @@ import { clipPlaceholder, loadClip as loadClipFn, type ClipState } from "../../a
 import { loadSnapshot as loadSnapshotFn, snapshotPlaceholder, type SnapshotState } from "../../alerts/snapshots";
 import { useAuth } from "../../auth/AuthProvider";
 import { db, storage } from "../../firebase/app";
+import { decodeBoxes } from "../../rules/boxCodec";
+import { BoxOverlay } from "../hub/BoxOverlay";
 import { ackEvent, type watchEvent as watchEventFn } from "../../rules/eventsRepo";
 import { DEFAULT_SETTINGS, type AckKind, type EventDoc } from "../../rules/model";
 import type { Household } from "../../household/household";
@@ -188,6 +190,7 @@ function ReadAloud({ text, speak }: { text: string; speak: BodyProps["speak"] })
 function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: BodyProps) {
   const snap: SnapshotState = useStoredMedia(ev.snapshotPath, load, { kind: snapshotPlaceholder(ev, now) });
   const clip: ClipState = useStoredMedia(ev.clipPath, loadClip, { kind: clipPlaceholder(ev, now) });
+  const boxes = useMemo(() => decodeBoxes(ev.cloud?.boxes), [ev.cloud?.boxes]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const send = (kind: AckKind) => {
@@ -218,7 +221,19 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
       )}
       <CheckinLine ev={ev} now={now} />
       <div className="snapshot">
-        {snap.kind === "loaded" && <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />}
+        {snap.kind === "loaded" &&
+          (boxes.length > 0 ? (
+            <>
+              <div className="snapshot-frame">
+                <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
+                {/* The image is shown whole (not cropped), so plain 0..1000 percentages line up. */}
+                <BoxOverlay boxes={boxes} video={null} />
+              </div>
+              <p className="muted box-caption">Boxes from the cloud check</p>
+            </>
+          ) : (
+            <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
+          ))}
         {snap.kind === "uploading" && <p className="muted">The picture is on its way…</p>}
         {snap.kind === "stayed-home" && <p className="muted">No snapshot — this event's image stayed in the home.</p>}
         {snap.kind === "expired" && <p className="muted">Snapshot expired (deleted after 7 days).</p>}

@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Box } from "../../inference/cloud/boxes";
 import { coverRect } from "./boxes";
+import "./boxOverlay.css";
 
 type Measure = { video: { w: number; h: number }; el: { w: number; h: number } } | null;
 
