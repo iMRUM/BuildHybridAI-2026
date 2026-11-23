@@ -114,7 +114,12 @@ hub page ──▶ guard.py 127.0.0.1:1984 ──▶ go2rtc API 127.0.0.1:11984 
 - Allowed: the dev hub (`http://localhost:5173`, `:5177`, and the same on `127.0.0.1`), the hosted
   hub (`https://hearthguard-2026.web.app`, `https://hearthguard-2026.firebaseapp.com`), and
   go2rtc's own page at <http://localhost:1984>.
-- Requests with no `Origin` (curl, ffprobe, scripts on this laptop) are trusted and pass.
+- Requests with no `Origin` (curl, ffprobe, scripts on this laptop) are trusted and pass. A
+  browser request that carries no `Origin` but comes from another site (an `<img>` tag, a
+  `no-cors` fetch, a link) is refused by its `Sec-Fetch-Site` header: go2rtc's GET endpoints
+  (`/api/frame.jpeg?src=…`) can create sources too.
+- Open go2rtc's own page by typing <http://localhost:1984> or from a bookmark. Following a link
+  to it from another site is refused on purpose: its pages take a `src` from the address.
 - To allow another origin (say a dev server on another port), start with
   `GO2RTC_ALLOWED_ORIGINS=http://localhost:3000 tools/go2rtc/run.sh` (comma-separated).
 

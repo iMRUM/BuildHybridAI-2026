@@ -90,6 +90,14 @@ class Guard:
             name, _, value = h.partition(":")
             fields[name.strip().lower()] = value.strip()
         origin = fields.get("origin")
+        site = fields.get("sec-fetch-site", "").lower()
+        if origin is None and site in ("cross-site", "same-site"):
+            # A browser request from another site that carries no Origin (<img src>, no-cors fetch,
+            # a navigation): GETs such as /api/frame.jpeg?src=exec:… would still create sources.
+            print(f"refused sec-fetch-site={site} path={path}", file=sys.stderr, flush=True)
+            writer.write(_response("403 Forbidden", FORBIDDEN_BODY))
+            await writer.drain()
+            return
         if origin is not None:
             origin = origin.lower()
             if origin not in self.allowed:

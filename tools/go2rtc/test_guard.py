@@ -119,6 +119,19 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.up.heads), 1)
         self.assertNotIn(b"Access-Control-Allow-Origin", res)
 
+    async def test_cross_site_request_without_origin_refused(self):
+        # <img src>, no-cors fetch and navigations from another site carry no Origin, only Sec-Fetch-Site.
+        for site in ["cross-site", "same-site", "Cross-Site"]:
+            res = await self.get(None, path="/api/frame.jpeg?src=exec:evil", extra=f"Sec-Fetch-Site: {site}\r\n")
+            self.assertTrue(res.startswith(b"HTTP/1.1 403"), (site, res))
+        self.assertEqual(self.up.connections, 0)
+
+    async def test_same_origin_or_typed_url_without_origin_forwarded(self):
+        # go2rtc's own page at localhost:1984, and a URL typed in the address bar.
+        for site in ["same-origin", "none"]:
+            res = await self.get(None, extra=f"Sec-Fetch-Site: {site}\r\n")
+            self.assertTrue(res.startswith(b"HTTP/1.1 200"), (site, res))
+
     async def test_plain_request_forwarded_with_connection_close(self):
         one = b"GET /api HTTP/1.1\r\nHost: localhost:1984\r\nConnection: keep-alive\r\n\r\n"
         two = b"GET /api/streams HTTP/1.1\r\nHost: localhost:1984\r\nOrigin: https://evil.example\r\n\r\n"
