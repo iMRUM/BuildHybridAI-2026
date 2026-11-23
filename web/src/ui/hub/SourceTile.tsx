@@ -59,7 +59,7 @@ function Preview({ stream, boxes }: { stream: MediaStream | null; boxes: Box[] |
   return (
     <>
       <video ref={ref} className="tile-video" muted autoPlay playsInline />
-      {boxes && <BoxOverlay boxes={boxes} video={video} />}
+      {boxes && <BoxOverlay boxes={boxes} video={video} fit="cover" />}
     </>
   );
 }

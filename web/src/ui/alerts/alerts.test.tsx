@@ -464,7 +464,11 @@ describe("boxes on the snapshot (P74)", () => {
 
   it("draws the cloud's labelled boxes over a loaded snapshot", async () => {
     detail("/alerts/u1/e1", event({ cloud: { ...verdict, boxes: "r|flame|100,200,500,600;p|person|0,0,900,300" } }), { loadSnapshot: loaded() });
-    const overlay = await screen.findByLabelText("Boxes from the cloud check");
+    await screen.findByText("Boxes from the cloud check");
+    // P75: said once, by the visible caption; the overlay itself is hidden from screen readers.
+    expect(screen.queryByLabelText("Boxes from the cloud check")).toBeNull();
+    const overlay = document.querySelector<HTMLElement>(".box-overlay")!;
+    expect(overlay.getAttribute("aria-hidden")).toBe("true");
     const boxes = overlay.querySelectorAll<HTMLElement>(".box");
     expect([...boxes].map((b) => b.textContent)).toEqual(["flame", "person"]);
     expect(boxes[0].className).toContain("box-rule");

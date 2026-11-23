@@ -227,7 +227,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
               <div className="snapshot-frame">
                 <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
                 {/* The image is shown whole (not cropped), so plain 0..1000 percentages line up. */}
-                <BoxOverlay boxes={boxes} video={null} />
+                <BoxOverlay boxes={boxes} video={null} fit="whole" />
               </div>
               <p className="muted box-caption">Boxes from the cloud check</p>
             </>

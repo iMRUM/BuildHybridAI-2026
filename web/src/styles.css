@@ -36,6 +36,8 @@
   --crit-fg: #fff6ee;
   --crit-line: #b8321f;
   --crit-text: #a52a17;
+  /* P72/P75: person boxes, always over a photo, so one value in every theme. */
+  --box-person: #93b8ff;
   --error: #b91c1c;
   --warn: #9a4a07;
   --ok: #11703a;

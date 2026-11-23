@@ -2,6 +2,8 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Box } from "../../inference/cloud/boxes";
 import type { LiveSource } from "../../sources/types";
+import { readFileSync } from "node:fs";
+import { BoxOverlay } from "./BoxOverlay";
 import { SourceTile } from "./SourceTile";
 import { useBoxToggle } from "./useBoxToggle";
 import type { HubSourceView } from "./useHubSources";
@@ -18,13 +20,63 @@ function view(modalities: ("video" | "audio")[] = ["video"]): HubSourceView {
 const tile = (p: Partial<Parameters<typeof SourceTile>[0]> = {}) =>
   render(<SourceTile view={view()} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} now={20_000} onToggleBoxes={noop} {...p} />);
 
+/** jsdom videos never report a size; give them one (640x360 shown in a 320x180 box). */
+function measuredVideos() {
+  const proto = HTMLVideoElement.prototype;
+  const w = Object.getOwnPropertyDescriptor(proto, "videoWidth");
+  const h = Object.getOwnPropertyDescriptor(proto, "videoHeight");
+  Object.defineProperty(proto, "videoWidth", { configurable: true, get: () => 640 });
+  Object.defineProperty(proto, "videoHeight", { configurable: true, get: () => 360 });
+  const rect = vi.spyOn(proto, "getBoundingClientRect").mockReturnValue({ width: 320, height: 180 } as DOMRect);
+  return () => {
+    if (w) Object.defineProperty(proto, "videoWidth", w);
+    if (h) Object.defineProperty(proto, "videoHeight", h);
+    rect.mockRestore();
+  };
+}
+
+describe("BoxOverlay placement (P75)", () => {
+  it("draws nothing over a video that has not reported its size", () => {
+    const video = document.createElement("video");
+    const { container } = render(<BoxOverlay boxes={[flame]} video={video} fit="cover" />);
+    expect(container.querySelectorAll(".box")).toHaveLength(0);
+  });
+
+  it("places boxes over a whole image by percentage", () => {
+    const { container } = render(<BoxOverlay boxes={[flame]} video={null} fit="whole" />);
+    const b = container.querySelector<HTMLElement>(".box")!;
+    expect(b.style.left).toBe("10%");
+    expect(b.style.width).toBe("30%");
+  });
+
+  it("is hidden from screen readers (the visible caption says it)", () => {
+    const { container } = render(<BoxOverlay boxes={[flame]} video={null} fit="whole" />);
+    const o = container.querySelector(".box-overlay")!;
+    expect(o.getAttribute("aria-hidden")).toBe("true");
+    expect(o.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("colours person boxes with the --box-person token", () => {
+    const css = readFileSync(`${process.cwd()}/src/ui/hub/boxOverlay.css`, "utf8");
+    const rule = /\.box-person\s*\{([^}]*)\}/.exec(css)![1];
+    expect(rule).toContain("var(--box-person)");
+    expect(rule).not.toMatch(/#[0-9a-f]{3,8}/i);
+    expect(readFileSync(`${process.cwd()}/src/styles.css`, "utf8")).toMatch(/--box-person:/);
+  });
+});
+
 describe("SourceTile boxes (P72)", () => {
   // The tile went live at t=1 s; the boxes below are from t=8 s.
+  let unmeasure: () => void;
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(1_000);
+    unmeasure = measuredVideos();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    unmeasure();
+  });
 
   it("hides boxes from before the source went live again, and while it is not live", () => {
     const props = { view: view(), verdict, alert: null, onRetry: noop, onPickFile: noop, onRemove: noop, now: 20_000, onToggleBoxes: noop, boxesOn: true, boxes: { boxes: [flame], at: 8_000 } };

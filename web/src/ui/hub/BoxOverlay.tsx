@@ -29,22 +29,27 @@ function useMeasure(video: HTMLVideoElement | null): Measure {
   return m;
 }
 
-/** Pixel placement once the video reports its size; until then, box space as percentages. */
-function placement(b: Box, m: Measure): CSSProperties | null {
-  if (!m) {
+/**
+ * "cover" (a tile's cropped video): pixel placement once the video reports its size, nothing before.
+ * "whole" (P74's uncropped alert image): box space as plain percentages.
+ */
+function placement(b: Box, m: Measure, fit: "cover" | "whole"): CSSProperties | null {
+  if (fit === "whole") {
     const [y0, x0, y1, x1] = b.box;
     return { left: `${x0 / 10}%`, top: `${y0 / 10}%`, width: `${(x1 - x0) / 10}%`, height: `${(y1 - y0) / 10}%` };
   }
+  if (!m) return null;
   const r = coverRect(b.box, m.video, m.el);
   return r && { left: r.x, top: r.y, width: r.w, height: r.h };
 }
 
-export function BoxOverlay({ boxes, video }: { boxes: Box[]; video: HTMLVideoElement | null }) {
-  const m = useMeasure(video);
+export function BoxOverlay({ boxes, video, fit }: { boxes: Box[]; video: HTMLVideoElement | null; fit: "cover" | "whole" }) {
+  const m = useMeasure(fit === "cover" ? video : null);
+  // Hidden from screen readers: the visible caption next to it says where the boxes came from.
   return (
-    <div className="box-overlay" aria-label="Boxes from the cloud check">
+    <div className="box-overlay" aria-hidden="true">
       {boxes.map((b, i) => {
-        const style = placement(b, m);
+        const style = placement(b, m, fit);
         if (!style) return null;
         return (
           <div key={i} className={`box ${b.kind === "person" ? "box-person" : "box-rule"}`} style={style}>
