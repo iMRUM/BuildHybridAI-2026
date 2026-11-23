@@ -182,7 +182,7 @@ function download() {
 }
 
 function init() {
-  $("env").textContent = `Firebase project: ${ENV.name}${ENV.name === "quota" ? " (free until Mon 2026-11-23 23:59 PT)" : " (judged project: cloud runs need the box ticked)"}. Prices checked ${PRICES_CHECKED}.`;
+  $("env").textContent = `Firebase project: ${ENV.name}${ENV.name === "quota" ? " (free until Sun 2026-11-22 23:59 PT (Mon 00:00 PT))" : " (judged project: cloud runs need the box ticked)"}. Prices checked ${PRICES_CHECKED}.`;
   $("cases").textContent = errors.length ? `Invalid cases: ${errors.join("; ")}` : `${rules.length} rule-writer cases, ${logs.length} digest/Ask cases.`;
   $("targets").innerHTML = TARGETS.map((t) => `<label><input type="checkbox" id="t-${t.name}" ${t.name === "nano" || t.name === "gemini-3.5-flash-lite" ? "checked" : ""}/> ${esc(t.name)}</label>`).join("");
   $("dry").onclick = dryRun;

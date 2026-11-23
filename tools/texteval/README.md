@@ -13,7 +13,7 @@ npm --prefix web run test:texteval    # type check + unit tests (no live calls)
 - In a worktree, set `TEXTEVAL_ENV_DIR=<main checkout>/web` (or `HARNESS_ENV_DIR`) to reuse the gitignored `.env.local` / `.env.quota.local` with the App Check debug token.
 - Nano needs a Chrome with the Prompt API ready (`chrome://on-device-internals`). The page skips the nano target and says why when it is not.
 - Open the page in its **own window**: P46's harness tab must stay visible (Chrome stalls hidden video), and this page must not cover it.
-- The page refuses quota calls after 2026-11-24 07:59 UTC, and re-checks before every call.
+- The page refuses quota calls after 2026-11-23 07:59 UTC, and re-checks before every call.
 
 ## Cases
 
