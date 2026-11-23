@@ -25,8 +25,8 @@ export default defineConfig({
           if (req.method !== "POST") return next();
           const { mkdirSync, writeFileSync } = await import("node:fs");
           const { resolve } = await import("node:path");
-          const { safeRunName } = await import("./src/saveName");
-          const name = safeRunName(decodeURIComponent((req.url ?? "/").split("?")[0]).replace(/^\/+/, ""));
+          const { parseRunName } = await import("./src/saveName");
+          const name = parseRunName(req.url);
           if (!name) {
             res.statusCode = 400;
             return res.end("bad name");
@@ -74,7 +74,9 @@ export default defineConfig({
         server.middlewares.use("/repo", async (req, res, next) => {
           const { createReadStream, existsSync, statSync } = await import("node:fs");
           const { resolve, sep } = await import("node:path");
-          const rel = decodeURIComponent((req.url ?? "/").split("?")[0]).replace(/^\/+/, "");
+          const { repoPath } = await import("./src/repoPath");
+          const rel = repoPath(req.url);
+          if (rel === null) return next();
           const abs = resolve(repoRoot, rel);
           const allowed = [resolve(repoRoot, "assets") + sep, resolve(repoRoot, "tools/harness/clips") + sep];
           if (!allowed.some((a) => abs.startsWith(a)) || !existsSync(abs) || !statSync(abs).isFile()) return next();
