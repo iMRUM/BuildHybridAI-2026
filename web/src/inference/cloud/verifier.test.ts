@@ -4,6 +4,8 @@ import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import type { CloudConfig } from "./config";
 import type { Frame, VisualInput } from "./types";
+import { BOX_PROMPT } from "./boxes";
+import { CLOUD_PROMPTS } from "./prompts";
 import { classifyError, cloudFramesFor, costKindOf, createCloudVerifier, thinkingLevelFor, withThinkingFallback, type ModelCall } from "./verifier";
 
 const rule = (id: string): Rule => BUILTINS.find((b) => b.id === id)!;
@@ -67,6 +69,25 @@ describe("verifyVisual", () => {
     const call = fake(async () => ({ text: "not json", usage }));
     const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]));
     expect(r).toMatchObject({ ok: false, reason: "invalid_response", usage });
+  });
+
+  it("sends today's prompt and schema without the box option (P72)", async () => {
+    const call = fake(async () => ({ text: reply(), usage }));
+    const input = visual([frame(0)]);
+    const r = await createCloudVerifier({ call, config }).verifyVisual(input);
+    expect(call.mock.calls[0][0].prompt).toBe(CLOUD_PROMPTS[1].visual(input));
+    expect(call.mock.calls[0][0].prompt).not.toContain(BOX_PROMPT);
+    expect(JSON.stringify(call.mock.calls[0][0].schema)).not.toContain("box_2d");
+    expect(r).not.toHaveProperty("boxes");
+  });
+
+  it("asks for and returns boxes with the box option (P72)", async () => {
+    const box = { label: "flame", box_2d: [100, 100, 300, 300] };
+    const call = fake(async () => ({ text: reply({ boxes: [box], people: [] }), usage }));
+    const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]), { boxes: true });
+    expect(call.mock.calls[0][0].prompt.endsWith(BOX_PROMPT)).toBe(true);
+    expect(JSON.stringify(call.mock.calls[0][0].schema)).toContain("box_2d");
+    expect(r).toMatchObject({ ok: true, boxes: [{ label: "flame", box: [100, 100, 300, 300], kind: "rule", ruleId: "unattended-fire" }] });
   });
 
   it("resolves with timeout when the call hangs", async () => {

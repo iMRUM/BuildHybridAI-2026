@@ -1,5 +1,6 @@
 // Response schemas for the cloud verifier and a strict parser for model replies.
 import { Schema, type ObjectSchema } from "firebase/ai";
+import { boxSchemaItem, capBoxes, parseBoxes } from "./boxes";
 import { MAX_ALERT_CHARS } from "./prompts";
 import type { ParsedVerdict } from "./types";
 
@@ -12,8 +13,11 @@ const verdictProps = () => ({
   note: Schema.string(),
 });
 
-export function visualSchema(): ObjectSchema {
-  return Schema.object({ properties: verdictProps() });
+/** `boxes` (P72): also ask for rule and people boxes on the last frame. Off = today's schema. */
+export function visualSchema(opts: { boxes?: boolean } = {}): ObjectSchema {
+  if (!opts.boxes) return Schema.object({ properties: verdictProps() });
+  const boxes = () => Schema.array({ items: boxSchemaItem() });
+  return Schema.object({ properties: { ...verdictProps(), boxes: boxes(), people: boxes() } });
 }
 
 /** `source` (prompt v6+): the model names the sound source before the per-rule verdicts. */
@@ -49,8 +53,11 @@ function toVerdict(o: unknown, ruleId: string): ParsedVerdict | null {
   };
 }
 
-export function parseVisual(text: string, ruleId: string): ParsedVerdict | null {
-  return toVerdict(tryJson(text), ruleId);
+export function parseVisual(text: string, ruleId: string, opts: { boxes?: boolean } = {}): ParsedVerdict | null {
+  const json = tryJson(text);
+  const v = toVerdict(json, ruleId);
+  if (!v || !opts.boxes || !isObj(json)) return v;
+  return { ...v, boxes: capBoxes([...parseBoxes(json.boxes, "rule", ruleId), ...parseBoxes(json.people, "person")]) };
 }
 
 /** By rule id: unknown ids are ignored, the first duplicate wins, missing rules are absent. */
