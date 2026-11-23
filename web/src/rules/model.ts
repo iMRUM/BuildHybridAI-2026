@@ -80,7 +80,10 @@ export type DeviceVerdict = {
   note: string;
   latencyMs: number;
 };
-export type CloudVerdict = Omit<DeviceVerdict, "personPresent">;
+/** P74: a cloud box kept with the event, in 0..1000 box_2d space; the event names its rule. */
+export type StoredBox = { label: string; box: [number, number, number, number]; kind: "rule" | "person" };
+/** `boxes` (P74) only from a box-enabled hub tile, and only when non-empty. */
+export type CloudVerdict = Omit<DeviceVerdict, "personPresent"> & { boxes?: StoredBox[] };
 
 export type EventStatus = "pending" | "confirmed" | "dismissed";
 export type AckKind = "seen" | "false_alarm";
