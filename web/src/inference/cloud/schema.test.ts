@@ -137,3 +137,10 @@ describe("boxes (P72)", () => {
     expect(parseVisual(v({ boxes: [{ label: "f", box_2d: [1, 2, 3, 4] }] }), "fire")).not.toHaveProperty("boxes");
   });
 });
+
+describe("boxes off matches the pre-P72 text (P75)", () => {
+  it("visual schema", async () => {
+    const pre = (await import("../preP72.fixture.json")).default;
+    expect(JSON.stringify(visualSchema())).toBe(pre.visualSchema);
+  });
+});

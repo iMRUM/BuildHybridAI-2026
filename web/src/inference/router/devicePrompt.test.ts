@@ -198,3 +198,13 @@ describe("box variant for cloud vision (P72)", () => {
     expect(off.ok && off.value).not.toHaveProperty("boxes");
   });
 });
+
+describe("boxes off matches the pre-P72 text (P75)", () => {
+  // Generated once from commit 1aed17f^ (just before P72); see the fixture's _source.
+  it("prompt and schemas", async () => {
+    const pre = (await import("../preP72.fixture.json")).default;
+    expect(buildDevicePrompt(buildQuestions(visual))).toBe(pre.devicePrompt);
+    expect(JSON.stringify(deviceCloudSchema())).toBe(pre.deviceCloudSchema);
+    expect(JSON.stringify(DEVICE_JSON_SCHEMA)).toBe(pre.deviceJsonSchema);
+  });
+});
