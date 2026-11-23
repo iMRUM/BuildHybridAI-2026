@@ -89,7 +89,9 @@ P72 draws Gemini's labelled boxes on the hub tile only. The person who gets the 
 - **Boxes are stored as one string, not a list of maps.** An emulator probe showed the event create and update rules already sit near Firestore's limit of 1000 expressions per request. A single `{label, box, kind}` map checked field by field went over it on the confirm update.
 - **Format:** `cloud.boxes` is `"<r|p>|<label 1..24>|ymin,xmin,ymax,xmax"`, at most 8 parts joined by `;`, with coordinates 0..1000.
 - **Rules:** `isValidBoxes` checks it with one regex and a length cap of 400. A probe passed 1–8 boxes on both create and update and refused 9.
-- **App code:** `web/src/rules/boxCodec.ts` (`encodeBoxes`, `decodeBoxes`) writes and reads it. Labels lose `|` and `;`.
+- **App code:** `web/src/rules/boxCodec.ts` (`encodeBoxes`, `decodeBoxes`) writes and reads it.
+  - Labels lose `|` and `;`.
+  - Labels also lose emoji and any other character outside the basic plane. A probe showed 8 emoji labels go over the expression limit, while 8 labels of 24 CJK characters pass.
 - **Unchanged:** approach A (boxes on the verdict, in the same write) and every goal.
 - **Watch for:** any later item that adds checks to event writes may hit the same limit.
 
