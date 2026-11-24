@@ -38,8 +38,8 @@ describe("cloudAllowed", () => {
     expect(cloudAllowed("main", NOW_MS, false).ok).toBe(false);
     expect(cloudAllowed("main", NOW_MS, true).ok).toBe(true);
   });
-  it("cut-off is Mon 2026-11-23 23:59 PT", () => {
-    expect(new Date(QUOTA_END_MS).toISOString()).toBe("2026-11-24T07:59:00.000Z");
+  it("cut-off is Sun 2026-11-22 23:59 PT (Mon 00:00 PT)", () => {
+    expect(new Date(QUOTA_END_MS).toISOString()).toBe("2026-11-23T07:59:00.000Z");
   });
 });
 

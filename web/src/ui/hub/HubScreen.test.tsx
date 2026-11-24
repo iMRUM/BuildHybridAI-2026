@@ -52,6 +52,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -84,6 +85,27 @@ describe("HubScreen", () => {
     router.stop();
   });
 
+  it("a tile's Show boxes switch reaches the router and is remembered (P72)", async () => {
+    localStorage.clear();
+    const live = src("s1", "Kitchen cam", "idle");
+    const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
+    const base = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const setBoxes = vi.fn();
+    const router: HubRouter = Object.assign(Object.create(base) as HubRouter, { setBoxes });
+    const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
+    render(<HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: none as never, watchRules: none as never }} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Show boxes" }));
+    await waitFor(() => expect(setBoxes).toHaveBeenLastCalledWith("s1", true));
+    expect(localStorage.getItem("hearthguard.boxes.s1")).toBe("1");
+    expect(screen.getByText(/Boxes come from cloud checks, none yet/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide boxes" }));
+    await waitFor(() => expect(setBoxes).toHaveBeenLastCalledWith("s1", false));
+    base.stop();
+    localStorage.clear();
+  });
+
   it("warns on the hub when the last alert reached no phone (P61)", async () => {
     const manager: HubSourceManager = {
       load: vi.fn(async () => []),
@@ -92,6 +114,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -121,6 +144,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -158,6 +182,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -182,6 +207,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -228,6 +254,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -251,6 +278,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -277,6 +305,7 @@ describe("HubScreen", () => {
       addFile: vi.fn(),
       addWebRtc: vi.fn(),
       addRtsp: vi.fn(),
+      addStream: vi.fn(),
       provideFile: vi.fn(),
       remove: vi.fn(),
     };
@@ -318,6 +347,7 @@ describe("HubScreen sound actions (P12)", () => {
     addFile: vi.fn(),
     addWebRtc: vi.fn(),
     addRtsp: vi.fn(),
+    addStream: vi.fn(),
     provideFile: vi.fn(),
     remove: vi.fn(),
   });
@@ -423,6 +453,7 @@ function twoCams(): HubSourceManager {
     addFile: vi.fn(),
     addWebRtc: vi.fn(),
     addRtsp: vi.fn(),
+    addStream: vi.fn(),
     provideFile: vi.fn(),
     remove: vi.fn(),
   };

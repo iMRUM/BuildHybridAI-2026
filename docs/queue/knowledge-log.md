@@ -920,3 +920,123 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. **Owner owes:** nothing.
 - **Deferred minors (not queued):** see the P43 item Log (svg banned-tag list, tile age window, escalation box reload, silent unmount commit, Undo focus, remote-edit dirty flag).
 
+- 2026-11-23: the Sprint 2 quota (`fbailogic26vrt-3058`) ended Sun 2026-11-22 23:59 PT (Mon 00:00 PT), not Mon 23:59 PT; the lab account was revoked on the laptop and the Pi on 2026-11-23. The harness `QUOTA_ENDS_MS` now matches.
+
+## 2026-11-23: P71 done (stream URL sources)
+
+- **What changed:** Add source has one "Stream URL" field. RTSP, RTMP, HTTP-FLV, MJPEG and HLS without CORS go through the local go2rtc, registered at runtime over its WebSocket API (in memory, no YAML). HLS/MP4/WebM with CORS play directly in Chrome, even with go2rtc stopped. URLs stay in browser storage only; Firestore docs unchanged; no rules change or deploy. Test publishers: `tools/go2rtc/publish.sh [--rtmp]`, `tools/go2rtc/serve-hls.sh [--no-cors]`.
+- **Learned:** go2rtc 1.9.15's `POST /api/webrtc` accepts only configured stream names (404 for a URL); `/api/ws` creates streams from a URL in memory; `PUT /api/streams` writes to the config file, so never use it with credentials. Chrome 158 plays HLS natively and `captureStream` works on it. The hosted https app reached `http://localhost:1984` with no prompt in the lab profile (it may have granted access before).
+- **Tests:** web 1749 passed + 1 expected fail; tsc clean. Live: RTSP, RTMP and relayed HLS each fired cloud-confirmed fire; direct HLS with go2rtc stopped too; the start hint shows when go2rtc is down.
+- **Blockers:** none. **Owner owes:** nothing.
+- **Candidate follow-up:** go2rtc's `api.origin: "*"` (from P17) lets any page call go2rtc, which now holds pasted camera URLs while it runs; tighten the origin to the hub's origins, or document it. Deferred minors are in P71's Log.
+
+## 2026-11-23: P73 done (go2rtc origin guard)
+
+- **What changed:** `tools/go2rtc/run.sh` now starts go2rtc on an internal port (127.0.0.1:11984) behind `tools/go2rtc/guard.py` on 127.0.0.1:1984.
+  - Only the hub's web origins may call it (dev 5173/5177, hosted `web.app`/`firebaseapp.com`, plus `GO2RTC_ALLOWED_ORIGINS`).
+  - Other sites get 403, including Origin-less `<img>`/no-cors/link requests, caught by `Sec-Fetch-Site`.
+  - DNS-rebinding names and `0.0.0.0` get 421.
+  - Local tools with no Origin still pass. The hub's code is unchanged.
+- **Learned:**
+  - go2rtc 1.9.15's `api.origin` is all or nothing.
+  - go2rtc GET endpoints (`/api/frame.jpeg?src=…`) create sources, including `exec:`, so blocking cross-origin fetches alone is not enough.
+  - Chrome sends no Sec-Fetch-* to non-trustworthy origins, so a Host check is needed against DNS rebinding.
+  - Chrome's local-network permission prompt appears for a public site calling localhost.
+  - go2rtc's own page now opens by typed address or bookmark, not from links on other sites.
+- **Tests:** guard 16/16; web 1749 passed + 1 expected fail. Live: dev and hosted hub OK through the guard; a foreign origin was refused on every path.
+- **Blockers:** none. **Owner owes:** nothing. **Note:** anyone running go2rtc must now use `tools/go2rtc/run.sh` (or run `guard.py` beside go2rtc on Windows); the hub still calls `http://localhost:1984`.
+
+## 2026-11-23: P72 done (bounding-box overlay)
+
+- **What changed:**
+  - Hub tiles have an opt-in **Show boxes** toggle (per source, in localStorage, off by default).
+  - With it on, the cloud fire confirm and cloud-vision checks that already run also return Gemini `box_2d` boxes (rule things plus people). The tile draws them over the video with "cloud · N s ago".
+  - With it off, prompts, schemas and call counts are unchanged, and tests check this.
+  - Boxes never reach Firestore.
+  - `web/src/noMlDeps.test.ts` fails on any detector library.
+- **Learned:**
+  - Gemini Nano (Chrome Prompt API) names things correctly but cannot place boxes (spike: off target or whole-frame), so boxes are cloud-only.
+  - `gemini-3.5-flash-lite` boxes line up on the tree fire and the candle+person clip (`docs/evidence/p72/`).
+- **Tests:** web 1803 passed + 1 expected fail; harness 124 passed. **Cost:** 2 billed calls.
+- **Deferred minors** (from the final review):
+  - Before the video size is known, boxes are placed by plain percentages, which ignores the cover crop.
+  - A box decision can fall out of the 200-entry router log, and the caption then says "none yet".
+  - The off-path tests compare the default against `{boxes:false}`, not a pinned pre-P72 snapshot.
+  - The harness `/save-p72` middleware has no try/catch around the path decode and no body-size limit.
+  - The toggle is in the tile actions, not the header.
+  - The person-box colour is a literal, not a token.
+- **Blockers:** none.
+- **Owner owes:** nothing. Optional follow-ups: boxes in event snapshots and alerts (left out on purpose), and a cat clip if CC0 footage turns up.
+
+## 2026-11-23: P74 done (boxes in event snapshots and alerts)
+
+- **What changed:**
+  - When a hub tile's **Show boxes** toggle is on, the cloud's boxes ride on the event's cloud verdict (`cloud.boxes`), in the write that already happens.
+  - The alert page (on the phone and in the alerts view) draws them over the snapshot.
+  - With the toggle off, prompts, calls, events and verdicts are unchanged.
+  - Seen on the Pixel 7a. Evidence: `docs/evidence/p74/`.
+- **Learned (matters for later items):**
+  - `firestore.rules` event writes sit near Firestore's limit of **1000 expressions per request**. One box stored as a map, checked field by field, went over it.
+  - So `cloud.boxes` is one encoded string checked by one regex (`web/src/rules/boxCodec.ts`).
+  - Labels drop emoji: 8 emoji labels went over the limit too, while 8 labels of 24 CJK characters pass.
+  - **Any later item that adds checks to event writes should probe the limit first.** The rules test `accepts the widest boxes, then the snapshot path, a primary ack and a secondary ack` is the canary.
+  - The rules suite's 10 s `beforeAll` can time out when the laptop is busy (load ~28 from another project). If it does, run it under `emulators:exec` with `--hookTimeout 60000`.
+- **Also fixed:** alert snapshots got `height: auto`. The `height=720` attribute had stretched them on phones.
+- **Tests:** unit 1821 passed, plus 1 expected fail. Rules 174 passed. **Cost:** 2 billed confirms.
+- **Deferred minors:**
+  - a router test for two rules on one cloud-vision frame, and for a dismissed confirm with boxes;
+  - the caption and aria-label are said twice to screen readers;
+  - the snapshot `<img>` is duplicated in AlertDetail.
+- **Blockers:** none.
+- **Owner owes:** nothing.
+  - Push is still off on the Pixel ("No phone got this alert"). Turn it on before filming (P19).
+  - The Pixel is now signed in as iMRUM.
+
+## 2026-11-23: P69 closed without shipping (custom audio rules over-fire)
+
+- **What changed:** no app behaviour. One mislabelled frog positive (`gen-p53-frogs-calling-p3-0`, no frogs) was dropped from the P53 set. The accuracy report now states the custom-audio limit and the two prompts that were tried.
+- **Learned:**
+  - Custom audio rules on flash-lite fire on similar sounds (chainsaw 60/92, frogs 51/96), and prompt wording does not move flash-lite.
+  - Describe-first (v8) on `gemini-3.8-flash` removes the false alarms (94-100% precision), but the model names most real frog calls as birds, ducks or a cat (recall 42%).
+  - The quota project's 429s came from App Check token fetches, and describe-first doubles the call rate. Any later sweep needs pacing or a retry.
+  - Prompts v7/v8 and the harness `customAudioWith` option stay in the code, unused by the app.
+- **Blockers:** none.
+- **Next:** none for custom audio before submission. The demo video and judge path (P14, P38) matter more.
+- **Owner owes:** nothing.
+
+## 2026-11-23: P75 done (P72/P74 review minors)
+
+- **What changed:**
+  - Hub tiles draw boxes only once the video is measured; the alert snapshot keeps percentage placement.
+  - The tile's latest boxes no longer vanish when the router's 200-entry log rolls over.
+  - The boxes toggle sits in the tile header; on tiles under 360px it drops to its own line.
+  - Box coordinates with a leading zero (`0100`) are refused by the codec and `firestore.rules` (**deployed** to `hearthguard-2026`).
+  - The boxes-off prompt and schemas are pinned against the pre-P72 text; `/save-p72` returns 400 on a bad path and 413 over 5 MB; the alert image renders once; screen readers hear "Boxes from the cloud check" once.
+- **Learned:**
+  - The rules were deployed from the branch before merge. Until P75 is on `master`, a rules deploy from `master` would bring back the looser regex (safe, but undoes point 10).
+  - A `container-type` on `.tile` would make it the containing block for its positioned media; P75 put the container on `.tile-info` instead.
+- **Tests:** web 1852 passed + 1 expected fail; harness 136 passed + 1 skipped; rules 175 passed.
+- **Deferred minors** (final review):
+  - A cloud call still running when a source detaches re-records its latest boxes (the tile's session check hides them).
+  - An unmeasured live video shows "cloud · N s ago" with no boxes, and no tile-level test pins it.
+  - Under 360px the source name is hidden on every tile, including audio-only tiles with no toggle.
+  - The `firestore.rules` header comment does not say "no leading zero".
+  - With the overlay hidden from screen readers, box labels (flame, person) are not read out.
+  - The harness `/save` and `/repo` middlewares still decode paths unguarded.
+- **Blockers:** none.
+- **Next:** merge P75 soon, so `master` carries the deployed rules.
+- **Owner owes:** nothing.
+
+## 2026-11-23: P76 done (P75 review minors)
+
+- **What changed:**
+  - A cloud call still running when its source detaches (or its boxes toggle goes off) no longer records the tile's latest boxes.
+  - Captions name the boxes: hub tile "cloud · flame, person · 12 s ago", alert "Boxes from the cloud check: flame, person". Screen readers now hear the labels.
+  - The narrow-tile rule (under 360px) only applies to tiles with the boxes toggle, so audio-only tiles keep their source name.
+  - `firestore.rules` header comment says "no leading zero" (comment only, not deployed).
+  - Harness `/save` and `/repo` no longer throw on a malformed `%` escape.
+- **Tests:** web 1862 passed + 1 expected fail; harness 143 passed + 1 skipped; rules 175 passed.
+- **Deferred minors (not queued):** router box check is per source id, not per attachment (a detach and re-attach mid-call records old boxes; the tile hides them); the CSS test pins only the `.tile-name` scope; a label with a comma reads as two labels.
+- **Blockers:** none.
+- **Next:** nothing queued from this item.
+- **Owner owes:** nothing. Worth a glance on the Pixel: the longer hub caption wraps on narrow tiles.

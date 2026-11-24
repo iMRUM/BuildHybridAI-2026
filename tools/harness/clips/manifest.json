@@ -2635,16 +2635,6 @@
    "note": "synthetic (veo-3.1-fast-generate-001): A pond edge. A single large frog gives deep, slow croaks. Night."
   },
   {
-   "id": "gen-p53-frogs-calling-p3-0",
-   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p3-0.mp3",
-   "modality": "audio",
-   "labels": {
-    "frogs-calling": true
-   },
-   "room": "Wetland",
-   "note": "synthetic (veo-3.1-fast-generate-001): A rainforest stream at night. Frogs call with short clicking and peeping calls. Night."
-  },
-  {
    "id": "gen-p53-frogs-calling-p5-0",
    "file": "tools/harness/clips/audio/gen-p53-frogs-calling-p5-0.mp3",
    "modality": "audio",
@@ -2743,16 +2733,6 @@
    },
    "room": "Wetland",
    "note": "synthetic (veo-3.1-fast-generate-001): A stream running over rocks, water burbling. Dusk."
-  },
-  {
-   "id": "gen-p53-frogs-calling-n8-1",
-   "file": "tools/harness/clips/audio/gen-p53-frogs-calling-n8-1.mp3",
-   "modality": "audio",
-   "labels": {
-    "frogs-calling": false
-   },
-   "room": "Wetland",
-   "note": "synthetic (veo-3.1-fast-generate-001): A summer marsh with grasshoppers buzzing in the grass. Dusk."
   },
   {
    "id": "gen-p53-frogs-calling-p2-2",

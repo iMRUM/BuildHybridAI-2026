@@ -55,6 +55,7 @@ Clips the app gets wrong in most repeats (final runs on master's clips, 3 repeat
   - Missed: one real smoke alarm (`smoke-alarm-real-2`), the cat-like baby cry (`baby-crying-2`), a quiet distant baby (`baby-crying-far`), a bottle smash (`glass-break-3`), a shouted "help" (`help-shout-2`) and a wordless scream (`distress-scream`).
   - False glass-breaking alarms: a door slam, children playing and TV dialogue.
 - **2 s + 3 s window, P46 sweep:** no false alarms in most repeats, but four of the five glass clips were missed (`glass-break-1`, `-2`, `-3`, `-far`), and `help-shout-2` still was.
+- **Custom audio rules (P53, P69):** with the shipped model and prompt, custom audio rules fire on sounds similar to the one they name. On P53's generated outdoor clips (2 repeats), `chainsaw-forest` is 60 / 92 and `frogs-calling` 51 / 96 (cloud-alone P / R): an engine, wind or a stream counts as a chainsaw, and crickets, ducks or birds as frogs. Custom visual rules are not affected (73-100% precision, P53).
 
 ## What was tried and not shipped
 
@@ -68,6 +69,8 @@ Clips the app gets wrong in most repeats (final runs on master's clips, 3 repeat
 | Example sounds before the clip | The model confuses them with the clip (help matched everything) |
 | `gemini-3.8-flash` | 2.5× the price, ~5.5 s per call; better on help, much worse on glass |
 | Cheap model first, `gemini-3.8-flash` when unsure | No gain: flash-lite is almost never unsure, and its mistakes are confident |
+| Prompt v7: custom audio rules told that the place and similar sources are not evidence (P69) | No change on flash-lite (chainsaw 60 / 92, frogs 54 / 94); on `gemini-3.8-flash` chainsaw 84 / 84, frogs 59 / 90 |
+| Prompt v8: describe the sounds without the custom rules, then match them in a text call (P69) | Removes the false alarms on `gemini-3.8-flash` (chainsaw 100 / 83, frogs 94 / 42) but misses most frog calls, which it names as birds, ducks or a cat; flash-lite cannot name the sounds (chainsaw recall 40%). Not shipped: it would need a second model and call per custom-audio event, for a recall too low to claim |
 
 ## How it was measured
 

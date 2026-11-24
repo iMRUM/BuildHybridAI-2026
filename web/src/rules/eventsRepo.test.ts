@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { boundCloudVerdict, boundDeviceVerdict, boundText, checkinPatch } from "./eventsRepo";
 
+describe("cloud verdict boxes (P74)", () => {
+  const v = { match: true, confidence: 0.9, note: "n", latencyMs: 10 };
+
+  it("keeps today's shape without boxes", () => {
+    expect(Object.keys(boundCloudVerdict(v)!)).toEqual(["match", "confidence", "note", "latencyMs"]);
+    expect(boundCloudVerdict({ ...v, boxes: "" })).toEqual(v);
+    expect(boundCloudVerdict({ ...v, boxes: "nonsense" })).toEqual(v);
+  });
+
+  it("re-bounds the encoded boxes", () => {
+    expect(boundCloudVerdict({ ...v, boxes: "r|flame|1,2,3,4;p|x|5,5,5,9" })!.boxes).toBe("r|flame|1,2,3,4");
+  });
+
+  it("a device verdict never gains boxes", () => {
+    expect(boundDeviceVerdict({ match: true, confidence: 0.5, personPresent: false, note: "", latencyMs: 1 })).not.toHaveProperty("boxes");
+  });
+});
+
 describe("bounding model output before it is written", () => {
   it("truncates long text to the rules' limit", () => {
     expect(boundText("x".repeat(600), 500)).toHaveLength(500);

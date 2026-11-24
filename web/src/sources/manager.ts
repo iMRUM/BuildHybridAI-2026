@@ -6,6 +6,7 @@ import { loadBindings, removeBinding, saveBinding } from "./bindings";
 import { createFileSource, setFileSourceInput } from "./file";
 import { createLocalSource } from "./local";
 import { createRtspSource } from "./rtsp";
+import { classifyStreamUrl, probeDirect } from "./streamUrl";
 import type { LiveSource, LiveSourceFactory, SourceBinding } from "./types";
 import { deleteSignaling } from "./webrtc/firestoreSignaling";
 
@@ -39,13 +40,20 @@ const DEFAULT_FACTORIES: Partial<Record<SourceKind, LiveSourceFactory>> = {
 export class SourceManager {
   private readonly factories: Partial<Record<SourceKind, LiveSourceFactory>>;
   private readonly storage: Storage | undefined;
+  private readonly probe: (url: string) => Promise<boolean>;
   private sources: LiveSource[] = [];
 
   constructor(
     private readonly repo: SourcesRepo,
-    opts: { storage?: Storage; factories?: Partial<Record<SourceKind, LiveSourceFactory>> } = {},
+    opts: {
+      storage?: Storage;
+      factories?: Partial<Record<SourceKind, LiveSourceFactory>>;
+      /** Can Chrome play this URL directly? (P71; tests pass a fake.) */
+      probe?: (url: string) => Promise<boolean>;
+    } = {},
   ) {
     this.storage = opts.storage;
+    this.probe = opts.probe ?? ((url) => probeDirect(url));
     this.factories = { ...DEFAULT_FACTORIES, ...opts.factories };
   }
 
@@ -117,6 +125,21 @@ export class SourceManager {
     if (!go2rtcUrl || !stream) throw new Error("give the go2rtc address and stream name");
     const modalities: ("video" | "audio")[] = input.audio ? ["video", "audio"] : ["video"];
     return this.add({ name: input.name, room: input.room, kind: "rtsp", modalities }, { go2rtcUrl, go2rtcStream: stream });
+  }
+
+  /**
+   * Any stream URL (P71). Played straight in Chrome when it can (a `file` source), otherwise relayed
+   * by the local go2rtc (an `rtsp` source). Either way the URL stays on this hub, never in Firestore.
+   */
+  async addStream(input: { name: string; room: string; url: string; audio: boolean; go2rtcUrl: string }): Promise<LiveSource> {
+    const url = input.url.trim();
+    const route = classifyStreamUrl(url);
+    const modalities: ("video" | "audio")[] = input.audio ? ["video", "audio"] : ["video"];
+    const fields = { name: input.name, room: input.room, modalities };
+    if (route === "direct-candidate" && (await this.probe(url))) return this.add({ ...fields, kind: "file" }, { fileUrl: url });
+    const go2rtcUrl = input.go2rtcUrl.trim();
+    if (!go2rtcUrl) throw new Error("give the go2rtc address");
+    return this.add({ ...fields, kind: "rtsp" }, { go2rtcUrl, streamUrl: url });
   }
 
   /** Re-supply the file for a picked-file source after a reload. */

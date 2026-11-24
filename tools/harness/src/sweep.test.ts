@@ -40,6 +40,27 @@ const row = (clipId: string, ruleId: string, label: boolean, match: boolean, rep
   outputTokens: 10,
 });
 
+describe("parseSweep customAudioWith (P69)", () => {
+  const P69_RULES = [...RULES, "chainsaw-forest", "frogs-calling"];
+  it("accepts own and builtin, rejects anything else", () => {
+    expect(parseSweep([{ label: "m", customAudioWith: "builtin" }], RULES, PROMPTS).errors).toEqual([]);
+    expect(parseSweep([{ label: "o", customAudioWith: "own" }], RULES, PROMPTS).errors).toEqual([]);
+    expect(parseSweep([{ label: "x", customAudioWith: "other" }], RULES, PROMPTS).errors).toEqual(["x: customAudioWith must be own or builtin"]);
+  });
+  it("the P69 preset validates", () => {
+    expect(parseSweep(PRESETS.p69, P69_RULES, [...PROMPTS, 7]).errors).toEqual([]);
+  });
+  it("the P69b preset is v8 describe-first: custom rules on both models and the mixed built-in check", () => {
+    const { configs, errors } = parseSweep(PRESETS.p69b, P69_RULES, [...PROMPTS, 7, 8]);
+    expect(errors).toEqual([]);
+    expect(configs.map((c) => [c.label, c.model, c.promptVersion, c.repeats, c.customAudioWith ?? "own"])).toEqual([
+      ["c-v8-lite", "gemini-3.5-flash-lite", 8, 2, "own"],
+      ["c-v8-flash", "gemini-3.8-flash", 8, 2, "own"],
+      ["b-v8-mixed", "gemini-3.5-flash-lite", 8, 3, "builtin"],
+    ]);
+  });
+});
+
 describe("parseSweep", () => {
   it("fills each entry from the live config", () => {
     const { configs, errors } = parseSweep([{ label: "a", frames: 3 }], RULES, PROMPTS);
@@ -61,12 +82,14 @@ describe("parseSweep", () => {
     expect(parseSweep([{ label: "r", references: true }], RULES, PROMPTS, { referencesAvailable: true }).errors).toEqual([]);
   });
   it("every preset parses with example sounds available", () => {
-    for (const p of Object.values(PRESETS)) expect(parseSweep(p, RULES, PROMPTS, { referencesAvailable: true }).errors).toEqual([]);
+    // The harness page adds custom rule ids to its known rules at load (main.ts); P69's preset uses two and v7.
+    for (const p of Object.values(PRESETS))
+      expect(parseSweep(p, [...RULES, "chainsaw-forest", "frogs-calling"], [...PROMPTS, 7, 8], { referencesAvailable: true }).errors).toEqual([]);
   });
 });
 
 describe("quotaOpen", () => {
-  it("closes at Sun 2026-11-22 23:59:59 PT", () => {
+  it("closes at Sun 2026-11-22 23:59:59 PT (Mon 00:00 PT)", () => {
     expect(quotaOpen(Date.parse("2026-11-23T07:59:58Z"))).toBe(true);
     expect(quotaOpen(Date.parse("2026-11-23T08:00:00Z"))).toBe(false);
   });

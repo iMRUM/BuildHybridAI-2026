@@ -6,7 +6,7 @@ This is asset tooling, outside the app: it is not the app's runtime AI. Every ke
 
 ## Deadline and cost
 
-It reuses `tools/clipgen/generate.py` (imported, not edited), including its deadline guard: every request is refused after **2026-11-23 23:59 PT** (exit 3) unless `--i-know-its-billed` is given. Existing outputs are skipped, so a rerun only pays for missing ones. Sign-in is clipgen's `hearthguard-quota` gcloud configuration (see `tools/clipgen/README.md`).
+It reuses `tools/clipgen/generate.py` (imported, not edited), including its deadline guard: every request is refused after **2026-11-22 23:59 PT** (exit 3) unless `--i-know-its-billed` is given. Existing outputs are skipped, so a rerun only pays for missing ones. Sign-in is clipgen's `hearthguard-quota` gcloud configuration (see `tools/clipgen/README.md`).
 
 ## Use
 

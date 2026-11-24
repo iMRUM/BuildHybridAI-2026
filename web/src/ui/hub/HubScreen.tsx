@@ -32,6 +32,8 @@ import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { canPairPhone, registerPhoneSources } from "./phoneSources";
 import type { HubRouter } from "./routerPort";
 import { SourceTile } from "./SourceTile";
+import { latestBoxes } from "./boxes";
+import { useBoxToggle } from "./useBoxToggle";
 import { useEvents } from "./useEvents";
 import { RulesDrawer } from "./rules/RulesDrawer";
 import { firebaseRulesRepo, type RulesRepo } from "./rules/rulesRepoPort";
@@ -138,6 +140,16 @@ function useNow(everyMs = 5000): number {
     return () => clearInterval(t);
   }, [everyMs]);
   return now;
+}
+
+/** P72: a tile with its own "Show boxes" switch, kept in step with the router. */
+function BoxedSourceTile({ router, ...p }: Parameters<typeof SourceTile>[0] & { router: HubRouter }) {
+  const id = p.view.source.id;
+  const [boxesOn, setBoxesOn] = useBoxToggle(id);
+  useEffect(() => {
+    router.setBoxes?.(id, boxesOn);
+  }, [router, id, boxesOn]);
+  return <SourceTile {...p} boxesOn={boxesOn} onToggleBoxes={setBoxesOn} />;
 }
 
 function alertFor(sourceId: string, events: EventDoc[], now: number): Severity | null {
@@ -350,8 +362,11 @@ function HubBody({
           )}
           <div className="tiles" data-count={Math.min(hub.sources.length, 3)}>
             {hub.sources.map((v) => (
-              <SourceTile
+              <BoxedSourceTile
                 key={v.source.id}
+                router={router}
+                boxes={latestBoxes(snap.connected ? snap.latestBoxes : null, v.source.id)}
+                nanoPath={snap.state === "running"}
                 view={v}
                 verdict={tileVerdict(v.source, decisions, evs, rules)}
                 alert={alerts.get(v.source.id) ?? null}
