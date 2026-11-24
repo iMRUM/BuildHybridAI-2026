@@ -1073,3 +1073,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** with Sprint 3 quota (P44), re-run the P70 birdsong clips on the app path. Optional polish (deferred minors in P77's Log): show heartbeat checks in the hub table.
 - **Owner owes:** nothing new. Product call worth a look: a steady sound with a cooldown under 10 min writes an event every 10 min.
+
+## 2026-11-24: P45 closed after the T3 smoke-alarm swap
+
+- **What changed:** six Veo smoke alarms with no usable T3 cadence were replaced by six owner-kept derivations of `smoke-alarm-real-2.mp3` (CC0), so P47's `alarmStress` test passes over the whole manifest. `apply_review.py` has a `RETIRED` set (kept clips taken back out, verdicts untouched) and now carries over the licence rows of clips outside the committed queue.
+- **Learned:** the committed `queue.json` is one branch's slice of the Pi's; running `apply_review --write` on it used to drop the other branch's licence rows. Fetch only your own batch's entries from the Pi, not the whole review file.
+- **Tests:** web 1967 passed + 1 expected fail; harness 154 passed; clipgen 44 OK.
+- **Blockers:** none. **Owner owes:** nothing for P45.
+- **Next:** with Sprint 3 quota (P44), re-score smoke-alarm (the logged 60% recall included the retired Veo alarms) and glass-breaking (46%).
