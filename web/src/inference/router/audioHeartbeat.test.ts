@@ -54,7 +54,7 @@ describe("AudioCoordinator heartbeat (P77)", () => {
     await flush();
     expect(classify).toHaveBeenCalledTimes(1);
     expect(asked(classify)).toEqual(["birdsong"]);
-    expect(log[0]).toMatchObject({ outcome: "no-match", reason: "heartbeat", ruleIds: ["birdsong"] });
+    expect(log[0]).toMatchObject({ outcome: "no-match", trigger: "heartbeat", ruleIds: ["birdsong"] });
   });
 
   it("heartbeat with only built-in audio rules makes no call and no log", async () => {
@@ -84,6 +84,14 @@ describe("AudioCoordinator heartbeat (P77)", () => {
     expect(at249.classify).toHaveBeenCalledTimes(1);
   });
 
+  it("paused cloud past the heartbeat budget logs the pause, not the budget", async () => {
+    const { a, classify, log, flush } = setup([], { callsUsed: () => 300, tryCall: () => false, stop: () => "paused" });
+    a.handle(mic, [birdsong], beat());
+    await flush();
+    expect(classify).not.toHaveBeenCalled();
+    expect(log[0]).toMatchObject({ outcome: "skipped", reason: STOP_REASON.paused });
+  });
+
   it("paused cloud skips the heartbeat", async () => {
     const { a, classify, log, flush } = setup([], { tryCall: () => false, stop: () => "paused" });
     a.handle(mic, [birdsong], beat());
@@ -107,7 +115,7 @@ describe("AudioCoordinator heartbeat (P77)", () => {
     a.handle(mic, [...BUILTINS, birdsong], beat());
     await flush();
     expect(writes).toEqual(["birdsong"]);
-    expect(log[0]).toMatchObject({ outcome: "match", reason: "heartbeat" });
+    expect(log[0]).toMatchObject({ outcome: "match", trigger: "heartbeat" });
   });
 
   it("a level event still asks built-in and custom rules together", async () => {

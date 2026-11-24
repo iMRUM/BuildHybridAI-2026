@@ -54,6 +54,8 @@ export type HubDecision = {
   outcome: HubOutcome;
   latencyMs: number | null;
   reason?: string;
+  /** P77: asked by the mic's heartbeat (custom audio rules only); its "no" says nothing about built-ins. */
+  trigger?: "heartbeat";
   framesSent: number;
   /** P72: boxes from a cloud confirm or vision check of a box-enabled tile ([] = checked, nothing to box). */
   boxes?: Box[];

@@ -142,6 +142,20 @@ describe("tileVerdict: the rule the router decided (P23)", () => {
     expect(v).toMatchObject({ text: "⚠ Baby crying", at: 100 });
   });
 
+  it("a heartbeat no-match keeps an earlier built-in audio warning (P77)", () => {
+    const all = new Map(BUILTINS.map((b) => [b.id, b]));
+    const v = tileVerdict(
+      src,
+      [
+        d({ at: 300, kind: "audio", where: "cloud", outcome: "no-match", ruleIds: ["birdsong"], trigger: "heartbeat" }),
+        d({ at: 100, kind: "audio", where: "cloud", outcome: "match", ruleIds: ["smoke-alarm", "baby-crying"], decidedRuleIds: ["baby-crying"] }),
+      ],
+      [],
+      all,
+    );
+    expect(v).toMatchObject({ text: "⚠ Baby crying", at: 100 });
+  });
+
   it("a capped audio ask that left a cooling rule out never sets the verdict (P57)", () => {
     const all = new Map(BUILTINS.map((b) => [b.id, b]));
     const v = tileVerdict(

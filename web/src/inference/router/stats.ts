@@ -46,6 +46,8 @@ export type Decision = {
   outcome: Outcome;
   latencyMs: number | null;
   reason?: string;
+  /** P77: an audio check the mic's heartbeat asked (custom rules only), not a sound event. */
+  trigger?: "heartbeat";
   framesSent: number;
   /** P72: boxes a cloud confirm or vision check returned for a box-enabled source (hub only, never stored). */
   boxes?: Box[];

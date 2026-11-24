@@ -74,7 +74,7 @@ export class AudioCoordinator {
 
     const base = {
       at: e.at, where: "cloud" as const, kind: "audio" as const, sourceId: source.id, sourceName: source.name, room: source.room, framesSent: 0,
-      ...(heartbeat ? { reason: "heartbeat" } : {}),
+      ...(heartbeat ? { trigger: "heartbeat" as const } : {}),
     };
     // P57: a rule cooling down on this mic would drop its event anyway, so it is not asked about.
     const audioRules = mine.filter((r) => !this.deps.cooldown.cooling(r, source.id, e.at));
@@ -87,7 +87,8 @@ export class AudioCoordinator {
     // The tile keeps its last verdict rather than read "nothing" into a rule nobody asked.
     const asked = held.length > 0 ? { ...base, heldRuleIds: held } : base;
     // The heartbeat never spends the half of the day's calls the cameras and level events need.
-    if (heartbeat && this.deps.callsUsed(now) >= capLimits().dailyCalls * HEARTBEAT_BUDGET_SHARE) {
+    // A pause or the cap says why first, as for a level event.
+    if (heartbeat && !this.deps.stop(now) && this.deps.callsUsed(now) >= capLimits().dailyCalls * HEARTBEAT_BUDGET_SHARE) {
       this.deps.log({ ...asked, ruleIds, outcome: "skipped", latencyMs: null, reason: "heartbeat budget" });
       return;
     }
