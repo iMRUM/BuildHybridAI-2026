@@ -94,6 +94,19 @@ describe("startPipeline", () => {
     expect(clip.type).toBe("audio/wav");
   });
 
+  it("a heartbeat audio event's clip is the held audio, without waiting for a tail (P77)", async () => {
+    const { src } = fakeSource();
+    const fx = fakeSamplers();
+    const p = await startPipeline(src, { samplers: { video: () => fx.video, audio: async () => fx.audio }, now: () => 0, config: { audioHeartbeatSec: 5 } });
+    const audio: AudioTriggerEvent[] = [];
+    p.on("audio-event", (e) => audio.push(e));
+    fx.emitPcm(noise(5.5, 0.05, 1), 0);
+    const hb = audio.find((e) => e.reason === "heartbeat");
+    expect(hb).toBeDefined();
+    const clip = await Promise.race([hb!.clip(), new Promise<null>((r) => setTimeout(() => r(null), 50))]);
+    expect(clip?.type).toBe("audio/wav");
+  });
+
   it("an audio event carries the ring frame nearest the sound", async () => {
     const { fx, audio } = await setup();
     fx.emitGrey(flat(), 0);

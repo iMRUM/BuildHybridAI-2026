@@ -23,12 +23,16 @@ export type AudioTriggerEvent = {
   sourceId: string;
   sourceName: string;
   room: string;
-  reason: "spike" | "sustained" | "alarm-pattern";
+  /** "heartbeat" (P77): no audio event for `audioHeartbeatSec`; the router asks only custom audio rules. */
+  reason: "spike" | "sustained" | "alarm-pattern" | "heartbeat";
   at: number;
   levelDbfs: number;
   floorDbfs: number;
   alarmPattern: AlarmPattern;
-  /** WAV of [at − 2 s, at + 3 s]; resolves once the tail is captured, rejects ("clip expired") if asked for more than ~10 s after the trigger. */
+  /**
+   * WAV of [at − 2 s, at + 3 s]; resolves once the tail is captured, rejects ("clip expired") if asked for more than ~10 s after the trigger.
+   * A heartbeat's clip is the loudest 5 s the ring held at `at`, resolved at once.
+   */
   clip(): Promise<Blob>;
   /** The camera frame nearest the sound, captured at emit time; null for a source without video (P24). */
   frame: Blob | null;
@@ -125,7 +129,10 @@ export async function startPipeline(source: LiveSource, opts: PipelineOptions = 
     if (lvl) emit("level", { levelDbfs: lvl.levelDbfs, floorDbfs: lvl.floorDbfs, at: endAt });
     for (const ev of events) {
       audioEvents++;
-      emit("audio-event", { ...base, ...ev, clip: () => engine.clip(ev.at), frame: video ? ring.nearest(ev.at) : null });
+      // A heartbeat's clip is taken now (the ring moves on); a level event's waits for its tail.
+      const held = ev.reason === "heartbeat" ? engine.activeClip(ev.at) : null;
+      const clip = ev.reason === "heartbeat" ? () => (held ? Promise.resolve(held) : Promise.reject(new Error("no audio"))) : () => engine.clip(ev.at);
+      emit("audio-event", { ...base, ...ev, clip, frame: video ? ring.nearest(ev.at) : null });
     }
   });
 

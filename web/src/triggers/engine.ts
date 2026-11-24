@@ -1,4 +1,4 @@
-import { LevelDetector, type LevelResult } from "./audioLevel";
+import { LevelDetector, rmsDbfs, type LevelResult } from "./audioLevel";
 import { BeepTracker, matchAlarmPattern } from "./beeps";
 import { TRIGGER_DEFAULTS, type TriggerConfig } from "./defaults";
 import { HeartbeatScheduler } from "./heartbeat";
@@ -8,7 +8,8 @@ import { encodeWav, PcmRing } from "./pcmRing";
 export type AlarmPattern = "t3" | "t4" | null;
 
 export type AudioEngineEvent = {
-  reason: "spike" | "sustained" | "alarm-pattern";
+  /** "heartbeat" (P77): no audio event for `audioHeartbeatSec`; its clip is `activeClip(at)`. */
+  reason: "spike" | "sustained" | "alarm-pattern" | "heartbeat";
   at: number;
   levelDbfs: number;
   floorDbfs: number;
@@ -39,6 +40,7 @@ export class TriggerEngine {
   private lastLevelEvent: AudioEngineEvent | null = null;
   private lastPatternAt = -Infinity;
   private pending: PendingClip[] = [];
+  private lastAudioEventAt: number | null = null;
 
   constructor(startAt: number, cfg: Partial<TriggerConfig> = {}) {
     this.cfg = { ...TRIGGER_DEFAULTS, ...cfg };
@@ -94,8 +96,11 @@ export class TriggerEngine {
     for (; i + this.windowLen <= buf.length; i += this.windowLen) {
       const w = buf.subarray(i, i + this.windowLen);
       const at = endAt - ((buf.length - i - this.windowLen) * 1000) / rate;
-      const ev = this.analyse(w, at);
-      if (ev) events.push(ev);
+      const ev = this.analyse(w, at) ?? this.heartbeatDue(at);
+      if (ev) {
+        this.lastAudioEventAt = at;
+        events.push(ev);
+      }
     }
     this.carry = buf.slice(i);
     this.settleClips();
@@ -112,6 +117,39 @@ export class TriggerEngine {
       this.pending.push({ at, resolve, reject });
       this.settleClips();
     });
+  }
+
+  /** P77: WAV of the loudest 5 s (clip length) of the ring up to `at`, shorter early on; null with no audio. */
+  activeClip(at: number): Blob | null {
+    const w = this.activeWindow(at);
+    return w ? encodeWav(w, this.cfg.pcmRate) : null;
+  }
+
+  private activeWindow(at: number): Float32Array | null {
+    const { clipBeforeMs, clipAfterMs, pcmRate, pcmRingSec, analysisWindowMs } = this.cfg;
+    // A little inside the ring, so rounding never reads a sample already overwritten.
+    const held = this.ring.window(at - pcmRingSec * 1000 + 100, at);
+    if (!held) return null;
+    const len = Math.round(((clipBeforeMs + clipAfterMs) * pcmRate) / 1000);
+    if (held.length <= len) return held;
+    const sq = new Float64Array(held.length + 1);
+    for (let i = 0; i < held.length; i++) sq[i + 1] = sq[i] + held[i] * held[i];
+    const step = Math.max(1, Math.round((analysisWindowMs * pcmRate) / 1000));
+    let best = 0;
+    for (let s = 0; s + len <= held.length; s += step) if (sq[s + len] - sq[s] > sq[best + len] - sq[best]) best = s;
+    return held.slice(best, best + len);
+  }
+
+  /** A heartbeat event when none fired for `audioHeartbeatSec`; the timer restarts even when the mic is silent. */
+  private heartbeatDue(at: number): AudioEngineEvent | null {
+    const c = this.cfg;
+    this.lastAudioEventAt ??= at;
+    if (at - this.lastAudioEventAt < c.audioHeartbeatSec * 1000) return null;
+    this.lastAudioEventAt = at;
+    const w = this.activeWindow(at);
+    if (!w || rmsDbfs(w) < c.heartbeatSilenceDbfs) return null;
+    const r = this.last;
+    return { reason: "heartbeat", at, levelDbfs: r?.levelDbfs ?? rmsDbfs(w), floorDbfs: r?.floorDbfs ?? rmsDbfs(w), alarmPattern: null };
   }
 
   /** The source stopped: settle waiting clips with whatever audio is held. */
