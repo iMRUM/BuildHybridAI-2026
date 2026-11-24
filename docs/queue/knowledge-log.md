@@ -1056,3 +1056,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. The quota is closed; further cloud runs need Sprint 3 (P44).
 - **Next:** new work: let custom audio rules reach the cloud when the trigger does not fire on steady ambient sound (birdsong), then re-run the P70 birdsong clips.
 - **Owner owes:** whether to queue the birdsong trigger item; which table goes into the README / Devpost.
+
+## 2026-11-24: P77 done (audio heartbeat for custom audio rules)
+
+- **What changed:** a mic with a custom audio rule sends its loudest 5 s to the cloud every 10 min when no sound event fired (not when silent), asking only its custom audio rules, stopped at half the daily cloud calls. No video clip on a heartbeat; a heartbeat "no" keeps built-in tile warnings. Harness app column and `livecap.score` model it.
+- **Result:** P70 birdsong app recall 20 % → 93 % (precision 73 %), equal to the cloud alone, offline from the saved run. P53's custom forest rows: +1 TP, +3 FP.
+- **Learned:** loudness cannot separate steady ambient sound (birdsong clips with and without birds both span −5 to −50 dBFS); the adaptive floor climbs to a steady sound in ~30 s. A heartbeat is the plain-signal answer; the harness app column for custom audio rules is exact only for steady sound.
+- **Tests:** web 1879 passed + 1 expected fail; harness 153 passed + 1 skipped; livecap 72 OK.
+- **Blockers:** none.
+- **Next:** with Sprint 3 quota (P44), re-run the P70 birdsong clips on the app path. Optional polish (deferred minors in P77's Log): show heartbeat checks in the hub table.
+- **Owner owes:** nothing new. Product call worth a look: a steady sound with a cooldown under 10 min writes an event every 10 min.

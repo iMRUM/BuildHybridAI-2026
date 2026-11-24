@@ -108,7 +108,7 @@ short label for grouping.
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
 | P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | done |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
 | P70 | [Live outdoor footage eval (recorded on the Pi, labelled on the quota)](items/P70-live-outdoor-footage-eval-recorded-on-th.md) | done |  | tools/livecap, tools/harness/liveclips, hosted:quota | D |
-| P77 | [Custom audio rules reach the cloud on steady ambient sound](items/P77-custom-audio-rules-reach-the-cloud-on-ste.md) | todo | P70 | web/src/triggers, web/src/inference/router, tools/harness/src | D |
+| P77 | [Custom audio rules reach the cloud on steady ambient sound](items/P77-custom-audio-rules-reach-the-cloud-on-ste.md) | done | P70 | web/src/triggers, web/src/inference/router, tools/harness/src | D |
 | P69 | [Custom audio rules over-fire on forest sound](items/P69-custom-audio-rules-over-fire-on-forest-sou.md) | done |  | web/src/inference/cloud, tools/harness/src, bench:harness-chrome | D |
 | P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | done |  | web/src/triggers | D |
