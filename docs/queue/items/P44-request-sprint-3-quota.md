@@ -33,3 +33,4 @@ amendments, "premise wrong" corrections.
 
 - 2026-11-21: added by `/superbrainstorming` (quota push: more eval cases, best results at the lowest price, before the quota ends Mon 2026-11-23 23:59 PT).
 - 2026-11-22: owner confirmed the Sprint 3 request was sent; waiting for the account. Next: when it arrives, point QUOTA in docs/firebase.md at the new project and run a harness smoke run on it.
+- 2026-11-24: owner confirmed again that the Sprint 3 request is sent; still waiting for the account. P77's cloud re-score of P70's birdsong clips waits on it.
