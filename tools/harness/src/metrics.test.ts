@@ -90,6 +90,10 @@ describe("app column and cost (P46)", () => {
   it("an audio clip that raised no trigger is a no in the app column", () => {
     expect(appDecision(gated("b", "baby-crying", true, true, { triggered: false, alarmPattern: null }), 0.5)).toBe("dismissed");
   });
+  it("untriggered custom audio rule is scored (P77 heartbeat)", () => {
+    expect(appDecision(gated("b", "birdsong", true, true, { triggered: false, alarmPattern: null }), 0.5)).toBe("confirmed");
+    expect(appDecision(gated("b", "birdsong", false, false, { triggered: false, alarmPattern: null }), 0.5)).toBe("dismissed");
+  });
   it("visual outcomes are unchanged", () => {
     expect(appDecision(o("v", "unattended-fire", true, ok("unattended-fire", true)), 0.5)).toBe("confirmed");
   });

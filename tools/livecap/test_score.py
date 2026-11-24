@@ -71,6 +71,13 @@ class ApplyTest(unittest.TestCase):
 
 
 class ScoreTest(unittest.TestCase):
+    def test_heartbeat_rule_ignores_untriggered_gate(self):
+        r = row("live-e", "birdsong", True, True, gate=False)
+        self.assertEqual(score.decide(r, 0.5), "dismissed")
+        self.assertEqual(score.decide(r, 0.5, {"birdsong"}), "confirmed")
+        st = score.score([r], {}, set(), heartbeat_rules={"birdsong"})[0]
+        self.assertEqual((st["tp"], st["fn"]), (1, 0))
+
     def test_counts_threshold_gate_and_errors(self):
         rows = [row("live-a", "r", True, True), row("live-b", "r", False, True),
                 row("live-c", "r", True, True, conf=0.4), row("live-d", "r", False, False),

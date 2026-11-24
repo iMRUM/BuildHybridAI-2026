@@ -3,8 +3,9 @@
 Each run row carries the oracle label it was scored against. The owner's verdicts (review.json from the Pi's review
 page) are applied as fetch applies them: Keep leaves the labels, Wrong flips the named rule (or the only rule),
 Unusable or an unnamed Wrong on a multi-rule entry drops the clip. Scoring mirrors tools/harness/src/metrics.ts,
-app column: web decide() at the rule's threshold, and an audio row whose trigger gate did not fire is dismissed.
-  python3 -m livecap.score <run.json> <review.json> <liveclips dir>   prints the per-rule markdown table
+app column: web decide() at the rule's threshold, and an audio row whose trigger gate did not fire is dismissed,
+unless the mic's heartbeat (P77) asks that rule anyway: the live set's custom audio rules (--no-heartbeat: pre-P77).
+  python3 -m livecap.score <run.json> <review.json> <liveclips dir> [--no-heartbeat]   prints the per-rule table
   python3 -m livecap.score --apply <review.json> <liveclips dir>      writes the corrections into the manifests
 """
 import json
@@ -39,11 +40,12 @@ def relabel(rows: list[dict], verdicts: dict) -> tuple[list[dict], dict]:
     return out, n
 
 
-def decide(row: dict, threshold: float) -> str:
+def decide(row: dict, threshold: float, heartbeat_rules: set[str] | frozenset = frozenset()) -> str:
+    """`heartbeat_rules` (P77): custom audio rules the mic's heartbeat asks even when the trigger did not fire."""
     res = row["result"]
     if not res.get("ok"):
         return "undecided"
-    if row.get("gate") and not row["gate"].get("triggered"):
+    if row.get("gate") and not row["gate"].get("triggered") and row["ruleId"] not in heartbeat_rules:
         return "dismissed"
     return "confirmed" if res.get("match") and res.get("confidence", 0) >= threshold else "dismissed"
 
@@ -56,7 +58,8 @@ def _pct(sorted_: list[float], p: float) -> float | None:
     return sorted_[lo] + (sorted_[hi] - sorted_[lo]) * (i - lo)
 
 
-def score(rows: list[dict], thresholds: dict, committed: set[str]) -> list[dict]:
+def score(rows: list[dict], thresholds: dict, committed: set[str],
+          heartbeat_rules: set[str] | frozenset = frozenset()) -> list[dict]:
     stats: dict[str, dict] = {}
     for r in rows:
         s = stats.setdefault(r["ruleId"], {"rule": r["ruleId"], "tp": 0, "fp": 0, "fn": 0, "tn": 0, "errors": 0,
@@ -64,7 +67,7 @@ def score(rows: list[dict], thresholds: dict, committed: set[str]) -> list[dict]
         s["pos" if r["label"] else "neg"] += 1
         s["committed" if r["clipId"] in committed else "local"] += 1
         s["cost"] += r.get("costUsd") or 0
-        d = decide(r, thresholds.get(r["ruleId"], 0.5))
+        d = decide(r, thresholds.get(r["ruleId"], 0.5), heartbeat_rules)
         if d == "undecided":
             s["errors"] += 1
             continue
@@ -131,14 +134,20 @@ def apply(review: Path, liveclips: Path) -> None:
 def main(argv: list[str]) -> None:
     if argv[0] == "--apply":
         return apply(Path(argv[1]), Path(argv[2]))
+    no_hb = "--no-heartbeat" in argv
+    argv = [a for a in argv if a != "--no-heartbeat"]
     run = json.loads(Path(argv[0]).read_text())
     verdicts = json.loads(Path(argv[1]).read_text())
-    committed = {c["id"] for c in json.loads((Path(argv[2]) / "manifest.json").read_text())["clips"]}
+    live = Path(argv[2])
+    committed = {c["id"] for c in json.loads((live / "manifest.json").read_text())["clips"]}
+    # P77: the live rules are all custom, so the mic's heartbeat asks the audio ones without a trigger.
+    custom = json.loads((live / "custom-rules.json").read_text())["rules"]
+    hb = frozenset() if no_hb else frozenset(r["id"] for r in custom if r["modality"] == "audio")
     rows, n = relabel(run["rows"], verdicts)
     th = run["meta"].get("thresholds", {})
     print(f"clips {len({r['clipId'] for r in run['rows']})}: owner reviewed {n['reviewed']}, "
-          f"labels flipped on {n['flipped']}, dropped {n['dropped']}\n")
-    print(markdown(score(rows, th, committed), th))
+          f"labels flipped on {n['flipped']}, dropped {n['dropped']}; heartbeat rules: {sorted(hb) or 'none'}\n")
+    print(markdown(score(rows, th, committed, hb), th))
 
 
 if __name__ == "__main__":
