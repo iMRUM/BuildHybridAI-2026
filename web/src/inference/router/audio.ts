@@ -2,16 +2,19 @@
 // all active audio rules on that mic. A smoke-alarm match needs the T3/T4 beep pattern
 // (P06 harness: appliance beeps and kettles fool the model). Rules cooling down on that
 // mic are left out of the call, and a sound whose rules all cool makes none (P57).
+// A heartbeat (P77) asks only the mic's custom audio rules, and stops at half the daily calls.
 import type { CooldownGate } from "../../rules/cooldown";
 import { rulesForSource } from "../../rules/merge";
 import type { Rule, Source } from "../../rules/model";
 import type { AudioTriggerEvent } from "../../triggers";
 import { TRIGGER_DEFAULTS } from "../../triggers/defaults";
 import { decide, type CloudResult, type CloudVerifier } from "../cloud";
-import { STOP_REASON, type CloudStop } from "./cap";
+import { capLimits, STOP_REASON, type CloudStop } from "./cap";
 import type { Decision } from "./stats";
 
 export const ALARM_HOLD_MS = 6_000;
+/** P77: the heartbeat stops once this share of the day's cloud calls is used. */
+export const HEARTBEAT_BUDGET_SHARE = 0.5;
 /** The engine's clip length (P55: 2 s before + 3 s after the trigger). */
 const CLIP_MS = TRIGGER_DEFAULTS.clipBeforeMs + TRIGGER_DEFAULTS.clipAfterMs;
 const KEY_TTL_MS = 60_000;
@@ -23,6 +26,8 @@ export type AudioWrite = { rule: Rule; result: Extract<CloudResult, { ok: true }
 export type AudioDeps = {
   classify: CloudVerifier["classifyAudio"];
   tryCall: (at: number) => boolean;
+  /** Cloud calls already made today (P77 heartbeat budget). */
+  callsUsed: (at: number) => number;
   /** Why the cloud is stopped (P58), for the decision log. */
   stop: (at: number) => CloudStop | null;
   cooldown: CooldownGate;
@@ -59,13 +64,18 @@ export class AudioCoordinator {
       return;
     }
 
-    const mine = rulesForSource(rules, source).filter((r) => r.modality === "audio");
+    // P77: a heartbeat is for custom rules on steady ambient sound; built-ins keep their level trigger.
+    const heartbeat = e.reason === "heartbeat";
+    const mine = rulesForSource(rules, source).filter((r) => r.modality === "audio" && (!heartbeat || r.kind === "custom"));
     if (mine.length === 0) return;
     // Kept even when nothing is asked, so a follow-up for this sound makes no call either.
     const entry: Entry = { at: e.at, pattern: e.alarmPattern, held: null };
     this.entries.set(key, entry);
 
-    const base = { at: e.at, where: "cloud" as const, kind: "audio" as const, sourceId: source.id, sourceName: source.name, room: source.room, framesSent: 0 };
+    const base = {
+      at: e.at, where: "cloud" as const, kind: "audio" as const, sourceId: source.id, sourceName: source.name, room: source.room, framesSent: 0,
+      ...(heartbeat ? { trigger: "heartbeat" as const } : {}),
+    };
     // P57: a rule cooling down on this mic would drop its event anyway, so it is not asked about.
     const audioRules = mine.filter((r) => !this.deps.cooldown.cooling(r, source.id, e.at));
     if (audioRules.length === 0) {
@@ -76,6 +86,12 @@ export class AudioCoordinator {
     const held = mine.filter((r) => !audioRules.includes(r)).map((r) => r.id);
     // The tile keeps its last verdict rather than read "nothing" into a rule nobody asked.
     const asked = held.length > 0 ? { ...base, heldRuleIds: held } : base;
+    // The heartbeat never spends the half of the day's calls the cameras and level events need.
+    // A pause or the cap says why first, as for a level event.
+    if (heartbeat && !this.deps.stop(now) && this.deps.callsUsed(now) >= capLimits().dailyCalls * HEARTBEAT_BUDGET_SHARE) {
+      this.deps.log({ ...asked, ruleIds, outcome: "skipped", latencyMs: null, reason: "heartbeat budget" });
+      return;
+    }
     if (!this.deps.tryCall(now)) {
       this.deps.log({ ...asked, ruleIds, outcome: "skipped", latencyMs: null, reason: STOP_REASON[this.deps.stop(now) ?? "limit"] });
       return;

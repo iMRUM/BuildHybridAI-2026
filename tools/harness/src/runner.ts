@@ -32,7 +32,7 @@ export async function runConfigWith(cfg: RunConfig, d: RunDeps): Promise<SweepRe
   const quotaClosed = () => d.onQuota && !quotaOpen(d.now());
   if (!(cfg.model in PRICES)) return record(false, `no price for ${cfg.model} in pricing.ts`);
   if (quotaClosed()) {
-    d.onProgress(rows, cost, "Quota closed at Mon 2026-11-23 23:59 PT: no more calls on the quota project.");
+    d.onProgress(rows, cost, "Quota closed at Sun 2026-11-22 23:59 PT (Mon 00:00 PT): no more calls on the quota project.");
     return record(false, "quota closed");
   }
   if (d.prepare) {
@@ -48,7 +48,7 @@ export async function runConfigWith(cfg: RunConfig, d: RunDeps): Promise<SweepRe
       return record(false, "stopped");
     }
     if (quotaClosed()) {
-      d.onProgress(rows, cost, "Quota closed at Mon 2026-11-23 23:59 PT: no more calls on the quota project.");
+      d.onProgress(rows, cost, "Quota closed at Sun 2026-11-22 23:59 PT (Mon 00:00 PT): no more calls on the quota project.");
       return record(false, "quota closed");
     }
     if (!d.budget.canAfford(estimateJobUsd(job, cfg.model))) {

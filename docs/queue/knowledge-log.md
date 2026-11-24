@@ -910,3 +910,166 @@ Dated entries, newest last. Grep, do not read whole.
 - **Learned:** the Pi review files (`~/hearthguard-review/queue.json`, `review.json`) are shared by P45 and P53, and `sync.sh gen` overwrites the Pi's `prompts.json` with the calling branch's, dropping the other item's batches from the page (verdicts survive, keyed by id). Filter by prompt source before applying a review. `sync.sh fetch` copies every kept clip on the Pi, other items' included.
 - **Blockers:** none. **Owner owes:** nothing for P45.
 - **Next:** P46 (cost/quality sweep) and P47 (beep filter) now have enough cases to compare on; glass-breaking and smoke-alarm recall are the first targets. The harness scores fire-attended only on fire clips, so its 38 negatives are unused (possible P46/P48 follow-up).
+## 2026-11-22: P53 done (custom-rule eval beyond the home)
+
+- **What changed:** 8 custom rules beyond the home (turtle-hatched, dangerous-waves, wildfire-smoke, animal-in-field, flooding, plants-wilting, chainsaw-forest, frogs-calling) with 448 generated clips in the harness (249 owner-kept, 199 trusted after a sample check), scored on the quota with gemini-3.5-flash-lite: visual rules 73-100 % precision, 79-100 % recall; audio rules weak on flash-lite (49-59 % precision), better on gemini-3.8-flash (72-76 %). Full table in P53's Log, ready for the README/Devpost accuracy section.
+- **Learned:** the harness hides-tab bug (fixed on this branch) made a whole visual run error out silently; check the errors column before trusting a run. The Pi's review queue mixes P45 and P53 entries, so `apply_review.py` now ignores entries whose prompts live on another branch, and `--write` must not be run blind on a branch that is not the queue's owner (it pulls in the other item's clips).
+- **Blockers:** none. The Pi loop keeps generating round 3 until Mon 2026-11-23 09:00 PT, then revokes its quota login; nothing more from it is needed for P53.
+- **Next:** put the table in the README and Devpost accuracy section. Audio custom rules (frogs, chainsaw) over-fire on generic forest audio; a prompt or model change for custom audio rules is a candidate item.
+- **Owner owes:** nothing for P53. `tools/clipgen/review/review.json` on this branch holds P45 verdicts too (copied from the Pi); if P45's branch conflicts on it, take the newer Pi copy.
+
+## 2026-11-23: P43 done (design audit and polish pass)
+
+- **What changed:** every audit, carried and critique finding is fixed or rejected with a reason (`docs/design/p43/findings.md`); generated SVG empty states, two painted illustrations and two quiet phone UI sounds shipped (brief §1 amended); hub is dark before first paint; Household Remove/Revoke have an 8 s Undo; `useHousehold` is live; rules editor guards unsaved changes. Hosting deployed to `hearthguard-2026`.
+- **Tests:** web 1701 passed + 1 expected fail; build ok; mediagen 33 OK; contrast 57/57 PASS.
+- **Learned:** on the quota project Gemini text models (`gemini-3.8-flash`) answer only on the **global** Vertex endpoint; `us-central1` and every `*-pro` id return 404; the image model 429s often when other jobs share the quota. A 3 min/screenshot Gemini critique is a useful second critic but most of its findings repeat the brief back or misread a screenshot: verify each one.
+- **For P19 (video):** the look is frozen: first screen has the lamplit hallway; the empty hub shows the lantern picture; "Seen it" plays a soft chime on the phone (UI sounds switch at the foot of Alerts). Screenshots in `docs/design/p43/after/`.
+- **Blockers:** none. **Owner owes:** nothing.
+- **Deferred minors (not queued):** see the P43 item Log (svg banned-tag list, tile age window, escalation box reload, silent unmount commit, Undo focus, remote-edit dirty flag).
+
+- 2026-11-23: the Sprint 2 quota (`fbailogic26vrt-3058`) ended Sun 2026-11-22 23:59 PT (Mon 00:00 PT), not Mon 23:59 PT; the lab account was revoked on the laptop and the Pi on 2026-11-23. The harness `QUOTA_ENDS_MS` now matches.
+
+## 2026-11-23: P71 done (stream URL sources)
+
+- **What changed:** Add source has one "Stream URL" field. RTSP, RTMP, HTTP-FLV, MJPEG and HLS without CORS go through the local go2rtc, registered at runtime over its WebSocket API (in memory, no YAML). HLS/MP4/WebM with CORS play directly in Chrome, even with go2rtc stopped. URLs stay in browser storage only; Firestore docs unchanged; no rules change or deploy. Test publishers: `tools/go2rtc/publish.sh [--rtmp]`, `tools/go2rtc/serve-hls.sh [--no-cors]`.
+- **Learned:** go2rtc 1.9.15's `POST /api/webrtc` accepts only configured stream names (404 for a URL); `/api/ws` creates streams from a URL in memory; `PUT /api/streams` writes to the config file, so never use it with credentials. Chrome 158 plays HLS natively and `captureStream` works on it. The hosted https app reached `http://localhost:1984` with no prompt in the lab profile (it may have granted access before).
+- **Tests:** web 1749 passed + 1 expected fail; tsc clean. Live: RTSP, RTMP and relayed HLS each fired cloud-confirmed fire; direct HLS with go2rtc stopped too; the start hint shows when go2rtc is down.
+- **Blockers:** none. **Owner owes:** nothing.
+- **Candidate follow-up:** go2rtc's `api.origin: "*"` (from P17) lets any page call go2rtc, which now holds pasted camera URLs while it runs; tighten the origin to the hub's origins, or document it. Deferred minors are in P71's Log.
+
+## 2026-11-23: P73 done (go2rtc origin guard)
+
+- **What changed:** `tools/go2rtc/run.sh` now starts go2rtc on an internal port (127.0.0.1:11984) behind `tools/go2rtc/guard.py` on 127.0.0.1:1984.
+  - Only the hub's web origins may call it (dev 5173/5177, hosted `web.app`/`firebaseapp.com`, plus `GO2RTC_ALLOWED_ORIGINS`).
+  - Other sites get 403, including Origin-less `<img>`/no-cors/link requests, caught by `Sec-Fetch-Site`.
+  - DNS-rebinding names and `0.0.0.0` get 421.
+  - Local tools with no Origin still pass. The hub's code is unchanged.
+- **Learned:**
+  - go2rtc 1.9.15's `api.origin` is all or nothing.
+  - go2rtc GET endpoints (`/api/frame.jpeg?src=…`) create sources, including `exec:`, so blocking cross-origin fetches alone is not enough.
+  - Chrome sends no Sec-Fetch-* to non-trustworthy origins, so a Host check is needed against DNS rebinding.
+  - Chrome's local-network permission prompt appears for a public site calling localhost.
+  - go2rtc's own page now opens by typed address or bookmark, not from links on other sites.
+- **Tests:** guard 16/16; web 1749 passed + 1 expected fail. Live: dev and hosted hub OK through the guard; a foreign origin was refused on every path.
+- **Blockers:** none. **Owner owes:** nothing. **Note:** anyone running go2rtc must now use `tools/go2rtc/run.sh` (or run `guard.py` beside go2rtc on Windows); the hub still calls `http://localhost:1984`.
+
+## 2026-11-23: P72 done (bounding-box overlay)
+
+- **What changed:**
+  - Hub tiles have an opt-in **Show boxes** toggle (per source, in localStorage, off by default).
+  - With it on, the cloud fire confirm and cloud-vision checks that already run also return Gemini `box_2d` boxes (rule things plus people). The tile draws them over the video with "cloud · N s ago".
+  - With it off, prompts, schemas and call counts are unchanged, and tests check this.
+  - Boxes never reach Firestore.
+  - `web/src/noMlDeps.test.ts` fails on any detector library.
+- **Learned:**
+  - Gemini Nano (Chrome Prompt API) names things correctly but cannot place boxes (spike: off target or whole-frame), so boxes are cloud-only.
+  - `gemini-3.5-flash-lite` boxes line up on the tree fire and the candle+person clip (`docs/evidence/p72/`).
+- **Tests:** web 1803 passed + 1 expected fail; harness 124 passed. **Cost:** 2 billed calls.
+- **Deferred minors** (from the final review):
+  - Before the video size is known, boxes are placed by plain percentages, which ignores the cover crop.
+  - A box decision can fall out of the 200-entry router log, and the caption then says "none yet".
+  - The off-path tests compare the default against `{boxes:false}`, not a pinned pre-P72 snapshot.
+  - The harness `/save-p72` middleware has no try/catch around the path decode and no body-size limit.
+  - The toggle is in the tile actions, not the header.
+  - The person-box colour is a literal, not a token.
+- **Blockers:** none.
+- **Owner owes:** nothing. Optional follow-ups: boxes in event snapshots and alerts (left out on purpose), and a cat clip if CC0 footage turns up.
+
+## 2026-11-23: P74 done (boxes in event snapshots and alerts)
+
+- **What changed:**
+  - When a hub tile's **Show boxes** toggle is on, the cloud's boxes ride on the event's cloud verdict (`cloud.boxes`), in the write that already happens.
+  - The alert page (on the phone and in the alerts view) draws them over the snapshot.
+  - With the toggle off, prompts, calls, events and verdicts are unchanged.
+  - Seen on the Pixel 7a. Evidence: `docs/evidence/p74/`.
+- **Learned (matters for later items):**
+  - `firestore.rules` event writes sit near Firestore's limit of **1000 expressions per request**. One box stored as a map, checked field by field, went over it.
+  - So `cloud.boxes` is one encoded string checked by one regex (`web/src/rules/boxCodec.ts`).
+  - Labels drop emoji: 8 emoji labels went over the limit too, while 8 labels of 24 CJK characters pass.
+  - **Any later item that adds checks to event writes should probe the limit first.** The rules test `accepts the widest boxes, then the snapshot path, a primary ack and a secondary ack` is the canary.
+  - The rules suite's 10 s `beforeAll` can time out when the laptop is busy (load ~28 from another project). If it does, run it under `emulators:exec` with `--hookTimeout 60000`.
+- **Also fixed:** alert snapshots got `height: auto`. The `height=720` attribute had stretched them on phones.
+- **Tests:** unit 1821 passed, plus 1 expected fail. Rules 174 passed. **Cost:** 2 billed confirms.
+- **Deferred minors:**
+  - a router test for two rules on one cloud-vision frame, and for a dismissed confirm with boxes;
+  - the caption and aria-label are said twice to screen readers;
+  - the snapshot `<img>` is duplicated in AlertDetail.
+- **Blockers:** none.
+- **Owner owes:** nothing.
+  - Push is still off on the Pixel ("No phone got this alert"). Turn it on before filming (P19).
+  - The Pixel is now signed in as iMRUM.
+
+## 2026-11-23: P69 closed without shipping (custom audio rules over-fire)
+
+- **What changed:** no app behaviour. One mislabelled frog positive (`gen-p53-frogs-calling-p3-0`, no frogs) was dropped from the P53 set. The accuracy report now states the custom-audio limit and the two prompts that were tried.
+- **Learned:**
+  - Custom audio rules on flash-lite fire on similar sounds (chainsaw 60/92, frogs 51/96), and prompt wording does not move flash-lite.
+  - Describe-first (v8) on `gemini-3.8-flash` removes the false alarms (94-100% precision), but the model names most real frog calls as birds, ducks or a cat (recall 42%).
+  - The quota project's 429s came from App Check token fetches, and describe-first doubles the call rate. Any later sweep needs pacing or a retry.
+  - Prompts v7/v8 and the harness `customAudioWith` option stay in the code, unused by the app.
+- **Blockers:** none.
+- **Next:** none for custom audio before submission. The demo video and judge path (P14, P38) matter more.
+- **Owner owes:** nothing.
+
+## 2026-11-23: P75 done (P72/P74 review minors)
+
+- **What changed:**
+  - Hub tiles draw boxes only once the video is measured; the alert snapshot keeps percentage placement.
+  - The tile's latest boxes no longer vanish when the router's 200-entry log rolls over.
+  - The boxes toggle sits in the tile header; on tiles under 360px it drops to its own line.
+  - Box coordinates with a leading zero (`0100`) are refused by the codec and `firestore.rules` (**deployed** to `hearthguard-2026`).
+  - The boxes-off prompt and schemas are pinned against the pre-P72 text; `/save-p72` returns 400 on a bad path and 413 over 5 MB; the alert image renders once; screen readers hear "Boxes from the cloud check" once.
+- **Learned:**
+  - The rules were deployed from the branch before merge. Until P75 is on `master`, a rules deploy from `master` would bring back the looser regex (safe, but undoes point 10).
+  - A `container-type` on `.tile` would make it the containing block for its positioned media; P75 put the container on `.tile-info` instead.
+- **Tests:** web 1852 passed + 1 expected fail; harness 136 passed + 1 skipped; rules 175 passed.
+- **Deferred minors** (final review):
+  - A cloud call still running when a source detaches re-records its latest boxes (the tile's session check hides them).
+  - An unmeasured live video shows "cloud · N s ago" with no boxes, and no tile-level test pins it.
+  - Under 360px the source name is hidden on every tile, including audio-only tiles with no toggle.
+  - The `firestore.rules` header comment does not say "no leading zero".
+  - With the overlay hidden from screen readers, box labels (flame, person) are not read out.
+  - The harness `/save` and `/repo` middlewares still decode paths unguarded.
+- **Blockers:** none.
+- **Next:** merge P75 soon, so `master` carries the deployed rules.
+- **Owner owes:** nothing.
+
+## 2026-11-23: P76 done (P75 review minors)
+
+- **What changed:**
+  - A cloud call still running when its source detaches (or its boxes toggle goes off) no longer records the tile's latest boxes.
+  - Captions name the boxes: hub tile "cloud · flame, person · 12 s ago", alert "Boxes from the cloud check: flame, person". Screen readers now hear the labels.
+  - The narrow-tile rule (under 360px) only applies to tiles with the boxes toggle, so audio-only tiles keep their source name.
+  - `firestore.rules` header comment says "no leading zero" (comment only, not deployed).
+  - Harness `/save` and `/repo` no longer throw on a malformed `%` escape.
+- **Tests:** web 1862 passed + 1 expected fail; harness 143 passed + 1 skipped; rules 175 passed.
+- **Deferred minors (not queued):** router box check is per source id, not per attachment (a detach and re-attach mid-call records old boxes; the tile hides them); the CSS test pins only the `.tile-name` scope; a label with a comma reads as two labels.
+- **Blockers:** none.
+- **Next:** nothing queued from this item.
+- **Owner owes:** nothing. Worth a glance on the Pixel: the longer hub caption wraps on narrow tiles.
+
+## 2026-11-24: P70 done (live outdoor footage eval)
+
+- **What changed:**
+  - The Pi recorded 21 live streams plus Wikimedia Commons videos and 27 public-domain still cams for 10 custom rules; 3,796 clips cut, 3,793 labelled on the quota by gemini-3.1-pro-preview before the Sun 23:58 PT cutoff (quota login revoked on the Pi).
+  - Final run (gemini-3.5-flash-lite, prompt v5): 682 rows over 665 clips, 0 errors, $1.48 over three merged runs. `docs/evidence/runs/2026-11-23-p70-final-quota.json`.
+  - Owner reviewed all 139 disagreements and 31 sampled clips (181 verdicts, `docs/evidence/runs/2026-11-24-p70-owner-review.json`). `tools/livecap/livecap/score.py` rescores the run offline with them and corrects the liveclips manifests (`--apply`).
+  - Per-rule table (P70 item Log): night-scene 100/100, bird-at-feeder 94/100, people-on-beach 92/85, bees-at-hive 88/65, animal-at-waterhole 86/83, bird-on-nest 75/97, snow-or-rain 100/31, bear-in-river 69/86, boat-in-view 66/96, birdsong 73/20 (app) or 73/93 (cloud alone).
+  - Only free-license, non-YouTube clips are committed (83, now 82); the rest are scored only.
+- **Learned:**
+  - The app's audio trigger fired on only 13 of 69 birdsong clips, so the app column's birdsong recall is 20 % while the cloud alone gets 93 %. Custom audio rules for continuous ambient sounds need a trigger path that the loudness/onset gate does not block.
+  - Two runs side by side on one App Check debug token hit 429s on 537 calls; run quota harness configs one at a time.
+- **Tests:** harness 152 passed + 1 skipped; livecap 71 passed.
+- **Blockers:** none. The quota is closed; further cloud runs need Sprint 3 (P44).
+- **Next:** new work: let custom audio rules reach the cloud when the trigger does not fire on steady ambient sound (birdsong), then re-run the P70 birdsong clips.
+- **Owner owes:** whether to queue the birdsong trigger item; which table goes into the README / Devpost.
+
+## 2026-11-24: P77 done (audio heartbeat for custom audio rules)
+
+- **What changed:** a mic with a custom audio rule sends its loudest 5 s to the cloud every 10 min when no sound event fired (not when silent), asking only its custom audio rules, stopped at half the daily cloud calls. No video clip on a heartbeat; a heartbeat "no" keeps built-in tile warnings. Harness app column and `livecap.score` model it.
+- **Result:** P70 birdsong app recall 20 % → 93 % (precision 73 %), equal to the cloud alone, offline from the saved run. P53's custom forest rows: +1 TP, +3 FP.
+- **Learned:** loudness cannot separate steady ambient sound (birdsong clips with and without birds both span −5 to −50 dBFS); the adaptive floor climbs to a steady sound in ~30 s. A heartbeat is the plain-signal answer; the harness app column for custom audio rules is exact only for steady sound.
+- **Tests:** web 1879 passed + 1 expected fail; harness 153 passed + 1 skipped; livecap 72 OK.
+- **Blockers:** none.
+- **Next:** with Sprint 3 quota (P44), re-run the P70 birdsong clips on the app path. Optional polish (deferred minors in P77's Log): show heartbeat checks in the hub table.
+- **Owner owes:** nothing new. Product call worth a look: a steady sound with a cooldown under 10 min writes an event every 10 min.

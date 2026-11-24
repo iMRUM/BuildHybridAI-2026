@@ -4,6 +4,8 @@ import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import type { CloudConfig } from "./config";
 import type { Frame, VisualInput } from "./types";
+import { BOX_PROMPT } from "./boxes";
+import { CLOUD_PROMPTS } from "./prompts";
 import { classifyError, cloudFramesFor, costKindOf, createCloudVerifier, thinkingLevelFor, withThinkingFallback, type ModelCall } from "./verifier";
 
 const rule = (id: string): Rule => BUILTINS.find((b) => b.id === id)!;
@@ -67,6 +69,25 @@ describe("verifyVisual", () => {
     const call = fake(async () => ({ text: "not json", usage }));
     const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]));
     expect(r).toMatchObject({ ok: false, reason: "invalid_response", usage });
+  });
+
+  it("sends today's prompt and schema without the box option (P72)", async () => {
+    const call = fake(async () => ({ text: reply(), usage }));
+    const input = visual([frame(0)]);
+    const r = await createCloudVerifier({ call, config }).verifyVisual(input);
+    expect(call.mock.calls[0][0].prompt).toBe(CLOUD_PROMPTS[1].visual(input));
+    expect(call.mock.calls[0][0].prompt).not.toContain(BOX_PROMPT);
+    expect(JSON.stringify(call.mock.calls[0][0].schema)).not.toContain("box_2d");
+    expect(r).not.toHaveProperty("boxes");
+  });
+
+  it("asks for and returns boxes with the box option (P72)", async () => {
+    const box = { label: "flame", box_2d: [100, 100, 300, 300] };
+    const call = fake(async () => ({ text: reply({ boxes: [box], people: [] }), usage }));
+    const r = await createCloudVerifier({ call, config }).verifyVisual(visual([frame(0)]), { boxes: true });
+    expect(call.mock.calls[0][0].prompt.endsWith(BOX_PROMPT)).toBe(true);
+    expect(JSON.stringify(call.mock.calls[0][0].schema)).toContain("box_2d");
+    expect(r).toMatchObject({ ok: true, boxes: [{ label: "flame", box: [100, 100, 300, 300], kind: "rule", ruleId: "unattended-fire" }] });
   });
 
   it("resolves with timeout when the call hangs", async () => {
@@ -188,6 +209,98 @@ describe("thinking override (P46)", () => {
     });
     const schema = JSON.parse(JSON.stringify(call.mock.calls[0][0].schema));
     expect(schema.properties.source).toBeDefined();
+  });
+
+  describe("prompt v8 describe-first (P69)", () => {
+    const clip = { mimeType: "audio/wav", data: "A", durationMs: 5000 };
+    const frogs = { ...rule("smoke-alarm"), kind: "custom", id: "frogs-calling", detect: "Frogs are calling" } as Rule;
+    const v8 = { ...config, promptVersion: 8 };
+    const verdict = (ruleId: string, match: boolean) => ({ ruleId, match, confidence: match ? 0.9 : 0.05, alertText: match ? "x" : "", note: "n" });
+    const audioReply = JSON.stringify({ sounds: "crickets chirping, wind", results: [verdict("smoke-alarm", false), verdict("glass-breaking", false)] });
+    const textReply = JSON.stringify({ results: [verdict("frogs-calling", false)] });
+
+    it("built-ins only: one call with v5's text and schema", async () => {
+      const call = fake(async () => ({ text: JSON.stringify({ results: [verdict("smoke-alarm", false)] }), usage }));
+      await createCloudVerifier({ call, config: v8 }).classifyAudio({ rules: [rule("smoke-alarm")], clip, room: "Kitchen", sourceName: "Mic" });
+      const call5 = fake(async () => ({ text: JSON.stringify({ results: [verdict("smoke-alarm", false)] }), usage }));
+      await createCloudVerifier({ call: call5, config: { ...config, promptVersion: 5 } }).classifyAudio({ rules: [rule("smoke-alarm")], clip, room: "Kitchen", sourceName: "Mic" });
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(call.mock.calls[0][0].prompt).toBe(call5.mock.calls[0][0].prompt);
+      expect(JSON.stringify(call.mock.calls[0][0].schema)).toBe(JSON.stringify(call5.mock.calls[0][0].schema));
+    });
+
+    it("mixed: audio call then a text-only match call; results in input order with summed usage and latency", async () => {
+      const now = vi.spyOn(performance, "now");
+      for (const t of [0, 100, 1000, 1030]) now.mockReturnValueOnce(t);
+      const call = fake(async (req) =>
+        req.parts.length ? { text: audioReply, usage } : { text: textReply, usage: { inputTokens: 200, outputTokens: 20 } },
+      );
+      const out = await createCloudVerifier({ call, config: v8 }).classifyAudio({
+        rules: [rule("smoke-alarm"), frogs, rule("glass-breaking")],
+        clip,
+        room: "Forest",
+        sourceName: "Mic",
+      });
+      now.mockRestore();
+      expect(call).toHaveBeenCalledTimes(2);
+      const [a, b] = call.mock.calls.map((c) => c[0]);
+      expect(a.parts).toHaveLength(1);
+      expect(a.prompt).not.toContain("Frogs are calling");
+      expect(b.parts).toEqual([]);
+      expect(b.prompt).toContain("crickets chirping, wind");
+      expect(JSON.parse(JSON.stringify(b.schema)).properties.results.items.properties.ruleId.enum).toEqual(["frogs-calling"]);
+      expect(out.map((r) => r.ruleId)).toEqual(["smoke-alarm", "frogs-calling", "glass-breaking"]);
+      expect(out.every((r) => r.ok)).toBe(true);
+      expect(out[0].usage).toEqual({ inputTokens: 1200, outputTokens: 70 });
+      expect(out.slice(1).map((r) => r.usage)).toEqual([null, null]);
+      expect(out[0].latencyMs).toBe(100);
+      expect(out[1].latencyMs).toBe(130);
+    });
+
+    it("a failed audio call fails every rule", async () => {
+      const call = fake(async () => {
+        throw new Error("quota exceeded 429");
+      });
+      const out = await createCloudVerifier({ call, config: v8 }).classifyAudio({ rules: [rule("smoke-alarm"), frogs], clip, room: "Forest", sourceName: "Mic" });
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(out.map((r) => [r.ruleId, r.ok])).toEqual([
+        ["smoke-alarm", false],
+        ["frogs-calling", false],
+      ]);
+    });
+
+    it("a failed text call fails only the custom rules", async () => {
+      const call = fake(async (req) => {
+        if (req.parts.length) return { text: JSON.stringify({ sounds: "beeping", results: [verdict("smoke-alarm", true)] }), usage };
+        throw new Error("network unavailable");
+      });
+      const out = await createCloudVerifier({ call, config: v8 }).classifyAudio({ rules: [rule("smoke-alarm"), frogs], clip, room: "Forest", sourceName: "Mic" });
+      expect(out.map((r) => [r.ruleId, r.ok])).toEqual([
+        ["smoke-alarm", true],
+        ["frogs-calling", false],
+      ]);
+    });
+
+    it("custom-only: the audio schema asks for sounds without results", async () => {
+      const call = fake(async (req) => (req.parts.length ? { text: JSON.stringify({ sounds: "frogs croaking" }), usage } : { text: JSON.stringify({ results: [verdict("frogs-calling", true)] }), usage }));
+      const out = await createCloudVerifier({ call, config: v8 }).classifyAudio({ rules: [frogs], clip, room: "Forest", sourceName: "Mic" });
+      const schema = JSON.parse(JSON.stringify(call.mock.calls[0][0].schema));
+      expect(schema.properties.sounds).toBeDefined();
+      expect(schema.properties.results).toBeUndefined();
+      expect(out[0]).toMatchObject({ ok: true, ruleId: "frogs-calling", match: true });
+    });
+  });
+
+  it("prompt v7 asks for a sound source only when a custom audio rule is in the call (P69)", async () => {
+    const call = fake(async () => ({ text: JSON.stringify({ source: "frogs", results: [] }), usage }));
+    const v = createCloudVerifier({ call, config: { ...config, promptVersion: 7 } });
+    const clip = { mimeType: "audio/wav", data: "A", durationMs: 5000 };
+    const frogs: Rule = { ...rule("smoke-alarm"), kind: "custom", id: "frogs-calling", detect: "Frogs are calling" } as Rule;
+    await v.classifyAudio({ rules: [rule("smoke-alarm"), frogs], clip, room: "Forest", sourceName: "Mic" });
+    await v.classifyAudio({ rules: [rule("smoke-alarm")], clip, room: "Kitchen", sourceName: "Mic" });
+    const [mixed, builtinOnly] = call.mock.calls.map((c) => JSON.parse(JSON.stringify(c[0].schema)));
+    expect(mixed.properties.source).toBeDefined();
+    expect(builtinOnly.properties.source).toBeUndefined();
   });
 });
 

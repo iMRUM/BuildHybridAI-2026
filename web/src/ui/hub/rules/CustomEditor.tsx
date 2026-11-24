@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import {
   MAX_DETECT,
@@ -41,6 +41,7 @@ export function CustomEditor({
   writer,
   onPreviewSpeak,
   onDone,
+  onDirty,
 }: {
   rule: CustomRule | null;
   repo: RulesRepo;
@@ -52,6 +53,8 @@ export function CustomEditor({
   writer?: (sentence: string) => Promise<WriteResult>;
   onPreviewSpeak?: (text: string) => void;
   onDone: () => void;
+  /** Tells the drawer whether leaving now would lose changes (P43). */
+  onDirty?: (dirty: boolean) => void;
 }) {
   const initial = rule ? toInput(rule) : newDraft();
   const [d, setD] = useState<CustomRuleInput>(initial);
@@ -72,6 +75,8 @@ export function CustomEditor({
   const patch: Partial<CustomRuleInput> = {};
   if (rule) for (const k of KEYS) if (!same(draft[k], initial[k])) (patch as Record<string, unknown>)[k] = draft[k];
   const canSave = valid && !busy && (rule === null || Object.keys(patch).length > 0);
+  const dirty = KEYS.some((k) => !same(draft[k], initial[k])) || cooldown !== String(initial.cooldownSec) || describe.trim() !== "";
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
 
   const set = (p: Partial<CustomRuleInput>) => setD((x) => ({ ...x, ...p }));
   const setDetect = (detect: string) => set(nameTouched ? { detect } : { detect, name: nameFromDetect(detect) });
@@ -118,10 +123,10 @@ export function CustomEditor({
       {rule === null && writer && (
         <div className="field rule-describe">
           <label htmlFor="rule-describe">Describe it in your own words</label>
-          <textarea
+          <textarea name="describe" autoComplete="off"
             id="rule-describe"
             maxLength={MAX_SENTENCE_CHARS}
-            placeholder="Tell me if the dog gets on the sofa"
+            placeholder="Tell me if the dog gets on the sofa…"
             value={describe}
             onChange={(e) => setDescribe(e.target.value)}
           />
@@ -147,10 +152,10 @@ export function CustomEditor({
       )}
       <div className="field">
         <label htmlFor="rule-detect">What should Hearthguard watch for?</label>
-        <textarea
+        <textarea name="detect" autoComplete="off"
           id="rule-detect"
           maxLength={MAX_DETECT}
-          placeholder="A cat on the kitchen counter"
+          placeholder="A cat on the kitchen counter…"
           value={d.detect}
           aria-invalid={show("detect") ? true : undefined}
           onChange={(e) => setDetect(e.target.value)}
@@ -175,14 +180,14 @@ export function CustomEditor({
         </div>
         <p className="field-hint">
           {d.modality === "visual"
-            ? "Cameras are checked on this laptop by Gemini Nano. Frames stay home."
+            ? <span translate="no">Cameras are checked on this laptop by Gemini Nano. Frames stay home.</span>
             : "Sounds are checked in the cloud when a mic hears something."}
         </p>
       </fieldset>
 
       <div className="field">
         <label htmlFor="rule-name">Name</label>
-        <input
+        <input name="ruleName" autoComplete="off"
           id="rule-name"
           value={d.name}
           aria-invalid={show("name") ? true : undefined}
@@ -208,7 +213,7 @@ export function CustomEditor({
       <div className="rule-form-more">
         <div className="field">
           <label htmlFor="rule-severity">Severity</label>
-          <select id="rule-severity" value={d.severity} onChange={(e) => set({ severity: e.target.value as Severity })}>
+          <select name="severity" autoComplete="off" id="rule-severity" value={d.severity} onChange={(e) => set({ severity: e.target.value as Severity })}>
             {SEVERITIES.map((s) => (
               <option key={s} value={s}>
                 {s[0].toUpperCase() + s.slice(1)}
@@ -218,7 +223,7 @@ export function CustomEditor({
         </div>
         <div className="field">
           <label htmlFor="rule-cooldown">Cooldown (seconds)</label>
-          <input
+          <input name="cooldownSec" inputMode="numeric" autoComplete="off"
             id="rule-cooldown"
             type="number"
             min={0}

@@ -4,7 +4,7 @@
   python3 tools/clipgen/generate.py [--dry-run] [--force] [--deliver DIR] [name ...]
 
 Writes tools/clipgen/.out/<name>.mp4 with the audio stripped (kind "audio": <name>.mp3, the
-soundtrack only). Refuses to call the quota after 2026-11-23 23:59 PT (P45) unless --i-know-its-billed. --deliver DIR copies each clip
+soundtrack only). Refuses to call the quota after 2026-11-22 23:59 PT (P45) unless --i-know-its-billed. --deliver DIR copies each clip
 to DIR/assets/.cache/owner/<name>.mp4 (P04's owner-footage folder). Existing outputs are
 skipped unless --force, so a rerun never pays twice. Exits 0 only if every named clip exists.
 """
@@ -20,6 +20,8 @@ CURL = os.environ.get("CLIPGEN_CURL", "curl")
 TOKEN_CMD = os.environ.get("CLIPGEN_TOKEN_CMD", "gcloud auth print-access-token --configuration hearthguard-quota")
 POLL_S = float(os.environ.get("CLIPGEN_POLL_S", "10"))
 MAX_POLLS = int(os.environ.get("CLIPGEN_MAX_POLLS", "90"))
+RETRIES = int(os.environ.get("CLIPGEN_RETRIES", "4"))  # after a 429
+BACKOFF_S = float(os.environ.get("CLIPGEN_BACKOFF_S", "30"))
 MODEL = os.environ.get("CLIPGEN_MODEL", "veo-3.1-fast-generate-001")
 # Checked on the quota project 2026-11-21 (P45): the Gemini 3 image previews are not served there.
 STILL_MODEL = os.environ.get("CLIPGEN_STILL_MODEL", "gemini-2.5-flash-image")
@@ -27,7 +29,7 @@ TTS_MODEL = os.environ.get("CLIPGEN_TTS_MODEL", "gemini-3.1-flash-tts-preview")
 PROJECT = os.environ.get("CLIPGEN_PROJECT", "fbailogic26vrt-3058")
 REGION = "us-central1"
 # The Sprint 2 quota is free only until this moment; later calls are billed (P45).
-DEADLINE = datetime(2026, 11, 23, 23, 59, 59, tzinfo=ZoneInfo("America/Los_Angeles"))
+DEADLINE = datetime(2026, 11, 22, 23, 59, 59, tzinfo=ZoneInfo("America/Los_Angeles"))
 SCREEN_TERMS = ("screens", "television", "phone")
 TEXT_TERMS = ("text", "captions", "subtitles", "signage", "printed labels")
 SETUP_HINT = ("no access token. Sign in once: gcloud auth login --no-launch-browser "
@@ -55,9 +57,35 @@ BILLED_OK = False  # set by --i-know-its-billed
 
 def check_deadline(t: datetime) -> None:
     if t > DEADLINE and not BILLED_OK:
-        err("refusing: the quota ends 2026-11-23 23:59 PT and later calls are billed "
+        err("refusing: the quota ends 2026-11-22 23:59 PT and later calls are billed "
             "(pass --i-know-its-billed to send anyway)")
         raise SystemExit(3)
+
+
+def check_stop(t: datetime) -> None:
+    """CLIPGEN_STOP_AT (ISO 8601): the autonomous Pi loop's own cutoff (P53). --i-know-its-billed does not bypass it."""
+    raw = os.environ.get("CLIPGEN_STOP_AT")
+    if raw and t >= datetime.fromisoformat(raw.replace("Z", "+00:00")):
+        err(f"refusing: stop time reached ({raw})")
+        raise SystemExit(3)
+
+
+def check_disk(path: Path) -> None:
+    """CLIPGEN_MIN_FREE_GB: refuse before a request when the output disk is this close to full (P53)."""
+    raw = os.environ.get("CLIPGEN_MIN_FREE_GB")
+    if not raw:
+        return
+    path.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(path).free / 1e9
+    if free < float(raw):
+        err(f"refusing: disk floor reached ({free:.1f} GB free, floor {raw} GB)")
+        raise SystemExit(4)
+
+
+def check_all(t: datetime) -> None:
+    check_deadline(t)
+    check_stop(t)
+    check_disk(OUT)
 
 
 def negative_prompt(spec: dict, clip: dict) -> str:
@@ -115,8 +143,18 @@ class Vertex:
                 f"/locations/{REGION}/publishers/google/models/{model}")
 
     def call(self, endpoint: str, body: dict, model: str = MODEL) -> dict:
+        """One request; a 429 (rate limit) is retried RETRIES times after BACKOFF_S, 2*BACKOFF_S, ... (P53)."""
+        for attempt in range(RETRIES + 1):
+            resp = self.send(endpoint, body, model)
+            e = resp.get("error") or {}
+            if not (e.get("code") == 429 or e.get("status") == "RESOURCE_EXHAUSTED") or attempt == RETRIES:
+                return resp
+            time.sleep(BACKOFF_S * (attempt + 1))
+        return resp
+
+    def send(self, endpoint: str, body: dict, model: str) -> dict:
         if endpoint != "fetchPredictOperation":
-            check_deadline(now())
+            check_all(now())
         req = self.work / "req.json"
         req.write_text(json.dumps(body))
         r = subprocess.run([CURL, "-sS", "-X", "POST", "-H", f"Authorization: Bearer {self.token}",
@@ -263,7 +301,7 @@ def main() -> int:
 
     ok = True
     if need:
-        check_deadline(now())
+        check_all(now())
         token = access_token()
         if not token:
             err(SETUP_HINT)

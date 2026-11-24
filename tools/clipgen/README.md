@@ -6,7 +6,7 @@ This is asset tooling, outside the app. The app's runtime AI is unchanged and st
 
 ## Deadline and cost
 
-The quota project `fbailogic26vrt-3058` is free only until **Mon 2026-11-23 midnight PT**. After that, use is billed. Do not run this script after that date. Existing outputs are skipped, so a rerun pays only for missing clips.
+The quota project `fbailogic26vrt-3058` is free only until **Sun 2026-11-22 23:59 PT (Mon 00:00 PT)**. After that, use is billed. Do not run this script after that date. Existing outputs are skipped, so a rerun pays only for missing clips.
 
 ## One-time setup
 
@@ -29,6 +29,7 @@ python3 tools/clipgen/generate.py --deliver .worktrees/P04   # copy into P04's a
 bash tools/clipgen/generate.test.sh                   # offline tests (fake curl)
 ```
 
+- A 429 (rate limit) is retried 4 times with a growing pause (`CLIPGEN_RETRIES`, `CLIPGEN_BACKOFF_S`, default 30 s).
 - Clips are 8 s, 16:9, 720p, with no audio (the audio track is also stripped), and `personGeneration: allow_adult`.
 - The default model is `veo-3.1-fast-generate-001`. Override it with `CLIPGEN_MODEL=veo-3.1-generate-001`.
 - Prompts, seeds and the negative prompt are in `prompts.json`. Keep them free of brands, text and real people.
@@ -48,7 +49,7 @@ Each entry in `prompts.json` has a `kind` (default `video`). P45 added the other
 
 - `allowScreens: true` drops "screens, television, phone" from the negative prompt for that entry, and `allowText: true` drops the text terms. Use them only for the TV and sign traps.
 - `labels`, `room`, `unattended`, `batch` and `frames` are not sent to a model: the harness build and the review page read them.
-- **Deadline guard:** every quota request is refused after 2026-11-23 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
+- **Deadline guard:** every quota request is refused after 2026-11-22 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
 - `CLIPGEN_PROMPTS` points at another prompts file (tests, smoke runs).
 
 ## Review on the Pi (P45)
@@ -65,3 +66,26 @@ python3 -m unittest tools/clipgen/review/test_server.py
 ```
 
 The page shows each clip with its proposed labels and three buttons: **Keep**, **Wrong** and **Unusable**, plus a note. After a relabel, the clip shows as unreviewed again.
+
+## Autonomous Pi run (P53)
+
+P53 (custom rules beyond the home, design `docs/superpowers/specs/2026-11-21-p53-custom-rule-eval-beyond-home-design.md`) generates on the Pi with the laptop off. Its prompts come from `p53_prompts.py` (`--write` rewrites every `p53-*` entry in `prompts.json`; round 1 batches `p53-still|video|audio`, round 2 `p53r2-*`, round 3 `p53r3-*`: more variations of every scene so the Pi keeps generating until the cutoff). The rule ids and detect texts are in `tools/harness/clips/custom-rules.json`.
+
+The Pi has its own gcloud login of the **quota lab account only** (owner decision, 2026-11-21: an exception to the 1-hour-tokens-from-the-laptop rule). One-time setup, run by the owner on the Pi:
+
+```bash
+gcloud config configurations create hearthguard-quota --no-activate
+gcloud auth login --no-launch-browser --configuration hearthguard-quota
+gcloud config set project fbailogic26vrt-3058 --configuration hearthguard-quota
+```
+
+Then, from the laptop:
+
+```bash
+bash tools/clipgen/review/sync.sh auto          # code + prompts + loop to the Pi; enables hearthguard-autogen
+bash tools/clipgen/review/sync.sh auto-status   # unit state, free disk, last log lines
+```
+
+- `pi/autogen.sh` runs two lanes in parallel (stills; Veo audio then video), round 1 before round 2 in each, and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T23:59:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
+- At the stop time the loop runs `gcloud auth revoke` for the lab account on the Pi and disables its unit; if the revoke fails it exits 1 and systemd retries. At the disk floor it stops generating but stays up until the stop time, so the revoke still happens. The unit needs systemd lingering on the Pi (`loginctl enable-linger`), which `sync.sh auto` checks. Afterwards, remove the Pi's access in the lab account's Google security settings as a backstop.
+- `bash tools/clipgen/pi/test_autogen.sh` tests the loop offline.

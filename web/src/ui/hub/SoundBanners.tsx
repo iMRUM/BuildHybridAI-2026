@@ -50,11 +50,21 @@ export function SoundIndicator({ player }: { player: SoundPlayer }) {
   const state = usePlayerState(player);
   return state === "on" ? (
     <span className="pill pill-ok" title="This tab can play alarms and rule sounds.">
-      🔊 Sound on
+      <SpeakerIcon on /> Sound on
     </span>
   ) : (
     <span className="pill pill-warn" title="Click or press a key anywhere on the page to let this tab play alarms and rule sounds.">
-      🔇 Sound off
+      <SpeakerIcon on={false} /> Sound off
     </span>
+  );
+}
+
+/** Drawn speaker (P43: no emoji; the muted glyph was red, and red is for danger only). */
+function SpeakerIcon({ on }: { on: boolean }) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z" />
+      {on ? <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" /> : <path d="M11 6l3.5 4M14.5 6L11 10" />}
+    </svg>
   );
 }

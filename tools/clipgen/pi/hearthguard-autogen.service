@@ -1,0 +1,15 @@
+[Unit]
+Description=Hearthguard P53 autonomous clip generation (quota, stops Mon 2026-11-23 23:59 PT)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/hearthguard-gen
+Environment=PATH=%h/google-cloud-sdk/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash %h/hearthguard-gen/tools/clipgen/pi/autogen.sh
+Restart=on-failure
+RestartSec=60
+StandardOutput=append:%h/hearthguard-gen/autogen.log
+StandardError=append:%h/hearthguard-gen/autogen.log
+
+[Install]
+WantedBy=default.target

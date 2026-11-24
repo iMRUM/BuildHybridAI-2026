@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ClipEntry } from "./manifest";
 import type { CloudResult, Usage } from "../../../web/src/inference/cloud/types";
-import { callCostUsd, estimateJobUsd, estimateRunUsd, planJobs } from "./plan";
+import { AUDIO_RULES, callCostUsd, estimateJobUsd, estimateRunUsd, planJobs } from "./plan";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { BUILTIN_IDS } from "../../../web/src/rules/builtins";
+import { parseCustomRules } from "./customRules";
+import { validateManifest } from "./manifest";
 
 const fireClip: ClipEntry = {
   id: "candle",
@@ -58,6 +64,70 @@ describe("planJobs", () => {
     expect(planJobs([audio], ["smoke-alarm"], 1)[0].score).toEqual({ "smoke-alarm": true });
     expect(planJobs([fireClip], ["smoke-alarm"], 1)).toEqual([]);
     expect(planJobs([fireClip, audio], all, 3)).toHaveLength(6);
+  });
+});
+
+describe("planJobs with custom rules (P53)", () => {
+  const repo = join(fileURLToPath(import.meta.url), "../../../..");
+  const custom = parseCustomRules(JSON.parse(readFileSync(join(repo, "tools/harness/clips/custom-rules.json"), "utf8")), BUILTIN_IDS).rules;
+  const customIds = custom.map((r) => r.id);
+  const turtle: ClipEntry = { id: "t", file: "t.jpg", modality: "visual", labels: { "turtle-hatched": true }, room: "Beach" };
+  const forest: ClipEntry = { id: "f", file: "f.mp3", modality: "audio", labels: { "chainsaw-forest": true, "frogs-calling": false }, room: "Forest" };
+
+  it("leaves the current manifest's jobs unchanged", () => {
+    const manifest = JSON.parse(readFileSync(join(repo, "tools/harness/clips/manifest.json"), "utf8"));
+    const clips = validateManifest(manifest, [...BUILTIN_IDS, ...customIds]).clips.filter((c) => Object.keys(c.labels).every((k) => BUILTIN_IDS.includes(k)));
+    const builtinSel = [...BUILTIN_IDS];
+    expect(planJobs(clips, [...builtinSel, ...customIds], 1, 5, custom)).toEqual(planJobs(clips, builtinSel, 1));
+  });
+
+  it("asks a custom visual rule as its own question", () => {
+    expect(planJobs([turtle], customIds, 1, 5, custom).map((j) => [j.kind, j.callRuleIds, j.score])).toEqual([
+      ["visual", ["turtle-hatched"], { "turtle-hatched": true }],
+    ]);
+    expect(planJobs([turtle], ["dangerous-waves"], 1, 5, custom)).toEqual([]);
+  });
+
+  it("asks custom audio rules in one call of their own, without the built-in audio rules", () => {
+    const jobs = planJobs([forest], [...all, ...customIds], 1, 5, custom);
+    expect(jobs.map((j) => [j.kind, j.callRuleIds, j.score])).toEqual([
+      ["audio", ["chainsaw-forest", "frogs-calling"], { "chainsaw-forest": true, "frogs-calling": false }],
+    ]);
+  });
+
+  it("gives a clip with built-in and custom audio labels two separate calls", () => {
+    const both: ClipEntry = { ...forest, labels: { "smoke-alarm": false, "chainsaw-forest": true } };
+    expect(planJobs([both], [...all, ...customIds], 1, 5, custom).map((j) => j.callRuleIds)).toEqual([
+      ["smoke-alarm", "baby-crying"],
+      ["chainsaw-forest", "frogs-calling"],
+    ]);
+  });
+});
+
+describe("planJobs customAudioWith builtin (P69)", () => {
+  const repo = join(fileURLToPath(import.meta.url), "../../../..");
+  const custom = parseCustomRules(JSON.parse(readFileSync(join(repo, "tools/harness/clips/custom-rules.json"), "utf8")), BUILTIN_IDS).rules;
+  const frogsOnly = custom.filter((r) => r.id === "frogs-calling");
+  const sel = [...AUDIO_RULES, "frogs-calling"];
+  const smoke: ClipEntry = { id: "s", file: "s.wav", modality: "audio", labels: { "smoke-alarm": true }, room: "Kitchen" };
+  const pond: ClipEntry = { id: "p", file: "p.mp3", modality: "audio", labels: { "frogs-calling": false }, room: "Forest" };
+
+  it("builtin mode: a built-in audio clip asks customs too but scores built-ins only", () => {
+    expect(planJobs([smoke], sel, 1, 5, frogsOnly, "builtin").map((j) => [j.callRuleIds, j.score])).toEqual([
+      [[...AUDIO_RULES, "frogs-calling"], { "smoke-alarm": true }],
+    ]);
+  });
+
+  it("builtin mode: a custom clip is scored on its custom label", () => {
+    expect(planJobs([pond], sel, 1, 5, frogsOnly, "builtin").map((j) => [j.callRuleIds, j.score])).toEqual([
+      [[...AUDIO_RULES, "frogs-calling"], { "frogs-calling": false }],
+    ]);
+  });
+
+  it("own mode is unchanged", () => {
+    const own = planJobs([smoke, pond], sel, 1, 5, frogsOnly, "own");
+    expect(own.map((j) => j.callRuleIds)).toEqual([[...AUDIO_RULES], ["frogs-calling"]]);
+    expect(own).toEqual(planJobs([smoke, pond], sel, 1, 5, frogsOnly));
   });
 });
 

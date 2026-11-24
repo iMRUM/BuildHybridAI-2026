@@ -37,6 +37,10 @@ case "$url" in
   *:generateContent)
     echo "$body" >> "$FAKE_DIR/bodies"
     if [ "$FAKE_MODE" = filtered ]; then echo '{"promptFeedback":{"blockReason":"SAFETY"}}'; exit 0; fi
+    if [ -n "${FAKE_BUSY:-}" ]; then  # the first FAKE_BUSY requests get a 429
+      b=$(cat "$FAKE_DIR/busy" 2>/dev/null || echo 0); echo $((b+1)) > "$FAKE_DIR/busy"
+      if [ "$b" -lt "$FAKE_BUSY" ]; then echo '{"error":{"code":429,"message":"Resource exhausted. Please try again later.","status":"RESOURCE_EXHAUSTED"}}'; exit 0; fi
+    fi
     case "$body" in
       *'"IMAGE"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/png.b64")" ;;
       *'"AUDIO"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/l16; rate=24000; channels=1","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/pcm.b64")" ;;
@@ -152,12 +156,12 @@ tv,a1=[b["parameters"]["negativePrompt"] for b in bodies]
 assert "television" not in tv and "screens" not in tv and "children" in tv
 assert "television" in a1' "$d/stdout" 2>/dev/null; then ok negative_prompt_allow_screens; else bad negative_prompt_allow_screens "rc $rc"; fi
 
-# deadline_refuses: after 2026-11-23 23:59 PT, no request and exit 3
+# deadline_refuses: after 2026-11-22 23:59 PT, no request and exit 3
 d="$tmp/dl"; CLIPGEN_NOW=2026-11-24T08:00:00Z prun "$d" a1; rc=$?
-if [ $rc -eq 3 ] && grep -q "2026-11-23 23:59 PT" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok deadline_refuses; else bad deadline_refuses "rc $rc"; fi
+if [ $rc -eq 3 ] && grep -q "2026-11-22 23:59 PT" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok deadline_refuses; else bad deadline_refuses "rc $rc"; fi
 
 # deadline_guard_per_request: the clock passes the cutoff after the first request
-d="$tmp/dlr"; mkdir -p "$d"; echo 2026-11-23T20:00:00Z > "$d/now"
+d="$tmp/dlr"; mkdir -p "$d"; echo 2026-11-22T20:00:00Z > "$d/now"
 CLIPGEN_NOW_FILE="$d/now" FAKE_ADVANCE=2026-11-24T09:00:00Z prun "$d" a1 a2; rc=$?
 if [ $rc -eq 3 ] && [ "$(calls "$d")" = "1" ]; then ok deadline_guard_per_request; else bad deadline_guard_per_request "rc $rc, calls $(calls "$d")"; fi
 
@@ -215,5 +219,17 @@ EOF
 chmod +x "$tmp/tokcmd"
 TOKDIR="$d" CLIPGEN_TOKEN_CMD="$tmp/tokcmd" prun "$d" a1 a2; rc=$?
 if [ $rc -eq 0 ] && [ "$(cat "$d/n")" -ge 2 ]; then ok token_refreshed_per_clip; else bad token_refreshed_per_clip "rc $rc, token runs $(cat "$d/n")"; fi
+
+# --- P53: stop time and disk floor (the autonomous Pi loop). No request and a distinct exit code.
+d="$tmp/stop"; CLIPGEN_STOP_AT=2026-11-22T09:00:00-08:00 CLIPGEN_NOW=2026-11-22T18:00:00Z prun "$d" --i-know-its-billed a1; rc=$?
+if [ $rc -eq 3 ] && grep -q "stop time reached" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok stop_at_refuses; else bad stop_at_refuses "rc $rc"; fi
+d="$tmp/stopok"; CLIPGEN_STOP_AT=2026-11-22T09:00:00-08:00 CLIPGEN_NOW=2026-11-22T16:00:00Z prun "$d" a1; rc=$?
+if [ $rc -eq 0 ] && [ "$(calls "$d")" = "1" ]; then ok stop_at_before_sends; else bad stop_at_before_sends "rc $rc"; fi
+d="$tmp/busy"; FAKE_BUSY=2 CLIPGEN_BACKOFF_S=0 prun "$d" t1; rc=$?
+if [ $rc -eq 0 ] && [ -s "$d/out/t1.mp3" ] && [ "$(calls "$d" :generateContent)" = "3" ]; then ok retries_after_429; else bad retries_after_429 "rc $rc, calls $(calls "$d" :generateContent)"; fi
+d="$tmp/busy9"; FAKE_BUSY=99 CLIPGEN_BACKOFF_S=0 CLIPGEN_RETRIES=3 prun "$d" t1; rc=$?
+if [ $rc -ne 0 ] && [ "$(calls "$d" :generateContent)" = "4" ]; then ok gives_up_after_retries; else bad gives_up_after_retries "rc $rc, calls $(calls "$d" :generateContent)"; fi
+d="$tmp/disk"; CLIPGEN_MIN_FREE_GB=1000000 prun "$d" a1; rc=$?
+if [ $rc -eq 4 ] && grep -q "disk floor reached" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok disk_floor_refuses; else bad disk_floor_refuses "rc $rc"; fi
 
 exit $fail

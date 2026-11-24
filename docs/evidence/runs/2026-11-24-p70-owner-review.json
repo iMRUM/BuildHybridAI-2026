@@ -1,0 +1,1800 @@
+{
+ "beach-jacksonville-20261122T185343": {
+  "at": "2026-11-24T05:40:57+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T190024": {
+  "at": "2026-11-24T05:40:59+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T193117": {
+  "at": "2026-11-24T05:41:00+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T194223": {
+  "at": "2026-11-24T05:41:01+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T195752": {
+  "at": "2026-11-24T05:41:03+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T200410": {
+  "at": "2026-11-24T05:41:04+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T200635": {
+  "at": "2026-11-24T05:41:05+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T201231": {
+  "at": "2026-11-24T05:41:06+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T201525": {
+  "at": "2026-11-24T05:41:07+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T202409": {
+  "at": "2026-11-24T05:41:08+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T202700": {
+  "at": "2026-11-24T05:41:09+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T205243": {
+  "at": "2026-11-24T05:41:10+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T205813": {
+  "at": "2026-11-24T05:41:13+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T210940": {
+  "at": "2026-11-24T05:41:15+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T213328": {
+  "at": "2026-11-24T05:41:23+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T213616": {
+  "at": "2026-11-24T05:41:24+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T215452": {
+  "at": "2026-11-24T05:41:26+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T222548": {
+  "at": "2026-11-24T05:41:28+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T224008": {
+  "at": "2026-11-24T05:41:29+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T224536": {
+  "at": "2026-11-24T05:41:30+00:00",
+  "labels": {
+   "night-scene": false,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T225747": {
+  "at": "2026-11-24T05:41:32+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T230100": {
+  "at": "2026-11-24T05:41:33+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T230823": {
+  "at": "2026-11-24T05:41:38+00:00",
+  "labels": {
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T231816": {
+  "at": "2026-11-24T05:41:41+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261122T232941": {
+  "at": "2026-11-24T05:41:42+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T000232": {
+  "at": "2026-11-24T06:05:23+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T001442": {
+  "at": "2026-11-24T06:05:25+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T003831": {
+  "at": "2026-11-24T06:05:26+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T010432": {
+  "at": "2026-11-24T06:05:28+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T011120": {
+  "at": "2026-11-24T06:05:29+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T011736": {
+  "at": "2026-11-24T06:05:30+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T013516": {
+  "at": "2026-11-24T06:05:31+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T015131": {
+  "at": "2026-11-24T06:05:32+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T020234": {
+  "at": "2026-11-24T06:05:33+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T021202": {
+  "at": "2026-11-24T05:23:41+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "no pepole on the beach, no person in the water",
+  "verdict": "wrong"
+ },
+ "beach-jacksonville-20261123T021522": {
+  "at": "2026-11-24T06:05:46+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T023429": {
+  "at": "2026-11-24T06:05:49+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T025539": {
+  "at": "2026-11-24T06:07:05+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T032510": {
+  "at": "2026-11-24T06:07:08+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T034103": {
+  "at": "2026-11-24T06:07:09+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T035103": {
+  "at": "2026-11-24T06:07:10+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T035559": {
+  "at": "2026-11-24T06:07:11+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T040407": {
+  "at": "2026-11-24T06:07:12+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T041937": {
+  "at": "2026-11-24T06:07:13+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T043243": {
+  "at": "2026-11-24T06:07:14+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T044837": {
+  "at": "2026-11-24T06:07:15+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T050209": {
+  "at": "2026-11-24T06:07:16+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T050659": {
+  "at": "2026-11-24T06:07:17+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T051059": {
+  "at": "2026-11-24T06:07:18+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-jacksonville-20261123T051634": {
+  "at": "2026-11-24T06:07:19+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-lanzarote-20261122T185205": {
+  "at": "2026-11-24T05:24:10+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-lanzarote-20261122T190006": {
+  "at": "2026-11-24T05:24:42+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-lanzarote-20261122T195737": {
+  "at": "2026-11-24T05:24:59+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "people on the beach",
+  "verdict": "keep"
+ },
+ "beach-lanzarote-20261123T000332": {
+  "at": "2026-11-24T05:25:12+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-lanzarote-20261123T021530": {
+  "at": "2026-11-24T05:25:51+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "can't see a person on the beach",
+  "verdict": "wrong"
+ },
+ "beach-lanzarote-20261123T040436": {
+  "at": "2026-11-24T05:26:24+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "beach-lanzarote-20261123T045155": {
+  "at": "2026-11-24T05:27:02+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "I can't see a person walking near the water",
+  "verdict": "wrong"
+ },
+ "beach-lanzarote-20261123T055616": {
+  "at": "2026-11-24T05:27:58+00:00",
+  "labels": {
+   "night-scene": true,
+   "people-on-beach": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T184425": {
+  "at": "2026-11-24T05:28:12+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T194006": {
+  "at": "2026-11-24T05:28:23+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T194501": {
+  "at": "2026-11-24T05:28:29+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T201002": {
+  "at": "2026-11-24T05:29:02+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T201443": {
+  "at": "2026-11-24T05:36:07+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T221019": {
+  "at": "2026-11-24T05:29:04+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T225751": {
+  "at": "2026-11-24T05:36:10+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261122T230503": {
+  "at": "2026-11-24T05:29:20+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T001225": {
+  "at": "2026-11-24T05:36:12+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T004026": {
+  "at": "2026-11-24T05:41:54+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T004522": {
+  "at": "2026-11-24T05:41:47+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T004648": {
+  "at": "2026-11-24T05:41:49+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T005804": {
+  "at": "2026-11-24T05:42:16+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "bear near the river",
+  "verdict": "wrong"
+ },
+ "bear-katmai-20261123T005927": {
+  "at": "2026-11-24T05:36:14+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T010707": {
+  "at": "2026-11-24T05:42:23+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T012336": {
+  "at": "2026-11-24T05:42:25+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T014451": {
+  "at": "2026-11-24T05:36:16+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T035129": {
+  "at": "2026-11-24T05:36:18+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T041534": {
+  "at": "2026-11-24T05:36:19+00:00",
+  "labels": {
+   "bear-in-river": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T050942": {
+  "at": "2026-11-24T05:29:24+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T061419": {
+  "at": "2026-11-24T06:07:32+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T062007": {
+  "at": "2026-11-24T06:07:33+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T063717": {
+  "at": "2026-11-24T06:07:34+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T063850": {
+  "at": "2026-11-24T06:07:41+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T064804": {
+  "at": "2026-11-24T06:07:42+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T071641": {
+  "at": "2026-11-24T06:07:36+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bear-katmai-20261123T072534": {
+  "at": "2026-11-24T06:07:44+00:00",
+  "labels": {
+   "bear-in-river": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-pachamama-20261122T184743": {
+  "at": "2026-11-24T05:36:55+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "bees-pachamama-20261122T191125": {
+  "at": "2026-11-24T05:42:57+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "bees-pachamama-20261122T191840": {
+  "at": "2026-11-24T05:37:23+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "bees-pachamama-20261122T195311": {
+  "at": "2026-11-24T05:42:58+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "bees-pachamama-20261122T195808": {
+  "at": "2026-11-24T05:42:59+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "bees-pachamama-20261122T202116": {
+  "at": "2026-11-24T05:37:24+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "bees-pachamama-20261122T204613": {
+  "at": "2026-11-24T05:43:00+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "bees-turin-20261122T185142": {
+  "at": "2026-11-24T05:43:03+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T185517": {
+  "at": "2026-11-24T05:37:31+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T185835": {
+  "at": "2026-11-24T05:37:33+00:00",
+  "labels": {
+   "bees-at-hive": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T202253": {
+  "at": "2026-11-24T05:37:35+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T203642": {
+  "at": "2026-11-24T05:37:43+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T212045": {
+  "at": "2026-11-24T05:37:45+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T214908": {
+  "at": "2026-11-24T05:43:04+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T215632": {
+  "at": "2026-11-24T05:37:46+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T221839": {
+  "at": "2026-11-24T05:37:48+00:00",
+  "labels": {
+   "bees-at-hive": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "bees-turin-20261122T222607": {
+  "at": "2026-11-24T05:43:13+00:00",
+  "labels": {
+   "bees-at-hive": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "commons-bird-on-nest-135884107-00011-audio": {
+  "at": "2026-11-24T05:53:53+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "commons-bird-on-nest-148554116-00552-audio": {
+  "at": "2026-11-24T05:57:16+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "commons-bird-on-nest-149192980-00084": {
+  "at": "2026-11-24T05:43:24+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": false,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "commons-bird-on-nest-194588471-00003": {
+  "at": "2026-11-24T05:43:33+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": false,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "commons-bird-on-nest-33309305-00078": {
+  "at": "2026-11-24T05:43:39+00:00",
+  "labels": {
+   "bird-on-nest": true,
+   "night-scene": false,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "commons-bird-on-nest-33310119-00087": {
+  "at": "2026-11-24T05:43:46+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": false,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "commons-bird-on-nest-33370102-00235-audio": {
+  "at": "2026-11-24T05:57:36+00:00",
+  "labels": {
+   "birdsong": true
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "commons-bird-on-nest-33370102-00703-audio": {
+  "at": "2026-11-24T05:53:57+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "commons-bird-on-nest-33686410-00064-audio": {
+  "at": "2026-11-24T05:58:01+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "unusable"
+ },
+ "commons-bird-on-nest-37374510-00205-audio": {
+  "at": "2026-11-24T05:58:19+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "commons-bird-on-nest-91956205-00085": {
+  "at": "2026-11-24T05:43:51+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": false,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "eagle-bigbear-20261123T010837": {
+  "at": "2026-11-24T05:38:12+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "eagle-bigbear-20261123T065127": {
+  "at": "2026-11-24T05:44:10+00:00",
+  "labels": {
+   "bird-on-nest": true,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "eagle-nefl-20261123T012216": {
+  "at": "2026-11-24T05:38:34+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "A bird is clearly perched on the tree",
+  "verdict": "wrong"
+ },
+ "eagle-nefl-20261123T014411": {
+  "at": "2026-11-24T05:44:18+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "eagle-nefl-20261123T024238": {
+  "at": "2026-11-24T05:44:19+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "eagle-nefl-20261123T025904": {
+  "at": "2026-11-24T05:44:20+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "eagle-nefl-20261123T043747": {
+  "at": "2026-11-24T05:44:21+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "eagle-nefl-20261123T044534": {
+  "at": "2026-11-24T05:44:23+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "eagle-nefl-20261123T055530": {
+  "at": "2026-11-24T05:38:43+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "eagle-nefl-20261123T062749": {
+  "at": "2026-11-24T05:44:24+00:00",
+  "labels": {
+   "bird-on-nest": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-cornell-20261122T185023": {
+  "at": "2026-11-24T05:44:36+00:00",
+  "labels": {
+   "bird-at-feeder": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-cornell-20261122T190000-audio": {
+  "at": "2026-11-24T05:58:40+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-cornell-20261122T192918-audio": {
+  "at": "2026-11-24T05:58:59+00:00",
+  "labels": {
+   "birdsong": true
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-cornell-20261122T210451-audio": {
+  "at": "2026-11-24T05:54:09+00:00",
+  "labels": {
+   "birdsong": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-cornell-20261122T211504-audio": {
+  "at": "2026-11-24T05:54:18+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-cornell-20261122T230549-audio": {
+  "at": "2026-11-24T06:00:41+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-cornell-20261123T013256-audio": {
+  "at": "2026-11-24T05:54:28+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-cornell-20261123T023348-audio": {
+  "at": "2026-11-24T06:01:01+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-cornell-20261123T062323-audio": {
+  "at": "2026-11-24T06:01:09+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-cornell-20261123T064011-audio": {
+  "at": "2026-11-24T06:01:23+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-gettysburg-20261122T221833-audio": {
+  "at": "2026-11-24T06:01:30+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-gettysburg-20261122T233733-audio": {
+  "at": "2026-11-24T06:01:49+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-gettysburg-20261123T004347-audio": {
+  "at": "2026-11-24T06:03:58+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-gettysburg-20261123T021330-audio": {
+  "at": "2026-11-24T06:04:04+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-gettysburg-20261123T045319": {
+  "at": "2026-11-24T05:47:19+00:00",
+  "labels": {
+   "bird-at-feeder": true,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-gettysburg-20261123T052855-audio": {
+  "at": "2026-11-24T05:54:38+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-gettysburg-20261123T064354-audio": {
+  "at": "2026-11-24T06:04:10+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-ohio-20261122T185657-audio": {
+  "at": "2026-11-24T06:04:14+00:00",
+  "labels": {
+   "birdsong": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-ohio-20261122T191053-audio": {
+  "at": "2026-11-24T06:04:16+00:00",
+  "labels": {
+   "birdsong": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-ohio-20261122T193809": {
+  "at": "2026-11-24T05:47:24+00:00",
+  "labels": {
+   "bird-at-feeder": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-ohio-20261122T193809-audio": {
+  "at": "2026-11-24T06:04:21+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261122T194436-audio": {
+  "at": "2026-11-24T05:56:51+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-ohio-20261122T204513": {
+  "at": "2026-11-24T05:39:23+00:00",
+  "labels": {
+   "bird-at-feeder": false
+  },
+  "note": " small bird is visible inside the right",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261123T054708-audio": {
+  "at": "2026-11-24T05:56:58+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261123T055107-audio": {
+  "at": "2026-11-24T06:04:30+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261123T060224-audio": {
+  "at": "2026-11-24T06:04:36+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261123T060955-audio": {
+  "at": "2026-11-24T06:04:40+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261123T062055-audio": {
+  "at": "2026-11-24T06:04:55+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "feeder-ohio-20261123T062441-audio": {
+  "at": "2026-11-24T06:05:04+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261123T063446-audio": {
+  "at": "2026-11-24T06:05:14+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "feeder-ohio-20261123T064615-audio": {
+  "at": "2026-11-24T06:05:17+00:00",
+  "labels": {
+   "birdsong": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "harbor-duluth-20261122T233906": {
+  "at": "2026-11-24T05:39:38+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T004119": {
+  "at": "2026-11-24T05:39:40+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T004530": {
+  "at": "2026-11-24T05:47:41+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T005423": {
+  "at": "2026-11-24T05:47:43+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T005910": {
+  "at": "2026-11-24T05:39:42+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T014553": {
+  "at": "2026-11-24T05:39:54+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T020201": {
+  "at": "2026-11-24T05:50:50+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T021427": {
+  "at": "2026-11-24T05:50:52+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T031650": {
+  "at": "2026-11-24T05:39:57+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T035444": {
+  "at": "2026-11-24T05:39:58+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T040832": {
+  "at": "2026-11-24T05:50:53+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T042350": {
+  "at": "2026-11-24T05:50:56+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T052943": {
+  "at": "2026-11-24T05:40:00+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T054754": {
+  "at": "2026-11-24T05:51:00+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T060354": {
+  "at": "2026-11-24T05:40:01+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T061650": {
+  "at": "2026-11-24T05:51:12+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T062541": {
+  "at": "2026-11-24T05:51:14+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T064225": {
+  "at": "2026-11-24T05:40:10+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-duluth-20261123T065332": {
+  "at": "2026-11-24T05:40:13+00:00",
+  "labels": {
+   "boat-in-view": false,
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "harbor-oxnard-20261122T211308": {
+  "at": "2026-11-24T05:51:23+00:00",
+  "labels": {
+   "boat-in-view": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "harbor-oxnard-20261122T212037": {
+  "at": "2026-11-24T05:45:05+00:00",
+  "labels": {
+   "boat-in-view": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "harbor-oxnard-20261123T015006": {
+  "at": "2026-11-24T05:45:16+00:00",
+  "labels": {
+   "boat-in-view": true,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-levi-20261122T212129": {
+  "at": "2026-11-24T05:45:20+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-levi-20261122T213939": {
+  "at": "2026-11-24T05:40:32+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-levi-20261122T223009": {
+  "at": "2026-11-24T05:45:24+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-levi-20261123T024953": {
+  "at": "2026-11-24T05:30:34+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-levi-20261123T053222": {
+  "at": "2026-11-24T05:30:35+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-levi-20261123T054011": {
+  "at": "2026-11-24T05:40:34+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261122T185014": {
+  "at": "2026-11-24T05:40:35+00:00",
+  "labels": {
+   "night-scene": false,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261122T201005": {
+  "at": "2026-11-24T05:40:37+00:00",
+  "labels": {
+   "night-scene": false,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261122T202356": {
+  "at": "2026-11-24T05:30:37+00:00",
+  "labels": {
+   "night-scene": false,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261122T203037": {
+  "at": "2026-11-24T05:40:39+00:00",
+  "labels": {
+   "night-scene": false,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261122T210856": {
+  "at": "2026-11-24T05:30:39+00:00",
+  "labels": {
+   "night-scene": false,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261123T020711": {
+  "at": "2026-11-24T05:40:40+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261123T030833": {
+  "at": "2026-11-24T05:30:41+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261123T054550": {
+  "at": "2026-11-24T05:40:41+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "snow-palisades-20261123T065941": {
+  "at": "2026-11-24T05:40:43+00:00",
+  "labels": {
+   "night-scene": true,
+   "snow-or-rain": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-lentorre-20261123T063844": {
+  "at": "2026-11-24T05:31:48+00:00",
+  "labels": {
+   "animal-at-waterhole": false,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-lentorre-20261123T065504": {
+  "at": "2026-11-24T05:32:14+00:00",
+  "labels": {
+   "animal-at-waterhole": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "wrong"
+ },
+ "waterhole-okaukuejo-20261122T192121": {
+  "at": "2026-11-24T05:40:55+00:00",
+  "labels": {
+   "animal-at-waterhole": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-okaukuejo-20261123T002334": {
+  "at": "2026-11-24T05:32:21+00:00",
+  "labels": {
+   "animal-at-waterhole": true,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-okaukuejo-20261123T044906": {
+  "at": "2026-11-24T05:32:39+00:00",
+  "labels": {
+   "animal-at-waterhole": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-tembe-20261122T202631": {
+  "at": "2026-11-24T05:33:30+00:00",
+  "labels": {
+   "animal-at-waterhole": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-tembe-20261123T004730": {
+  "at": "2026-11-24T05:33:56+00:00",
+  "labels": {
+   "animal-at-waterhole": false,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-tembe-20261123T012925": {
+  "at": "2026-11-24T05:33:45+00:00",
+  "labels": {
+   "animal-at-waterhole": true,
+   "night-scene": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-tembe-20261123T033308": {
+  "at": "2026-11-24T05:35:53+00:00",
+  "labels": {
+   "animal-at-waterhole": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "waterhole-tembe-20261123T035710": {
+  "at": "2026-11-24T05:35:55+00:00",
+  "labels": {
+   "animal-at-waterhole": true,
+   "night-scene": false
+  },
+  "note": "",
+  "verdict": "keep"
+ }
+}

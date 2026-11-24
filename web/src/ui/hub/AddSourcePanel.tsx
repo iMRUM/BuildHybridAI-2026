@@ -21,7 +21,7 @@ type Props = {
   onClose(): void;
 };
 
-/** Add a camera / mic on this laptop, a looping video file or URL, an RTSP camera relayed by go2rtc, or pair a phone camera. */
+/** Add a camera / mic on this laptop, any stream URL (direct or via go2rtc), a looping video file or URL, or pair a phone camera. */
 export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, mintCode, statusOf, onAdded, onError, onClose }: Props) {
   const [phone, setPhone] = useState(false);
   const [pairing, setPairing] = useState<{ id: string; url: string } | null>(null);
@@ -34,6 +34,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
   const [url, setUrl] = useState("");
   const [go2rtcUrl, setGo2rtcUrl] = useState("http://localhost:1984");
   const [stream, setStream] = useState("");
+  const [streamUrl, setStreamUrl] = useState("");
   const [audio, setAudio] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -47,7 +48,10 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
         setPairing({ id: added.id, url: joinUrl(joinOrigin(), { hid, sourceId: added.id }) });
         return;
       }
-      if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
+      const picked = [streamUrl.trim(), stream.trim(), file || url.trim()].filter(Boolean).length;
+      if (picked > 1) throw new Error("use one of: stream URL, go2rtc stream name, or video file/URL");
+      if (streamUrl.trim()) await manager.addStream({ name, room, url: streamUrl, audio, go2rtcUrl });
+      else if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
       else if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
       else await manager.addLocal({ name, room, videoDeviceId: cam || undefined, audioDeviceId: mic || undefined });
       onAdded();
@@ -62,7 +66,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
   const select = (label: string, value: string, set: (v: string) => void, opts: DeviceOption[]) => (
     <label>
       {label}
-      <select value={value} onChange={(e) => set(e.target.value)} disabled={!devices}>
+      <select name="device" autoComplete="off" value={value} onChange={(e) => set(e.target.value)} disabled={!devices}>
         <option value="">none</option>
         {opts.map((d) => (
           <option key={d.deviceId} value={d.deviceId}>
@@ -91,10 +95,10 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
     <form className="add-source card" onSubmit={submit} aria-label="Add a source">
       <div className="add-row">
         <label>
-          Name <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="Kitchen cam" />
+          Name <input name="sourceName" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="Kitchen cam…" />
         </label>
         <label>
-          Room <input value={room} onChange={(e) => setRoom(e.target.value)} required maxLength={40} placeholder="Kitchen" />
+          Room <input name="room" autoComplete="off" value={room} onChange={(e) => setRoom(e.target.value)} required maxLength={40} placeholder="Kitchen…" />
         </label>
       </div>
       <div className="add-row" role="radiogroup" aria-label="Kind of source">
@@ -109,6 +113,33 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
       {!phone && (
         <>
           <div className="add-row">
+            <label>
+              Stream URL{" "}
+              <input
+                name="streamUrl"
+                type="text"
+                inputMode="url"
+                spellCheck={false}
+                autoComplete="off"
+                value={streamUrl}
+                onChange={(e) => setStreamUrl(e.target.value)}
+                placeholder="rtsp://, rtmp:// or https://….m3u8…"
+              />
+            </label>
+            <label>
+              <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Has audio
+            </label>
+          </div>
+          <div className="add-row small muted">
+            <label>
+              go2rtc address <input name="go2rtcUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
+            </label>
+            <label>
+              Stream name <input name="stream" spellCheck={false} autoComplete="off" value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam…" />
+            </label>
+            <span>go2rtc relays RTSP, RTMP and other streams; a stream name is one set up in go2rtc.local.yaml</span>
+          </div>
+          <div className="add-row">
             <button type="button" onClick={() => scan().then(setDevices, (e: unknown) => onError(String(e)))}>
               Scan devices
             </button>
@@ -120,19 +151,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
               or a video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
             <label>
-              or a video URL <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/clip.mp4" />
-            </label>
-          </div>
-          <div className="add-row">
-            <span>or an RTSP camera via go2rtc</span>
-            <label>
-              go2rtc address <input value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
-            </label>
-            <label>
-              Stream name <input value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam" />
-            </label>
-            <label>
-              <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Has audio
+              or a video URL <input name="videoUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link to an .mp4…" />
             </label>
           </div>
         </>

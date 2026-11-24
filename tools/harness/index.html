@@ -29,7 +29,7 @@
       <datalist id="models"></datalist>
       <label>Prompt version <select id="prompt"></select></label>
       <label>Repeats <input id="repeats" type="number" min="1" max="3" value="1" /></label>
-      <label>Max calls <input id="maxCalls" type="number" min="1" max="200" value="60" /></label>
+      <label>Max calls <input id="maxCalls" type="number" min="1" max="1000" value="60" /></label>
       <label>Thinking <select id="thinking"><option>auto</option><option>minimal</option><option>low</option><option>off</option></select></label>
       <label>Frames <input id="frames" type="number" min="1" max="5" value="5" /></label>
       <label>JPEG side <input id="jpegMaxSide" type="number" min="128" max="1600" value="640" /></label>
@@ -54,7 +54,7 @@
     <h2>Sweep (P46)</h2>
     <p class="muted">A JSON list of configs; each entry overrides the live config (flash-lite, v5, auto thinking, 5 frames, 640 px, 0.8, audio 2 s before + 3 s after the trigger, all rules, 3 repeats). Keep this window visible while it runs.</p>
     <p>
-      Presets: <button id="preset-baseline">baseline</button><button id="preset-price">price</button><button id="preset-accuracy">accuracy</button><button id="preset-final">final</button>
+      Presets: <button id="preset-baseline">baseline</button><button id="preset-price">price</button><button id="preset-accuracy">accuracy</button><button id="preset-final">final</button><button id="preset-p69">P69</button><button id="preset-p69b">P69b</button>
     </p>
     <textarea id="sweep" spellcheck="false"></textarea>
     <p><button id="planSweep">Plan sweep</button><button id="runSweep">Run sweep</button></p>

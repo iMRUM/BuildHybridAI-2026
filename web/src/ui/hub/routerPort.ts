@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { Box } from "../../inference/cloud/boxes";
 import type { ConfirmedEvent } from "../../inference/router/router";
 import type { HouseholdSettings } from "../../rules/model";
 import type { LiveSource } from "../../sources/types";
@@ -53,7 +54,13 @@ export type HubDecision = {
   outcome: HubOutcome;
   latencyMs: number | null;
   reason?: string;
+  /** P77: asked by the mic's heartbeat (custom audio rules only); its "no" says nothing about built-ins. */
+  trigger?: "heartbeat";
   framesSent: number;
+  /** P72: boxes from a cloud confirm or vision check of a box-enabled tile ([] = checked, nothing to box). */
+  boxes?: Box[];
+  /** P72: the time of the frame the boxes belong to. */
+  boxesAt?: number;
 };
 
 export type HubModelStatus =
@@ -91,6 +98,8 @@ export type HubRouterSnapshot = {
   queueDepth: number;
   /** Newest first, at most 200. */
   recent: HubDecision[];
+  /** P75: the newest cloud boxes per source id, outliving `recent`. */
+  latestBoxes: Record<string, { boxes: Box[]; at: number }>;
   /** Why the router could not start (state "off"). */
   error?: string;
 };
@@ -110,6 +119,8 @@ export interface HubRouter {
   onConfirmed?(cb: (e: ConfirmedEvent) => void): () => void;
   /** Ignore audio from these sources until `untilMs` (own-sound playback); no-op until ready. */
   muteAudio?(sourceIds: string[], untilMs: number): void;
+  /** P72: ask this source's cloud checks for boxes too; remembered until turned off, applied on (re)attach. */
+  setBoxes?(sourceId: string, on: boolean): void;
   /** Optional UI slot from P08 (pause banner + cloud-vision consent). */
   Banner?: ComponentType;
 }
@@ -129,5 +140,6 @@ export function emptySnapshot(model: HubModelStatus): HubRouterSnapshot {
     framesUploadedWithoutCause: 0,
     queueDepth: 0,
     recent: [],
+    latestBoxes: {},
   };
 }

@@ -1,0 +1,24 @@
+{
+  "rules": [
+    {"id": "bird-on-nest", "name": "Bird on the nest", "modality": "visual",
+     "detect": "A bird is sitting on the nest or standing on it"},
+    {"id": "animal-at-waterhole", "name": "Animal at the waterhole", "modality": "visual",
+     "detect": "An animal is at the waterhole or near the water's edge"},
+    {"id": "bees-at-hive", "name": "Bees at the hive", "modality": "visual",
+     "detect": "Bees are flying around the hive entrance or crawling on it"},
+    {"id": "people-on-beach", "name": "People on the beach", "modality": "visual",
+     "detect": "There are people on the beach or in the water near it"},
+    {"id": "boat-in-view", "name": "Boat in view", "modality": "visual",
+     "detect": "A boat or a ship is in view on the water"},
+    {"id": "bird-at-feeder", "name": "Bird at the feeder", "modality": "visual",
+     "detect": "A bird is at the bird feeder or on the ground right below it"},
+    {"id": "bear-in-river", "name": "Bear in the river", "modality": "visual",
+     "detect": "A bear is in the river or on its bank"},
+    {"id": "snow-or-rain", "name": "Snow or rain falling", "modality": "visual",
+     "detect": "It is snowing or raining right now"},
+    {"id": "night-scene", "name": "Night", "modality": "visual",
+     "detect": "It is night: the scene is dark or shown in black-and-white night vision"},
+    {"id": "birdsong", "name": "Birdsong", "modality": "audio",
+     "detect": "Birds are singing or calling"}
+  ]
+}

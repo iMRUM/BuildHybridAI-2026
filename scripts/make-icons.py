@@ -21,3 +21,9 @@ for size in (192, 512):
     out = ROOT / f"web/public/icons/icon-{size}.png"
     icon.convert("RGB").save(out, optimize=True)
     print(out.relative_to(ROOT), out.stat().st_size, "bytes")
+
+# PNG favicon for browsers without SVG favicons (P43): the mono mark in #a85b0c on transparent.
+mono = (ROOT / "docs/design/mark-mono.svg").read_text().replace("currentColor", "#a85b0c")
+fav = ROOT / "web/public/favicon-32.png"
+fav.write_bytes(cairosvg.svg2png(bytestring=mono.encode(), output_width=32, output_height=32))
+print(fav.relative_to(ROOT), fav.stat().st_size, "bytes")

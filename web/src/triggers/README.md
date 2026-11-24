@@ -19,7 +19,9 @@ for (const source of await manager.load()) {
     // After a rule match: p.boost() — heartbeat runs every 20 s instead of 30 s for 2 min.
   });
   p.on("audio-event", async (e) => {
-    // e.reason: "spike" | "sustained" | "alarm-pattern"; e.alarmPattern: "t3" | "t4" | null.
+    // e.reason: "spike" | "sustained" | "alarm-pattern" | "heartbeat"; e.alarmPattern: "t3" | "t4" | null.
+    // "heartbeat" (P77): no audio event for audioHeartbeatSec (600) and the mic is not silent;
+    // e.clip() is the loudest 5 s of the ring, resolved at once. The router asks only custom audio rules.
     // The hint never suppresses anything: P08 may use it to reject cloud smoke-alarm
     // matches that come without a T3 (microwave beeps, kettles).
     const wav = await e.clip(); // audio/wav, 16 kHz mono, [at − 2 s, at + 3 s]

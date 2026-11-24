@@ -65,6 +65,7 @@ async function blobUrl(url: string): Promise<string> {
 export async function extractFrames(file: string, spec: FrameSpec | undefined, opts: FrameOpts = {}): Promise<Frame[]> {
   const { maxSide = LONG_SIDE, quality = JPEG_QUALITY } = opts;
   const src = await blobUrl(repoUrl(file));
+  let video: HTMLVideoElement | null = null;
   try {
     if (/\.(jpe?g|png)$/i.test(file)) {
       const img = new Image();
@@ -74,7 +75,10 @@ export async function extractFrames(file: string, spec: FrameSpec | undefined, o
       return [{ mimeType: "image/jpeg", data: toJpeg(img, img.naturalWidth, img.naturalHeight, maxSide, quality), atMs: 0 }];
     }
     if (!spec) throw new Error(`${file}: video needs a frames spec`);
-    const video = document.createElement("video");
+    // Chrome defers media loading in a hidden tab, so every video then "never loaded" (P53 run, 2026-11-22):
+    // wait until the tab is visible again instead of counting the clip as an error.
+    while (document.hidden) await new Promise((r) => document.addEventListener("visibilitychange", r, { once: true }));
+    video = document.createElement("video");
     video.muted = true;
     video.preload = "auto";
     const meta = once(video, "loadeddata");
@@ -90,10 +94,14 @@ export async function extractFrames(file: string, spec: FrameSpec | undefined, o
         atMs: Math.round(at * 1000),
       });
     }
-    video.removeAttribute("src");
-    video.load(); // release the media player; Chrome caps how many a page may hold
     return frames;
   } finally {
+    // Release the media player on every path, failures too: Chrome caps how many a page may hold, and a
+    // leaked player per failed clip made every later video "never loaded" (P53 run, 2026-11-22).
+    if (video) {
+      video.removeAttribute("src");
+      video.load();
+    }
     URL.revokeObjectURL(src);
   }
 }

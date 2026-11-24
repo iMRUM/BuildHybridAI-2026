@@ -8,12 +8,13 @@ vi.mock("firebase/firestore", () => ({
   setDoc: vi.fn(async () => undefined),
   updateDoc: vi.fn(async () => undefined),
   serverTimestamp: vi.fn(() => SENTINEL),
+  onSnapshot: vi.fn(),
 }));
 
-import { getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { getDoc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import type { Firestore } from "firebase/firestore";
 import { DEFAULT_SETTINGS } from "../rules/model";
-import { ensureHousehold, ensureProfile, normaliseRole, resolveHousehold, saveMemberProfile, updateSettings } from "./household";
+import { ensureHousehold, ensureProfile, normaliseRole, resolveHousehold, saveMemberProfile, updateSettings, watchHousehold } from "./household";
 
 const db = {} as Firestore;
 const missing = { exists: () => false, data: () => undefined };
@@ -188,3 +189,43 @@ describe("ensureProfile", () => {
     expect(setDoc).not.toHaveBeenCalled();
   });
 });
+
+describe("watchHousehold (P43 final review)", () => {
+  type Next = (snap: unknown) => void;
+  type Err = (e: unknown) => void;
+  const listen = () => {
+    let next: Next = () => {};
+    let err: Err = () => {};
+    vi.mocked(onSnapshot).mockImplementation(((_ref: unknown, n: Next, e: Err) => {
+      next = n;
+      err = e;
+      return () => {};
+    }) as never);
+    const onChange = vi.fn();
+    watchHousehold({} as Firestore, "o", "s", onChange);
+    return { next: (s: unknown) => next(s), err: (e: unknown) => err(e), onChange };
+  };
+  const snap = (members: Record<string, string>) => ({ exists: () => true, data: () => ({ ownerUid: "o", members, anonymous: false }) });
+
+  it("follows the member's role", () => {
+    const l = listen();
+    l.next(snap({ o: "primary", s: "secondary" }));
+    expect(l.onChange.mock.calls[0][0]).toMatchObject({ id: "o", myRole: "secondary" });
+  });
+  it("no longer a member: null", () => {
+    const l = listen();
+    l.next(snap({ o: "primary" }));
+    expect(l.onChange).toHaveBeenCalledWith(null);
+  });
+  it("access revoked (the rules end the listener with permission-denied): null, so the app resolves again", () => {
+    const l = listen();
+    l.err({ code: "permission-denied" });
+    expect(l.onChange).toHaveBeenCalledWith(null);
+  });
+  it("other listener errors (offline) keep the household on screen", () => {
+    const l = listen();
+    l.err({ code: "unavailable" });
+    expect(l.onChange).not.toHaveBeenCalled();
+  });
+});
+
