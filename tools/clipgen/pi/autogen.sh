@@ -7,7 +7,7 @@
 # Installed and started by: tools/clipgen/review/sync.sh auto
 set -u
 cd "${AUTOGEN_DIR:-$HOME/hearthguard-gen}" || exit 1
-STOP_AT="${AUTOGEN_STOP_AT:-2026-11-23T09:00:00-08:00}"
+STOP_AT="${AUTOGEN_STOP_AT:-2026-11-23T23:59:00-08:00}"
 MIN_GB="${AUTOGEN_MIN_FREE_GB:-5}"
 GCLOUD="${AUTOGEN_GCLOUD:-gcloud}"
 GENBATCH="${AUTOGEN_GENBATCH:-bash tools/clipgen/genbatch.sh}"

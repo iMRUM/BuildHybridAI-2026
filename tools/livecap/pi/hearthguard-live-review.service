@@ -1,0 +1,11 @@
+[Unit]
+Description=Hearthguard P70 live clip review page (tailnet/LAN only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/hearthguard-live/app/review/server.py --dir %h/hearthguard-live/review --host 0.0.0.0 --port 8791
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

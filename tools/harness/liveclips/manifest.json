@@ -1,0 +1,1105 @@
+{
+ "clips": [
+  {
+   "id": "live-commons-bird-on-nest-10479543-00019",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-10479543-00019.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:00:44.820547+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-10479543-00019-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-10479543-00019.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:00:44.820547+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-10578286-00024-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-10578286-00024.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:01:01.268431+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-106689309-00011",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-106689309-00011.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:54:11.037258+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-118220958-00005",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-118220958-00005.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:54:23.871922+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-118220958-00005-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-118220958-00005.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:54:23.871922+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-122076788-00000",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-122076788-00000.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:01:22.607950+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-135884107-00011-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-135884107-00011.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:44:32.747369+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-143597304-00053",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-143597304-00053.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:59:32.026220+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-148554116-00185-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-148554116-00185.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:08:09.168333+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-148554116-00552-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-148554116-00552.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:08:11.804411+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-149192980-00084",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-149192980-00084.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:43:54.484686+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-152012962-00002-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-152012962-00002.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:02:35.063297+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-152012963-00003-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-152012963-00003.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:02:40.782628+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-19042785-00017",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-19042785-00017.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:48:32.680122+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-19042785-00017-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-19042785-00017.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:48:32.680122+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-194588471-00003",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-194588471-00003.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:02:49.902281+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33204783-00048",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33204783-00048.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:47:10.519931+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33204783-00095",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33204783-00095.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:47:12.629310+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33206875-00002",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33206875-00002.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:51:51.875240+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33207169-00047-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33207169-00047.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:48:25.114495+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33207169-00139-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33207169-00139.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:48:28.481814+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33207524-00133",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33207524-00133.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:45:53.688532+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33308266-00061",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33308266-00061.mp4",
+   "modality": "visual",
+   "labels": {
+    "night-scene": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:52:52.468572+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33309305-00078",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33309305-00078.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:51:28.104970+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33309753-00098",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33309753-00098.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:53:41.981626+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33309753-00290",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33309753-00290.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:53:45.351482+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33310119-00087",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33310119-00087.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:51:39.937691+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33310119-00087-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33310119-00087.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:51:39.937691+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33310119-00258-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33310119-00258.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:51:44.749256+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33370102-00002-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33370102-00002.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:57:22.918763+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33370102-00235-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33370102-00235.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:57:24.117651+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33370102-00703-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33370102-00703.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:57:26.828447+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33370494-00167-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33370494-00167.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:59:04.882482+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33543890-00002",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33543890-00002.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:00:30.401547+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33543890-00049",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33543890-00049.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:00:31.534052+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33544207-00080-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33544207-00080.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:59:57.281021+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33686159-00002",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33686159-00002.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:45:12.964067+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33686159-00002-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33686159-00002.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:45:12.964067+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-33686159-00130",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33686159-00130.mp4",
+   "modality": "visual",
+   "labels": {
+    "night-scene": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:45:17.299816+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-33686410-00002",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-33686410-00002.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:57:51.674360+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-37374510-00205-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-37374510-00205.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:46:30.084790+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-40931931-00003",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-40931931-00003.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:02:44.623275+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-50890138-00040-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-50890138-00040.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:03:35.471750+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-50890138-00079-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-50890138-00079.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:03:36.869998+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-5394557-00002-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-5394557-00002.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:46:43.399716+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-5394557-00205",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-5394557-00205.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:46:45.741785+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-5394557-00205-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-5394557-00205.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:46:45.741785+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-5470155-00070-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-5470155-00070.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:04:13.546623+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-55648499-00002",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-55648499-00002.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:44:18.540016+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-91956205-00043-audio",
+   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-91956205-00043.mp3",
+   "modality": "audio",
+   "labels": {
+    "birdsong": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:06:57.388636+00:00 (archive); oracle gemini-3.1-pro-preview"
+  },
+  {
+   "id": "live-commons-bird-on-nest-91956205-00085",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-91956205-00085.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": false
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:07:01.241983+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-commons-bird-on-nest-98894263-00001",
+   "file": "tools/harness/liveclips/visual/commons-bird-on-nest-98894263-00001.mp4",
+   "modality": "visual",
+   "labels": {
+    "bird-on-nest": true
+   },
+   "room": "Bird nest",
+   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:54:15.181979+00:00 (archive); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-b1cam-20261123T065140",
+   "file": "tools/harness/liveclips/visual/hvo-b1cam-20261123T065140.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-b1cam at 2026-11-23T06:51:40.748179+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-b1cam-20261123T070236",
+   "file": "tools/harness/liveclips/visual/hvo-b1cam-20261123T070236.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-b1cam at 2026-11-23T07:02:36.868564+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-f1cam-20261123T064446",
+   "file": "tools/harness/liveclips/visual/hvo-f1cam-20261123T064446.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-f1cam at 2026-11-23T06:44:46.165611+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-f1cam-20261123T065137",
+   "file": "tools/harness/liveclips/visual/hvo-f1cam-20261123T065137.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-f1cam at 2026-11-23T06:51:37.907765+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-f1cam-20261123T070027",
+   "file": "tools/harness/liveclips/visual/hvo-f1cam-20261123T070027.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-f1cam at 2026-11-23T07:00:27.966260+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-hmcam-20261123T064453",
+   "file": "tools/harness/liveclips/visual/hvo-hmcam-20261123T064453.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-hmcam at 2026-11-23T06:44:53.591372+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-k2cam-20261123T064432",
+   "file": "tools/harness/liveclips/visual/hvo-k2cam-20261123T064432.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-k2cam at 2026-11-23T06:44:32.238130+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-k2cam-20261123T065120",
+   "file": "tools/harness/liveclips/visual/hvo-k2cam-20261123T065120.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-k2cam at 2026-11-23T06:51:20.038517+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-k2cam-20261123T070221",
+   "file": "tools/harness/liveclips/visual/hvo-k2cam-20261123T070221.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-k2cam at 2026-11-23T07:02:21.835566+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-kwcam-20261123T065129",
+   "file": "tools/harness/liveclips/visual/hvo-kwcam-20261123T065129.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-kwcam at 2026-11-23T06:51:29.284665+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-kwcam-20261123T070228",
+   "file": "tools/harness/liveclips/visual/hvo-kwcam-20261123T070228.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-kwcam at 2026-11-23T07:02:28.574609+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-s1cam-20261123T064459",
+   "file": "tools/harness/liveclips/visual/hvo-s1cam-20261123T064459.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-s1cam at 2026-11-23T06:44:59.672212+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-v1cam-20261123T065154",
+   "file": "tools/harness/liveclips/visual/hvo-v1cam-20261123T065154.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-v1cam at 2026-11-23T06:51:54.629728+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-hvo-v1cam-20261123T070035",
+   "file": "tools/harness/liveclips/visual/hvo-v1cam-20261123T070035.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Volcano crater",
+   "note": "P70 live: hvo-v1cam at 2026-11-23T07:00:35.749548+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-ndbc-41009-20261123T070738",
+   "file": "tools/harness/liveclips/visual/ndbc-41009-20261123T070738.mp4",
+   "modality": "visual",
+   "labels": {
+    "night-scene": true
+   },
+   "room": "Ocean",
+   "note": "P70 live: ndbc-41009 at 2026-11-23T07:07:38.233543+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-bibe-20261123T064415",
+   "file": "tools/harness/liveclips/visual/nps-bibe-20261123T064415.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-bibe at 2026-11-23T06:44:15.420048+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-bibe-20261123T065511",
+   "file": "tools/harness/liveclips/visual/nps-bibe-20261123T065511.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-bibe at 2026-11-23T06:55:11.347204+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-dena-20261123T064342",
+   "file": "tools/harness/liveclips/visual/nps-dena-20261123T064342.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-dena at 2026-11-23T06:43:42.531725+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-dena-20261123T070635",
+   "file": "tools/harness/liveclips/visual/nps-dena-20261123T070635.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-dena at 2026-11-23T07:06:35.567070+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-grca-20261123T064218",
+   "file": "tools/harness/liveclips/visual/nps-grca-20261123T064218.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-grca at 2026-11-23T06:42:18.988611+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-grca-20261123T064538",
+   "file": "tools/harness/liveclips/visual/nps-grca-20261123T064538.mp4",
+   "modality": "visual",
+   "labels": {
+    "night-scene": true
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-grca at 2026-11-23T06:45:38.443081+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-grca-20261123T065329",
+   "file": "tools/harness/liveclips/visual/nps-grca-20261123T065329.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-grca at 2026-11-23T06:53:29.395924+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-jotr-20261123T065455",
+   "file": "tools/harness/liveclips/visual/nps-jotr-20261123T065455.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-jotr at 2026-11-23T06:54:55.009384+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-jotr-20261123T070652",
+   "file": "tools/harness/liveclips/visual/nps-jotr-20261123T070652.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-jotr at 2026-11-23T07:06:52.638950+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-seki-20261123T064346",
+   "file": "tools/harness/liveclips/visual/nps-seki-20261123T064346.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-seki at 2026-11-23T06:43:46.993962+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-seki-20261123T065441",
+   "file": "tools/harness/liveclips/visual/nps-seki-20261123T065441.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-seki at 2026-11-23T06:54:41.923628+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-shen-20261123T064249",
+   "file": "tools/harness/liveclips/visual/nps-shen-20261123T064249.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-shen at 2026-11-23T06:42:49.965173+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-shen-20261123T065403",
+   "file": "tools/harness/liveclips/visual/nps-shen-20261123T065403.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false,
+    "night-scene": true
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-shen at 2026-11-23T06:54:03.950215+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  },
+  {
+   "id": "live-nps-yose-20261123T065313",
+   "file": "tools/harness/liveclips/visual/nps-yose-20261123T065313.mp4",
+   "modality": "visual",
+   "labels": {
+    "snow-or-rain": false
+   },
+   "room": "Mountain",
+   "note": "P70 live: nps-yose at 2026-11-23T06:53:13.468508+00:00 (still); oracle gemini-3.1-pro-preview",
+   "frames": {
+    "startSec": 1,
+    "count": 3,
+    "spacingMs": 2500
+   }
+  }
+ ]
+}

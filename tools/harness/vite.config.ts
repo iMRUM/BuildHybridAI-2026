@@ -70,7 +70,8 @@ export default defineConfig({
           writeFileSync(resolve(dir, name), body);
           res.end(`saved docs/evidence/p72/${name}`);
         });
-        // GET /repo/<path> serves a file under the repo root (assets/ and tools/harness/clips/ only).
+        // GET /repo/<path> serves a file under the repo root (assets/, tools/harness/clips/ and P70's
+        // tools/harness/liveclips/ only).
         server.middlewares.use("/repo", async (req, res, next) => {
           const { createReadStream, existsSync, statSync } = await import("node:fs");
           const { resolve, sep } = await import("node:path");
@@ -78,7 +79,7 @@ export default defineConfig({
           const rel = repoPath(req.url);
           if (rel === null) return next();
           const abs = resolve(repoRoot, rel);
-          const allowed = [resolve(repoRoot, "assets") + sep, resolve(repoRoot, "tools/harness/clips") + sep];
+          const allowed = ["assets", "tools/harness/clips", "tools/harness/liveclips"].map((d) => resolve(repoRoot, d) + sep);
           if (!allowed.some((a) => abs.startsWith(a)) || !existsSync(abs) || !statSync(abs).isFile()) return next();
           const types: Record<string, string> = {
             ".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",

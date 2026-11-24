@@ -1,0 +1,17 @@
+[Unit]
+Description=Hearthguard P70 public-domain still cams to clips
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/hearthguard-live/app
+Environment=TZ=UTC
+Environment=PATH=%h/google-cloud-sdk/bin:%h/hearthguard-live/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 -u -m livecap.stills
+StandardOutput=append:%h/hearthguard-live/stills.log
+StandardError=append:%h/hearthguard-live/stills.log
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

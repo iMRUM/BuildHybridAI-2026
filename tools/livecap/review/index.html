@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthguard clip review</title>
+<style>
+  :root { color-scheme: light dark; --ok: #1b7f3b; --bad: #b3261e; --warn: #9a6700; --line: #8884; }
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 0; padding: 0 12px 40px; max-width: 2000px; margin-inline: auto; }
+  header { position: sticky; top: 0; background: Canvas; padding: 10px 0; border-bottom: 1px solid var(--line); z-index: 1; }
+  h1 { font-size: 1.15rem; margin: 0 0 6px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button, textarea { font: inherit; }
+  /* Grid: up to 6 clips a row; each card is at least 320 px wide, so zooming in (or a narrower window)
+     makes the cards bigger and the row shorter: 6, then 5, 4, 3 ... */
+  #list { display: grid; gap: 10px; margin-top: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(max(320px, calc((100% - 50px) / 6)), 1fr)); }
+  @media (max-width: 520px) { #list { grid-template-columns: 1fr; } }
+  #list > p { grid-column: 1 / -1; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 0; display: flex; flex-direction: column; font-size: .85rem; min-width: 0; }
+  .card.done { opacity: .6; }
+  .card h2 { font-size: .8rem; margin: 0 0 6px; word-break: break-all; }
+  video, img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: 6px; }
+  audio { width: 100%; }
+  .prompt { font-size: .9rem; opacity: .85; margin: 6px 0; }
+  .card .prompt { font-size: .75rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .card .prompt.open { -webkit-line-clamp: unset; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .chip { border-radius: 999px; padding: 2px 10px; font-size: .9rem; border: 1px solid var(--line); }
+  .chip.yes { background: #1b7f3b22; border-color: var(--ok); font-weight: 600; }
+  .chip.no { opacity: .75; }
+  .actions { display: flex; gap: 4px; margin-top: 6px; }
+  .actions button { flex: 1; min-height: 40px; min-width: 0; padding: 0 2px; font-size: .8rem; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; }
+  .keep { background: var(--ok); color: #fff; }
+  .wrong { background: var(--bad); color: #fff; }
+  .unusable { background: var(--warn); color: #fff; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 2.2em; margin-top: auto; font-size: .8rem; }
+  .status { font-size: .9rem; margin-top: 6px; }
+  .prev { font-size: .85rem; color: var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>P70 live clips: is the oracle's label right?</h1>
+  <div class="bar">
+    <label>Batch <select id="batch"><option value="">all</option></select></label>
+    <label><input type="checkbox" id="todo" checked> unreviewed only</label>
+    <label><input type="checkbox" id="p53" checked> sample and flagged only</label>
+    <label><input type="checkbox" id="flagged"> flagged only (the cloud run disagreed)</label>
+    <strong id="count"></strong>
+    <button id="reload" type="button">Reload</button>
+  </div>
+  <div class="prompt">Real public webcam clips, labelled by the oracle model. Labels in <b>bold green</b> say the rule fires. Its reasons are under the clip. <b>Keep</b> = labels are right. <b>Wrong</b> = a label is wrong (say which in the note). <b>Unusable</b> = broken, frozen or covered clip, or the label cannot be judged.</div>
+</header>
+<main id="list"></main>
+<script>
+const NAMES = {"smoke-alarm": "smoke alarm", "baby-crying": "baby crying", "glass-breaking": "glass breaking",
+  "call-for-help": "call for help", "unattended-fire": "fire, nobody there", "fire-attended": "fire, someone there",
+  "person-fallen": "person fallen", "stove-left-on": "stove on", "turtle-hatched": "turtle hatchlings out",
+  "dangerous-waves": "dangerous waves", "wildfire-smoke": "wildfire smoke", "animal-in-field": "animal in the field",
+  "flooding": "flooding", "plants-wilting": "plants wilting", "chainsaw-forest": "chainsaw", "frogs-calling": "frogs calling", "bird-on-nest": "bird on the nest", "animal-at-waterhole": "animal at the waterhole",
+  "bees-at-hive": "bees at the hive", "people-on-beach": "people on the beach", "boat-in-view": "boat in view",
+  "bird-at-feeder": "bird at the feeder", "bear-in-river": "bear in the river", "snow-or-rain": "snow or rain",
+  "night-scene": "night", "birdsong": "birdsong"};
+// P53: the label-check sample, plus clips the cloud run disagreed with.
+const inScope = (c, b) => (!b || c.batch === b) && (!$("#p53").checked || c.sampled || c.flag) && (!$("#flagged").checked || c.flag);
+let clips = [];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+async function load() {
+  const r = await fetch("/api/queue", {cache: "no-store"});
+  clips = (await r.json()).clips;
+  const batches = [...new Set(clips.map((c) => c.batch))].filter(Boolean);
+  const sel = $("#batch"), cur = sel.value;
+  sel.innerHTML = '<option value="">all</option>' + batches.map((b) => `<option ${b === cur ? "selected" : ""}>${esc(b)}</option>`).join("");
+  render();
+}
+
+function media(c) {
+  const src = "/clips/" + c.file.split("/").map(encodeURIComponent).join("/");
+  if (c.kind === "audio") return `<audio controls preload="none" src="${src}"></audio>`;
+  if (c.kind === "video") return `<video controls muted playsinline preload="metadata" src="${src}"></video>`;
+  return `<img loading="lazy" alt="" src="${src}">`;
+}
+
+function render() {
+  const b = $("#batch").value, todo = $("#todo").checked;
+  const inBatch = clips.filter((c) => inScope(c, b));
+  const done = inBatch.filter((c) => c.verdict).length;
+  $("#count").textContent = `reviewed ${done} / ${inBatch.length}`;
+  const shown = inBatch.filter((c) => !todo || !c.verdict);
+  $("#list").innerHTML = shown.length ? shown.map((c) => `
+    <section class="card ${c.verdict ? "done" : ""}" data-id="${esc(c.id)}">
+      <h2>${esc(c.id)}${c.flag ? ` <span class="chip no">${esc(c.flag)}</span>` : ""} <small>(${esc(c.room || "")}${c.unattended === true ? ", nobody in the room" : c.unattended === false ? ", someone in the room" : ""})</small></h2>
+      ${media(c)}
+      <div class="chips">${Object.entries(c.labels).map(([k, v]) => `<span class="chip ${v ? "yes" : "no"}">${v ? "✓" : "✗"} ${esc(NAMES[k] || k)}</span>`).join("")}</div>
+      <div class="prompt" title="Click to show all">${esc(c.prompt)}</div>
+      ${c.previous ? `<div class="prev">Relabelled since your earlier "${esc(c.previous.verdict)}"${c.previous.note ? `: ${esc(c.previous.note)}` : ""}</div>` : ""}
+      <textarea placeholder="Note (optional; say what is wrong)">${esc(c.verdict?.note || "")}</textarea>
+      <div class="actions">
+        <button class="keep" data-v="keep">Keep</button>
+        <button class="wrong" data-v="wrong">Wrong</button>
+        <button class="unusable" data-v="unusable">Unusable</button>
+      </div>
+      <div class="status">${c.verdict ? `Saved: ${esc(c.verdict.verdict)}` : ""}</div>
+    </section>`).join("") : "<p>Nothing left to review here. Thank you!</p>";
+}
+
+$("#list").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-v]");
+  if (!btn) return;
+  const card = btn.closest(".card"), c = clips.find((x) => x.id === card.dataset.id);
+  const status = card.querySelector(".status");
+  status.textContent = "Saving…";
+  const r = await fetch("/api/review", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id: c.id, verdict: btn.dataset.v, note: card.querySelector("textarea").value, labels: c.labels})});
+  if (r.status === 409) { status.textContent = "Labels changed meanwhile; reloading…"; return load(); }
+  if (!r.ok) { status.textContent = "Could not save: " + (await r.text()); return; }
+  c.verdict = await r.json();
+  status.textContent = "Saved: " + c.verdict.verdict;
+  card.classList.add("done");
+  const b = $("#batch").value, inBatch = clips.filter((x) => inScope(x, b));
+  $("#count").textContent = `reviewed ${inBatch.filter((x) => x.verdict).length} / ${inBatch.length}`;
+  if ($("#todo").checked) setTimeout(() => { card.remove(); }, 400);
+});
+$("#list").addEventListener("click", (e) => e.target.closest(".card .prompt")?.classList.toggle("open"));
+$("#batch").addEventListener("change", render);
+$("#todo").addEventListener("change", render);
+$("#p53").addEventListener("change", render);
+$("#flagged").addEventListener("change", render);
+$("#reload").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>
