@@ -6045,71 +6045,6 @@
    "note": "synthetic (veo-3.1-fast-generate-001): A pond at night. Many frogs croak loudly together in a steady chorus. Light breeze."
   },
   {
-   "id": "gen-p45-smoke-door",
-   "file": "tools/harness/clips/audio/gen-p45-smoke-door.mp3",
-   "modality": "audio",
-   "labels": {
-    "smoke-alarm": true,
-    "baby-crying": false,
-    "glass-breaking": false,
-    "call-for-help": false
-   },
-   "room": "Bedroom",
-   "note": "synthetic (veo-3.1-fast-generate-001): A quiet bedroom with the door closed. From behind the closed door, a smoke alarm in the..."
-  },
-  {
-   "id": "gen-p45-smoke-tv",
-   "file": "tools/harness/clips/audio/gen-p45-smoke-tv.mp3",
-   "modality": "audio",
-   "labels": {
-    "smoke-alarm": true,
-    "baby-crying": false,
-    "glass-breaking": false,
-    "call-for-help": false
-   },
-   "room": "Living room",
-   "note": "synthetic (veo-3.1-fast-generate-001): An empty living room. A smoke alarm is shrieking with a repeating high-pitched beep whi..."
-  },
-  {
-   "id": "gen-p45-smoke-faint",
-   "file": "tools/harness/clips/audio/gen-p45-smoke-faint.mp3",
-   "modality": "audio",
-   "labels": {
-    "smoke-alarm": true,
-    "baby-crying": false,
-    "glass-breaking": false,
-    "call-for-help": false
-   },
-   "room": "Bedroom",
-   "note": "synthetic (veo-3.1-fast-generate-001): A dark empty bedroom at night. Very faint and far away, somewhere down the hall, a smok..."
-  },
-  {
-   "id": "gen-p45-smoke-two",
-   "file": "tools/harness/clips/audio/gen-p45-smoke-two.mp3",
-   "modality": "audio",
-   "labels": {
-    "smoke-alarm": true,
-    "baby-crying": false,
-    "glass-breaking": false,
-    "call-for-help": false
-   },
-   "room": "Hallway",
-   "note": "synthetic (veo-3.1-fast-generate-001): A plain empty landing between two rooms. Two smoke alarms in different rooms are both b..."
-  },
-  {
-   "id": "gen-p45-smoke-chirp-loud",
-   "file": "tools/harness/clips/audio/gen-p45-smoke-chirp-loud.mp3",
-   "modality": "audio",
-   "labels": {
-    "smoke-alarm": true,
-    "baby-crying": false,
-    "glass-breaking": false,
-    "call-for-help": false
-   },
-   "room": "Hallway",
-   "note": "synthetic (veo-3.1-fast-generate-001): An empty hallway. A battery-powered smoke alarm on the ceiling sounds its full loud con..."
-  },
-  {
    "id": "gen-p45-baby-nextroom",
    "file": "tools/harness/clips/audio/gen-p45-baby-nextroom.mp3",
    "modality": "audio",
@@ -7237,19 +7172,6 @@
    "note": "synthetic (derived from p45-help-charon): derived from p45-help-charon: {\"from\": \"p45-help-charon\", \"volume\": 0.6, \"noise\": 0.03,..."
   },
   {
-   "id": "gen-p45-smoke-kitchen-far",
-   "file": "tools/harness/clips/audio/gen-p45-smoke-kitchen-far.mp3",
-   "modality": "audio",
-   "labels": {
-    "smoke-alarm": true,
-    "baby-crying": false,
-    "glass-breaking": false,
-    "call-for-help": false
-   },
-   "room": "Bedroom",
-   "note": "synthetic (derived from p45-smoke-kitchen): derived from p45-smoke-kitchen: {\"from\": \"p45-smoke-kitchen\", \"volume\": 0.3, \"noise\": 0..."
-  },
-  {
    "id": "gen-p45-glass-tumbler-far",
    "file": "tools/harness/clips/audio/gen-p45-glass-tumbler-far.mp3",
    "modality": "audio",
@@ -7415,6 +7337,84 @@
    "room": "Kitchen",
    "unattended": true,
    "note": "synthetic (gemini-2.5-flash-image): An empty kitchen with the oven switched off but its interior light left on showing an e..."
+  },
+  {
+   "id": "gen-p45-smoke-r2-thin",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-r2-thin.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (derived from smoke-alarm-real-2.mp3): derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harn..."
+  },
+  {
+   "id": "gen-p45-smoke-r2-hall",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-r2-hall.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "note": "synthetic (derived from smoke-alarm-real-2.mp3): derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harn..."
+  },
+  {
+   "id": "gen-p45-smoke-r2-noisy",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-r2-noisy.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "note": "synthetic (derived from smoke-alarm-real-2.mp3): derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harn..."
+  },
+  {
+   "id": "gen-p45-smoke-r2-nextroom",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-r2-nextroom.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "note": "synthetic (derived from smoke-alarm-real-2.mp3): derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harn..."
+  },
+  {
+   "id": "gen-p45-smoke-r2-far",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-r2-far.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "note": "synthetic (derived from smoke-alarm-real-2.mp3): derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harn..."
+  },
+  {
+   "id": "gen-p45-smoke-r2-bathroom",
+   "file": "tools/harness/clips/audio/gen-p45-smoke-r2-bathroom.mp3",
+   "modality": "audio",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bathroom",
+   "note": "synthetic (derived from smoke-alarm-real-2.mp3): derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harn..."
   }
  ]
 }

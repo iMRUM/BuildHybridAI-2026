@@ -42,6 +42,20 @@ CROSS_LABELS = {
 }
 
 
+# Kept clips taken back out on purpose (the owner's Keep stays in review.json as given). Veo smoke alarms without
+# the T3 cadence that P47's alarmStress test requires of every smoke-alarm positive; owner chose (2026-11-22) to
+# replace them with the derived gen-p45-smoke-r2-* variants of a real T3 alarm.
+NO_T3 = "Veo alarm without a T3 cadence; replaced by the derived gen-p45-smoke-r2-* variants"
+RETIRED = {
+    "gen-p45-smoke-tv": NO_T3,
+    "gen-p45-smoke-faint": NO_T3,
+    "gen-p45-smoke-two": NO_T3,
+    "gen-p45-smoke-chirp-loud": NO_T3,
+    "gen-p45-smoke-kitchen-far": NO_T3,
+    "gen-p45-smoke-door": "Veo alarm that loses its T3 cadence under the alarmStress variants; replaced as above",
+}
+
+
 def kind_of(p: dict) -> str:
     return "derived" if "derive" in p else p.get("kind", "video")
 
@@ -108,17 +122,18 @@ def _entry(e: dict, p: dict) -> dict:
     return entry
 
 
-def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cross: dict):
+def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cross: dict, retired=None):
     """P45 entries enter only with a Keep. P53 entries (`p53`) enter with a Keep, or unsampled with no verdict
     (trusted: the owner checks a sample, and a sampled clip needs its Keep), never with Wrong or Unusable, at most
-    P53_CAP per rule and label, reviewed ones first."""
+    P53_CAP per rule and label, reviewed ones first. A kept entry in `retired` (default RETIRED) stays out."""
+    retired = RETIRED if retired is None else retired
     m = copy.deepcopy(manifest)
     queued = {e["id"] for e in queue}
     m["clips"] = [c for c in m["clips"] if c["id"] not in queued]
     for c in m["clips"]:
         if c["id"] in cross:
             c["labels"] = merge_cross(c["labels"], cross[c["id"]])
-    rep = Counter(kept=0, wrong=0, unusable=0, unreviewed=0, spare=0)
+    rep = Counter(kept=0, wrong=0, unusable=0, unreviewed=0, spare=0, retired=0)
     if any(e.get("p53") for e in queue):
         rep.update(trusted=0, capped=0)
     rows, taken, p53 = [], set(), []
@@ -129,6 +144,9 @@ def apply(queue: list, review: dict, manifest: dict, prompts: dict, day: str, cr
             continue
         if v is None and (not e.get("p53") or e.get("sampled")):
             rep["unreviewed"] += 1
+            continue
+        if e["id"] in retired:
+            rep["retired"] += 1
             continue
         p = prompts[e["source"]]
         if kind_of(p) == "still" or e.get("p53"):  # one clip per scene prompt
@@ -165,6 +183,16 @@ def admitted_files(manifest: dict, queue: list) -> list:
     """Harness-relative files of the generated clips now in the manifest (what sync.sh fetch copies back)."""
     queued = {e["id"] for e in queue}
     return [c["file"][len(PREFIX):] for c in manifest["clips"] if c["id"] in queued]
+
+
+def carried_rows(text: str, manifest: dict, queue: list) -> list:
+    """Rows of the generated sections for clips still in the manifest but not in this queue: the committed queue
+    is one branch's slice of the Pi's, so the other branch's clips keep their rows as they keep their entries."""
+    gen = text[min((i for i in (text.find(SECTION), text.find(P53_SECTION)) if i >= 0), default=len(text)):]
+    queued = {e["id"] for e in queue}
+    keep = {c["file"][len(PREFIX):] for c in manifest["clips"] if c["id"] not in queued}
+    return [ln for ln in gen.splitlines()
+            if ln.startswith("| `") and ln.split("`")[1] in keep]
 
 
 def licence_text(text: str, rows: list) -> str:
@@ -218,7 +246,8 @@ def main() -> int:
     if a.write:
         mpath.write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n")
         lp = CLIPS / "LICENSES.md"
-        lp.write_text(licence_text(lp.read_text(), rows))
+        text = lp.read_text()
+        lp.write_text(licence_text(text, carried_rows(text, m, queue) + rows))
         print(f"wrote {mpath} and {lp}")
     return 0
 

@@ -3834,5 +3834,71 @@
   },
   "note": "",
   "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-bathroom": {
+  "at": "2026-11-24T07:01:44+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-far": {
+  "at": "2026-11-24T07:01:31+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-hall": {
+  "at": "2026-11-24T07:01:21+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-nextroom": {
+  "at": "2026-11-24T07:01:25+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-noisy": {
+  "at": "2026-11-24T07:01:23+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-thin": {
+  "at": "2026-11-24T07:01:18+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
  }
 }

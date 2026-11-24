@@ -1945,6 +1945,96 @@
    "room": "Kitchen",
    "source": "p45t-hob-cold-pans",
    "unattended": true
+  },
+  {
+   "id": "gen-p45-smoke-r2-thin",
+   "file": "audio/gen-p45-smoke-r2-thin.mp3",
+   "kind": "audio",
+   "batch": "t3derive",
+   "prompt": "derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harness/clips/audio/smoke-alarm-real-2.mp3\", \"volume\": 0.8, \"noise\": 0.01, \"filter\": \"highpass=f=1500\"}",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "source": "p45-smoke-r2-thin"
+  },
+  {
+   "id": "gen-p45-smoke-r2-hall",
+   "file": "audio/gen-p45-smoke-r2-hall.mp3",
+   "kind": "audio",
+   "batch": "t3derive",
+   "prompt": "derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harness/clips/audio/smoke-alarm-real-2.mp3\", \"volume\": 0.8, \"noise\": 0.01, \"filter\": \"aecho=0.8:0.6:60|140:0.35|0.2\"}",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Hallway",
+   "source": "p45-smoke-r2-hall"
+  },
+  {
+   "id": "gen-p45-smoke-r2-noisy",
+   "file": "audio/gen-p45-smoke-r2-noisy.mp3",
+   "kind": "audio",
+   "batch": "t3derive",
+   "prompt": "derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harness/clips/audio/smoke-alarm-real-2.mp3\", \"volume\": 0.8, \"noise\": 0.03}",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Kitchen",
+   "source": "p45-smoke-r2-noisy"
+  },
+  {
+   "id": "gen-p45-smoke-r2-nextroom",
+   "file": "audio/gen-p45-smoke-r2-nextroom.mp3",
+   "kind": "audio",
+   "batch": "t3derive",
+   "prompt": "derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harness/clips/audio/smoke-alarm-real-2.mp3\", \"volume\": 0.6, \"noise\": 0.02, \"filter\": \"highpass=f=600,lowpass=f=3500\"}",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bedroom",
+   "source": "p45-smoke-r2-nextroom"
+  },
+  {
+   "id": "gen-p45-smoke-r2-far",
+   "file": "audio/gen-p45-smoke-r2-far.mp3",
+   "kind": "audio",
+   "batch": "t3derive",
+   "prompt": "derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harness/clips/audio/smoke-alarm-real-2.mp3\", \"volume\": 0.45, \"noise\": 0.02}",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Living room",
+   "source": "p45-smoke-r2-far"
+  },
+  {
+   "id": "gen-p45-smoke-r2-bathroom",
+   "file": "audio/gen-p45-smoke-r2-bathroom.mp3",
+   "kind": "audio",
+   "batch": "t3derive",
+   "prompt": "derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harness/clips/audio/smoke-alarm-real-2.mp3\", \"volume\": 0.8, \"noise\": 0.01, \"filter\": \"aecho=0.8:0.8:15|30:0.4|0.25\"}",
+   "labels": {
+    "smoke-alarm": true,
+    "baby-crying": false,
+    "glass-breaking": false,
+    "call-for-help": false
+   },
+   "room": "Bathroom",
+   "source": "p45-smoke-r2-bathroom"
   }
  ]
 }
