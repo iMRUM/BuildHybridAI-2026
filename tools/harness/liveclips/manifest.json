@@ -95,7 +95,7 @@
    "file": "tools/harness/liveclips/audio/commons-bird-on-nest-135884107-00011.mp3",
    "modality": "audio",
    "labels": {
-    "birdsong": false
+    "birdsong": true
    },
    "room": "Bird nest",
    "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:44:32.747369+00:00 (archive); oracle gemini-3.1-pro-preview"
@@ -200,7 +200,7 @@
    "file": "tools/harness/liveclips/visual/commons-bird-on-nest-194588471-00003.mp4",
    "modality": "visual",
    "labels": {
-    "bird-on-nest": false
+    "bird-on-nest": true
    },
    "room": "Bird nest",
    "note": "P70 live: commons-bird-on-nest at 2026-11-23T07:02:49.902281+00:00 (archive); oracle gemini-3.1-pro-preview",
@@ -400,7 +400,7 @@
    "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33370102-00235.mp3",
    "modality": "audio",
    "labels": {
-    "birdsong": true
+    "birdsong": false
    },
    "room": "Bird nest",
    "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:57:24.117651+00:00 (archive); oracle gemini-3.1-pro-preview"
@@ -410,7 +410,7 @@
    "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33370102-00703.mp3",
    "modality": "audio",
    "labels": {
-    "birdsong": false
+    "birdsong": true
    },
    "room": "Bird nest",
    "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:57:26.828447+00:00 (archive); oracle gemini-3.1-pro-preview"
@@ -519,16 +519,6 @@
     "count": 3,
     "spacingMs": 2500
    }
-  },
-  {
-   "id": "live-commons-bird-on-nest-33686410-00064-audio",
-   "file": "tools/harness/liveclips/audio/commons-bird-on-nest-33686410-00064.mp3",
-   "modality": "audio",
-   "labels": {
-    "birdsong": false
-   },
-   "room": "Bird nest",
-   "note": "P70 live: commons-bird-on-nest at 2026-11-23T06:57:53.421544+00:00 (archive); oracle gemini-3.1-pro-preview"
   },
   {
    "id": "live-commons-bird-on-nest-37374510-00205-audio",

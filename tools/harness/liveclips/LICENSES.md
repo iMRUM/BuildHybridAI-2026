@@ -47,7 +47,6 @@ license, and that show no identifiable people, are committed. All others are sco
 | `audio/commons-bird-on-nest-33686159-00002.mp3` | Plomp, Marc | cc-by-sa | https://commons.wikimedia.org/wiki/File:Bontbekplevier_op_nest_op_parkeerplaats-4963372.webm | 2026-11-23T06:45:12.964067+00:00 |
 | `visual/commons-bird-on-nest-33686159-00130.mp4` | Plomp, Marc | cc-by-sa | https://commons.wikimedia.org/wiki/File:Bontbekplevier_op_nest_op_parkeerplaats-4963372.webm | 2026-11-23T06:45:17.299816+00:00 |
 | `visual/commons-bird-on-nest-33686410-00002.mp4` | Plomp, Marc | cc-by-sa | https://commons.wikimedia.org/wiki/File:Oehoe_op_nest_met_jongen-4961817.webm | 2026-11-23T06:57:51.674360+00:00 |
-| `audio/commons-bird-on-nest-33686410-00064.mp3` | Plomp, Marc | cc-by-sa | https://commons.wikimedia.org/wiki/File:Oehoe_op_nest_met_jongen-4961817.webm | 2026-11-23T06:57:53.421544+00:00 |
 | `audio/commons-bird-on-nest-37374510-00205.mp3` | Philip Heron Fsphil | cc-by-sa | https://commons.wikimedia.org/wiki/File:Blue_tit_(Cyanistes_caeruleus)_nest.webm | 2026-11-23T06:46:30.084790+00:00 |
 | `visual/commons-bird-on-nest-40931931-00003.mp4` | Wayne Hartman | cc-by-sa | https://commons.wikimedia.org/wiki/File:Barn_Swallow_Hatchling.ogv | 2026-11-23T07:02:44.623275+00:00 |
 | `audio/commons-bird-on-nest-50890138-00040.mp3` | Robert Meier | cc-by | https://commons.wikimedia.org/wiki/File:Eagle_Owl-_chicks_and_adult_bird_-_Uhu-_Jungv%C3%B6gel_und_Elterntier.webm | 2026-11-23T07:03:35.471750+00:00 |
