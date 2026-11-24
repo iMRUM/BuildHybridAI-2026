@@ -5,6 +5,7 @@ page) are applied as fetch applies them: Keep leaves the labels, Wrong flips the
 Unusable or an unnamed Wrong on a multi-rule entry drops the clip. Scoring mirrors tools/harness/src/metrics.ts,
 app column: web decide() at the rule's threshold, and an audio row whose trigger gate did not fire is dismissed,
 unless the mic's heartbeat (P77) asks that rule anyway: the live set's custom audio rules (--no-heartbeat: pre-P77).
+That assumes the sound is going on when the 10-min heartbeat comes: right for steady sound, an upper bound otherwise.
   python3 -m livecap.score <run.json> <review.json> <liveclips dir> [--no-heartbeat]   prints the per-rule table
   python3 -m livecap.score --apply <review.json> <liveclips dir>      writes the corrections into the manifests
 """
@@ -148,6 +149,9 @@ def main(argv: list[str]) -> None:
     print(f"clips {len({r['clipId'] for r in run['rows']})}: owner reviewed {n['reviewed']}, "
           f"labels flipped on {n['flipped']}, dropped {n['dropped']}; heartbeat rules: {sorted(hb) or 'none'}\n")
     print(markdown(score(rows, th, committed, hb), th))
+    if hb:
+        print("\nHeartbeat rules assume the sound is present when the 10-min heartbeat comes "
+              "(right for steady sound; an upper bound for short or intermittent sound).")
 
 
 if __name__ == "__main__":
