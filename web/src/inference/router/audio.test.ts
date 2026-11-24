@@ -47,6 +47,7 @@ function setup(matches: string[], over: Partial<AudioDeps> = {}) {
     classify: classify as unknown as AudioDeps["classify"],
     tryCall: () => true,
     stop: () => null,
+    callsUsed: () => 0,
     cooldown: new CooldownGate(),
     now: () => now,
     setTimer: (fn, ms) => timers.push({ fn, at: now + ms }),

@@ -199,6 +199,7 @@ export function createRouter(deps: RouterDeps): Router {
   const audio = new AudioCoordinator({
     classify: (input) => verifier.classifyAudio(input),
     tryCall: (at) => caps.tryCall(at),
+    callsUsed: (at) => caps.counts(at).calls,
     stop: (at) => cloudStop(caps, at),
     cooldown,
     now,
@@ -564,7 +565,8 @@ export function createRouter(deps: RouterDeps): Router {
             return;
           }
           const source = toSource(a.source);
-          if (deps.clips && a.source.modalities.includes("video") && audioEscalatesOn(source)) startClip(a.source, e.at);
+          // P77: a heartbeat comes every 10 min with no sound event; it never records the camera.
+          if (deps.clips && e.reason !== "heartbeat" && a.source.modalities.includes("video") && audioEscalatesOn(source)) startClip(a.source, e.at);
           audio.handle(source, rules, e);
         }),
       ];

@@ -1037,6 +1037,24 @@ describe("createRouter: escalation clips (P26)", () => {
     expect(t.uploadClip).toHaveBeenCalledWith("e1", t.events[0].actions, VIDEO);
   });
 
+  it("heartbeat does not start a clip (P77)", async () => {
+    const clips = fakeClips();
+    const birds: Rule = {
+      id: "birdsong", name: "Birdsong", kind: "custom", modality: "audio", detect: "Birds singing", sources: "all", severity: "info",
+      actions: [{ type: "escalate" }], cooldownSec: 300, confirmInCloud: true, enabled: true,
+    };
+    const t = setup({ clips, rules: [...BUILTINS, birds] });
+    t.verifier.classifyAudio.mockImplementation(async (i: { rules: Rule[] }) => i.rules.map((r) => cloudOk(r.id, false)));
+    await t.router.start();
+    const cam = fakeSource("mic1", "Garden", ["video", "audio"]);
+    const pipe = fakePipeline();
+    t.router.attach({ source: cam, pipeline: pipe.p });
+    pipe.emit("audio-event", { sourceId: "mic1", sourceName: "mic1 cam", room: "Garden", reason: "heartbeat", at: t.getNow(), levelDbfs: -40, floorDbfs: -42, alarmPattern: null, frame: null, clip: async () => new Blob(["wav"]) });
+    await t.flush();
+    expect(t.verifier.classifyAudio).toHaveBeenCalledTimes(1);
+    expect(clips.start).not.toHaveBeenCalled();
+  });
+
   it("an audio-only source never records", async () => {
     const clips = fakeClips();
     const rules = BUILTINS.map((r) => (r.id === "call-for-help" ? { ...r, enabled: true } : r));
