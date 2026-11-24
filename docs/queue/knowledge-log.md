@@ -1040,3 +1040,19 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** nothing queued from this item.
 - **Owner owes:** nothing. Worth a glance on the Pixel: the longer hub caption wraps on narrow tiles.
+
+## 2026-11-24: P70 done (live outdoor footage eval)
+
+- **What changed:**
+  - The Pi recorded 21 live streams plus Wikimedia Commons videos and 27 public-domain still cams for 10 custom rules; 3,796 clips cut, 3,793 labelled on the quota by gemini-3.1-pro-preview before the Sun 23:58 PT cutoff (quota login revoked on the Pi).
+  - Final run (gemini-3.5-flash-lite, prompt v5): 682 rows over 665 clips, 0 errors, $1.48 over three merged runs. `docs/evidence/runs/2026-11-23-p70-final-quota.json`.
+  - Owner reviewed all 139 disagreements and 31 sampled clips (181 verdicts, `docs/evidence/runs/2026-11-24-p70-owner-review.json`). `tools/livecap/livecap/score.py` rescores the run offline with them and corrects the liveclips manifests (`--apply`).
+  - Per-rule table (P70 item Log): night-scene 100/100, bird-at-feeder 94/100, people-on-beach 92/85, bees-at-hive 88/65, animal-at-waterhole 86/83, bird-on-nest 75/97, snow-or-rain 100/31, bear-in-river 69/86, boat-in-view 66/96, birdsong 73/20 (app) or 73/93 (cloud alone).
+  - Only free-license, non-YouTube clips are committed (83, now 82); the rest are scored only.
+- **Learned:**
+  - The app's audio trigger fired on only 13 of 69 birdsong clips, so the app column's birdsong recall is 20 % while the cloud alone gets 93 %. Custom audio rules for continuous ambient sounds need a trigger path that the loudness/onset gate does not block.
+  - Two runs side by side on one App Check debug token hit 429s on 537 calls; run quota harness configs one at a time.
+- **Tests:** harness 152 passed + 1 skipped; livecap 71 passed.
+- **Blockers:** none. The quota is closed; further cloud runs need Sprint 3 (P44).
+- **Next:** new work: let custom audio rules reach the cloud when the trigger does not fire on steady ambient sound (birdsong), then re-run the P70 birdsong clips.
+- **Owner owes:** whether to queue the birdsong trigger item; which table goes into the README / Devpost.
