@@ -1,6 +1,7 @@
 // Per-rule scoring of a harness run.
 import { decide } from "../../../web/src/inference/cloud/decide";
 import type { CloudResult } from "../../../web/src/inference/cloud/types";
+import { isBuiltinId } from "../../../web/src/rules/builtins";
 import type { AlarmPattern } from "../../../web/src/triggers";
 
 export type Outcome = {
@@ -24,7 +25,8 @@ export type Column = "cloud" | "app";
  * cloud smoke-alarm match without a T3/T4 beep pattern is dropped (router/audio.ts, ALARM_HOLD_MS).
  */
 export function appDecision(o: Outcome, threshold: number): ReturnType<typeof decide> {
-  if (o.gate && !o.gate.triggered) return "dismissed";
+  // P77: a custom audio rule is still asked by the mic's heartbeat (its loudest window, as sent here).
+  if (o.gate && !o.gate.triggered && isBuiltinId(o.ruleId)) return "dismissed";
   const d = decide(o.result, threshold);
   if (d === "confirmed" && o.ruleId === "smoke-alarm" && o.gate && !o.gate.alarmPattern) return "dismissed";
   return d;

@@ -47,5 +47,13 @@
   {"name": "P40 dark: fg on info-bg (banner)", "fg": "#f3e7d3", "bg": "#2f251c", "min": 4.5},
   {"name": "P40 dark: crit-text on bg (critical text on page)", "fg": "#ff8a6b", "bg": "#1b1510", "min": 4.5},
   {"name": "P40 light: crit-text on bg (critical text on page)", "fg": "#a52a17", "bg": "#f6ecd9", "min": 4.5},
-  {"name": "P40 light: crit-fg on crit (danger solid button)", "fg": "#fff6ee", "bg": "#b8321f", "min": 4.5}
+  {"name": "P40 light: crit-fg on crit (danger solid button)", "fg": "#fff6ee", "bg": "#b8321f", "min": 4.5},
+  {"name": "P43 dark: accent-line line art on card (UI)", "fg": "#f2a54a", "bg": "#241c15", "min": 3},
+  {"name": "P43 light: accent-line line art on card (UI)", "fg": "#a85b0c", "bg": "#fffaf0", "min": 3},
+  {"name": "P43 light: accent-line switch track on parchment (UI)", "fg": "#a85b0c", "bg": "#f6ecd9", "min": 3},
+  {"name": "P43 dark: accent-line switch track on bg (UI)", "fg": "#f2a54a", "bg": "#1b1510", "min": 3},
+  {"name": "P43 light: muted UI-sounds label on bg", "fg": "#6b5845", "bg": "#f6ecd9", "min": 4.5},
+  {"name": "P43 dark: muted UI-sounds label on bg", "fg": "#b8a690", "bg": "#1b1510", "min": 4.5},
+  {"name": "P43 dark: crit-text severity label on card", "fg": "#ff8a6b", "bg": "#241c15", "min": 4.5},
+  {"name": "P43 dark: warn severity label on card", "fg": "#fbbf24", "bg": "#241c15", "min": 4.5}
 ]

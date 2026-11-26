@@ -56,6 +56,10 @@ export const TRIGGER_DEFAULTS = {
   analysisWindowMs: 50,
   clipBeforeMs: 2000,
   clipAfterMs: 3000,
+  // P77: steady ambient sound (birdsong) never fires the level trigger, so a mic with a custom audio
+  // rule sends its most active 5 s every 10 min since its last audio event; not when the mic is silent.
+  audioHeartbeatSec: 600,
+  heartbeatSilenceDbfs: -70,
 } as const;
 
 export type TriggerConfig = { -readonly [K in keyof typeof TRIGGER_DEFAULTS]: number };

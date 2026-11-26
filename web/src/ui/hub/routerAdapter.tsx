@@ -44,6 +44,7 @@ export function toHubSnapshot(s: StatsSnapshot, a: NanoAvailability): HubRouterS
     framesUploadedWithoutCause: s.framesUploadedWithoutCause,
     queueDepth: s.queueDepth,
     recent: s.log,
+    latestBoxes: s.latestBoxes,
   };
 }
 
@@ -60,6 +61,8 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
   const wanted = new Map<string, { pipeline: Pipeline; source: LiveSource }>();
   const confirmedListeners = new Set<(e: ConfirmedEvent) => void>();
   const detachers = new Map<string, () => void>();
+  /** P72: sources whose tile shows boxes, applied on (re)attach. */
+  const boxes = new Set<string>();
   let inner: Router | null = null;
   let ready = false;
   let stopped = false;
@@ -78,6 +81,8 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
     if (!inner || !ready || !w) return;
     detachers.get(id)?.();
     detachers.set(id, inner.attach({ source: w.source, pipeline: w.pipeline }));
+    // The router forgets a source's box flag on detach (P72); the tile's toggle is still on.
+    if (boxes.has(id)) inner.setBoxes(id, true);
   };
 
   const teardown = () => {
@@ -141,6 +146,11 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
     },
     muteAudio(sourceIds, untilMs) {
       if (inner && ready) inner.muteAudio(sourceIds, untilMs);
+    },
+    setBoxes(sourceId, on) {
+      if (on) boxes.add(sourceId);
+      else boxes.delete(sourceId);
+      if (inner && ready) inner.setBoxes(sourceId, on);
     },
     setSettings(s) {
       settings = s;

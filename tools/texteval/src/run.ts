@@ -11,14 +11,14 @@ import { JUDGE_JSON_SCHEMA, JUDGE_MODEL, judgeCloudSchema, judgePasses, judgePro
 import { costUsd, PRICES } from "./pricing";
 import type { CaseResult } from "./report";
 
-/** Mon 2026-11-23 23:59 PT: after this the quota project is billed (docs/firebase.md). */
-export const QUOTA_END_MS = Date.parse("2026-11-24T07:59:00Z");
+/** Sun 2026-11-22 23:59 PT (Mon 00:00 PT): after this the quota project is billed (docs/firebase.md). */
+export const QUOTA_END_MS = Date.parse("2026-11-23T07:59:00Z");
 export const CALL_TIMEOUT_MS = 60_000;
 const TZ = "UTC";
 const HOUR = 3_600_000;
 
 export function cloudAllowed(env: "quota" | "main", now: number, mainTicked: boolean): { ok: true } | { ok: false; reason: string } {
-  if (env === "quota") return now < QUOTA_END_MS ? { ok: true } : { ok: false, reason: "The quota project is billed after Mon 2026-11-23 23:59 PT." };
+  if (env === "quota") return now < QUOTA_END_MS ? { ok: true } : { ok: false, reason: "The quota project is billed after Sun 2026-11-22 23:59 PT (Mon 00:00 PT)." };
   return mainTicked ? { ok: true } : { ok: false, reason: "This page is on the judged project; tick \"main project\" to spend there, or run texteval:quota." };
 }
 

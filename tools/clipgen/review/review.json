@@ -2444,12 +2444,12 @@
   "verdict": "keep"
  },
  "gen-p53-frogs-calling-n8-1": {
-  "at": "2026-11-22T15:44:26+00:00",
+  "at": "2026-11-23T06:13:24+00:00",
   "labels": {
    "frogs-calling": false
   },
-  "note": "",
-  "verdict": "keep"
+  "note": "frogs are audible (P69 label check)",
+  "verdict": "wrong"
  },
  "gen-p53-frogs-calling-n8-4": {
   "at": "2026-11-22T15:44:52+00:00",
@@ -2532,12 +2532,12 @@
   "verdict": "keep"
  },
  "gen-p53-frogs-calling-p3-0": {
-  "at": "2026-11-22T15:43:38+00:00",
+  "at": "2026-11-23T13:43:28+00:00",
   "labels": {
    "frogs-calling": true
   },
-  "note": "",
-  "verdict": "keep"
+  "note": "no frogs audible (P69 label check)",
+  "verdict": "wrong"
  },
  "gen-p53-frogs-calling-p3-1": {
   "at": "2026-11-22T15:44:07+00:00",
@@ -3831,6 +3831,72 @@
   "at": "2026-11-22T15:33:05+00:00",
   "labels": {
    "wildfire-smoke": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-bathroom": {
+  "at": "2026-11-24T07:01:44+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-far": {
+  "at": "2026-11-24T07:01:31+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-hall": {
+  "at": "2026-11-24T07:01:21+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-nextroom": {
+  "at": "2026-11-24T07:01:25+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-noisy": {
+  "at": "2026-11-24T07:01:23+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
+  },
+  "note": "",
+  "verdict": "keep"
+ },
+ "gen-p45-smoke-r2-thin": {
+  "at": "2026-11-24T07:01:18+00:00",
+  "labels": {
+   "baby-crying": false,
+   "call-for-help": false,
+   "glass-breaking": false,
+   "smoke-alarm": true
   },
   "note": "",
   "verdict": "keep"

@@ -65,9 +65,7 @@ describe("repo manifest", () => {
   });
 
   // P45: every rule needs at least 10 positives and 15 negatives, so one clip moves recall by ≤10 points.
-  // Skipped while P45's reviewed clips are still on their way (its tooling merged early for P53);
-  // `/pick done P45` turns it back on (it.skip -> it) once the manifest meets the floor.
-  it.skip("has at least 10 positives and 15 negatives for each rule", () => {
+  it("has at least 10 positives and 15 negatives for each rule", () => {
     const ids = ["unattended-fire", "fire-attended", "person-fallen", "stove-left-on", "smoke-alarm", "baby-crying", "glass-breaking", "call-for-help"];
     const short: string[] = [];
     for (const id of ids) {

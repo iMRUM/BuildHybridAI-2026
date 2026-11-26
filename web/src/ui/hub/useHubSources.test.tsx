@@ -54,6 +54,7 @@ function setup(sources: FakeSource[]) {
     addFile: vi.fn(),
     addWebRtc: vi.fn(),
     addRtsp: vi.fn(),
+    addStream: vi.fn(),
     provideFile: vi.fn(),
     remove: vi.fn(async (id: string) => {
       list = list.filter((s) => s.id !== id);

@@ -38,7 +38,7 @@ export function RuleTestPanel({
         <p className="muted small">Start a camera to test this rule.</p>
       ) : (
         <div className="row">
-          <select aria-label="Camera to test" value={source.id} onChange={(e) => setPicked(e.target.value)}>
+          <select name="camera" autoComplete="off" aria-label="Camera to test" value={source.id} onChange={(e) => setPicked(e.target.value)}>
             {cams.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -67,7 +67,7 @@ export function RuleTestPanel({
             <div className="small">
               {r.confidence.toFixed(2)} confidence{r.note ? ` · “${r.note}”` : ""}
             </div>
-            <div className="rule-test-where">
+            <div className="rule-test-where" translate="no">
               On-device Gemini Nano · {(r.latencyMs / 1000).toFixed(1)} s · this frame stayed on this laptop
             </div>
           </div>

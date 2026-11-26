@@ -11,6 +11,8 @@ type Props = {
   backups: { uid: string; name: string }[];
   viewerUid: string;
   clock?: () => number;
+  /** The detail screen's clock (ms), used when this box is not ticking. */
+  now?: number;
 };
 
 /** "Couldn't reach Sam." plus why, when no phone had alerts on. */
@@ -21,8 +23,11 @@ function unreachedText(g: { who: string; why: UnreachedWhy; count: number }): st
 }
 
 /** The escalation box on a critical alert: countdown, sending, sent, couldn't reach, or no backup contact. */
-export function Countdown({ event: ev, household, backups, viewerUid, clock = Date.now }: Props) {
-  const [now, setNow] = useState(clock);
+export function Countdown({ event: ev, household, backups, viewerUid, clock = Date.now, now: screenNow = 0 }: Props) {
+  const [own, setNow] = useState(clock);
+  // The 1 s ticker runs only while counting down; otherwise the detail screen's 5 s clock moves time on,
+  // so a send the backend never confirms still ends after the escalation window (P43 final review).
+  const now = Math.max(own, screenNow);
   const line = escalationLine(
     {
       severity: ev.severity,
@@ -40,7 +45,8 @@ export function Countdown({ event: ev, household, backups, viewerUid, clock = Da
     },
     now,
   );
-  const ticking = line.kind === "countdown" || line.kind === "sending" || line.kind === "to-you" || line.kind === "to-you-sending";
+  // Only a running countdown needs the 1 s clock; "Sending…" changes when the event does (P43).
+  const ticking = line.kind === "countdown" || line.kind === "to-you";
   useEffect(() => {
     if (!ticking) return;
     setNow(clock());

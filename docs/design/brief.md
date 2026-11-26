@@ -27,6 +27,15 @@ Don't:
 - Use photos, stock imagery, CDN fonts or third-party icons. Camera tiles show the live feed; empty states use drawn SVG.
 - Make it look like surveillance: no crosshairs, scan lines, REC dots or HUD chrome.
 
+Amended 2026-11-22 (owner, P43):
+- Painted illustrations (generated, synthetic) are allowed on the first screen (sign-in, mode picker) and
+  the empty hub only: lamplit rooms, no people, no text, no screens, palette-matched
+  (`web/public/art/`, licences in `assets/generated/P43/LICENSES.md`). Line art stays drawn SVG everywhere
+  else (some of it now generated SVG, same rules). Still no photos or stock imagery.
+- Quiet UI sounds play on phone screens only ("Seen it", a phone joining the household). Never on the hub
+  or a camera node, never over an alarm, a sound action or a spoken alert, and off with the "UI sounds"
+  switch on the alerts screen.
+
 ## 2. Palette
 
 Token names follow P15's `web/src/styles.css`. New tokens: `--soft`, `--accent-line`, `--flame`,

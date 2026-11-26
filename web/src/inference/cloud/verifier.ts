@@ -10,8 +10,9 @@ import {
 } from "firebase/ai";
 import { recordCost, type CostKind } from "../cost/ledger";
 import type { CloudConfig } from "./config";
-import { CLOUD_PROMPTS } from "./prompts";
-import { audioSchema, parseAudio, parseVisual, visualSchema } from "./schema";
+import { audioSourceFor, CLOUD_PROMPTS, type CloudPrompt } from "./prompts";
+import { BOX_PROMPT } from "./boxes";
+import { audioSchema, parseAudio, parseSounds, parseVisual, soundsSchema, visualSchema } from "./schema";
 import type { AudioInput, CloudFailReason, CloudResult, ParsedVerdict, Usage, VisualInput } from "./types";
 
 export type ModelCall = (args: {
@@ -170,32 +171,78 @@ export function createCloudVerifier(opts: { call: ModelCall; config: CloudConfig
     ...meta,
   });
 
+  /**
+   * Prompt v8 (P69): the audio call answers the built-in rules and lists the sounds it hears, without
+   * seeing the custom rules; a text-only call matches that list against the custom rules. Results come
+   * back in input order; the summed usage rides on the first one; custom rules carry both calls' latency.
+   */
+  async function describeFirst(
+    input: AudioInput,
+    p: NonNullable<CloudPrompt["describeFirst"]>,
+    audioPart: { inlineData: { mimeType: string; data: string } }[],
+  ): Promise<CloudResult[]> {
+    const builtins = input.rules.filter((x) => x.kind !== "custom");
+    const customs = input.rules.filter((x) => x.kind === "custom");
+    const builtinIds = builtins.map((x) => x.id);
+    const customIds = customs.map((x) => x.id);
+    const order = input.rules.map((x) => x.id);
+    const a = await run(p.describe({ ...input, rules: builtins }), audioPart, soundsSchema(builtinIds));
+    if (!a.ok) return order.map((id) => failResult(id, a.reason, a.message, a.latencyMs, null));
+
+    const byId = new Map<string, CloudResult>();
+    const parsedA = parseAudio(a.text, builtinIds);
+    for (const id of builtinIds) {
+      const v = parsedA.get(id);
+      byId.set(id, v ? okResult(v, a.latencyMs, null) : failResult(id, "invalid_response", "rule missing from reply", a.latencyMs, null));
+    }
+    let usage = a.usage;
+    const sounds = parseSounds(a.text);
+    if (sounds === null) {
+      for (const id of customIds) byId.set(id, failResult(id, "invalid_response", "no sounds in reply", a.latencyMs, null));
+    } else {
+      const b = await run(p.match({ ...input, rules: customs }, sounds), [], audioSchema(customIds));
+      const latency = a.latencyMs + b.latencyMs;
+      if (!b.ok) {
+        for (const id of customIds) byId.set(id, failResult(id, b.reason, b.message, latency, null));
+      } else {
+        if (b.usage) usage = { inputTokens: (usage?.inputTokens ?? 0) + b.usage.inputTokens, outputTokens: (usage?.outputTokens ?? 0) + b.usage.outputTokens };
+        const parsedB = parseAudio(b.text, customIds);
+        for (const id of customIds) {
+          const v = parsedB.get(id);
+          byId.set(id, v ? okResult(v, latency, null) : failResult(id, "invalid_response", "rule missing from reply", latency, null));
+        }
+      }
+    }
+    // Usage rides on the first entry only, so totals are not double-counted.
+    return order.map((id, i) => ({ ...byId.get(id)!, usage: i === 0 ? usage : null }));
+  }
+
   return {
     config,
 
-    async verifyVisual(input: VisualInput): Promise<CloudResult> {
+    /** `boxes` (P72): ask for boxes on the last frame in the same call. Off = today's prompt and schema. */
+    async verifyVisual(input: VisualInput, opts: { boxes?: boolean } = {}): Promise<CloudResult> {
       if (input.frames.length === 0) throw new RangeError("verifyVisual needs at least one frame");
       const frames = [...input.frames].sort((a, b) => a.atMs - b.atMs).slice(-cloudFramesFor(input.rule.id));
+      const text = prompt.visual({ ...input, frames });
       const r = await run(
-        prompt.visual({ ...input, frames }),
+        opts.boxes ? `${text}\n\n${BOX_PROMPT}` : text,
         frames.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })),
-        visualSchema(),
+        visualSchema({ boxes: opts.boxes }),
       );
       const id = input.rule.id;
       if (!r.ok) return failResult(id, r.reason, r.message, r.latencyMs, null);
-      const v = parseVisual(r.text, id);
+      const v = parseVisual(r.text, id, { boxes: opts.boxes });
       return v ? okResult(v, r.latencyMs, r.usage) : failResult(id, "invalid_response", r.text.slice(0, 200), r.latencyMs, r.usage);
     },
 
     async classifyAudio(input: AudioInput): Promise<CloudResult[]> {
       if (input.rules.length === 0) throw new RangeError("classifyAudio needs at least one rule");
       const ids = input.rules.map((x) => x.id);
-      const r = await run(
-        prompt.audio(input),
-        // MediaRecorder gives "audio/webm;codecs=opus"; the API's types have no parameters.
-        [{ inlineData: { mimeType: input.clip.mimeType.split(";")[0].trim(), data: input.clip.data } }],
-        audioSchema(ids, { source: prompt.audioSource }),
-      );
+      // MediaRecorder gives "audio/webm;codecs=opus"; the API's types have no parameters.
+      const audioPart = [{ inlineData: { mimeType: input.clip.mimeType.split(";")[0].trim(), data: input.clip.data } }];
+      if (prompt.describeFirst && input.rules.some((x) => x.kind === "custom")) return describeFirst(input, prompt.describeFirst, audioPart);
+      const r = await run(prompt.audio(input), audioPart, audioSchema(ids, { source: audioSourceFor(prompt, input) }));
       // Usage rides on the first entry only, so totals are not double-counted.
       if (!r.ok) return ids.map((id) => failResult(id, r.reason, r.message, r.latencyMs, null));
       const parsed = parseAudio(r.text, ids);

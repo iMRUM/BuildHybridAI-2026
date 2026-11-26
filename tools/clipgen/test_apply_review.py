@@ -63,7 +63,7 @@ class ApplyReview(unittest.TestCase):
         self.assertEqual(e["labels"], AUD)
         self.assertNotIn("frames", e)
         self.assertTrue(e["note"].startswith("synthetic (veo-3.1-fast-generate-001)"))
-        self.assertEqual(rep, {"kept": 1, "wrong": 1, "unusable": 1, "unreviewed": 3, "spare": 0})
+        self.assertEqual(rep, {"kept": 1, "wrong": 1, "unusable": 1, "unreviewed": 3, "spare": 0, "retired": 0})
 
     def test_video_carries_frames_and_unattended(self):
         m, _, _ = self.run_apply({"gen-fall9": rv(QUEUE[4], "keep"), "gen-hob-1": rv(QUEUE[2], "keep")})
@@ -84,6 +84,30 @@ class ApplyReview(unittest.TestCase):
         m, _, rep = self.run_apply({"gen-smoke": stale})
         self.assertNotIn("gen-smoke", self.ids(m))
         self.assertEqual(rep["unreviewed"], 6)
+
+    def test_retired_keep_leaves_manifest_and_licences(self):
+        review = {"gen-smoke": rv(QUEUE[0], "keep"), "gen-help": rv(QUEUE[1], "keep")}
+        m, rows, rep = ar.apply(QUEUE, review, base_manifest(), PROMPTS, "2026-11-22", {},
+                                retired={"gen-smoke": "no T3 cadence"})
+        self.assertNotIn("gen-smoke", self.ids(m))
+        self.assertIn("gen-help", self.ids(m))
+        self.assertFalse(any("gen-smoke" in r for r in rows))
+        self.assertEqual(rep["retired"], 1)
+
+    def test_licence_rows_of_unqueued_clips_carry_over(self):
+        """The Pi's queue is not committed whole: a clip in the manifest but not in this queue keeps its row."""
+        text = ("# L\n\n" + ar.P53_SECTION + "\n\nx\n\n" + ar.TABLE
+                + "| `audio/gen-p53-owl-1.mp3` | Owl | a | b | c | d |\n"
+                + "| `audio/gen-p53-gone.mp3` | Gone | a | b | c | d |\n"
+                + "| `audio/gen-smoke.mp3` | Old | a | b | c | d |\n")
+        manifest = {"clips": [{"id": "gen-p53-owl-1", "file": ar.PREFIX + "audio/gen-p53-owl-1.mp3"},
+                              {"id": "gen-smoke", "file": ar.PREFIX + "audio/gen-smoke.mp3"}]}
+        kept = ar.carried_rows(text, manifest, QUEUE)
+        self.assertEqual(kept, ["| `audio/gen-p53-owl-1.mp3` | Owl | a | b | c | d |"])
+
+    def test_retired_ids_are_real_queue_ids(self):
+        self.assertTrue(ar.RETIRED)
+        self.assertTrue(all(i.startswith("gen-p45-smoke-") for i in ar.RETIRED))
 
     def test_idempotent(self):
         review = {"gen-smoke": rv(QUEUE[0], "keep"), "gen-help": rv(QUEUE[1], "keep")}

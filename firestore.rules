@@ -76,7 +76,8 @@ rules_version = '2';
 //   - set at create, immutable: ruleId, ruleName, ruleKind, severity, modality,
 //     sourceId, sourceName, room, device (verdict | null), actions,
 //     unattended (bool | null), createdAt (== request.time)
-//   - cloud: verdict | null - set once (null -> value)
+//   - cloud: verdict | null - set once (null -> value); its optional boxes (P74): a string of
+//     <= 8 "<r|p>|<label 1..24>|ymin,xmin,ymax,xmax" joined by ";", coordinates 0..1000 with no leading zero
 //   - status: "pending" | "confirmed" at create; then pending -> confirmed | dismissed only
 //   - alertText: string <= 500 | null; snapshotPath, clipPath: "households/{hid}/..." | null
 //   - ack: null at create; set once, by the caller, at request.time
@@ -305,11 +306,20 @@ service cloud.firestore {
     function isValidCloudVerdict(v) {
       return v == null || (v is map
         && v.keys().hasAll(["match", "confidence", "note", "latencyMs"])
-        && v.keys().hasOnly(["match", "confidence", "note", "latencyMs"])
+        && v.keys().hasOnly(["match", "confidence", "note", "latencyMs", "boxes"])
         && v.match is bool
         && v.confidence is number && v.confidence >= 0 && v.confidence <= 1
         && isText(v.note, 0, 500)
-        && v.latencyMs is number && v.latencyMs >= 0 && v.latencyMs <= 600000);
+        && v.latencyMs is number && v.latencyMs >= 0 && v.latencyMs <= 600000
+        && (!("boxes" in v) || isValidBoxes(v.boxes)));
+    }
+
+    // P74: up to 8 cloud boxes as one string, "<r|p>|<label 1..24>|ymin,xmin,ymax,xmax" joined
+    // by ";", coordinates 0..1000 with no leading zero (P75). One regex, not a per-box check: event writes already sit
+    // near the 1000-expression limit, and a single list-of-maps box went over it.
+    function isValidBoxes(s) {
+      return s is string && s.size() <= 400
+        && s.matches("^[rp][|][^|;]{1,24}[|](1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2})(;[rp][|][^|;]{1,24}[|](1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2}),(1000|0|[1-9][0-9]{0,2})){0,7}$");
     }
 
     function isScopedMediaPath(hid, p) {

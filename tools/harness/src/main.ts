@@ -18,7 +18,7 @@ import { buildDevicePrompt, buildQuestions, DEVICE_PROMPT_VERSION, DEVICE_THRESH
 import { DEVICE_TIMEOUT_MS, nanoAvailability, onDeviceRunner } from "../../../web/src/inference/router/deviceModel";
 import { BUILTIN_IDS, BUILTINS } from "../../../web/src/rules/builtins";
 import type { CustomRule, Rule } from "../../../web/src/rules/model";
-import { parseCustomRules } from "./customRules";
+import { mergeCustomRules, mergeManifests } from "./liveSet";
 import { emptyFramePersonRate, deviceStats, deviceThresholds, planDeviceClips, type DeviceClipRow, type FrameReply } from "./device";
 import { createBudget, QUOTA_KEY } from "./budget";
 import { validateManifest, type ClipEntry } from "./manifest";
@@ -108,6 +108,17 @@ function showBudget(extra = "") {
 const onDevice = () => $<HTMLSelectElement>("where").value === "on-device";
 const status = (html: string) => ($("status").innerHTML = html);
 
+/** A repo JSON file, or null when it is missing (optional parts of the clip set). */
+async function optionalJson(path: string): Promise<unknown | null> {
+  const r = await fetch(repoUrl(path), { cache: "no-store" });
+  if (!r.ok) return null;
+  try {
+    return await r.json();
+  } catch {
+    return null; // a dev server may answer a missing file with index.html
+  }
+}
+
 async function init() {
   remoteConfig = await loadCloudConfig(app);
   window.__harness.config = remoteConfig;
@@ -119,9 +130,13 @@ async function init() {
   $("prompt").innerHTML = Object.keys(CLOUD_PROMPTS)
     .map((v) => `<option value="${v}" ${Number(v) === LATEST_PROMPT_VERSION ? "selected" : ""}>v${v}</option>`)
     .join("");
-  // Custom rules (P53): tools/harness/clips/custom-rules.json. Listed after the built-ins, unchecked.
-  const cr = await fetch(repoUrl("tools/harness/clips/custom-rules.json"));
-  const parsed = cr.ok ? parseCustomRules(await cr.json(), BUILTIN_IDS) : { rules: [], errors: [] };
+  // Custom rules (P53): tools/harness/clips/custom-rules.json, plus P70's live rules (liveclips/custom-rules.json).
+  // Listed after the built-ins, unchecked.
+  const [baseRules, liveRules] = await Promise.all([
+    optionalJson("tools/harness/clips/custom-rules.json"),
+    optionalJson("tools/harness/liveclips/custom-rules.json"),
+  ]);
+  const parsed = mergeCustomRules(baseRules ?? { rules: [] }, liveRules, BUILTIN_IDS);
   customRules = parsed.rules;
   customErrors = parsed.errors;
   for (const r of customRules) ruleById.set(r.id, r);
@@ -143,9 +158,16 @@ async function init() {
       (id) => `<label>${id} <input id="th-${id}" type="number" step="0.05" min="0" max="1" value="${thresholdFor(id)}" style="width:4em"/></label>`,
     ).join("");
 
-  const res = await fetch(repoUrl("tools/harness/clips/manifest.json"));
-  const checked = validateManifest(await res.json(), [...BUILTIN_IDS, ...customRules.map((r) => r.id)]);
-  const errors = [...customErrors, ...checked.errors];
+  // P70: live clips, committed (liveclips/manifest.json) and scored only (liveclips/manifest.local.json, gitignored).
+  const merged = mergeManifests(
+    await Promise.all([
+      optionalJson("tools/harness/clips/manifest.json"),
+      optionalJson("tools/harness/liveclips/manifest.json"),
+      optionalJson("tools/harness/liveclips/manifest.local.json"),
+    ]),
+  );
+  const checked = validateManifest({ clips: merged.clips }, [...BUILTIN_IDS, ...customRules.map((r) => r.id)]);
+  const errors = [...customErrors, ...merged.errors, ...checked.errors];
   clips = checked.clips;
   window.__harness.clips = clips;
   window.__harness.errors = errors;
@@ -381,7 +403,7 @@ async function runConfig(
   const byId = new Map(clips.map((c) => [c.id, c]));
   let verifier: ReturnType<typeof createCloudVerifier> | null = null;
   return runConfigWith(cfg, {
-    jobs: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules),
+    jobs: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules, cfg.customAudioWith),
     prepare: cfg.references ? async () => void (call = withReferences(call, await references())) : undefined,
     runJob: (job) => {
       verifier ??= createCloudVerifier({ call, config, thinking: cfg.thinking });
@@ -444,7 +466,7 @@ async function run() {
   } finally {
     if (rec) {
       const markdown = render(rec.rows, meta(rec.costUsd));
-      window.__harness.lastRun = { meta: { ...meta(rec.costUsd), config: cfg, calls: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules).length }, rows: rec.rows, markdown };
+      window.__harness.lastRun = { meta: { ...meta(rec.costUsd), config: cfg, calls: planJobs(clips, cfg.rules, cfg.repeats, cfg.frames, customRules, cfg.customAudioWith).length }, rows: rec.rows, markdown };
       showBudget(`Last run: $${rec.costUsd.toFixed(4)}.`);
     }
     end();
@@ -505,8 +527,8 @@ function planSweep(): RunConfig[] | null {
     $("sweepStatus").innerHTML = `<span class="bad">${errors.map(esc).join("<br>")}</span>`;
     return null;
   }
-  const calls = configs.map((c) => planJobs(clips, c.rules, c.repeats, c.frames, customRules).length);
-  const deadline = onQuota ? ` Quota closes ${new Date(QUOTA_ENDS_MS).toLocaleString()} (Mon 2026-11-23 23:59 PT).` : "";
+  const calls = configs.map((c) => planJobs(clips, c.rules, c.repeats, c.frames, customRules, c.customAudioWith).length);
+  const deadline = onQuota ? ` Quota closes ${new Date(QUOTA_ENDS_MS).toLocaleString()} (Sun 2026-11-22 23:59 PT (Mon 00:00 PT)).` : "";
   $("sweepStatus").innerHTML =
     `${configs.length} configs, ${calls.reduce((a, b) => a + b, 0)} calls: ` +
     configs.map((c, i) => `${esc(c.label)} (${calls[i]})`).join(", ") +

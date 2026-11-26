@@ -8,6 +8,7 @@ import { SignInHint, useSignInHint } from "./SignInHint";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
+import { FirstScreenPicture } from "../ui/art/pictures";
 
 type Props = {
   signInGoogle?: () => Promise<unknown>;
@@ -44,6 +45,7 @@ export function SignIn({
   return (
     <main className="container signin">
       <section className="first-screen">
+        <FirstScreenPicture />
         <Mark size={64} className="first-mark" />
         <h1 translate="no">Hearthguard</h1>
         <p className="signin-pitch">

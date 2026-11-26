@@ -40,7 +40,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Platform: one TypeScript web app (Vite + React) for Chrome. No native apps.
 - No ML outside Firebase AI Logic. Triggers are plain signal processing.
 - On-device Nano accepts only single-turn text plus a JPEG/PNG image (about 9k tokens), with JSON output. Audio and multi-frame checks go to the cloud.
-- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Mon 2026-11-23 midnight PT (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
+- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Sun 2026-11-22 23:59 PT (Mon 00:00 PT) (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
 - Generated assets (owner, 2026-11-22): every AI-generated asset (Veo, Lyria, Gemini image or TTS) from any item goes in `assets/generated/<item id>/`, with a `LICENSES.md` listing each file as "Synthetic (generated)" with its model, date and prompt. Tools may keep working copies elsewhere, but the canonical copy lands there. A timer on the Pi (never the laptop) pulls `master` and uploads that folder to the owner's Google Drive every two hours (`tools/drive-upload/`).
@@ -90,6 +90,12 @@ short label for grouping.
 | P12 | [Rule actions and sounds](items/P12-rule-actions-and-sounds.md) | done | P08, P11 | web/src/actions, web/src/sources/webrtc | C |
 | P13 | [Escalation and second contact](items/P13-escalation-and-second-contact.md) | done | P10 | functions/, web/src/household, firestore.rules, hosted:firebase | C |
 | P29 | [index.html no-cache on Hosting](items/P29-index-html-no-cache-on-hosting.md) | done |  | firebase.json, hosted:firebase | D |
+| P71 | [Stream URL sources (RTSP, RTMP, HLS, more)](items/P71-stream-url-sources-rtsp-rtmp-hls-more.md) | done |  | web/src/sources, web/src/ui/hub, tools/go2rtc | D |
+| P72 | [Bounding-box overlay (YOLO-like, Gemini-detected)](items/P72-bounding-box-overlay-yolo-like-gemini.md) | done |  | web/src/inference/cloud, web/src/inference/router, web/src/ui/hub | D |
+| P73 | [Tighten go2rtc's API origin](items/P73-tighten-go2rtc-s-api-origin.md) | done |  | tools/go2rtc, web/src/sources | D |
+| P74 | [Boxes in event snapshots and alerts](items/P74-boxes-in-event-snapshots-and-alerts.md) | done |  | web/src/inference/router, web/src/ui/alerts, firestore.rules, hosted:firebase | D |
+| P75 | [P72 review minors](items/P75-p72-review-minors.md) | done |  | web/src/ui/hub, web/src/inference/cloud, web/src/inference/router, tools/harness, web/src/ui/alerts, web/src/rules, firestore.rules, hosted:firebase | D |
+| P76 | [P75 review minors](items/P76-p75-review-minors.md) | done |  | web/src/inference/router, web/src/ui/hub, web/src/ui/alerts, firestore.rules, tools/harness | D |
 | P14 | [Try-the-demo household](items/P14-try-the-demo-household.md) | todo | P04, P06, P08 | web/src/demo, assets/, hosted:firebase | D |
 | P26 | [Escalation clip upload](items/P26-escalation-clip-upload.md) | done |  | web/src/inference/router, storage.rules, hosted:firebase | D |
 | P15 | [Rules editor and design polish](items/P15-rules-editor-and-design-polish.md) | done | P09, P12 | web/src/ui | D |
@@ -99,8 +105,11 @@ short label for grouping.
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
 | P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | waiting |  |  | D |
 | P56 | [Better digest and Ask answers when Nano runs them](items/P56-better-digest-and-ask-answers-when-nano.md) | done |  | web/src/inference/text, web/src/ui/hub/digest | D |
-| P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | todo |  | tools/clipgen, tools/harness/clips | D |
+| P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | done |  | tools/clipgen, tools/harness/clips | D |
 | P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | done |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
+| P70 | [Live outdoor footage eval (recorded on the Pi, labelled on the quota)](items/P70-live-outdoor-footage-eval-recorded-on-th.md) | done |  | tools/livecap, tools/harness/liveclips, hosted:quota | D |
+| P77 | [Custom audio rules reach the cloud on steady ambient sound](items/P77-custom-audio-rules-reach-the-cloud-on-ste.md) | done | P70 | web/src/triggers, web/src/inference/router, tools/harness/src | D |
+| P69 | [Custom audio rules over-fire on forest sound](items/P69-custom-audio-rules-over-fire-on-forest-sou.md) | done |  | web/src/inference/cloud, tools/harness/src, bench:harness-chrome | D |
 | P46 | [Cost/quality sweep round 2](items/P46-cost-quality-sweep-round-2.md) | done |  | tools/harness/src, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome | D |
 | P47 | [Beep-pattern pre-filter for smoke alarms](items/P47-beep-pattern-pre-filter-for-smoke-alarms.md) | done |  | web/src/triggers | D |
 | P55 | [Audio clip window 2 s before + 3 s after the trigger](items/P55-audio-clip-window-2-s-before-3-s-after-t.md) | done | P47 | web/src/triggers, web/src/inference/router | D |
@@ -130,7 +139,7 @@ short label for grouping.
 | P65 | [Digest says which backups were reached](items/P65-digest-says-which-backups-were-reached.md) | done | P60 | web/src/inference/text | D |
 | P67 | [Text-eval case for partial reach](items/P67-text-eval-case-for-partial-reach.md) | done | P65 | tools/texteval, web/src/inference/text | D |
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | done |  | web/src/auth, web/src/ui/hub, functions/, hosted:firebase | D |
-| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | todo | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
+| P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | done | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |

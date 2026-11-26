@@ -6,7 +6,7 @@ This is asset tooling, outside the app. The app's runtime AI is unchanged and st
 
 ## Deadline and cost
 
-The quota project `fbailogic26vrt-3058` is free only until **Mon 2026-11-23 midnight PT**. After that, use is billed. Do not run this script after that date. Existing outputs are skipped, so a rerun pays only for missing clips.
+The quota project `fbailogic26vrt-3058` is free only until **Sun 2026-11-22 23:59 PT (Mon 00:00 PT)**. After that, use is billed. Do not run this script after that date. Existing outputs are skipped, so a rerun pays only for missing clips.
 
 ## One-time setup
 
@@ -49,7 +49,7 @@ Each entry in `prompts.json` has a `kind` (default `video`). P45 added the other
 
 - `allowScreens: true` drops "screens, television, phone" from the negative prompt for that entry, and `allowText: true` drops the text terms. Use them only for the TV and sign traps.
 - `labels`, `room`, `unattended`, `batch` and `frames` are not sent to a model: the harness build and the review page read them.
-- **Deadline guard:** every quota request is refused after 2026-11-23 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
+- **Deadline guard:** every quota request is refused after 2026-11-22 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
 - `CLIPGEN_PROMPTS` points at another prompts file (tests, smoke runs).
 
 ## Review on the Pi (P45)
@@ -86,6 +86,6 @@ bash tools/clipgen/review/sync.sh auto          # code + prompts + loop to the P
 bash tools/clipgen/review/sync.sh auto-status   # unit state, free disk, last log lines
 ```
 
-- `pi/autogen.sh` runs two lanes in parallel (stills; Veo audio then video), round 1 before round 2 in each, and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T09:00:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
+- `pi/autogen.sh` runs two lanes in parallel (stills; Veo audio then video), round 1 before round 2 in each, and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T23:59:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
 - At the stop time the loop runs `gcloud auth revoke` for the lab account on the Pi and disables its unit; if the revoke fails it exits 1 and systemd retries. At the disk floor it stops generating but stays up until the stop time, so the revoke still happens. The unit needs systemd lingering on the Pi (`loginctl enable-linger`), which `sync.sh auto` checks. Afterwards, remove the Pi's access in the lab account's Google security settings as a backstop.
 - `bash tools/clipgen/pi/test_autogen.sh` tests the loop offline.

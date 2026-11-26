@@ -7,6 +7,8 @@ import { MEMBER_ERROR_TEXT } from "../../household/members";
 import { retryHousehold } from "../../household/useHousehold";
 import { JoinScreen } from "./JoinScreen";
 
+vi.mock("../uiSounds", async (orig) => ({ ...(await orig<typeof import("../uiSounds")>()), playUiSound: vi.fn() }));
+import { playUiSound } from "../uiSounds";
 vi.mock("../../household/useHousehold", () => ({ useHousehold: vi.fn(), retryHousehold: vi.fn() }));
 
 const err = (code: string) => ({ code: "functions/failed-precondition", details: { code } });
@@ -34,7 +36,8 @@ beforeEach(() => vi.clearAllMocks());
 describe("JoinScreen", () => {
   it("asks an anonymous user to sign in without previewing", () => {
     const { preview } = setup({ anonymous: true });
-    expect(screen.getByText("Sign in with Google to accept")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "You're invited to a household" })).toBeTruthy();
+    expect(screen.getByText("Sign in with Google to see who invited you and accept.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
     expect(preview).not.toHaveBeenCalled();
   });
@@ -75,6 +78,13 @@ describe("JoinScreen", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/alerts"));
     expect(accept).toHaveBeenCalledWith("o", "abc");
     expect(retryHousehold).toHaveBeenCalled();
+    expect(playUiSound).toHaveBeenCalledWith("phone-joined");
+  });
+
+  it("the invite card shows the drawn art (P43)", async () => {
+    const { container } = (setup(), { container: document.body });
+    await screen.findByRole("heading", { level: 1, name: "Join Ada's household?" });
+    expect(container.querySelector('.join svg[viewBox="0 0 160 120"]')).not.toBeNull();
   });
 
   it("shows the expired sentence without Accept", async () => {
