@@ -4,8 +4,9 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
+# cat-counter is owner footage, left out of P04 for now (2026-11-26): checked when present.
+OPTIONAL=(demo/cat-counter.mp4)
 EXPECTED=(
-  demo/cat-counter.mp4
   demo/fall.mp4
   demo/fire-unattended.mp4
   demo/fire-attended.mp4
@@ -34,8 +35,11 @@ check_row() {
   return 0
 }
 
-for f in "${EXPECTED[@]}"; do
-  if [[ ! -f "$f" ]]; then echo "MISSING $f"; fail=1; continue; fi
+for f in "${EXPECTED[@]}" "${OPTIONAL[@]}"; do
+  if [[ ! -f "$f" ]]; then
+    if [[ " ${OPTIONAL[*]} " == *" $f "* ]]; then echo "SKIP $f (optional, not present)"; else echo "MISSING $f"; fail=1; fi
+    continue
+  fi
   why=""
   case "$f" in
     *.mp4)

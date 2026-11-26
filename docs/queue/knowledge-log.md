@@ -1081,3 +1081,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Tests:** web 1967 passed + 1 expected fail; harness 154 passed; clipgen 44 OK.
 - **Blockers:** none. **Owner owes:** nothing for P45.
 - **Next:** with Sprint 3 quota (P44), re-score smoke-alarm (the logged 60% recall included the retired Veo alarms) and glass-breaking (46%).
+
+## 2026-11-26 — P04 Demo footage and sounds: done (cat clip left out)
+
+- **What changed:** P04 closes with 9 of its 10 files: fall and fire-attended (synthetic, Veo, P33), fire-unattended (NIST, public domain), baby crying, smoke alarm, bark, siren, clap, chime. 3.7 MB in total. The owner chose to leave `cat-counter` out for now. `assets/check.sh` treats it as optional (checked when present) and counts only `demo/` + `sounds/` towards the 50 MB limit.
+- **Blockers:** none. P14 is unblocked on P04's side.
+- **Next:** P14 (try-the-demo household). It has no cat clip, so its custom-rule demo uses another scene or the live camera.
+- **Owner owes:** optional: film `cat-counter` (landscape, static phone, 20–30 s, cat on the kitchen counter, no logos/faces) into `.worktrees/<any>/assets/.cache/owner/cat-counter.*`, then `bash assets/build.sh`, add an `owner` LICENSES row, and run `bash assets/check.sh`.
