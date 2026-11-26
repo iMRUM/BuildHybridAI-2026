@@ -59,7 +59,8 @@ for f in "${EXPECTED[@]}"; do
   if [[ -n "$why" ]]; then echo "BAD $f:$why"; fail=1; else echo "OK $f"; fi
 done
 
-total=$(find . -path ./.cache -prune -o -type f -printf '%s\n' | awk '{s+=$1} END{print s+0}')
+# Only the hosted demo library counts; assets/generated/ holds other items' media.
+total=$(find demo sounds -type f -printf '%s\n' | awk '{s+=$1} END{print s+0}')
 if (( total >= MAX_BYTES )); then echo "BAD total size $total bytes >= 50 MB"; fail=1
 else echo "OK total size $((total / 1024)) KiB"; fi
 
