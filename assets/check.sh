@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
-# cat-counter is owner footage, left out of P04 for now (2026-11-26): checked when present.
+# cat-counter was optional owner footage (2026-11-26); since 2026-11-27 it is a synthetic Veo clip, still checked when present.
 OPTIONAL=(demo/cat-counter.mp4)
 EXPECTED=(
   demo/fall.mp4

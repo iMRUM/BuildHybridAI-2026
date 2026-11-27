@@ -88,14 +88,16 @@ want demo/fire-unattended.mp4 && {
 }
 
 # --- Owner-filmed (put originals in assets/.cache/owner/) --------------------
-declare -A OWNER_START=() OWNER_DUR=([fall]=12 [fire-attended]=15)   # per-clip trim, seconds
+declare -A OWNER_START=() OWNER_DUR=([fall]=12 [fire-attended]=15 [cat-counter]=13)   # per-clip trim, seconds
 # fall and fire-attended are synthetic 8 s Veo clips from P33 (tools/clipgen), not filmed.
 # check.sh wants 10-20.5 s, so lengthen() pads them first: the fall holds its last frame
 # (the person lying still) for 4 s; the fireplace plays twice with a 1 s crossfade.
+# cat-counter is a synthetic 8 s Veo clip too (Sprint 3 quota): it holds the cat sitting on the counter for 5 s.
 lengthen() { # lengthen <name> <src>: echoes a lengthened copy in the cache, or <src> unchanged
   local out="$CACHE/long-$1.mp4"
   case "$1" in
     fall) "${FF[@]}" -i "$2" -an -vf "tpad=stop_mode=clone:stop_duration=4" -c:v libx264 -crf 18 "$out" ;;
+    cat-counter) "${FF[@]}" -i "$2" -an -vf "tpad=stop_mode=clone:stop_duration=5" -c:v libx264 -crf 18 "$out" ;;
     fire-attended) "${FF[@]}" -i "$2" -i "$2" -an -filter_complex "[0:v][1:v]xfade=transition=fade:duration=1:offset=7" \
         -c:v libx264 -crf 18 "$out" ;;
     *) echo "$2"; return ;;

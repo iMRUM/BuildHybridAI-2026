@@ -4,7 +4,7 @@
   python3 tools/clipgen/generate.py [--dry-run] [--force] [--deliver DIR] [name ...]
 
 Writes tools/clipgen/.out/<name>.mp4 with the audio stripped (kind "audio": <name>.mp3, the
-soundtrack only). Refuses to call the quota after 2026-11-22 23:59 PT (P45) unless --i-know-its-billed. --deliver DIR copies each clip
+soundtrack only). Refuses to call the quota after 2026-11-30 14:00 PT (Sprint 3) unless --i-know-its-billed. --deliver DIR copies each clip
 to DIR/assets/.cache/owner/<name>.mp4 (P04's owner-footage folder). Existing outputs are
 skipped unless --force, so a rerun never pays twice. Exits 0 only if every named clip exists.
 """
@@ -26,10 +26,10 @@ MODEL = os.environ.get("CLIPGEN_MODEL", "veo-3.1-fast-generate-001")
 # Checked on the quota project 2026-11-21 (P45): the Gemini 3 image previews are not served there.
 STILL_MODEL = os.environ.get("CLIPGEN_STILL_MODEL", "gemini-2.5-flash-image")
 TTS_MODEL = os.environ.get("CLIPGEN_TTS_MODEL", "gemini-3.1-flash-tts-preview")
-PROJECT = os.environ.get("CLIPGEN_PROJECT", "fbailogic26vrt-3058")
+PROJECT = os.environ.get("CLIPGEN_PROJECT", "fb-ailogic26vrt-3323")
 REGION = "us-central1"
-# The Sprint 2 quota is free only until this moment; later calls are billed (P45).
-DEADLINE = datetime(2026, 11, 22, 23, 59, 59, tzinfo=ZoneInfo("America/Los_Angeles"))
+# The Sprint 3 quota is free only until this moment; later calls are billed.
+DEADLINE = datetime(2026, 11, 30, 14, 0, 0, tzinfo=ZoneInfo("America/Los_Angeles"))
 SCREEN_TERMS = ("screens", "television", "phone")
 TEXT_TERMS = ("text", "captions", "subtitles", "signage", "printed labels")
 SETUP_HINT = ("no access token. Sign in once: gcloud auth login --no-launch-browser "
@@ -57,7 +57,7 @@ BILLED_OK = False  # set by --i-know-its-billed
 
 def check_deadline(t: datetime) -> None:
     if t > DEADLINE and not BILLED_OK:
-        err("refusing: the quota ends 2026-11-22 23:59 PT and later calls are billed "
+        err("refusing: the quota ends 2026-11-30 14:00 PT and later calls are billed "
             "(pass --i-know-its-billed to send anyway)")
         raise SystemExit(3)
 

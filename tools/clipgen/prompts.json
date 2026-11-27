@@ -34886,6 +34886,21 @@
         "glass-breaking": false,
         "call-for-help": false
       }
+    },
+    {
+      "name": "cat-counter",
+      "seed": 303,
+      "prompt": "Fixed home security camera footage from a high corner of a plain modern kitchen, wide angle, static camera, no camera movement, soft daylight, plain white cabinets, bare light-grey countertop, no decorations, no appliances with logos. A grey tabby cat jumps up from the floor onto the kitchen counter, walks along it sniffing, then sits on the counter in the middle of the frame and stays there, clearly visible, until the end of the clip. Realistic, ordinary, unbranded objects only."
+    },
+    {
+      "name": "cat-counter-b",
+      "seed": 404,
+      "prompt": "Fixed home security camera footage from a high corner of a plain modern kitchen, wide angle, static camera, no camera movement, soft daylight, plain white cabinets, bare light-grey countertop, no decorations, no appliances with logos. An orange cat is already standing on the kitchen counter in the middle of the frame, sniffing a plain bowl and walking slowly along the counter, staying on the counter for the whole clip. Realistic, ordinary, unbranded objects only."
+    },
+    {
+      "name": "cat-counter-c",
+      "seed": 505,
+      "prompt": "Fixed home security camera footage from a high corner of a plain modern kitchen, wide angle, static camera, no camera movement, soft daylight, plain white cabinets, bare light-grey countertop, no decorations, no appliances with logos. A black and white cat sits on the kitchen counter in the middle of the frame, licking its paw, then suddenly startles, ears back, and leaps down off the counter to the floor and runs out of frame, leaving the counter empty. Realistic, ordinary, unbranded objects only."
     }
   ]
 }

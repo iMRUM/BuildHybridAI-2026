@@ -156,17 +156,17 @@ tv,a1=[b["parameters"]["negativePrompt"] for b in bodies]
 assert "television" not in tv and "screens" not in tv and "children" in tv
 assert "television" in a1' "$d/stdout" 2>/dev/null; then ok negative_prompt_allow_screens; else bad negative_prompt_allow_screens "rc $rc"; fi
 
-# deadline_refuses: after 2026-11-22 23:59 PT, no request and exit 3
-d="$tmp/dl"; CLIPGEN_NOW=2026-11-24T08:00:00Z prun "$d" a1; rc=$?
-if [ $rc -eq 3 ] && grep -q "2026-11-22 23:59 PT" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok deadline_refuses; else bad deadline_refuses "rc $rc"; fi
+# deadline_refuses: after 2026-11-30 14:00 PT, no request and exit 3
+d="$tmp/dl"; CLIPGEN_NOW=2026-12-01T08:00:00Z prun "$d" a1; rc=$?
+if [ $rc -eq 3 ] && grep -q "2026-11-30 14:00 PT" "$d/err" && [ "$(calls "$d")" = "0" ]; then ok deadline_refuses; else bad deadline_refuses "rc $rc"; fi
 
 # deadline_guard_per_request: the clock passes the cutoff after the first request
-d="$tmp/dlr"; mkdir -p "$d"; echo 2026-11-22T20:00:00Z > "$d/now"
-CLIPGEN_NOW_FILE="$d/now" FAKE_ADVANCE=2026-11-24T09:00:00Z prun "$d" a1 a2; rc=$?
+d="$tmp/dlr"; mkdir -p "$d"; echo 2026-11-29T20:00:00Z > "$d/now"
+CLIPGEN_NOW_FILE="$d/now" FAKE_ADVANCE=2026-12-01T09:00:00Z prun "$d" a1 a2; rc=$?
 if [ $rc -eq 3 ] && [ "$(calls "$d")" = "1" ]; then ok deadline_guard_per_request; else bad deadline_guard_per_request "rc $rc, calls $(calls "$d")"; fi
 
 # deadline_override: --i-know-its-billed sends it anyway
-d="$tmp/dlo"; CLIPGEN_NOW=2026-11-24T08:00:00Z prun "$d" --i-know-its-billed a1; rc=$?
+d="$tmp/dlo"; CLIPGEN_NOW=2026-12-01T08:00:00Z prun "$d" --i-know-its-billed a1; rc=$?
 if [ $rc -eq 0 ] && [ "$(calls "$d")" = "1" ]; then ok deadline_override; else bad deadline_override "rc $rc"; fi
 
 # still_body_shape: image request with the relaxed avoid-list folded into the text
