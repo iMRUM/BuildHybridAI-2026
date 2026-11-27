@@ -82,3 +82,10 @@ amendments, "premise wrong" corrections.
   - Tests: `npm --prefix web test` 150 files, 1967 passed + 1 expected fail (`alarmStress` 148 passed + 1 expected fail); `npm --prefix web run test:harness` 18 files, 154 passed; `python3 -m unittest discover -s tools/clipgen -p 'test_*.py'` 44 OK.
   - The 2026-11-22 quota run's smoke-alarm row (P 75%, R 60%) was measured with the six Veo alarms, which are now gone. No re-run: the Sprint 2 quota lab ended 2026-11-22 23:59 PT. Re-score smoke-alarm when Sprint 3 quota (P44) arrives.
   - Spec: docs/superpowers/specs/2026-11-21-p45-grow-the-eval-set-design.md.
+- 2026-11-27: app-path re-score on `hearthguard-2026` (billed, owner OK; Sprint 3 quota has no Firebase): gemini-3.5-flash-lite, prompt v5, custom audio asked with the built-ins, 100 calls, 0 errors, $0.0605. `docs/evidence/runs/2026-11-27-sprint3-rescore-main.json`.
+
+| rule | n+ | n− | cloud P | cloud R | app P | app R |
+|---|---|---|---|---|---|---|
+| smoke-alarm | 10 | 64 | 67% | 100% | 100% | 100% |
+| glass-breaking | 13 | 61 | 75% | 46% | 75% | 46% |
+| birdsong | 18 | 8 | 89% | 94% | 89% | 94% |

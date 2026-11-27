@@ -1096,3 +1096,9 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** no `--mode quota` harness, hosting copy or AI Logic on Sprint 3; app-path re-scores (P70 birdsong, P45 smoke-alarm and glass-breaking) are billed on `hearthguard-2026` (~$0.50) and wait for the owner's OK.
 - **Next:** P14 (now with a cat clip), P38, P18, P19 (Veo/TTS for the video on the quota), P20. After 2026-11-30 14:00 PT revoke the lab account on laptop and Pi.
 - **Owner owes:** OK or no for the ~$0.50 billed re-score on hearthguard-2026.
+
+## 2026-11-27: app-path re-score of smoke-alarm, glass-breaking, birdsong (billed, $0.06)
+
+- **What changed:** harness sweep on `hearthguard-2026` (owner approved ~$0.50; spent $0.0605, 100 calls, 0 errors). `docs/evidence/runs/2026-11-27-sprint3-rescore-main.json`.
+- **Result:** smoke-alarm P 100 % / R 100 % on the app column (cloud alone 67 % / 100 %; was 60 % recall with the retired Veo alarms); glass-breaking 75 % / 46 % (unchanged, still the weakest audio rule); birdsong (26 committed P70 clips) 89 % / 94 %, confirming P77's offline 93 %.
+- **Next:** these rows go into the README (P18) and Devpost (P20) tables. Glass-breaking recall is a known weakness to state plainly or tune.

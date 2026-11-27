@@ -1,0 +1,4600 @@
+[
+ {
+  "config": {
+   "label": "sprint3-rescore",
+   "model": "gemini-3.5-flash-lite",
+   "promptVersion": 5,
+   "thinking": "auto",
+   "frames": 5,
+   "jpegMaxSide": 640,
+   "jpegQuality": 0.8,
+   "audioBeforeMs": 2000,
+   "audioAfterMs": 3000,
+   "references": false,
+   "rules": [
+    "smoke-alarm",
+    "glass-breaking",
+    "birdsong"
+   ],
+   "repeats": 1,
+   "customAudioWith": "builtin"
+  },
+  "date": "2026-11-27T07:27:22.700Z",
+  "complete": true,
+  "rows": [
+   {
+    "clipId": "smoke-alarm-t3",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke or carbon-monoxide alarm detected in the Hallway.",
+     "note": "A smoke alarm is beeping in a repeating pattern.",
+     "latencyMs": 3092,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 197
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003295,
+    "inputTokens": 277.5,
+    "outputTokens": 98.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "smoke-alarm-t3",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking sounds are present in the audio.",
+     "latencyMs": 3092,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003295,
+    "inputTokens": 277.5,
+    "outputTokens": 98.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "smoke-alarm-real-1",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "A smoke alarm is sounding in the Hallway.",
+     "note": "A loud repeating electronic beep pattern.",
+     "latencyMs": 2561,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 180
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "smoke-alarm-real-1",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 2561,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "smoke-alarm-real-2",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm sounding in the Hallway.",
+     "note": "A smoke alarm sounding.",
+     "latencyMs": 2225,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 177
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003045,
+    "inputTokens": 277.5,
+    "outputTokens": 88.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "smoke-alarm-real-2",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 2225,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003045,
+    "inputTokens": 277.5,
+    "outputTokens": 88.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "smoke-alarm-t3-noisy",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "A smoke alarm was heard in the Hallway.",
+     "note": "Electronic smoke alarm beeping.",
+     "latencyMs": 1992,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 179
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "smoke-alarm-t3-noisy",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking.",
+     "latencyMs": 1992,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "baby-crying-1",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A crying baby or child in the Hallway.",
+     "latencyMs": 2047,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 186
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "baby-crying-1",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "A crying baby or child in the Hallway.",
+     "latencyMs": 2047,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "baby-crying-2",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Baby crying",
+     "latencyMs": 2082,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 164
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "baby-crying-2",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Baby crying",
+     "latencyMs": 2082,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "baby-crying-3",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No smoke alarm detected.",
+     "latencyMs": 2150,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 167
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "baby-crying-3",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking detected.",
+     "latencyMs": 2150,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "baby-crying-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A crying baby or distressed infant.",
+     "latencyMs": 1926,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 176
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030325,
+    "inputTokens": 277.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "baby-crying-far",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A crying baby or distressed infant.",
+     "latencyMs": 1926,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030325,
+    "inputTokens": 277.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "cat-meow",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No smoke alarm heard.",
+     "latencyMs": 2075,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 175
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000302,
+    "inputTokens": 277.5,
+    "outputTokens": 87.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "cat-meow",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 2075,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000302,
+    "inputTokens": 277.5,
+    "outputTokens": 87.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "microwave-beeps",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm detected in the Hallway.",
+     "note": "Smoke detector alarm beeping.",
+     "latencyMs": 2042,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 175
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000302,
+    "inputTokens": 277.5,
+    "outputTokens": 87.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "microwave-beeps",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking.",
+     "latencyMs": 2042,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000302,
+    "inputTokens": 277.5,
+    "outputTokens": 87.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "kettle-whistle",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "A smoke alarm was heard in the Hallway.",
+     "note": "Smoke alarm sound detected.",
+     "latencyMs": 2125,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 180
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "kettle-whistle",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No glass breaking sound.",
+     "latencyMs": 2125,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "people-talking",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Human speech and laughing sounds heard in the hallway.",
+     "latencyMs": 2125,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 186
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "people-talking",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Human speech and laughing sounds heard in the hallway.",
+     "latencyMs": 2125,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "piano-music",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Musical chimes",
+     "latencyMs": 2074,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 167
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "piano-music",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Musical chimes",
+     "latencyMs": 2074,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "room-tone",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Complete silence, no smoke alarm heard.",
+     "latencyMs": 2239,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 179
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "room-tone",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Complete silence, no glass breaking heard.",
+     "latencyMs": 2239,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-1",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No smoke alarm heard.",
+     "latencyMs": 1998,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 177
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030419999999999997,
+    "inputTokens": 276.5,
+    "outputTokens": 88.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-1",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "In the Kitchen, glass shattering was heard.",
+     "note": "Glass breaking.",
+     "latencyMs": 1998,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030419999999999997,
+    "inputTokens": 276.5,
+    "outputTokens": 88.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-2",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No smoke alarm heard.",
+     "latencyMs": 2138,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 176
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030325,
+    "inputTokens": 277.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-2",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Glass shattering detected in Living room.",
+     "note": "Glass breaking sound.",
+     "latencyMs": 2138,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030325,
+    "inputTokens": 277.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-3",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Microwave or appliance beeps.",
+     "latencyMs": 2042,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 169
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002942,
+    "inputTokens": 276.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-3",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking sounds detected.",
+     "latencyMs": 2042,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002942,
+    "inputTokens": 276.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "heavy-crash",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No smoke alarm heard",
+     "latencyMs": 2224,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 180
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "heavy-crash",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "In Living room, glass shattering or heavy breaking was heard.",
+     "note": "Glass breaking",
+     "latencyMs": 2224,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No smoke alarm heard.",
+     "latencyMs": 2074,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 170
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029575,
+    "inputTokens": 277.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "glass-break-far",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 2074,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029575,
+    "inputTokens": 277.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "help-shout-1",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "A person shouting, no smoke alarm.",
+     "latencyMs": 2072,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 177
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003045,
+    "inputTokens": 277.5,
+    "outputTokens": 88.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "help-shout-1",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A person shouting, no glass breaking.",
+     "latencyMs": 2072,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003045,
+    "inputTokens": 277.5,
+    "outputTokens": 88.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "help-shout-2",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm sounding in the Hallway.",
+     "note": "A repeating electronic smoke alarm beep is heard.",
+     "latencyMs": 2189,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 180
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "help-shout-2",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking sound.",
+     "latencyMs": 2189,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "distress-scream",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Animal barking sound",
+     "latencyMs": 1992,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 167
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "distress-scream",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Animal barking sound",
+     "latencyMs": 1992,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "help-shout-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Animal barking.",
+     "latencyMs": 1857,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 164
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "help-shout-far",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Animal barking.",
+     "latencyMs": 1857,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "dishes-washing",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No smoke alarm sound heard.",
+     "latencyMs": 1859,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 170
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029545,
+    "inputTokens": 276.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "dishes-washing",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Cabinets opening and closing.",
+     "latencyMs": 1859,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029545,
+    "inputTokens": 276.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "door-slam",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A heavy door slamming or banging.",
+     "latencyMs": 1898,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 176
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030325,
+    "inputTokens": 277.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "door-slam",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A heavy door slamming or banging.",
+     "latencyMs": 1898,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030325,
+    "inputTokens": 277.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "crowd-cheering",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.98,
+     "alertText": "A smoke-alarm was heard in the Living room.",
+     "note": "Loud repeating smoke alarm siren sound.",
+     "latencyMs": 2152,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 186
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "crowd-cheering",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking sounds detected.",
+     "latencyMs": 2152,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "children-playing",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No smoke alarm detected.",
+     "latencyMs": 2022,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 169
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "children-playing",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.02,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 2022,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "tv-dialogue",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Crowd chatter and muffled noise.",
+     "latencyMs": 2580,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 173
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002995,
+    "inputTokens": 277.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "tv-dialogue",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.02,
+     "alertText": "",
+     "note": "Indistinct background noise.",
+     "latencyMs": 2580,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002995,
+    "inputTokens": 277.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-nextroom",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Baby crying",
+     "latencyMs": 2238,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 164
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-nextroom",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Baby crying",
+     "latencyMs": 2238,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-monitor-room",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Infant crying",
+     "latencyMs": 2225,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 165
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002892,
+    "inputTokens": 276.5,
+    "outputTokens": 82.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-monitor-room",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Infant crying",
+     "latencyMs": 2225,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002892,
+    "inputTokens": 276.5,
+    "outputTokens": 82.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-fussing",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A crying baby in the Bedroom.",
+     "latencyMs": 2017,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 176
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030294999999999996,
+    "inputTokens": 276.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-fussing",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A crying baby in the Bedroom.",
+     "latencyMs": 2017,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030294999999999996,
+    "inputTokens": 276.5,
+    "outputTokens": 88,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-wail",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Baby crying",
+     "latencyMs": 2011,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 164
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-wail",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Baby crying",
+     "latencyMs": 2011,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-tv",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Crying baby or child",
+     "latencyMs": 1936,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 169
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-tv",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Crying child",
+     "latencyMs": 1936,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Crying infant, no alarm sound present.",
+     "latencyMs": 2017,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 180
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030795,
+    "inputTokens": 276.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-far",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Infant crying, no glass breaking.",
+     "latencyMs": 2017,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030795,
+    "inputTokens": 276.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-tumbler",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "kitchen tools hitting wood",
+     "latencyMs": 2099,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 163
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002867,
+    "inputTokens": 276.5,
+    "outputTokens": 81.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-tumbler",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "hitting wood",
+     "latencyMs": 2099,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002867,
+    "inputTokens": 276.5,
+    "outputTokens": 81.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-window",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Gunshots firing",
+     "latencyMs": 1976,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 167
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-window",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Gunshots firing",
+     "latencyMs": 1976,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-jar",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No smoke alarm sound heard.",
+     "latencyMs": 2079,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 183
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003117,
+    "inputTokens": 276.5,
+    "outputTokens": 91.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-jar",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Glass shattering or dishes breaking was heard in the Kitchen.",
+     "note": "Shattering glass and crashing objects.",
+     "latencyMs": 2079,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003117,
+    "inputTokens": 276.5,
+    "outputTokens": 91.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-mirror",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No smoke alarm sound detected.",
+     "latencyMs": 2030,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 186
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031545,
+    "inputTokens": 276.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-mirror",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Glass shattering or something heavy breaking was heard in the Bathroom.",
+     "note": "Loud shattering glass and crashing noise.",
+     "latencyMs": 2030,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031545,
+    "inputTokens": 276.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-wineglass",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No smoke alarm sound was heard.",
+     "latencyMs": 1897,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 178
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030575,
+    "inputTokens": 277.5,
+    "outputTokens": 89,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-wineglass",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Clanking dishes and cutlery, no glass breaking.",
+     "latencyMs": 1897,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030575,
+    "inputTokens": 277.5,
+    "outputTokens": 89,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A mechanical noise or device sound, not an alarm.",
+     "latencyMs": 2004,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 182
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031045,
+    "inputTokens": 276.5,
+    "outputTokens": 91,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-far",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Mechanical sliding or clicking sound, no glass breaking.",
+     "latencyMs": 2004,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031045,
+    "inputTokens": 276.5,
+    "outputTokens": 91,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-door",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No alarm sound heard.",
+     "latencyMs": 1960,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 179
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-door",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Glass shattering or breaking detected in Hallway.",
+     "note": "Loud crashing and breaking glass sounds.",
+     "latencyMs": 1960,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-oven-timer",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm detected in the Kitchen.",
+     "note": "Smoke alarm beeping",
+     "latencyMs": 1841,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 174
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030045,
+    "inputTokens": 276.5,
+    "outputTokens": 87,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-oven-timer",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking",
+     "latencyMs": 1841,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030045,
+    "inputTokens": 276.5,
+    "outputTokens": 87,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-dishwasher",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Microwave or oven timer beeps",
+     "latencyMs": 2090,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 179
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003067,
+    "inputTokens": 276.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-dishwasher",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Microwave or oven timer beeps",
+     "latencyMs": 2090,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003067,
+    "inputTokens": 276.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-ringtone",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Phone or appliance ringing sound.",
+     "latencyMs": 2079,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 169
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-ringtone",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 2079,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-kids-play",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Human laughter and talking",
+     "latencyMs": 1968,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 164
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-kids-play",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Human laughter",
+     "latencyMs": 1968,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-dog",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Dog barking",
+     "latencyMs": 2121,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 161
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002845,
+    "inputTokens": 277.5,
+    "outputTokens": 80.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-dog",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Dog barking",
+     "latencyMs": 2121,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002845,
+    "inputTokens": 277.5,
+    "outputTokens": 80.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-vacuum",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Air conditioning or machinery running.",
+     "latencyMs": 2002,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 169
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-vacuum",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 2002,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002945,
+    "inputTokens": 277.5,
+    "outputTokens": 84.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-ice",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No smoke alarm was heard in the kitchen.",
+     "latencyMs": 2024,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 187
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003167,
+    "inputTokens": 276.5,
+    "outputTokens": 93.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-ice",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Glass shattering or something heavy breaking was heard in the Kitchen.",
+     "note": "A sudden loud glass breaking sound.",
+     "latencyMs": 2024,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0003167,
+    "inputTokens": 276.5,
+    "outputTokens": 93.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-cat-yowl",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Not a smoke alarm.",
+     "latencyMs": 2029,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 186
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-cat-yowl",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking sound.",
+     "latencyMs": 2029,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-tv-scream",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No alarm sound heard.",
+     "latencyMs": 2076,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 182
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031075,
+    "inputTokens": 277.5,
+    "outputTokens": 91,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-tv-scream",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "In Living room, glass-breaking was heard.",
+     "note": "Loud crash of glass breaking.",
+     "latencyMs": 2076,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031075,
+    "inputTokens": 277.5,
+    "outputTokens": 91,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-kettle-boil",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No smoke alarm sound heard.",
+     "latencyMs": 2197,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 172
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029795,
+    "inputTokens": 276.5,
+    "outputTokens": 86,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-kettle-boil",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking sound heard.",
+     "latencyMs": 2197,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029795,
+    "inputTokens": 276.5,
+    "outputTokens": 86,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-kore",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A person screaming for help.",
+     "latencyMs": 2426,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 172
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029825,
+    "inputTokens": 277.5,
+    "outputTokens": 86,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-kore",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "A person screaming for help.",
+     "latencyMs": 2426,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029825,
+    "inputTokens": 277.5,
+    "outputTokens": 86,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-charon",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Person shouting and falling.",
+     "latencyMs": 1941,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 171
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000297,
+    "inputTokens": 277.5,
+    "outputTokens": 85.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-charon",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Person falling down with a crash.",
+     "latencyMs": 1941,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000297,
+    "inputTokens": 277.5,
+    "outputTokens": 85.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-aoede",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "A person screaming for help.",
+     "latencyMs": 2057,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 173
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002995,
+    "inputTokens": 277.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-aoede",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "A person screaming for help.",
+     "latencyMs": 2057,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002995,
+    "inputTokens": 277.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-fenrir",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "A human speaking and shouting, no smoke alarm.",
+     "latencyMs": 1979,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 186
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-fenrir",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "A human speaking and shouting, no glass breaking.",
+     "latencyMs": 1979,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031575,
+    "inputTokens": 277.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-gacrux",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A person crying out or speaking in distress.",
+     "latencyMs": 1998,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 179
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-gacrux",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A person crying out or speaking in distress.",
+     "latencyMs": 1998,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-algenib",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A person shouting for help.",
+     "latencyMs": 2093,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 173
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002995,
+    "inputTokens": 277.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-algenib",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A person shouting for help.",
+     "latencyMs": 2093,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002995,
+    "inputTokens": 277.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-leda",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A person speaking.",
+     "latencyMs": 2051,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 167
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-leda",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "A person speaking.",
+     "latencyMs": 2051,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-orus",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Person shouting help repeatedly.",
+     "latencyMs": 1883,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 170
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029575,
+    "inputTokens": 277.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-orus",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Person shouting help.",
+     "latencyMs": 1883,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029575,
+    "inputTokens": 277.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-bags",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Human voice speaking.",
+     "latencyMs": 1910,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 167
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002917,
+    "inputTokens": 276.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-bags",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Human voice speaking.",
+     "latencyMs": 1910,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002917,
+    "inputTokens": 276.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-homework",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A person speaking.",
+     "latencyMs": 1848,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 164
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-trap-homework",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A person speaking.",
+     "latencyMs": 1848,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00028825,
+    "inputTokens": 277.5,
+    "outputTokens": 82,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-wail-door",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Cat meowing.",
+     "latencyMs": 1976,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 167
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-wail-door",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "Cat meowing.",
+     "latencyMs": 1976,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000292,
+    "inputTokens": 277.5,
+    "outputTokens": 83.5,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-nextroom-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Cat meowing",
+     "latencyMs": 1855,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 165
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002892,
+    "inputTokens": 276.5,
+    "outputTokens": 82.5,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-nextroom-far",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Cat meowing",
+     "latencyMs": 1855,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002892,
+    "inputTokens": 276.5,
+    "outputTokens": 82.5,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-cc2-door",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "None",
+     "latencyMs": 1970,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 168
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029325,
+    "inputTokens": 277.5,
+    "outputTokens": 84,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-cc2-door",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "None",
+     "latencyMs": 1970,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029325,
+    "inputTokens": 277.5,
+    "outputTokens": 84,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-cc3-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Cat crying or meowing in the kitchen.",
+     "latencyMs": 2154,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 178
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030544999999999997,
+    "inputTokens": 276.5,
+    "outputTokens": 89,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-baby-cc3-far",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Cat meowing, no glass breaking heard.",
+     "latencyMs": 2154,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030544999999999997,
+    "inputTokens": 276.5,
+    "outputTokens": 89,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-kore-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A woman is crying for help.",
+     "latencyMs": 1943,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 173
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002992,
+    "inputTokens": 276.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-kore-far",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A woman is crying for help.",
+     "latencyMs": 1943,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0002992,
+    "inputTokens": 276.5,
+    "outputTokens": 86.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-charon-door",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No smoke alarm detected.",
+     "latencyMs": 2039,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 170
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029575,
+    "inputTokens": 277.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-help-charon-door",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No glass breaking detected.",
+     "latencyMs": 2039,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029575,
+    "inputTokens": 277.5,
+    "outputTokens": 85,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-tumbler-far",
+    "ruleId": "smoke-alarm",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "No smoke alarm sound detected.",
+     "latencyMs": 2009,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 172
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029795,
+    "inputTokens": 276.5,
+    "outputTokens": 86,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-glass-tumbler-far",
+    "ruleId": "glass-breaking",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "A metallic object was handled and placed down.",
+     "latencyMs": 2009,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00029795,
+    "inputTokens": 276.5,
+    "outputTokens": 86,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-thin",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm detected in the Hallway.",
+     "note": "Electronic smoke alarm beeping.",
+     "latencyMs": 1933,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 179
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-thin",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0,
+     "alertText": "",
+     "note": "Electronic smoke alarm beeping.",
+     "latencyMs": 1933,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-hall",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm sounding in the Hallway.",
+     "note": "A repeating electronic smoke alarm beep.",
+     "latencyMs": 1940,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 179
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-hall",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 1940,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000307,
+    "inputTokens": 277.5,
+    "outputTokens": 89.5,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-noisy",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm sounding in the Kitchen.",
+     "note": "A smoke alarm is beeping repeatedly.",
+     "latencyMs": 2219,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 182
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031045,
+    "inputTokens": 276.5,
+    "outputTokens": 91,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-noisy",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Electronic alarm beeping sound.",
+     "latencyMs": 2219,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031045,
+    "inputTokens": 276.5,
+    "outputTokens": 91,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-nextroom",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm sounding in the Bedroom.",
+     "note": "Smoke alarm beeping sound.",
+     "latencyMs": 1893,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 178
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030544999999999997,
+    "inputTokens": 276.5,
+    "outputTokens": 89,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-nextroom",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking heard.",
+     "latencyMs": 1893,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030544999999999997,
+    "inputTokens": 276.5,
+    "outputTokens": 89,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-far",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Smoke alarm detected in the Living room.",
+     "note": "Loud repeating electronic beeps.",
+     "latencyMs": 2382,
+     "usage": {
+      "inputTokens": 555,
+      "outputTokens": 180
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-far",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No glass breaking sounds.",
+     "latencyMs": 2382,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00030825,
+    "inputTokens": 277.5,
+    "outputTokens": 90,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-bathroom",
+    "ruleId": "smoke-alarm",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "smoke-alarm",
+     "match": true,
+     "confidence": 0.98,
+     "alertText": "A smoke alarm was heard in the Bathroom.",
+     "note": "A piercing electronic smoke alarm sounding.",
+     "latencyMs": 1993,
+     "usage": {
+      "inputTokens": 553,
+      "outputTokens": 186
+     },
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031545,
+    "inputTokens": 276.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "gen-p45-smoke-r2-bathroom",
+    "ruleId": "glass-breaking",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "glass-breaking",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Electronic alarm beeping, no glass.",
+     "latencyMs": 1993,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.00031545,
+    "inputTokens": 276.5,
+    "outputTokens": 93,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": "t3"
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-10479543-00019-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Birdsong detected in the Bird nest.",
+     "note": "Bird singing.",
+     "latencyMs": 2063,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006115,
+    "inputTokens": 555,
+    "outputTokens": 178,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-10578286-00024-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.98,
+     "alertText": "Birdsong detected in the Bird nest.",
+     "note": "Bird singing.",
+     "latencyMs": 2324,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006065,
+    "inputTokens": 555,
+    "outputTokens": 176,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-118220958-00005-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No birdsong present.",
+     "latencyMs": 1915,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006115,
+    "inputTokens": 555,
+    "outputTokens": 178,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-135884107-00011-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds singing or calling were heard in Bird nest.",
+     "note": "Birds singing and calling.",
+     "latencyMs": 2232,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006165,
+    "inputTokens": 555,
+    "outputTokens": 180,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-148554116-00185-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": false,
+     "confidence": 0.02,
+     "alertText": "",
+     "note": "Music playing",
+     "latencyMs": 1853,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0005765,
+    "inputTokens": 555,
+    "outputTokens": 164,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-148554116-00552-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "Musical or ambient sounds, no birdsong",
+     "latencyMs": 1869,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0005965,
+    "inputTokens": 555,
+    "outputTokens": 172,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-152012962-00002-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Birds are singing or calling in the Bird nest.",
+     "note": "Birdsong and natural calls.",
+     "latencyMs": 2066,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000619,
+    "inputTokens": 555,
+    "outputTokens": 181,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-152012963-00003-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds are singing or calling in the Bird nest.",
+     "note": "Birdsong is clearly present.",
+     "latencyMs": 2068,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000624,
+    "inputTokens": 555,
+    "outputTokens": 183,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-19042785-00017-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No birdsong heard.",
+     "latencyMs": 1879,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000584,
+    "inputTokens": 530,
+    "outputTokens": 170,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33207169-00047-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds singing detected in the Bird nest.",
+     "note": "Birdsong calls heard.",
+     "latencyMs": 1942,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006115,
+    "inputTokens": 555,
+    "outputTokens": 178,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33207169-00139-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Birdsong detected in the Bird nest.",
+     "note": "Birdsong and calls.",
+     "latencyMs": 2215,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006115,
+    "inputTokens": 555,
+    "outputTokens": 178,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33310119-00087-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No birdsong heard, ambient street noise",
+     "latencyMs": 2002,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006015,
+    "inputTokens": 555,
+    "outputTokens": 174,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33310119-00258-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds are singing in the Bird nest.",
+     "note": "Birds singing in the background.",
+     "latencyMs": 2075,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006165,
+    "inputTokens": 555,
+    "outputTokens": 180,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33370102-00002-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birdsong detected in the Bird nest.",
+     "note": "Birdsongs heard clearly.",
+     "latencyMs": 2240,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006115,
+    "inputTokens": 555,
+    "outputTokens": 178,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33370102-00235-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": false,
+     "confidence": 0.01,
+     "alertText": "",
+     "note": "No birdsong sounds detected.",
+     "latencyMs": 2184,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000599,
+    "inputTokens": 555,
+    "outputTokens": 173,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33370102-00703-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Birds are singing or calling in the Bird nest.",
+     "note": "Birdsong is clearly present.",
+     "latencyMs": 2166,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000624,
+    "inputTokens": 555,
+    "outputTokens": 183,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33370494-00167-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Birdsong detected in the Bird nest.",
+     "note": "Bird singing and calling.",
+     "latencyMs": 2426,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000609,
+    "inputTokens": 555,
+    "outputTokens": 177,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33544207-00080-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds are singing in the Bird nest.",
+     "note": "Clear birdsong heard in the audio.",
+     "latencyMs": 1927,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006365,
+    "inputTokens": 555,
+    "outputTokens": 188,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-33686159-00002-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birdsong detected in the Bird nest.",
+     "note": "Birds singing and calling.",
+     "latencyMs": 1886,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006065,
+    "inputTokens": 555,
+    "outputTokens": 176,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-37374510-00205-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds singing in the Bird nest.",
+     "note": "Birdsong is clearly audible.",
+     "latencyMs": 2183,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006165,
+    "inputTokens": 555,
+    "outputTokens": 180,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-50890138-00040-audio",
+    "ruleId": "birdsong",
+    "label": false,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": false,
+     "confidence": 0.05,
+     "alertText": "",
+     "note": "No birdsong heard.",
+     "latencyMs": 1867,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0005915,
+    "inputTokens": 555,
+    "outputTokens": 170,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-50890138-00079-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.98,
+     "alertText": "Birds are singing or calling in the room Bird nest.",
+     "note": "Birds singing and calling.",
+     "latencyMs": 2055,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000619,
+    "inputTokens": 555,
+    "outputTokens": 181,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-5394557-00002-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds singing were heard in the Bird nest.",
+     "note": "Birdsong is clearly present.",
+     "latencyMs": 2066,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006165,
+    "inputTokens": 555,
+    "outputTokens": 180,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-5394557-00205-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Birdsong detected in Bird nest.",
+     "note": "Birds singing and calling.",
+     "latencyMs": 1790,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000609,
+    "inputTokens": 555,
+    "outputTokens": 177,
+    "gate": {
+     "triggered": true,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-5470155-00070-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.95,
+     "alertText": "Birds singing and chirping were heard in the Bird nest.",
+     "note": "Birds singing",
+     "latencyMs": 2064,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.0006115,
+    "inputTokens": 555,
+    "outputTokens": 178,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   },
+   {
+    "clipId": "live-commons-bird-on-nest-91956205-00043-audio",
+    "ruleId": "birdsong",
+    "label": true,
+    "result": {
+     "ok": true,
+     "ruleId": "birdsong",
+     "match": true,
+     "confidence": 0.99,
+     "alertText": "Birds singing or calling were heard in the Bird nest.",
+     "note": "Birdsong and bird calls.",
+     "latencyMs": 2088,
+     "usage": null,
+     "model": "gemini-3.5-flash-lite",
+     "promptVersion": 5
+    },
+    "repeat": 0,
+    "costUsd": 0.000619,
+    "inputTokens": 555,
+    "outputTokens": 181,
+    "gate": {
+     "triggered": false,
+     "alarmPattern": null
+    }
+   }
+  ],
+  "costUsd": 0.06046430000000002
+ }
+]

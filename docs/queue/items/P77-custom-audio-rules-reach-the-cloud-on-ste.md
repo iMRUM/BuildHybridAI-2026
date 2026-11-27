@@ -43,3 +43,10 @@ amendments, "premise wrong" corrections.
   - **Rulings:** custom = `rule.kind === "custom"`; heartbeat timer restarts on any engine audio event (not only one that made a cloud call); a heartbeat match on an escalating custom rule gets a snapshot but no video clip; the harness now scores every custom audio rule this way, so P53/P69 app-column numbers before P77 are not comparable with new runs; the Task 1 test uses a quiet onset (a loud one rightly fires the level trigger).
   - **Deferred minors (final review, not queued):** the hub table and stats do not show heartbeat checks as such (the `trigger` field is there for it); the active-window search runs twice per heartbeat; `durationMs` says 5000 for a shorter early clip; an escalate match may claim a recording an earlier motion candidate started (pre-existing); the "own sound playing" mute logs a skipped row for heartbeats on mics with no custom rules.
   - **Cloud re-score** on the app path waits for Sprint 3 (P44).
+- 2026-11-27: app-path re-score on `hearthguard-2026` (billed, owner OK; Sprint 3 quota has no Firebase): gemini-3.5-flash-lite, prompt v5, custom audio asked with the built-ins, 100 calls, 0 errors, $0.0605. `docs/evidence/runs/2026-11-27-sprint3-rescore-main.json`.
+
+| rule | n+ | n− | cloud P | cloud R | app P | app R |
+|---|---|---|---|---|---|---|
+| smoke-alarm | 10 | 64 | 67% | 100% | 100% | 100% |
+| glass-breaking | 13 | 61 | 75% | 46% | 75% | 46% |
+| birdsong | 18 | 8 | 89% | 94% | 89% | 94% |
