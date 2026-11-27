@@ -187,7 +187,17 @@ Verified 2026-11-18 on the owner's Pixel 7a. The alerts view was installed as an
   - CORS can take about a minute to take effect after `gcloud storage buckets update`.
 - **"Client is offline":** a phone switching networks (for example when it is plugged into USB) can briefly show "Household error: … client is offline". It recovers on reload.
 
-## Quota project (temporary, Sprint 2)
+## Quota project (Sprint 3, Vertex AI only)
+
+Set up 2026-11-27. The Sprint 3 lab account owns Google Cloud project `fb-ailogic26vrt-3323` (number `1097032918633`, billing on, free until **Sun 2026-11-30 14:00 PT**, the submission deadline). Its address and password stay out of the repo.
+
+**Firebase cannot be added.** The lab account is Editor without `resourcemanager.projects.setIamPolicy`, and `addFirebase` fails with 403 from the API, the CLI and the console alike (project label `firebase-core=disabled`). So there is no hosted copy, no AI Logic, no App Check and no `--mode quota` harness on Sprint 3. `web/src/firebase/config.ts`'s `QUOTA` still names the dead Sprint 2 project; do not use `--mode quota`.
+
+What works (verified 2026-11-27): Vertex AI from the gcloud config `hearthguard-quota` (laptop and Pi): Veo (`veo-3.1-fast-generate-001`), and Gemini `gemini-3.1-pro-preview` and `gemini-3.5-flash-lite` on the `global` endpoint. `tools/clipgen` (deadline guard moved to 2026-11-30 14:00 PT), `tools/mediagen` and `tools/livecap` (oracle labels) default to this project. Run batches on the Pi. Also created, unused: reCAPTCHA Enterprise key `hearthguard-quota-web` and an empty Firestore `(default)` in `us-central1`.
+
+App-path evals (the harness) still need AI Logic, so they run only on `hearthguard-2026`, billed.
+
+## Quota project (temporary, Sprint 2, ended 2026-11-22)
 
 A second Firebase environment for heavy cloud work, set up 2026-11-21. Design: `docs/superpowers/specs/2026-11-21-quota-project-design.md`.
 

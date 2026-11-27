@@ -6,7 +6,7 @@ import subprocess
 import urllib.error
 import urllib.request
 
-PROJECT = os.environ.get("LIVECAP_PROJECT", "fbailogic26vrt-3058")
+PROJECT = os.environ.get("LIVECAP_PROJECT", "fb-ailogic26vrt-3323")
 # Strongest documented model the quota project serves (probed 2026-11-22); gemini-4-* codenames are not used.
 MODEL = os.environ.get("LIVECAP_ORACLE", "gemini-3.1-pro-preview")
 TOKEN_CMD = os.environ.get("LIVECAP_TOKEN_CMD", "gcloud auth print-access-token --configuration hearthguard-quota")

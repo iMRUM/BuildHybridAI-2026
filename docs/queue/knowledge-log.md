@@ -1088,3 +1088,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. P14 is unblocked on P04's side.
 - **Next:** P14 (try-the-demo household). It has no cat clip, so its custom-rule demo uses another scene or the live camera.
 - **Owner owes:** optional: film `cat-counter` (landscape, static phone, 20–30 s, cat on the kitchen counter, no logos/faces) into `.worktrees/<any>/assets/.cache/owner/cat-counter.*`, then `bash assets/build.sh`, add an `owner` LICENSES row, and run `bash assets/check.sh`.
+
+## 2026-11-27: Sprint 3 quota arrived, Vertex AI only (P44 done)
+
+- **What changed:** project `fb-ailogic26vrt-3323`, free until Sun 2026-11-30 14:00 PT. Lab account signed in on laptop and Pi (gcloud config `hearthguard-quota`; Firebase CLI too). Veo `cat-counter` demo clips generated on the Pi; `assets/demo/cat-counter.mp4` built (check.sh 10/10). clipgen and livecap oracle default to the new project.
+- **Learned:** Firebase cannot be added: the lab account is Editor without `resourcemanager.projects.setIamPolicy`; `addFirebase` is 403 in API, CLI and console. Vertex AI works (Veo, gemini-3.1-pro-preview, gemini-3.5-flash-lite). Firebase CLI refuses `login:add` under an AI agent unless `--interactive` is passed (run in a pty).
+- **Blockers:** no `--mode quota` harness, hosting copy or AI Logic on Sprint 3; app-path re-scores (P70 birdsong, P45 smoke-alarm and glass-breaking) are billed on `hearthguard-2026` (~$0.50) and wait for the owner's OK.
+- **Next:** P14 (now with a cat clip), P38, P18, P19 (Veo/TTS for the video on the quota), P20. After 2026-11-30 14:00 PT revoke the lab account on laptop and Pi.
+- **Owner owes:** OK or no for the ~$0.50 billed re-score on hearthguard-2026.

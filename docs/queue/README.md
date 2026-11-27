@@ -40,7 +40,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - Platform: one TypeScript web app (Vite + React) for Chrome. No native apps.
 - No ML outside Firebase AI Logic. Triggers are plain signal processing.
 - On-device Nano accepts only single-turn text plus a JPEG/PNG image (about 9k tokens), with JSON output. Audio and multi-frame checks go to the cloud.
-- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota project `fbailogic26vrt-3058` is free and uncapped until Sun 2026-11-22 23:59 PT (Mon 00:00 PT) (Devpost update; use after that is billed): run heavy cloud work there (`npm --prefix web run harness:quota`; `docs/firebase.md` "Quota project"). The judged app stays on `hearthguard-2026`.
+- Cost: Blaze with a budget alert; cloud calls are sparse by design and capped per household. The Sprint 2 quota (`fbailogic26vrt-3058`) ended 2026-11-22. The Sprint 3 quota `fb-ailogic26vrt-3323` is free until Sun 2026-11-30 14:00 PT but has no Firebase: Vertex AI only (Veo, Gemini; `docs/firebase.md` "Quota project (Sprint 3, Vertex AI only)"). App-path harness runs are billed on `hearthguard-2026`. The judged app stays on `hearthguard-2026`.
 - Develop against the Firebase emulators. Only items with `hosted:firebase` deploy to the shared project.
 - Privacy: video leaves the home only for escalated events or rules with a push action.
 - Generated assets (owner, 2026-11-22): every AI-generated asset (Veo, Lyria, Gemini image or TTS) from any item goes in `assets/generated/<item id>/`, with a `LICENSES.md` listing each file as "Synthetic (generated)" with its model, date and prompt. Tools may keep working copies elsewhere, but the canonical copy lands there. A timer on the Pi (never the laptop) pulls `master` and uploads that folder to the owner's Google Drive every two hours (`tools/drive-upload/`).
@@ -103,7 +103,7 @@ short label for grouping.
 | P28 | [Recheck the phone's direct LAN path (Android local-network access)](items/P28-recheck-the-phone-s-direct-lan-path-andr.md) | done | P27 | web/src/ui/node, web/src/sources/webrtc | D |
 | P33 | [Generate missing demo clips on the quota](items/P33-generate-missing-demo-clips-on-the-quota.md) | done |  | tools/clipgen, assets/generated | D |
 | P32 | [Cloud tuning on the quota project](items/P32-cloud-tuning-on-the-quota-project.md) | done |  | tools/harness, web/src/inference/cloud, remoteconfig.template.json, bench:harness-chrome, hosted:quota | D |
-| P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | waiting |  |  | D |
+| P44 | [Request Sprint 3 quota](items/P44-request-sprint-3-quota.md) | done |  |  | D |
 | P56 | [Better digest and Ask answers when Nano runs them](items/P56-better-digest-and-ask-answers-when-nano.md) | done |  | web/src/inference/text, web/src/ui/hub/digest | D |
 | P45 | [Grow the eval set (generated hard cases)](items/P45-grow-the-eval-set-generated-hard-cases.md) | done |  | tools/clipgen, tools/harness/clips | D |
 | P53 | [Custom-rule eval beyond the home (generated on the Pi)](items/P53-custom-rule-eval-beyond-the-home-generated.md) | done |  | tools/clipgen, tools/harness/src, tools/harness/clips | D |
