@@ -1118,5 +1118,5 @@ Dated entries, newest last. Grep, do not read whole.
 - **Verified:** all suites green (see the item Log). On the emulators without Nano, every rule fired within ~3 min after one consent click.
 - **Blockers:** deploy of hosting + functions needs the owner's approval. The first sweep run deletes the existing guest households.
 - **Owner owes:** deploy approval; then P38 runs the hosted fresh-profile check.
-- **For P38/P19:** start the demo, click "Check cameras in the cloud…" and wait about 3 min: unattended fire comes 30 s after the start, and the fall needs ~30 s of the person lying still (the hallway clip holds it). The first fire may be "people present". Restart the demo from the mode picker.
+- **For P38/P19:** start the demo, click "Check cameras in the cloud…" and wait about 3 min: unattended fire (Living room camera) comes 30 s after the start, and the fall needs ~30 s of the person lying still (the hallway clip holds it). The first fire may be "people present". Restart the demo from the mode picker.
 - **New work:** a "demo expired" message when the sweep removes an open guest's household; a test for resuming a half-finished seed; Range support in the dev clip server.

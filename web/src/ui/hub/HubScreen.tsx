@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
+import { DemoEmptyHubAction } from "../../demo/DemoEmptyHubAction";
 import { HouseholdError } from "../../household/HouseholdError";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
 import type { AckKind, EventDoc, HouseholdSettings } from "../../rules/model";
@@ -101,11 +102,29 @@ function WithHousehold() {
       </p>
     );
   }
-  return <OwnerHub uid={uid} settings={household.household.settings} canPairPhone={canPairPhone(household.household)} />;
+  return (
+    <OwnerHub
+      uid={uid}
+      settings={household.household.settings}
+      canPairPhone={canPairPhone(household.household)}
+      // P14: every guest household is a demo one; an empty one can get its demo cameras back.
+      emptyExtra={household.household.anonymous ? <DemoEmptyHubAction hid={uid} /> : undefined}
+    />
+  );
 }
 
 /** Only the owner runs the hub: the source manager and router are built here, never for a member. */
-function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; settings?: HouseholdSettings; canPairPhone: boolean }) {
+function OwnerHub({
+  uid,
+  settings,
+  canPairPhone: canPair,
+  emptyExtra,
+}: {
+  uid: string;
+  settings?: HouseholdSettings;
+  canPairPhone: boolean;
+  emptyExtra?: ReactNode;
+}) {
   const routerState = useRef("");
   const manager = useMemo(() => {
     const m = new SourceManager(firestoreSourcesRepo(db, uid));
@@ -123,6 +142,7 @@ function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; setti
       canPairPhone={canPair}
       routerState={routerState}
       digest={{ assistant: defaultTextAssistant() }}
+      emptyExtra={emptyExtra}
     />
   );
 }

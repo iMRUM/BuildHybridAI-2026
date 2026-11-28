@@ -44,3 +44,9 @@ amendments, "premise wrong" corrections.
   - **Cap:** unchanged P50 mechanism (`cloud_daily_calls` 800, `cloud_daily_frames` 300, `cloud_enabled`), per browser, from Remote Config; covered by `config`/`cap` tests.
   - **Final review:** fresh reviewer (opus): 0 Critical, 1 Important. It was fixed: a seed failure after sign-in hid the error, and a failed restart now also shows its error. Deferred minors: no test for resuming a half-finished seed; the dev clip server has no Range support (Safari dev only); a guest whose household is swept mid-session gets no "demo expired" message.
   - **Not done yet (needs owner approval):** deploy hosting + functions (`sweepGuests`) to `hearthguard-2026`, then the fresh-profile check on the hosted URL. The first sweep run deletes the existing guest households. *Done when* items 1 and 4 wait on that.
+- 2026-11-28 (after the hub-critique merge):
+  - The demo line sits in the hub's compact status strip.
+  - Rooms now match their clips: the fire clip is the "Living room camera" (`demo-living`) and the cat is the "Kitchen camera".
+  - A guest's empty hub offers "Add the demo cameras" in the `emptyExtra` slot: it re-seeds, then reloads.
+  - Verified: `cd web && npm test` 2093 passed (+1 expected fail), build ok, `npm run test:rules` 177, functions 102 unit / 101 emulator.
+  - E2E on the emulators: empty hub → "Add the demo cameras" → 4 cameras, each named for its room (`docs/evidence/p14/2026-11-28-demo-hub-rooms.png`).
