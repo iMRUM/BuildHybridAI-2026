@@ -19,10 +19,21 @@
   display: grid; grid-template-columns: auto 1fr auto; gap: var(--s1) var(--s3); align-items: start;
   padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card);
 }
+/* P78: the whole row opens the editor; the switch stays its own control. */
+.rule-open {
+  display: flex; flex-direction: column; gap: var(--s1); grid-column: 2 / -1; min-width: 0; min-height: 0;
+  padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer;
+}
+.rule-open:hover .rule-name > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.rule-tag { font-size: var(--t-sm); font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 0.5rem; }
+.rule-where { display: inline-flex; align-items: center; gap: var(--s1); }
+.collection-row { grid-template-columns: 1fr auto; align-items: center; }
+.new-rule-tabs { margin-bottom: var(--s3); }
+.undo-toast { margin: 0 var(--s4) var(--s2); display: flex; align-items: center; gap: var(--s2); }
 .rule-row.off { opacity: 0.7; }
 .rule-row .switch { margin-top: 0.15rem; }
 .rule-name { font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); }
-.rule-meta { grid-column: 2; color: var(--muted); font-size: var(--t-sm); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+.rule-meta { color: var(--muted); font-size: var(--t-sm); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
 .rule-meta svg { width: 0.95rem; height: 0.95rem; vertical-align: -0.15rem; }
 .rule-row .field-error { grid-column: 2 / -1; }
 

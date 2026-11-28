@@ -20,6 +20,7 @@ export function BuiltinEditor({
   onPreviewSpeak,
   onDone,
   onDirty,
+  onRemove,
 }: {
   rule: BuiltinRule;
   repo: RulesRepo;
@@ -30,6 +31,8 @@ export function BuiltinEditor({
   onDone: () => void;
   /** Tells the drawer whether leaving now would lose changes (P43). */
   onDirty?: (dirty: boolean) => void;
+  /** P78: take this rule out of "Your rules", back into the rules collection. */
+  onRemove?: () => void;
 }) {
   const [sel, setSel] = useState(rule.sources);
   const [actions, setActions] = useState(rule.actions);
@@ -64,7 +67,7 @@ export function BuiltinEditor({
         <span className="field-label">Watches for</span>
         <p className="readonly">{rule.detect}</p>
         <p className="field-hint">
-          Built-in rule · <span className={`sev sev-${rule.severity}`}>{SEVERITY_LABEL[rule.severity]}</span> ·{" "}
+          From the rules collection · <span className={`sev sev-${rule.severity}`}>{SEVERITY_LABEL[rule.severity]}</span> ·{" "}
           {rule.modality === "visual" ? "checked on-device, confirmed in the cloud" : "checked in the cloud"}
         </p>
       </div>
@@ -105,6 +108,11 @@ export function BuiltinEditor({
         <button className="link" disabled={busy} onClick={() => void run(() => repo.resetBuiltinOverride(rule.id))}>
           Reset to defaults
         </button>
+        {onRemove && (
+          <button className="link danger" disabled={busy} onClick={onRemove}>
+            Remove from my rules
+          </button>
+        )}
       </div>
     </div>
   );

@@ -51,25 +51,151 @@ function renderDrawer(state: RulesState, r: RulesRepo = repo(), onClose = vi.fn(
 
 const ready = (rules: Rule[]): RulesState => ({ status: "ready", rules });
 
-describe("RulesDrawer list", () => {
-  it("groups built-ins and custom rules", () => {
-    renderDrawer(ready([...BUILTINS, cat]));
-    const builtins = screen.getByRole("region", { name: "Built-in" });
-    expect(within(builtins).getByText("Unattended fire")).toBeInTheDocument();
+// The collection ships with stove, glass breaking and calling for help off (builtins.ts).
+const allOn: Rule[] = BUILTINS.map((b) => ({ ...b, enabled: true }));
+const off = (id: string): Rule[] => allOn.map((b) => (b.id === id ? { ...b, enabled: false } : b));
+
+describe("RulesDrawer list (P78: one list, the rules collection)", () => {
+  it("shows one list, Your rules: collection rules this home uses and custom ones, tagged", () => {
+    renderDrawer(ready([...off("stove-left-on"), cat]));
+    expect(screen.queryByText("Built-in")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Rules collection" })).toBeNull();
     const mine = screen.getByRole("region", { name: "Your rules" });
-    expect(within(mine).getByText("Cat on the counter")).toBeInTheDocument();
-    expect(within(mine).getByText("Kitchen cam")).toBeInTheDocument();
-    expect(within(mine).getByText("sound: bark on detecting device")).toBeInTheDocument();
+    expect(within(mine).getByText("Unattended fire")).toBeInTheDocument();
+    expect(within(mine).queryByText("Stove left on")).toBeNull();
+    const catRow = within(mine).getByText("Cat on the counter").closest("li")!;
+    expect(within(catRow).getByText("custom")).toBeInTheDocument();
+    expect(within(catRow).getByText("Kitchen cam")).toBeInTheDocument();
+    expect(within(catRow).getByText("sound: bark on detecting device")).toBeInTheDocument();
   });
 
-  it("shows the empty state for custom rules with a New rule action", () => {
-    renderDrawer(ready([...BUILTINS]));
-    const mine = screen.getByRole("region", { name: "Your rules" });
-    expect(within(mine).getByText("No custom rules yet")).toBeInTheDocument();
-    fireEvent.click(within(mine).getByRole("button", { name: "New rule" }));
+  it("says where each rule is decided with the meaning colours", () => {
+    renderDrawer(ready([...BUILTINS, cat]));
+    const row = (name: string) => screen.getByText(name, { selector: ".rule-name span" }).closest("li")!;
+    expect(within(row("Unattended fire")).getByText("On this laptop")).toHaveClass("where-device");
+    expect(within(row("Unattended fire")).getByText("Cloud confirms")).toHaveClass("where-cloud");
+    expect(within(row("Cat on the counter")).getByText("On this laptop")).toBeInTheDocument();
+    expect(within(row("Cat on the counter")).queryByText("Cloud confirms")).toBeNull();
+    expect(within(row("Baby crying")).getByText("Cloud (sound)")).toHaveClass("where-cloud");
+  });
+
+  it("+ New rule offers the rules collection (rules not in use, each with Add) or a custom rule", async () => {
+    const { r } = renderDrawer(ready([...off("stove-left-on"), cat]));
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    expect(screen.getByRole("radio", { name: "From the rules collection" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Custom" })).not.toBeChecked();
+    const picker = screen.getByRole("list", { name: "Rules collection" });
+    expect(within(picker).getAllByRole("listitem")).toHaveLength(1);
+    fireEvent.click(within(picker).getByRole("button", { name: "Add Stove left on" }));
+    await waitFor(() => expect(r.setBuiltinOverride).toHaveBeenCalledWith("stove-left-on", { enabled: true }));
+    fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
     expect(screen.getByLabelText("What should Hearthguard watch for?")).toBeInTheDocument();
   });
 
+  it("with the whole collection in use, + New rule opens on Custom", () => {
+    renderDrawer(ready(allOn));
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    expect(screen.getByRole("radio", { name: "Custom" })).toBeChecked();
+    expect(screen.getByText("Every rule in the collection is already in use.")).toBeInTheDocument();
+  });
+
+  it("with no rules at all, the list offers New rule", () => {
+    renderDrawer(ready(BUILTINS.map((b) => ({ ...b, enabled: false }))));
+    const mine = screen.getByRole("region", { name: "Your rules" });
+    expect(within(mine).getByText("No rules yet")).toBeInTheDocument();
+    fireEvent.click(within(mine).getByRole("button", { name: "New rule" }));
+    expect(screen.getByRole("radio", { name: "From the rules collection" })).toBeChecked();
+  });
+
+  it("clicking a rule's row opens its editor", () => {
+    renderDrawer(ready([...BUILTINS, cat]));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Cat on the counter" }));
+    expect(screen.getByRole("heading", { name: "Cat on the counter" })).toBeInTheDocument();
+  });
+});
+
+describe("RulesDrawer placement (P78)", () => {
+  it("opens below the one header, so the header's controls stay usable", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    expect(css).toMatch(/\.drawer\s*\{[^}]*top:\s*var\(--header-h\)/);
+    expect(css).toMatch(/\.header\s*\{[^}]*min-height:\s*var\(--header-h\)/);
+  });
+});
+
+describe("RulesDrawer: removing a collection rule (P78)", () => {
+  it("switching it off hides it at once with an Undo, and Undo writes nothing", () => {
+    vi.useFakeTimers();
+    try {
+      const { r } = renderDrawer(ready([...BUILTINS]));
+      fireEvent.click(screen.getByRole("switch", { name: "Baby crying" }));
+      expect(screen.queryByText("Baby crying", { selector: ".rule-name span" })).toBeNull();
+      expect(screen.getByRole("status")).toHaveTextContent("Removed Baby crying.");
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      act(() => vi.advanceTimersByTime(9000));
+      expect(r.setBuiltinOverride).not.toHaveBeenCalled();
+      expect(screen.getByText("Baby crying", { selector: ".rule-name span" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("after 8 s it goes back to the collection: one write", () => {
+    vi.useFakeTimers();
+    try {
+      const { r } = renderDrawer(ready([...BUILTINS]));
+      fireEvent.click(screen.getByRole("switch", { name: "Baby crying" }));
+      act(() => vi.advanceTimersByTime(8000));
+      expect(r.setBuiltinOverride).toHaveBeenCalledTimes(1);
+      expect(r.setBuiltinOverride).toHaveBeenCalledWith("baby-crying", { enabled: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("closing the drawer within the 8 s writes it once", () => {
+    const r = repo();
+    const { unmount } = render(
+      <RulesDrawer state={ready([...BUILTINS])} repo={r} sources={[cam]} liveSources={[]} uploads={[]} nano={{ state: "available" }} onClose={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole("switch", { name: "Baby crying" }));
+    unmount();
+    expect(r.setBuiltinOverride).toHaveBeenCalledTimes(1);
+    expect(r.setBuiltinOverride).toHaveBeenCalledWith("baby-crying", { enabled: false });
+  });
+
+  it("a failed removal says so, and the rule stays in the list", async () => {
+    vi.useFakeTimers();
+    try {
+      const r = repo({ setBuiltinOverride: vi.fn(async () => Promise.reject(new Error("offline"))) });
+      renderDrawer(ready([...BUILTINS]), r);
+      fireEvent.click(screen.getByRole("switch", { name: "Baby crying" }));
+      await act(async () => vi.advanceTimersByTime(8000));
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove Baby crying: offline");
+      expect(screen.getByText("Baby crying", { selector: ".rule-name span" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("its editor offers Remove from my rules", () => {
+    renderDrawer(ready([...BUILTINS]));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Baby crying" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from my rules" }));
+    expect(screen.getByRole("region", { name: "Your rules" })).toBeInTheDocument();
+    expect(screen.queryByText("Baby crying", { selector: ".rule-name span" })).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Removed Baby crying.");
+  });
+
+  it("a custom rule's switch still pauses it in place", () => {
+    const { r } = renderDrawer(ready([...BUILTINS, cat]));
+    fireEvent.click(screen.getByRole("switch", { name: "Cat on the counter" }));
+    expect(r.updateCustomRule).toHaveBeenCalledWith("c1", { enabled: false });
+    expect(screen.getByText("Cat on the counter", { selector: ".rule-name span" })).toBeInTheDocument();
+  });
+});
+
+describe("RulesDrawer states", () => {
   it("shows loading and error states", () => {
     const retry = vi.fn();
     const { unmount } = render(
@@ -82,19 +208,11 @@ describe("RulesDrawer list", () => {
     expect(retry).toHaveBeenCalled();
   });
 
-  it("toggles a built-in and a custom rule", async () => {
-    const { r } = renderDrawer(ready([...BUILTINS, cat]));
-    fireEvent.click(screen.getByRole("switch", { name: "Unattended fire" }));
-    expect(r.setBuiltinOverride).toHaveBeenCalledWith("unattended-fire", { enabled: false });
-    fireEvent.click(screen.getByRole("switch", { name: "Cat on the counter" }));
-    expect(r.updateCustomRule).toHaveBeenCalledWith("c1", { enabled: false });
-  });
-
-  it("a rejected toggle reverts the switch and shows the error", async () => {
+  it("a rejected custom toggle reverts the switch and shows the error", async () => {
     let fail!: (e: Error) => void;
-    const r = repo({ setBuiltinOverride: vi.fn(() => new Promise<void>((_, rej) => (fail = rej))) });
-    renderDrawer(ready([...BUILTINS]), r);
-    const sw = screen.getByRole("switch", { name: "Baby crying" });
+    const r = repo({ updateCustomRule: vi.fn(() => new Promise<void>((_, rej) => (fail = rej))) });
+    renderDrawer(ready([...BUILTINS, cat]), r);
+    const sw = screen.getByRole("switch", { name: "Cat on the counter" });
     fireEvent.click(sw);
     expect(sw).not.toBeChecked();
     expect(sw).toBeDisabled();
@@ -120,6 +238,7 @@ describe("RulesDrawer test panel", () => {
       <RulesDrawer state={ready([...BUILTINS])} repo={repo()} sources={[cam]} liveSources={[live]} uploads={[]} nano={{ state: "available" }} onClose={() => {}} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
     expect(screen.getByRole("region", { name: "Test on a camera" })).toBeInTheDocument();
     expect(screen.getByLabelText("Camera to test")).toHaveValue("s1");
   });
@@ -135,7 +254,7 @@ describe("BuiltinEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(r.setBuiltinOverride).toHaveBeenCalledWith("baby-crying", { cooldownSec: 60 }));
     // Back on the list after saving.
-    expect(await screen.findByRole("region", { name: "Built-in" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Your rules" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit Baby crying" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
     await waitFor(() => expect(r.resetBuiltinOverride).toHaveBeenCalledWith("baby-crying"));

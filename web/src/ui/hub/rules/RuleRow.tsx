@@ -47,25 +47,33 @@ export function RuleRow({
         disabled={pending !== null}
         onChange={() => void toggle()}
       />
-      <div className="rule-name">
-        <span>{rule.name}</span>
-        <span className="sev">{SEVERITY_LABEL[rule.severity]}</span>
-      </div>
-      <button className="compact" aria-label={`Edit ${rule.name}`} onClick={onEdit}>
-        Edit
-      </button>
-      <div className="rule-meta">
-        <span>
-          {rule.modality === "visual" ? <EyeIcon /> : <MicIcon />}{" "}
-          {rule.modality === "audio"
-            ? "listens · cloud"
-            : rule.confirmInCloud
-              ? "looks · on-device, cloud confirms"
-              : "looks · on-device"}
+      <button className="rule-open" aria-label={`Edit ${rule.name}`} onClick={onEdit}>
+        <span className="rule-name">
+          <span>{rule.name}</span>
+          <span className="sev">{SEVERITY_LABEL[rule.severity]}</span>
+          {rule.kind === "custom" && <span className="rule-tag">custom</span>}
         </span>
-        <span>{describeSources(rule.sources, rule.modality, sources)}</span>
-        <span>{describeActions(rule.actions, uploads)}</span>
-      </div>
+        <span className="rule-meta">
+          <span className="rule-where">
+            {rule.modality === "visual" ? <EyeIcon /> : <MicIcon />}
+            {rule.modality === "audio" ? (
+              <span className="badge where-badge where-cloud">Cloud (sound)</span>
+            ) : (
+              <>
+                <span className="badge where-badge where-device">On this laptop</span>
+                {rule.confirmInCloud && (
+                  <>
+                    <span aria-hidden="true">→</span>
+                    <span className="badge where-badge where-cloud">Cloud confirms</span>
+                  </>
+                )}
+              </>
+            )}
+          </span>
+          <span>{describeSources(rule.sources, rule.modality, sources)}</span>
+          <span>{describeActions(rule.actions, uploads)}</span>
+        </span>
+      </button>
       {error && (
         <p className="field-error" role="alert">
           {error}

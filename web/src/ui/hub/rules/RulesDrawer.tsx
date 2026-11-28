@@ -7,6 +7,8 @@ import type { HubModelStatus } from "../routerPort";
 import { BuiltinEditor } from "./BuiltinEditor";
 import { CustomEditor } from "./CustomEditor";
 import { RuleRow } from "./RuleRow";
+import { CollectionPicker } from "./CollectionPicker";
+import { useDeferredAction } from "../../household/useDeferredAction";
 import { RuleTestPanel } from "./RuleTestPanel";
 import type { RulesRepo } from "./rulesRepoPort";
 import type { RulesState } from "./useRules";
@@ -14,9 +16,14 @@ import { writeRule } from "./writeRule";
 import { defaultTextAssistant } from "../../../inference/text";
 import "./rules.css";
 
-type View = { view: "list" } | { view: "builtin"; id: string } | { view: "custom"; id: string | null };
+type View = { view: "list" } | { view: "builtin"; id: string } | { view: "custom"; id: string | null } | { view: "new" };
 
-/** The hub's rules editor: a side drawer, so monitoring keeps running underneath. */
+/**
+ * The hub's rules editor: a side drawer, so monitoring keeps running underneath. P78 (decision 5): one
+ * list, "Your rules" — the rules collection's rules this home uses plus custom ones. "+ New rule" offers
+ * the collection's unused rules (Add) or a custom rule. Taking a collection rule out puts it back in the
+ * collection, after an 8 s Undo.
+ */
 export function RulesDrawer({
   state,
   repo,
@@ -55,13 +62,30 @@ export function RulesDrawer({
     if (to === "close") onClose();
     else setV({ view: "list" });
   };
+  const [newTab, setNewTab] = useState<"collection" | "custom">("collection");
+  const undoable = useDeferredAction();
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const removeBuiltin = (r: BuiltinRule) => {
+    setRemoveError(null);
+    undoable.schedule(r.id, `Removed ${r.name}.`, () =>
+      repo.setBuiltinOverride(r.id, { enabled: false }).catch((e: unknown) =>
+        setRemoveError(`Couldn't remove ${r.name}: ${e instanceof Error ? e.message : String(e)}`),
+      ),
+    );
+  };
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [v.view]);
 
   const rules = state.status === "ready" ? state.rules : [];
   const builtins = rules.filter((r): r is BuiltinRule => r.kind === "builtin");
   const customs = rules.filter((r): r is CustomRule => r.kind === "custom");
-  const editing = v.view !== "list" && v.id !== null ? rules.find((r) => r.id === v.id) : undefined;
+  const editing = (v.view === "builtin" || v.view === "custom") && v.id !== null ? rules.find((r) => r.id === v.id) : undefined;
+  const unused = builtins.filter((r) => !r.enabled);
+  const mine: Rule[] = [...builtins.filter((r) => r.enabled && r.id !== undoable.pending?.id), ...customs];
+  const openNew = () => {
+    setNewTab(unused.length > 0 ? "collection" : "custom");
+    setV({ view: "new" });
+  };
   const toList = () => go("list");
   const asked = useRef(closeRequest);
   useEffect(() => {
@@ -70,8 +94,12 @@ export function RulesDrawer({
     leave("close");
   }, [closeRequest]);
 
-  const toggle = (r: Rule) => (enabled: boolean) =>
-    r.kind === "builtin" ? repo.setBuiltinOverride(r.id, { enabled }) : repo.updateCustomRule(r.id, { enabled });
+  const toggle = (r: Rule) => (enabled: boolean) => {
+    if (r.kind === "custom") return repo.updateCustomRule(r.id, { enabled });
+    if (!enabled) removeBuiltin(r);
+    else return repo.setBuiltinOverride(r.id, { enabled });
+    return Promise.resolve();
+  };
   const row = (r: Rule) => (
     <RuleRow
       key={r.id}
@@ -85,17 +113,49 @@ export function RulesDrawer({
 
   let title = "Rules";
   if (v.view === "custom") title = v.id === null ? "New rule" : (editing?.name ?? "Rule");
+  if (v.view === "new") title = "New rule";
   if (v.view === "builtin") title = editing?.name ?? "Rule";
 
   let body;
   if (state.status === "loading") body = <Loading label="Loading rules…" />;
   else if (state.status === "error") body = <ErrorState message={`Couldn't load rules: ${state.message}`} onRetry={state.retry} />;
   else if (v.view === "builtin" && editing?.kind === "builtin")
-    body = <BuiltinEditor key={editing.id} rule={editing} repo={repo} sources={sources} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} onDone={toList} onDirty={setDirty} />;
-  else if (v.view === "custom" && (v.id === null || editing?.kind === "custom"))
     body = (
+      <BuiltinEditor
+        key={editing.id}
+        rule={editing}
+        repo={repo}
+        sources={sources}
+        uploads={uploads}
+        onPreview={onPreview}
+        onPreviewSpeak={onPreviewSpeak}
+        onDone={toList}
+        onDirty={setDirty}
+        onRemove={() => {
+          removeBuiltin(editing);
+          go("list");
+        }}
+      />
+    );
+  else if (v.view === "new" && newTab === "collection")
+    body = (
+      <>
+        <NewRuleTabs tab={newTab} onTab={setNewTab} />
+        <CollectionPicker
+          rules={unused}
+          onAdd={async (id) => {
+            await repo.setBuiltinOverride(id, { enabled: true });
+          }}
+        />
+      </>
+    );
+  else if ((v.view === "custom" && (v.id === null || editing?.kind === "custom")) || v.view === "new")
+    body = (
+      <>
+      {v.view === "new" && <NewRuleTabs tab={newTab} onTab={setNewTab} />}
+      {v.view === "new" && unused.length === 0 && <p className="muted">Every rule in the collection is already in use.</p>}
       <CustomEditor
-        key={v.id ?? "new"}
+        key={v.view === "custom" ? (v.id ?? "new") : "new"}
         rule={(editing as CustomRule | undefined) ?? null}
         repo={repo}
         sources={sources}
@@ -106,27 +166,22 @@ export function RulesDrawer({
         onDone={toList}
         onDirty={setDirty}
       />
+      </>
     );
   else
     body = (
-      <>
-        <section className="rules-group" aria-labelledby="rules-builtin">
-          <h3 id="rules-builtin">Built-in</h3>
-          <ul className="rule-list">{builtins.map(row)}</ul>
-        </section>
-        <section className="rules-group" aria-labelledby="rules-mine">
-          <h3 id="rules-mine">Your rules</h3>
-          {customs.length === 0 ? (
-            <Empty
-              title="No custom rules yet"
-              hint="Describe something to watch for in one sentence, like “a cat on the kitchen counter”."
-              action={{ label: "New rule", onClick: () => setV({ view: "custom", id: null }) }}
-            />
-          ) : (
-            <ul className="rule-list">{customs.map(row)}</ul>
-          )}
-        </section>
-      </>
+      <section className="rules-group" aria-labelledby="rules-mine">
+        <h3 id="rules-mine">Your rules</h3>
+        {mine.length === 0 ? (
+          <Empty
+            title="No rules yet"
+            hint="Add one from the rules collection, or describe something to watch for in one sentence."
+            action={{ label: "New rule", onClick: openNew }}
+          />
+        ) : (
+          <ul className="rule-list">{mine.map(row)}</ul>
+        )}
+      </section>
     );
 
   return (
@@ -150,7 +205,7 @@ export function RulesDrawer({
         </h2>
         <span className="spacer" />
         {v.view === "list" && state.status === "ready" && (
-          <button className="primary compact" onClick={() => setV({ view: "custom", id: null })}>
+          <button className="primary compact" onClick={openNew}>
             + New rule
           </button>
         )}
@@ -169,7 +224,34 @@ export function RulesDrawer({
           </button>
         </div>
       )}
+      {undoable.pending && (
+        <p className="banner info undo-toast" role="status">
+          {undoable.pending.label}{" "}
+          <button type="button" className="compact" onClick={undoable.undo}>
+            Undo
+          </button>
+        </p>
+      )}
+      {removeError && (
+        <p className="banner error" role="alert">
+          {removeError}
+        </p>
+      )}
       <div className="rules-drawer-body">{body}</div>
+    </div>
+  );
+}
+
+/** "+ New rule": from the rules collection, or a custom rule (P78). */
+function NewRuleTabs({ tab, onTab }: { tab: "collection" | "custom"; onTab: (t: "collection" | "custom") => void }) {
+  return (
+    <div className="segmented new-rule-tabs" role="radiogroup" aria-label="Kind of rule">
+      <label>
+        <input type="radio" name="newRuleKind" checked={tab === "collection"} onChange={() => onTab("collection")} /> From the rules collection
+      </label>
+      <label>
+        <input type="radio" name="newRuleKind" checked={tab === "custom"} onChange={() => onTab("custom")} /> Custom
+      </label>
     </div>
   );
 }

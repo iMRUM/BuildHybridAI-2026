@@ -221,8 +221,10 @@ input.switch:disabled { opacity: 0.55; cursor: default; }
 }
 a.card:hover { border-color: var(--accent-line); }
 .panel { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); padding: var(--s3) var(--s4); }
+/* P78: drawers open below the one header, so its controls stay usable. --header-h is the header's height. */
+:root { --header-h: 3.5rem; }
 .drawer {
-  position: fixed; top: 0; right: 0; bottom: 0; width: min(34rem, 100vw); z-index: 20;
+  position: fixed; top: var(--header-h); right: 0; bottom: 0; width: min(34rem, 100vw); z-index: 20;
   background: var(--bg); border-left: 1px solid var(--line); box-shadow: var(--shadow-panel);
   display: flex; flex-direction: column;
 }
@@ -271,7 +273,7 @@ a.card:hover { border-color: var(--accent-line); }
 
 /* Shell */
 .header {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); min-height: var(--header-h); box-sizing: border-box;
   padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); background: var(--card);
 }
 .header button, .header .button { padding: 0.4rem 0.75rem; min-height: 36px; }
