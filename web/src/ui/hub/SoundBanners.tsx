@@ -3,6 +3,7 @@ import type { SoundPlayer } from "../../actions/player";
 import { readAloudSetting, type ActionRunner } from "../../actions/runner";
 import { browserKV, type KV } from "../../inference/router/cap";
 import { usePlayerState, useRunnerTick } from "./useActionRunner";
+import { Menu, MenuItem, MenuRow } from "../shell/Menu";
 
 /** "Sound is off" (autoplay blocked) and "Siren sounding" banners for the hub. */
 export function SoundBanners({ player, runner }: { player: SoundPlayer; runner: ActionRunner | null }) {
@@ -32,7 +33,7 @@ export function ReadAloudToggle({ kv }: { kv?: KV }) {
   const [setting] = useState(() => readAloudSetting(kv ?? browserKV()));
   const [on, setOn] = useState(() => setting.get());
   return (
-    <label className="pill" title="Say critical alerts out loud on this hub before the siren.">
+    <label className="menu-check" title="Say critical alerts out loud on this hub before the siren.">
       <input
         type="checkbox"
         checked={on}
@@ -43,6 +44,36 @@ export function ReadAloudToggle({ kv }: { kv?: KV }) {
       />{" "}
       Read critical alerts aloud
     </label>
+  );
+}
+
+/**
+ * The hub's one Sound menu (P78): whether this tab can play alarms (and a way to turn it on), and
+ * "Read critical alerts aloud". The button shows the state at a glance.
+ */
+export function SoundMenu({ player, kv }: { player: SoundPlayer; kv?: KV }) {
+  const state = usePlayerState(player);
+  const on = state === "on";
+  return (
+    <Menu
+      label="Sound"
+      className={on ? "sound-menu" : "sound-menu sound-off"}
+      buttonLabel={
+        <>
+          <SpeakerIcon on={on} /> {on ? "Sound on" : "Sound off"} ▾
+        </>
+      }
+    >
+      <MenuRow>
+        <span className="muted small">
+          {on ? "This tab can play alarms and rule sounds." : "Alarms and sounds can't play in this tab yet."}
+        </span>
+      </MenuRow>
+      {!on && <MenuItem onSelect={() => void player.unlock().catch(() => {})}>Turn sound on</MenuItem>}
+      <MenuRow>
+        <ReadAloudToggle kv={kv} />
+      </MenuRow>
+    </Menu>
   );
 }
 

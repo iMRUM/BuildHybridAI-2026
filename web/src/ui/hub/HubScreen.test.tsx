@@ -1,3 +1,4 @@
+import { HeaderSlot, HeaderSlotProvider } from "../shell/HeaderSlot";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
@@ -383,7 +384,7 @@ describe("HubScreen sound actions (P12)", () => {
     const common = { manager: manager(), hid: "h1", player: fakePlayer(true).player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: none as never, watchRules: none as never };
     const r1 = fakeRouter();
     const first = render(<HubScreen deps={{ ...common, router: r1, search: "" }} />);
-    await screen.findByRole("button", { name: "Sounds" });
+    await screen.findByRole("button", { name: "Rules" });
     expect(screen.queryByText("Test actions")).toBeNull();
     first.unmount();
     r1.stop();
@@ -393,15 +394,16 @@ describe("HubScreen sound actions (P12)", () => {
     r2.stop();
   });
 
-  it("the Sounds button opens the sound library", async () => {
+  it("has no Sounds button or panel: sounds live in the rule editor (P78)", async () => {
     const router = fakeRouter();
     render(
       <HubScreen
         deps={{ manager: manager(), router, hid: "h1", player: fakePlayer(true).player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: none as never, watchRules: none as never }}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Sounds" }));
-    expect(screen.getByRole("region", { name: "Sounds" })).toBeInTheDocument();
+    await screen.findByRole("button", { name: "Rules" });
+    expect(screen.queryByRole("button", { name: "Sounds" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Sounds" })).toBeNull();
     router.stop();
   });
 });
@@ -483,11 +485,30 @@ describe("HubScreen (P41 night watch)", () => {
     soundsRepo: fakeSoundsRepo(),
   });
 
-  it("hub bar holds model status and actions", async () => {
+  it("hub controls live in the one header: model status, Sound menu, Rules, + Add a camera (P78)", async () => {
+    const { container } = render(
+      <HeaderSlotProvider>
+        <header>
+          <HeaderSlot />
+        </header>
+        <HubScreen deps={deps(scriptedRouter(running(0)))} />
+      </HeaderSlotProvider>,
+    );
+    const header = screen.getByRole("banner");
+    await waitFor(() => expect(within(header).getByText("Gemini Nano ready")).toBeInTheDocument());
+    expect(within(header).getByRole("button", { name: "Sound" })).toBeInTheDocument();
+    for (const name of ["Rules", "+ Add a camera"]) expect(within(header).getByRole("button", { name })).toBeInTheDocument();
+    expect(within(header).queryByRole("button", { name: "Sounds" })).toBeNull();
+    expect(container.querySelector(".hub-bar")).toBeNull();
+  });
+
+  it("the Sound menu holds sound on/off and read critical alerts aloud (P78)", async () => {
     render(<HubScreen deps={deps(scriptedRouter(running(0)))} />);
-    const bar = await screen.findByRole("group", { name: "Hub" });
-    expect(within(bar).getByText("Gemini Nano ready")).toBeInTheDocument();
-    for (const name of ["Rules", "Sounds", "+ Add a camera"]) expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Sound" }));
+    const menu = screen.getByRole("menu", { name: "Sound" });
+    expect(within(menu).getByRole("checkbox", { name: "Read critical alerts aloud" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sound" })).toHaveTextContent(/Sound (on|off)/);
+    expect(within(menu).getByText(/alarms and (rule )?sounds/i)).toBeInTheDocument();
   });
 
   it("keeps monitoring while the rules drawer is open", async () => {

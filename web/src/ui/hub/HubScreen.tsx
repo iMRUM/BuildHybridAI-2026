@@ -15,9 +15,10 @@ import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { CloudStopBanner } from "./CloudStopBanner";
-import { ReadAloudToggle, SoundBanners, SoundIndicator } from "./SoundBanners";
+import { SoundBanners, SoundMenu } from "./SoundBanners";
+import { HeaderPortal } from "../shell/HeaderSlot";
 import { NoPhoneBanner } from "./NoPhoneBanner";
-import { firebaseSoundsRepo, SoundsPanel, useSounds, type SoundsRepo } from "./SoundsPanel";
+import { firebaseSoundsRepo, useSounds, type SoundsRepo } from "./SoundsPanel";
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
 import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
@@ -204,7 +205,6 @@ function HubBody({
   const digestSince = useMemo(() => digestWindowStart(lastSeen, Date.now()), [lastSeen]);
   const textCounts = useTextTally(digest?.tally);
   const [adding, setAdding] = useState(false);
-  const [showSounds, setShowSounds] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const player = injectedPlayer ?? sharedPlayer();
@@ -257,23 +257,21 @@ function HubBody({
   return (
     <div className="hub">
       <h1 className="sr-only">Hub</h1>
-      <div className="hub-bar" role="group" aria-label="Hub">
-        <ModelStatus snap={snap} fake={isFake(router)} />
-        <span className="spacer" />
-        <SoundIndicator player={player} />
-        <ReadAloudToggle />
-        <button onClick={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} aria-expanded={showRules}>
-          Rules
-        </button>
-        <button onClick={() => setShowSounds((v) => !v)} aria-expanded={showSounds}>
-          Sounds
-        </button>
-        {!adding && (
-          <button className="primary" onClick={() => setAdding(true)}>
-            + Add a camera
+      <HeaderPortal>
+        <span className="hub-controls" role="group" aria-label="Hub">
+          <ModelStatus snap={snap} fake={isFake(router)} />
+          <span className="spacer" />
+          <SoundMenu player={player} />
+          <button onClick={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} aria-expanded={showRules}>
+            Rules
           </button>
-        )}
-      </div>
+          {!adding && (
+            <button className="primary" onClick={() => setAdding(true)}>
+              + Add a camera
+            </button>
+          )}
+        </span>
+      </HeaderPortal>
       <HybridStrip snap={snap} text={textCounts} />
       {showRules && (
         <RulesDrawer
@@ -315,17 +313,6 @@ function HubBody({
       <div className="hub-main">
         <section className="hub-sources" aria-label="Cameras and mics">
           <h2 className="sr-only">Cameras &amp; mics</h2>
-          {showSounds && (
-            <SoundsPanel
-              hid={hid}
-              uid={hid}
-              canEdit
-              player={player}
-              resolve={resolve}
-              repo={soundsRepo}
-              onClose={() => setShowSounds(false)}
-            />
-          )}
           {debugActions && (
             <TestActionsPanel
               hid={hid}

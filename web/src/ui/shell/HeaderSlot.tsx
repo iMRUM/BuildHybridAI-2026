@@ -3,10 +3,9 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-const SlotCtx = createContext<{ el: HTMLElement | null; set: (el: HTMLElement | null) => void }>({
-  el: null,
-  set: () => undefined,
-});
+type Slot = { el: HTMLElement | null; set: (el: HTMLElement | null) => void };
+// undefined: no header around this screen (a test, a debug page): the controls render in place.
+const SlotCtx = createContext<Slot | undefined>(undefined);
 
 export function HeaderSlotProvider({ children }: { children: ReactNode }) {
   const [el, set] = useState<HTMLElement | null>(null);
@@ -15,12 +14,13 @@ export function HeaderSlotProvider({ children }: { children: ReactNode }) {
 
 /** Where the header shows a screen's controls. */
 export function HeaderSlot() {
-  const { set } = useContext(SlotCtx);
-  return <span className="header-slot" ref={set} />;
+  const slot = useContext(SlotCtx);
+  return <span className="header-slot" ref={slot?.set} />;
 }
 
-/** Renders `children` into the header's slot (nothing until the header has mounted). */
+/** Renders `children` into the header's slot (nothing until it has mounted); in place without a header. */
 export function HeaderPortal({ children }: { children: ReactNode }) {
-  const { el } = useContext(SlotCtx);
-  return el ? createPortal(children, el) : null;
+  const slot = useContext(SlotCtx);
+  if (!slot) return <>{children}</>;
+  return slot.el ? createPortal(children, slot.el) : null;
 }

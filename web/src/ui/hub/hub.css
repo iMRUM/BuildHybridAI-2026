@@ -7,8 +7,12 @@
 .hub button:not(.link), .hub .button { padding: 0.4rem 0.85rem; min-height: 36px; }
 
 /* Hub bar: model status left, actions right */
-.hub-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
-.hub-bar .spacer { flex: 1; }
+/* The hub's controls sit in the one header (P78): model status left, Sound ▾, Rules, + Add a camera right. */
+.hub-controls { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+.menu-check { display: flex; align-items: center; gap: var(--s2); min-height: 36px; cursor: pointer; }
+.sound-menu .menu-button { display: inline-flex; align-items: center; gap: var(--s1); }
+.sound-off .menu-button { color: var(--warn); }
+.hub-controls .spacer { flex: 1; }
 
 /* Model pill (hub bar) */
 .model-pill { background: var(--soft); border-color: transparent; font-size: var(--t-sm); padding: 0.3rem 0.75rem; }
