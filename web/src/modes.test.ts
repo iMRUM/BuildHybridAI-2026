@@ -23,6 +23,14 @@ describe("modes", () => {
     expect(MODES.map((m) => m.path)).toEqual(["/hub", "/node", "/alerts"]);
   });
 
+  it("names the modes in plain words (P78)", () => {
+    expect(MODES.map((m) => [m.label, m.blurb])).toEqual([
+      ["Hub", "This laptop watches the cameras"],
+      ["Camera", "This phone is a camera for the hub"],
+      ["Alerts", "Get alerts on this phone"],
+    ]);
+  });
+
   it("remembers the last mode", () => {
     const s = memoryStorage();
     setLastMode("node", s);

@@ -61,10 +61,10 @@ describe("generated art (P43)", () => {
     }
   });
 
-  it("hand critique: the mode picker's picture stays off phones, the art lines up with its text", () => {
+  it("the mode picker's picture is a short fading band, so the cards stay above the fold (P43 H1, P78)", () => {
     const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
-    expect(css).toMatch(/\.modes-picture\s*\{[^}]*display:\s*none/);
-    expect(css).toMatch(/@media \(min-width: 700px\)\s*\{\s*\.modes-picture\s*\{[^}]*display:\s*block/);
+    expect(css).toMatch(/\.modes-band\s*\{[^}]*height:\s*11rem/);
+    expect(css).toMatch(/\.modes-band::after\s*\{[^}]*linear-gradient/);
     expect(css).toMatch(/\.state-art\s*\{[^}]*justify-content:\s*flex-start/);
     expect(src("shell/ModePicker.tsx")).toMatch(/<FirstScreenPicture className="modes-picture" \/>/);
   });

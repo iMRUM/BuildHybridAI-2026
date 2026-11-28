@@ -1,8 +1,8 @@
 export type Mode = "hub" | "node" | "alerts";
 
 export const MODES: readonly { mode: Mode; path: string; label: string; blurb: string }[] = [
-  { mode: "hub", path: "/hub", label: "Hub", blurb: "This laptop watches" },
-  { mode: "node", path: "/node", label: "Camera node", blurb: "This phone is a camera" },
+  { mode: "hub", path: "/hub", label: "Hub", blurb: "This laptop watches the cameras" },
+  { mode: "node", path: "/node", label: "Camera", blurb: "This phone is a camera for the hub" },
   { mode: "alerts", path: "/alerts", label: "Alerts", blurb: "Get alerts on this phone" },
 ];
 

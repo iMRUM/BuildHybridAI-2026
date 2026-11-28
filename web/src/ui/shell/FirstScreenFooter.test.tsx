@@ -28,8 +28,30 @@ describe("ModePicker", () => {
   it("shows the three modes and no demo button by default", () => {
     render(<MemoryRouter><ModePicker /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: "What is this device?" })).toBeInTheDocument();
-    for (const name of [/Hub/, /Camera node/, /Alerts/]) expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    for (const name of [/Hub/, /Camera/, /Alerts/]) expect(screen.getByRole("link", { name })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /try the demo/i })).not.toBeInTheDocument();
+  });
+
+  it("on a phone, highlights Alerts and dims Hub with the reason, no tag (P78)", () => {
+    render(<MemoryRouter><ModePicker phone /></MemoryRouter>);
+    const alerts = screen.getByRole("link", { name: /Alerts/ });
+    const hub = screen.getByRole("link", { name: /Hub/ });
+    expect(alerts).toHaveClass("suggested");
+    expect(hub).toHaveClass("dimmed");
+    expect(hub).toHaveTextContent("Best on a laptop: it needs Chrome's on-device AI");
+    expect(screen.queryByText(/Suggested/)).toBeNull();
+  });
+
+  it("on a laptop, highlights Hub and dims nothing (P78)", () => {
+    render(<MemoryRouter><ModePicker phone={false} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /Hub/ })).toHaveClass("suggested");
+    expect(document.querySelector(".dimmed")).toBeNull();
+    expect(screen.getByRole("link", { name: /Hub/ })).toHaveTextContent("This laptop watches the cameras");
+  });
+
+  it("shows the lantern once: the header has it, the picker does not repeat it (P78)", () => {
+    render(<MemoryRouter><ModePicker phone={false} /></MemoryRouter>);
+    expect(document.querySelector(".first-mark")).toBeNull();
   });
 
   it("shows the demo button when given an action", () => {

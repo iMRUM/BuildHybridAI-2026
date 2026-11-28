@@ -76,19 +76,19 @@ describe("routing", () => {
   });
 
   it.each([
-    ["Hub", "hub"],
-    ["Camera node", "node"],
-    ["Alerts", "alerts"],
-  ])("mode picker opens %s and remembers it", async (label, mode) => {
+    ["Hub", "hub", "Hub"],
+    ["Camera", "node", "Camera node"],
+    ["Alerts", "alerts", "Alerts"],
+  ])("mode picker opens %s and remembers it", async (label, mode, heading) => {
     render(tree("/", { user: user(), loading: false }));
     await userEvent.click(screen.getByRole("link", { name: new RegExp(label) }));
-    expect(screen.getByRole("heading", { level: 1, name: label })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
     expect(localStorage.getItem("hearthguard.lastMode")).toBe(mode);
   });
 
   it("sends an unknown path to the mode picker", () => {
     render(tree("/nope", { user: user(), loading: false }));
-    expect(screen.getAllByRole("link", { name: /Hub|Camera node|Alerts/ })).toHaveLength(3);
+    expect(screen.getAllByRole("link", { name: /Hub|Camera|Alerts/ })).toHaveLength(3);
   });
 
   it("marks the last used mode", () => {
@@ -108,7 +108,7 @@ describe("storage blocked", () => {
     });
     try {
       render(tree("/", { user: user(), loading: false }));
-      expect(screen.getAllByRole("link", { name: /Hub|Camera node|Alerts/ })).toHaveLength(3);
+      expect(screen.getAllByRole("link", { name: /Hub|Camera|Alerts/ })).toHaveLength(3);
       await userEvent.click(screen.getByRole("link", { name: /Hub/ }));
       expect(screen.getByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
       expect(set).toHaveBeenCalled();
@@ -218,7 +218,7 @@ describe("header", () => {
   it("shows the Hearthguard mark and an icon card per mode", () => {
     render(tree("/", { user: user(), loading: false }));
     expect(screen.getByRole("link", { name: "Hearthguard" }).querySelector("svg")).not.toBeNull();
-    const cards = screen.getAllByRole("link", { name: /Hub|Camera node|Alerts/ }).filter((a) => a.classList.contains("mode-card"));
+    const cards = screen.getAllByRole("link", { name: /Hub|Camera|Alerts/ }).filter((a) => a.classList.contains("mode-card"));
     expect(cards).toHaveLength(3);
     cards.forEach((c) => expect(c.querySelector("svg")).not.toBeNull());
   });
