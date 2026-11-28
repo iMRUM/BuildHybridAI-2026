@@ -3,6 +3,7 @@
 // and the per-rule cooldown. Once a room's fire resolves unattended, it stays unattended
 // until no fire has been seen there for the unattended window (P25): one false
 // `personPresent` from Nano must not turn an unattended fire into "people present".
+import { inRoom } from "../../rules/inRoom";
 import { CooldownGate } from "../../rules/cooldown";
 import { resolveFireRule, rulesForSource } from "../../rules/merge";
 import { roomKey, type DeviceVerdict, type HouseholdSettings, type Rule, type Source } from "../../rules/model";
@@ -37,8 +38,8 @@ export function localAlertText(rule: Rule, room: string, unattended: boolean | n
     return `Possible fire or smoke in the ${room}, and no one has been seen there for ${windowWords(windowSec)}.`;
   if (isFire) return `Possible fire or smoke in the ${room}. People are in the room.`;
   if (unattended && rule.kind === "builtin" && rule.condition === "unattended")
-    return `${rule.name} in the ${room}, and no one has been seen there for ${windowWords(windowSec)}.`;
-  return `${rule.name} in the ${room}.`;
+    return `${inRoom(rule.name, room)}, and no one has been seen there for ${windowWords(windowSec)}.`;
+  return `${inRoom(rule.name, room)}.`;
 }
 
 export class VisualDecider {

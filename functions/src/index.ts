@@ -2,6 +2,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { getStorage } from "firebase-admin/storage";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, type CallableRequest } from "firebase-functions/v2/https";
@@ -14,6 +15,7 @@ import * as signInCodes from "./signInCodes.js";
 import { toHttpsError, type Caller } from "./members.js";
 import type { EscalationLike } from "./notify.js";
 import { handleEventWritten } from "./onEvent.js";
+import { sweepGuestHouseholds } from "./guestSweep.js";
 
 initializeApp();
 
@@ -31,6 +33,19 @@ export const escalateSweep = onSchedule(
   async () => {
     const counts = await runSweep(getFirestore(), (m) => getMessaging().sendEachForMulticast(m));
     logger.info("escalate-sweep", counts);
+  },
+);
+
+/** P14: guest (demo) households last 24 h; the first run also clears the older ones. */
+export const sweepGuests = onSchedule(
+  { schedule: "every 24 hours", region: "us-central1", timeoutSeconds: 540 },
+  async () => {
+    const counts = await sweepGuestHouseholds(getFirestore(), {
+      now: () => Date.now(),
+      deleteUser: (uid) => getAuth().deleteUser(uid),
+      deleteFiles: (prefix) => getStorage().bucket().deleteFiles({ prefix }),
+    });
+    logger.info("guest-sweep", counts);
   },
 );
 

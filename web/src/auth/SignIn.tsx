@@ -1,40 +1,48 @@
 import { useState } from "react";
-import { Navigate, useSearchParams } from "react-router";
-import { signInAnonymously } from "firebase/auth";
-import { auth } from "../firebase/app";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "./AuthProvider";
 import { describeSignInError, signInWithGoogle } from "./google";
 import { SignInHint, useSignInHint } from "./SignInHint";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
-import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
+import { FirstScreenFooter } from "../ui/shell/FirstScreenFooter";
+import { sharedPlayer } from "../actions/player";
+import { clearDemoError, demoErrorMessage, startDemo as defaultStartDemo, useDemoError, useDemoRunning } from "../demo/useDemo";
 import { PaintedScreen } from "../ui/shell/PaintedScreen";
 import { useHubTheme } from "../ui/shell/useHubTheme";
 
 type Props = {
   signInGoogle?: () => Promise<unknown>;
-  signInGuest?: () => Promise<unknown>;
-  /** The "Try the demo" action (P14). Without it the footer stays empty. */
-  demo?: FirstScreenFooterAction;
+  /** P14: signs in a guest and seeds their demo household (tests pass a fake). */
+  startDemo?: (restart: boolean) => Promise<void>;
+  /** Runs inside the demo click (a user gesture), so the hub can play alarms without another click. */
+  unlockSound?: () => void;
 };
 
 export function SignIn({
   signInGoogle = signInWithGoogle,
-  signInGuest = () => signInAnonymously(auth),
-  demo,
+  startDemo = defaultStartDemo,
+  unlockSound = () => void sharedPlayer().unlock().catch(() => {}),
 }: Props) {
   const { user, loading, codeError } = useAuth();
   const [params] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { hint, watch } = useSignInHint();
+  const navigate = useNavigate();
+  // A guest exists before their demo household is seeded: wait, or the hub opens empty.
+  const demoRunning = useDemoRunning();
+  // A failed demo can leave a signed-in guest with a half-seeded household: stay and say why.
+  const demoFailed = useDemoError();
+  const [demoBusy, setDemoBusy] = useState(false);
   useHubTheme();
 
-  if (!loading && user) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
+  if (!loading && user && !demoBusy && !demoRunning && !demoFailed) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
+    clearDemoError();
     try {
       await fn();
     } catch (e) {
@@ -43,6 +51,22 @@ export function SignIn({
       setBusy(false);
     }
   };
+
+  const tryDemo = async () => {
+    unlockSound();
+    setDemoBusy(true);
+    setError(null);
+    try {
+      await startDemo(false);
+      // Stay busy: navigation may land after a re-render, and an idle SignIn with a user would
+      // redirect to the picker first.
+      navigate("/hub", { replace: true });
+    } catch (e) {
+      setError(demoErrorMessage(e));
+      setDemoBusy(false);
+    }
+  };
+  const anyBusy = busy || demoBusy || demoRunning;
 
   return (
     <main className="signin">
@@ -55,20 +79,19 @@ export function SignIn({
           A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.
         </p>
         <div className="stack">
-          <button className="primary block" disabled={busy} onClick={() => run(() => watch(signInGoogle()))}>
+          <button className="primary block" disabled={anyBusy} onClick={() => run(() => watch(signInGoogle()))}>
             Sign in with Google
           </button>
-          <button className="block" disabled={busy} onClick={() => run(signInGuest)}>
-            Continue as guest
-          </button>
         </div>
-        {(error ?? codeError) && (
+        {(error ?? demoFailed ?? codeError) && (
           <p role="alert" className="banner error">
-            {error ?? codeError}
+            {error ?? demoFailed ?? codeError}
           </p>
         )}
         {hint && <SignInHint url={location.href} />}
-        <FirstScreenFooter action={demo} />
+        <FirstScreenFooter
+          action={{ label: demoBusy || demoRunning ? "Starting the demo…" : "Try the demo", onClick: tryDemo, busy: anyBusy }}
+        />
       </PaintedScreen>
     </main>
   );

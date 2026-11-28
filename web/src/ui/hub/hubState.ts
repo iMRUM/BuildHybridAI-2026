@@ -1,5 +1,6 @@
 // What the hub says about the home as a whole (critique 2026-11-28): which events still stand,
 // which tile is in alarm, and the status strip's one sentence. Pure, so every case is a test.
+import { inRoom } from "../../rules/inRoom";
 import type { EventDoc, Severity } from "../../rules/model";
 import type { HubRouterSnapshot } from "./routerPort";
 import { isOpenAlert } from "./verdict";
@@ -95,7 +96,7 @@ export function hubStatus(args: {
     const e = alarms[0]!;
     const more = alarms.length > 1 ? ` and ${alarms.length - 1} more ${alarms.length === 2 ? "alarm" : "alarms"}` : "";
     const answer = onTile(e) ? `Answer it on the ${e.room} tile, or on a phone.` : "Answer it on a phone.";
-    return { tone: "alarm", headline: `${e.ruleName} in the ${e.room}${more}.`, detail: `Started ${at(e)}. ${answer}` };
+    return { tone: "alarm", headline: `${inRoom(e.ruleName, e.room)}${more}.`, detail: `Started ${at(e)}. ${answer}` };
   }
 
   if (snap.state === "off" && snap.error) return { tone: "warn", headline: "The hub didn't start.", detail: "Reload the page to try again." };
@@ -117,7 +118,7 @@ export function hubStatus(args: {
   const warning = events.find(
     (e) => e.severity === "warning" && isOpenAlert(e) && now - (e.createdAt?.toMillis() ?? now) <= ALERT_WINDOW_MS,
   );
-  if (warning) return { tone: "warn", headline: `${warning.ruleName} in the ${warning.room}.`, detail: `${cap(at(warning))}. ${watching}`.trim() };
+  if (warning) return { tone: "warn", headline: `${inRoom(warning.ruleName, warning.room)}.`, detail: `${cap(at(warning))}. ${watching}`.trim() };
 
   const hasVideo = sources.some((v) => v.source.modalities.includes("video"));
   if (vision === "paused" && hasVideo) {

@@ -1,6 +1,7 @@
 import type { Source } from "../rules/model";
 import { StreamSource, UnavailableSource } from "./base";
 import type { LiveSource, SourceBinding } from "./types";
+import { demoClipUrl } from "../demo/catalog";
 
 /** Files picked this session (object URLs do not survive a reload). */
 const pickedFiles = new Map<string, string>();
@@ -57,7 +58,7 @@ class FileSource extends StreamSource {
 }
 
 export function createFileSource(doc: Source, binding: SourceBinding | undefined): LiveSource {
-  const url = pickedFiles.get(doc.id) ?? binding?.fileUrl;
+  const url = pickedFiles.get(doc.id) ?? binding?.fileUrl ?? demoClipUrl(doc.id);
   if (!url) return new UnavailableSource(doc, "pick the video file again");
   return new FileSource(doc, url);
 }

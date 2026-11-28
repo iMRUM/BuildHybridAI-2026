@@ -6,7 +6,9 @@ import type { KV } from "./cap";
 import { CloudVisionConsent } from "./CloudVisionConsent";
 import type { NanoAvailability } from "./deviceModel";
 import { HybridCounter } from "./HybridCounter";
-import { NanoPauseBanner } from "./NanoPauseBanner";
+import { DEMO_BANNER_LINE, NanoPauseBanner } from "./NanoPauseBanner";
+import { AuthProvider } from "../../auth/AuthProvider";
+import type { User } from "firebase/auth";
 import { createRouter } from "./router";
 
 function memKV(): KV {
@@ -56,6 +58,33 @@ describe("NanoPauseBanner", () => {
     render(<NanoPauseBanner router={router} onDownload={onDownload} />);
     await userEvent.click(screen.getByRole("button", { name: /Download Gemini Nano/ }));
     expect(onDownload).toHaveBeenCalled();
+  });
+});
+
+describe("NanoPauseBanner in the demo (P14)", () => {
+  const as = (isAnonymous: boolean, router: Parameters<typeof NanoPauseBanner>[0]["router"]) => (
+    <AuthProvider value={{ user: { uid: "u", isAnonymous } as User, loading: false }}>
+      <NanoPauseBanner router={router} />
+    </AuthProvider>
+  );
+  it("tells a guest the cameras are bundled clips and how to see the rules fire", async () => {
+    const { router } = await makeRouter("unavailable");
+    render(as(true, router));
+    expect(screen.getByText(DEMO_BANNER_LINE)).toBeInTheDocument();
+  });
+  it("keeps the demo line in the hub's compact status strip", async () => {
+    const { router } = await makeRouter("unavailable");
+    render(
+      <AuthProvider value={{ user: { uid: "u", isAnonymous: true } as User, loading: false }}>
+        <NanoPauseBanner router={router} compact />
+      </AuthProvider>,
+    );
+    expect(screen.getByText(DEMO_BANNER_LINE)).toBeInTheDocument();
+  });
+  it("says nothing about demo clips to a signed-in owner", async () => {
+    const { router } = await makeRouter("unavailable");
+    render(as(false, router));
+    expect(screen.queryByText(DEMO_BANNER_LINE)).toBeNull();
   });
 });
 

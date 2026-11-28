@@ -1,6 +1,7 @@
 // The hybrid loop (spec §5.3): trigger → one batched on-device check per frame → cloud
 // confirmation for confirmInCloud rules → event. Audio goes straight to the cloud. Without
 // Nano, visual checks pause until the user consents to capped cloud vision.
+import { inRoom } from "../../rules/inRoom";
 import { shouldUploadClip } from "../../alerts/clips";
 import { shouldUploadSnapshot } from "../../alerts/snapshots";
 import { CooldownGate } from "../../rules/cooldown";
@@ -210,11 +211,11 @@ export function createRouter(deps: RouterDeps): Router {
         device: null,
         cloud: toCloudVerdict(w.result),
         status: "confirmed",
-        alertText: w.result.alertText || `${w.rule.name} in the ${source.room}.`,
+        alertText: w.result.alertText || `${inRoom(w.rule.name, source.room)}.`,
       });
       snap(id, w.rule, source, w.frame);
       clip(id, w.rule, source, holdClip(w.rule, source));
-      emitConfirmed(id, w.rule, source, w.result.alertText || `${w.rule.name} in the ${source.room}.`);
+      emitConfirmed(id, w.rule, source, w.result.alertText || `${inRoom(w.rule.name, source.room)}.`);
     },
     log: record,
     addTokens: (n) => stats.addTokens(n),

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
+import { DemoEmptyHubAction } from "../../demo/DemoEmptyHubAction";
 import { HouseholdError } from "../../household/HouseholdError";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
 import type { AckKind, EventDoc, HouseholdSettings } from "../../rules/model";
@@ -46,7 +47,7 @@ import { useHubSources, type HubSourceManager } from "./useHubSources";
 import { tileVerdict, type TileVerdict } from "./verdict";
 import { defaultTextAssistant, useTextTally, type TextAssistant, type TextTally } from "../../inference/text";
 import { DigestCard } from "./digest/DigestCard";
-import { digestWindowStart, useLastSeen, type ListEvents } from "./digest/window";
+import { digestWindowStart, useLastSeen, wasAway, type ListEvents } from "./digest/window";
 import "./hub.css";
 import { EmptyHubPicture } from "../art/pictures";
 
@@ -101,11 +102,29 @@ function WithHousehold() {
       </p>
     );
   }
-  return <OwnerHub uid={uid} settings={household.household.settings} canPairPhone={canPairPhone(household.household)} />;
+  return (
+    <OwnerHub
+      uid={uid}
+      settings={household.household.settings}
+      canPairPhone={canPairPhone(household.household)}
+      // P14: every guest household is a demo one; an empty one can get its demo cameras back.
+      emptyExtra={household.household.anonymous ? <DemoEmptyHubAction hid={uid} /> : undefined}
+    />
+  );
 }
 
 /** Only the owner runs the hub: the source manager and router are built here, never for a member. */
-function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; settings?: HouseholdSettings; canPairPhone: boolean }) {
+function OwnerHub({
+  uid,
+  settings,
+  canPairPhone: canPair,
+  emptyExtra,
+}: {
+  uid: string;
+  settings?: HouseholdSettings;
+  canPairPhone: boolean;
+  emptyExtra?: ReactNode;
+}) {
   const routerState = useRef("");
   const manager = useMemo(() => {
     const m = new SourceManager(firestoreSourcesRepo(db, uid));
@@ -123,6 +142,7 @@ function OwnerHub({ uid, settings, canPairPhone: canPair }: { uid: string; setti
       canPairPhone={canPair}
       routerState={routerState}
       digest={{ assistant: defaultTextAssistant() }}
+      emptyExtra={emptyExtra}
     />
   );
 }
@@ -207,6 +227,8 @@ function HubBody({
   const lastSeen = useLastSeen(hid, hidden, digest?.storage);
   // Recomputed when the tab is shown again (useLastSeen then returns when it was hidden).
   const digestSince = useMemo(() => digestWindowStart(lastSeen, Date.now()), [lastSeen]);
+  // A reload is not being out: the card then reads "The last 24 hours", like a first visit.
+  const away = useMemo(() => wasAway(lastSeen, Date.now()), [lastSeen]);
   const textCounts = useTextTally(digest?.tally);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -447,7 +469,7 @@ function HubBody({
         <div className="hub-side">
           <EventTimeline state={events} rules={rules} now={now} superseded={superseded} />
           {digest && (
-            <DigestCard hid={hid} since={digestSince} assistant={digest.assistant} list={digest.list} live={evs} firstVisit={lastSeen === null} />
+            <DigestCard hid={hid} since={digestSince} assistant={digest.assistant} list={digest.list} live={evs} firstVisit={!away} />
           )}
         </div>
       </div>

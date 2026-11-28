@@ -8,6 +8,8 @@ cd "$(dirname "$0")"
 OPTIONAL=(demo/cat-counter.mp4)
 EXPECTED=(
   demo/fall.mp4
+  demo/fall-hold.mp4
+  demo/cat-counter-hold.mp4
   demo/fire-unattended.mp4
   demo/fire-attended.mp4
   demo/baby-crying.mp3
@@ -49,7 +51,11 @@ for f in "${EXPECTED[@]}" "${OPTIONAL[@]}"; do
       audio=$(probe a stream=index "$f")
       [[ "$codec" == h264 ]] || why+=" codec=$codec"
       [[ -n "$height" && "$height" -le 720 ]] || why+=" height=$height"
-      awk -v d="$dur" 'BEGIN{exit !(d>=10 && d<=20.5)}' || why+=" duration=$dur"
+      if [[ "$f" == demo/fall-hold.mp4 || "$f" == demo/cat-counter-hold.mp4 ]]; then   # P14: long last-frame holds for the demo hub
+        awk -v d="$dur" 'BEGIN{exit !(d>=40 && d<=70)}' || why+=" duration=$dur"
+      else
+        awk -v d="$dur" 'BEGIN{exit !(d>=10 && d<=20.5)}' || why+=" duration=$dur"
+      fi
       [[ -z "$audio" ]] || why+=" has-audio"
       ;;
     *.mp3)

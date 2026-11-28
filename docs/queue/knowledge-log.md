@@ -1111,3 +1111,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **New work (deferred minors from the final review):** a deferred rule removal that fails after the drawer closes shows no error; Escape inside the rules drawer can also close an open ⓘ/menu; hand-written rgb() in the painted gradients; screen-reader gaps (guest hint on "A phone", rule-row summary hidden by its aria-label, ⓘ panel without aria-controls/role). Undecided: should the night light wake when the hub plays a sound or starts a check-in on the phone? Does the hub header wrap past 3.5 rem at 1024–1280 px?
 - **Next:** P14 can put "Try the demo" in the mode picker's footer slot; P19 films on this look (now frozen).
 
+
+## 2026-11-28: P14 Try-the-demo household (done)
+
+- **What changed:** guests now get their own temporary demo household (owner's approach A), not a shared one. "Try the demo" seeds four clip cameras (fire, cat, fall-hold, baby crying), the cat→bark rule, 120 s cooldowns and a 30 s unattended window, then opens the hub. A daily `sweepGuests` function deletes guest households older than 24 h. Clips are served from `assets/demo/` at `/demo/` by a Vite plugin (no copies in `web/public`).
+- **Verified:** all suites green (see the item Log). On the emulators without Nano, every rule fired within ~3 min after one consent click.
+- **Blockers:** none. The owner approved deploying hosting + functions; the first sweep deletes the old guest households.
+- **Later fixes:** rooms match the clips (Living room fire, Kitchen cat). The seed records nobody in the Living room for 10 min, so the first fire is "Unattended fire" (the P05 start floor made it "people present"). A reload no longer counts as "out" in the digest. Alert text names the place once (`inRoom`). The cat clip got a 30 s hold, because the loop-restart motion trigger took every cloud slot with an empty-counter frame.
+- **Owner owes:** nothing. P38 can rerun the hosted judge path.
+- **For P38/P19:** start the demo, click "Check cameras in the cloud…" and wait about 3 min: unattended fire (Living room) comes within seconds, then the cat (~20 s) and the fall (~45 s; the clip holds the person still); baby crying within ~75 s. Restart the demo from the mode picker.
+- **New work:** a "demo expired" message when the sweep removes an open guest's household; a test for resuming a half-finished seed; Range support in the dev clip server.

@@ -113,4 +113,14 @@ for name in cat-counter fall fire-attended; do
   fi
 done
 
+# P14: the demo hub loops each clip, and person-fallen needs 30 s of stillness, which a 12 s loop
+# never gives. This variant holds the fall's last frame 45 s more (57 s), so the rule can fire.
+want demo/fall-hold.mp4 && [[ -f demo/fall.mp4 ]] && \
+  "${FF[@]}" -i demo/fall.mp4 -an -vf "tpad=stop_mode=clone:stop_duration=45" -c:v libx264 -crf 23 demo/fall-hold.mp4
+
+# P14: the same for the cat. The jump from the seated cat back to the empty counter at each 13 s
+# loop start is motion, so a triggered frame of the empty counter took every 10 s cloud slot.
+want demo/cat-counter-hold.mp4 && [[ -f demo/cat-counter.mp4 ]] && \
+  "${FF[@]}" -i demo/cat-counter.mp4 -an -vf "tpad=stop_mode=clone:stop_duration=30" -c:v libx264 -crf 23 demo/cat-counter-hold.mp4
+
 echo "done"

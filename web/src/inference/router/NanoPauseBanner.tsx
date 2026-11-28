@@ -3,6 +3,11 @@ import { CloudVisionConsent } from "./CloudVisionConsent";
 import { downloadNano } from "./deviceModel";
 import type { Router } from "./router";
 import { useAvailability, useRouterStats } from "./useRouter";
+import { useAuth } from "../../auth/AuthProvider";
+
+/** P14: every guest is in a demo household, whose cameras play bundled clips. */
+export const DEMO_BANNER_LINE =
+  "These cameras are bundled demo clips, not your camera. Check them in the cloud to see the rules fire (capped).";
 
 type Props = {
   router: Router;
@@ -17,6 +22,7 @@ export function NanoPauseBanner({ router, onDownload = downloadNano, compact = f
   const stats = useRouterStats(router);
   const [pct, setPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const guest = useAuth().user?.isAnonymous === true;
   if (avail === "available") return null;
 
   const download = async () => {
@@ -42,6 +48,8 @@ export function NanoPauseBanner({ router, onDownload = downloadNano, compact = f
             : "Gemini Nano isn't available on this hub, so cameras are not being checked."}
         </p>
       )}
+      {/* P14: in the hub (compact) too, where a judge without Nano reads it. */}
+      {guest && stats.state !== "cloud-vision" && <p>{DEMO_BANNER_LINE}</p>}
       {avail === "downloadable" && (
         <button type="button" onClick={download} disabled={pct !== null}>
           {pct === null ? "Download Gemini Nano" : `Downloading Gemini Nano… ${pct}%`}

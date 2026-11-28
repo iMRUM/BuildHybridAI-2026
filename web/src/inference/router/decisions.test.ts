@@ -300,3 +300,11 @@ describe("presence-gated built-ins (P31)", () => {
     });
   });
 });
+
+describe("localAlertText names the place once (P14)", () => {
+  it("does not repeat the room a custom rule's name already names", async () => {
+    const { localAlertText } = await import("./decisions");
+    const rule = { kind: "custom", name: "Cat on the kitchen counter" } as unknown as Parameters<typeof localAlertText>[0];
+    expect(localAlertText(rule, "Kitchen", null, 30)).toBe("Cat on the kitchen counter.");
+  });
+});
