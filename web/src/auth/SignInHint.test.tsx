@@ -74,7 +74,7 @@ describe("SignIn with a stalled popup", () => {
     render(
       <AuthProvider value={{ user: null, loading: false, codeError: null }}>
         <MemoryRouter initialEntries={["/signin"]}>
-          <SignIn signInGoogle={never} signInGuest={async () => {}} />
+          <SignIn signInGoogle={never} startDemo={async () => {}} />
         </MemoryRouter>
       </AuthProvider>,
     );

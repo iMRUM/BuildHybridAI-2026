@@ -12,6 +12,8 @@ vi.mock("firebase/auth", () => ({
   signOut: vi.fn(async () => undefined),
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
+vi.mock("./demo/seed", () => ({ seedDemo: vi.fn(async () => {}) }));
+vi.mock("./household/household", async (orig) => ({ ...(await orig<object>()), ensureHousehold: vi.fn(async () => ({})) }));
 vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn(), retryHousehold: vi.fn() }));
 // The hub's own behaviour is covered in ui/hub; here it only needs to be a routable page.
 vi.mock("./ui/hub/HubScreen", () => ({ HubScreen: () => <h1>Hub</h1> }));
@@ -20,6 +22,7 @@ vi.mock("./ui/alerts/AlertsScreen", () => ({ AlertsScreen: () => <h1>Alerts</h1>
 vi.mock("./ui/alerts/AlertDetail", () => ({ AlertDetail: () => <h1>Alert</h1> }));
 
 import { signInAnonymously, signInWithPopup, signOut } from "firebase/auth";
+import { seedDemo } from "./demo/seed";
 import { retryHousehold, useHousehold, type HouseholdState } from "./household/useHousehold";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
@@ -57,7 +60,7 @@ describe("routing", () => {
   it("sends a signed-out visitor to sign-in", () => {
     render(tree("/hub", { user: null, loading: false }));
     expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continue as guest" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try the demo" })).toBeInTheDocument();
   });
 
   it("the header offers a skip link to the main content and keeps the brand untranslated", () => {
@@ -141,14 +144,15 @@ describe("sign-in return", () => {
     expect(screen.getByTestId("loc")).toHaveTextContent("/node?x=1");
   });
 
-  it("returns to an alert link after guest sign-in", async () => {
-    vi.mocked(signInAnonymously).mockResolvedValue({} as never);
+  it("Try the demo signs in a guest, seeds their household and opens the hub (P14)", async () => {
+    vi.mocked(signInAnonymously).mockResolvedValue({ user: { uid: "g1", isAnonymous: true } } as never);
     const { rerender } = render(tree("/alerts/h1/e1", { user: null, loading: false }));
-    await userEvent.click(screen.getByRole("button", { name: "Continue as guest" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
     expect(signInAnonymously).toHaveBeenCalled();
+    expect(seedDemo).toHaveBeenCalledWith({}, "g1");
     rerender(tree("/alerts/h1/e1", { user: user("g1", true), loading: false }));
-    expect(screen.getByRole("heading", { level: 1, name: "Alert" })).toBeInTheDocument();
-    expect(screen.getByTestId("loc")).toHaveTextContent("/alerts/h1/e1");
+    expect(await screen.findByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
+    expect(screen.getByTestId("loc")).toHaveTextContent("/hub");
   });
 
   it("ignores an external return target", () => {

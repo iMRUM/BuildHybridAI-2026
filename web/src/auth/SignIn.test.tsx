@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
+import type { User } from "firebase/auth";
 import { AuthProvider } from "./AuthProvider";
 import { SignIn } from "./SignIn";
 
@@ -8,7 +10,7 @@ function renderSignIn(codeError: string | null) {
   render(
     <AuthProvider value={{ user: null, loading: false, codeError }}>
       <MemoryRouter initialEntries={["/signin"]}>
-        <SignIn signInGoogle={async () => {}} signInGuest={async () => {}} />
+        <SignIn signInGoogle={async () => {}} startDemo={async () => {}} />
       </MemoryRouter>
     </AuthProvider>,
   );
@@ -32,10 +34,49 @@ describe("SignIn", () => {
     expect(painted).not.toBeNull();
     expect(painted).toContainElement(screen.getByRole("heading", { level: 1, name: "Hearthguard" }));
     expect(painted).toContainElement(screen.getByRole("button", { name: "Sign in with Google" }));
-    expect(painted).toContainElement(screen.getByRole("button", { name: "Continue as guest" }));
+    expect(painted).toContainElement(screen.getByRole("button", { name: "Try the demo" }));
+    expect(screen.queryByRole("button", { name: "Continue as guest" })).toBeNull();
   });
   it("shows no alert without one", () => {
     renderSignIn(null);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("waits for the demo to be seeded before leaving for the hub (P14)", async () => {
+    let finish!: () => void;
+    const start = () => new Promise<void>((r) => (finish = r));
+    function Harness({ user }: { user: User | null }) {
+      return (
+        <AuthProvider value={{ user, loading: false }}>
+          <MemoryRouter initialEntries={["/signin"]}>
+            <Routes>
+              <Route path="/signin" element={<SignIn signInGoogle={async () => {}} startDemo={start} />} />
+              <Route path="/hub" element={<p>hub</p>} />
+              <Route path="/" element={<p>picker</p>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      );
+    }
+    const { rerender } = render(<Harness user={null} />);
+    await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
+    // The guest is signed in, but the household is still being seeded: stay put.
+    rerender(<Harness user={{ uid: "g1", isAnonymous: true } as User} />);
+    expect(screen.queryByText("picker")).toBeNull();
+    expect(screen.getByRole("button", { name: /Try the demo|Starting/ })).toBeDisabled();
+    await act(async () => finish());
+    expect(await screen.findByText("hub")).toBeInTheDocument();
+  });
+
+  it("shows why the demo could not start", async () => {
+    render(
+      <AuthProvider value={{ user: null, loading: false }}>
+        <MemoryRouter initialEntries={["/signin"]}>
+          <SignIn signInGoogle={async () => {}} startDemo={async () => Promise.reject(new Error("offline"))} />
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/demo/i);
   });
 });
