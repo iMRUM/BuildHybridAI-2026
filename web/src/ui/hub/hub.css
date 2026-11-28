@@ -22,7 +22,7 @@
 .pill-warn .model-dot { color: var(--warn); }
 .pill-bad { border-color: var(--crit-line); }
 .pill-bad .model-dot { color: var(--crit-text); }
-.pill-fake { background: var(--warn); color: var(--bg); border-color: var(--warn); font-weight: 700; font-size: var(--t-sm); }
+.pill-fake, .header .pill-fake { background: var(--warn); color: var(--bg); border-color: var(--warn); font-weight: 700; font-size: var(--t-sm); }
 
 /* "Where it was decided" (P78): the path of light (brief §6) as a short vertical path in a panel the ⓘ on
    the Events card opens over the card. With Details open it widens leftward over the cameras. */

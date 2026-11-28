@@ -278,6 +278,8 @@ a.card:hover { border-color: var(--accent-line); }
 .header .pill { background: var(--soft); border-color: transparent; }
 .header .pill.error { background: var(--error-bg); border-color: var(--crit-line); color: var(--crit-text); }
 .header-slot { display: contents; }
+/* A screen that fills the slot (the hub) brings its own spacer. */
+.header-slot:not(:empty) + .spacer { display: none; }
 .header-banner { margin: var(--s2) var(--s4) 0; }
 .brand {
   display: inline-flex; align-items: center; gap: var(--s2); text-decoration: none;
