@@ -1,4 +1,5 @@
 // Performs a confirmed event's sound and siren actions, on the hub tab or on phone nodes.
+import { inRoom } from "../rules/inRoom";
 import type { ConfirmedEvent } from "../inference/router/router";
 import type { Action } from "../rules/model";
 import type { Reply } from "../sources/webrtc/commands";
@@ -194,7 +195,7 @@ export function createActionRunner(deps: RunnerDeps): ActionRunner {
    */
   function readAloud(e: ConfirmedEvent): Promise<void> {
     const ctx = { eventId: e.eventId, ruleName: e.rule.name };
-    const text = e.alertText || `${e.rule.name} in the ${e.source.room}.`;
+    const text = e.alertText || `${inRoom(e.rule.name, e.source.room)}.`;
     // Reading under a siren is unintelligible; the siren already says "come now".
     if (siren) {
       record(ctx, quoted(text), HUB, { result: "skipped", reason: "siren sounding" });
