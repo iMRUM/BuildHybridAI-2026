@@ -65,16 +65,15 @@ function setup(url: string, deps: Deps) {
 beforeEach(() => localStorage.clear());
 
 describe("NodeScreen", () => {
-  it("asks to scan the QR code when there is no pairing", () => {
-    setup("/node", { session: () => fakeSession().session, readSource: source });
-    expect(screen.getByRole("heading", { name: "Camera node" })).toBeInTheDocument();
-    expect(screen.getByText("Scan the QR code on the hub")).toBeInTheDocument();
-    expect(screen.getByText(/On the laptop hub, choose \+ Add, then Phone camera/)).toBeInTheDocument();
-  });
-
-  it("unpaired shows the drawn art", () => {
+  it("unpaired: three steps in today's words, no drawn phone (P78)", () => {
     const { container } = setup("/node", { session: () => fakeSession().session, readSource: source });
-    expect(container.querySelector(".node-art svg")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Use this phone as a camera" })).toBeInTheDocument();
+    const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toContain("+ Add a camera");
+    expect(steps[0]).toContain("A phone");
+    expect(screen.queryByText(/Camera node/)).toBeNull();
+    expect(container.querySelector(".node-art")).toBeNull();
   });
 
   it("heads the screen with the room name and the camera under it", async () => {
@@ -121,7 +120,7 @@ describe("NodeScreen", () => {
     expect(await screen.findByText("This camera was removed on the hub.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Forget" }));
     expect(loadPairing()).toBeNull();
-    expect(screen.getByText("Scan the QR code on the hub")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Use this phone as a camera" })).toBeInTheDocument();
   });
 
   it("shows a retry when the camera cannot be loaded", async () => {
@@ -143,6 +142,39 @@ describe("NodeScreen", () => {
     fireEvent.click(await screen.findByLabelText("Front"));
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(f.s.start).toHaveBeenLastCalledWith("front"));
+  });
+
+  it("live: full screen with the room, Watching and Stop; the header steps aside (P78)", async () => {
+    const f = fakeSession();
+    const { container } = setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
+    await screen.findByRole("heading", { name: "Kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => f.emit("live"));
+    const live = container.querySelector(".node-running")!;
+    expect(live).not.toBeNull();
+    expect(live).toHaveTextContent("Kitchen");
+    expect(live).toHaveTextContent("Watching");
+    expect(live).toContainElement(screen.getByRole("button", { name: "Stop" }));
+    expect(document.documentElement.dataset.fullscreen).toBe("node");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(document.documentElement.dataset.fullscreen).toBeUndefined());
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it("dims to a night light when untouched; a tap or a status change wakes it (P78)", async () => {
+    const f = fakeSession();
+    const { container } = setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source, dimAfterMs: 40 });
+    await screen.findByRole("heading", { name: "Kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => f.emit("live"));
+    await waitFor(() => expect(container.querySelector(".night-light")).not.toBeNull());
+    expect(container.querySelector(".night-light")).toHaveTextContent("Watching the kitchen · tap to wake");
+    fireEvent.pointerDown(container.querySelector(".night-light")!);
+    expect(container.querySelector(".night-light")).toBeNull();
+    await waitFor(() => expect(container.querySelector(".night-light")).not.toBeNull());
+    act(() => f.emit("reconnecting"));
+    expect(container.querySelector(".night-light")).toBeNull();
   });
 
   it("shows status, wake lock and last ping while running", async () => {

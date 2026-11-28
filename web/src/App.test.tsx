@@ -72,12 +72,12 @@ describe("routing", () => {
     const { rerender } = render(tree("/node", { user: null, loading: true }));
     expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();
     rerender(tree("/node", { user: user(), loading: false }));
-    expect(screen.getByRole("heading", { level: 1, name: "Camera node" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Use this phone as a camera" })).toBeInTheDocument();
   });
 
   it.each([
     ["Hub", "hub", "Hub"],
-    ["Camera", "node", "Camera node"],
+    ["Camera", "node", "Use this phone as a camera"],
     ["Alerts", "alerts", "Alerts"],
   ])("mode picker opens %s and remembers it", async (label, mode, heading) => {
     render(tree("/", { user: user(), loading: false }));
@@ -137,7 +137,7 @@ describe("sign-in return", () => {
     await userEvent.click(screen.getByRole("button", { name: "Sign in with Google" }));
     expect(signInWithPopup).toHaveBeenCalled();
     rerender(tree("/node?x=1", { user: user(), loading: false }));
-    expect(screen.getByRole("heading", { level: 1, name: "Camera node" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Use this phone as a camera" })).toBeInTheDocument();
     expect(screen.getByTestId("loc")).toHaveTextContent("/node?x=1");
   });
 

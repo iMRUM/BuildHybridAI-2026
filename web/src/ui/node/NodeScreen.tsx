@@ -1,5 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
-import { Empty, ErrorState, Loading } from "../shell/states";
+import { ErrorState, Loading } from "../shell/states";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
@@ -19,7 +19,8 @@ import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { nodeMediaConstraints } from "../../sources/webrtc/media";
 import { clearPairing, loadPairing, parsePairing, savePairing, type Pairing } from "../../sources/webrtc/pairing";
 import { useWakeLock } from "./useWakeLock";
-import { NodeEmptyArt } from "./NodeEmptyArt";
+import { useIdleDim } from "./useIdleDim";
+import { Mark } from "../shell/Mark";
 import "./node.css";
 
 type SourceInfo = { name: string; room: string };
@@ -30,6 +31,8 @@ type Deps = {
   player?: SoundPlayer;
   /** The voice check-in this phone runs when the hub asks (P34). */
   checkin?: () => Promise<CheckinResult>;
+  /** P78 night light: how long untouched before the screen dims (tests shorten it). */
+  dimAfterMs?: number;
 };
 
 const defaultReadSource: ReadSource = async (p) => {
@@ -93,14 +96,14 @@ export function NodeScreen({ deps }: { deps?: Deps } = {}) {
   if (!hid || !sourceId) {
     return (
       <div className="node">
-        <h1>Camera node</h1>
-        <div className="node-art">
-          <NodeEmptyArt />
-        </div>
-        <Empty
-          title="Scan the QR code on the hub"
-          hint="On the laptop hub, choose + Add, then Phone camera. Scan the code with this phone's camera to turn it into a camera for your home."
-        />
+        <h1>Use this phone as a camera</h1>
+        <ol className="node-steps">
+          <li>
+            On the laptop hub, press <strong>+ Add a camera</strong>, then <strong>A phone</strong>.
+          </li>
+          <li>Scan the code with this phone's camera.</li>
+          <li>Stand the phone facing the room and tap Start.</li>
+        </ol>
       </div>
     );
   }
@@ -142,14 +145,14 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
   if (loaded.status === "loading")
     return (
       <div className="node">
-        <h1>Camera node</h1>
+        <h1>Camera</h1>
         <Loading label="Loading this camera…" />
       </div>
     );
   if (loaded.status === "denied")
     return (
       <div className="node">
-        <h1>Camera node</h1>
+        <h1>Camera</h1>
         <ErrorState message="This phone is signed in to a different account than the hub." />
         <button type="button" onClick={onForget}>Forget</button>
       </div>
@@ -157,7 +160,7 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
   if (loaded.status === "missing")
     return (
       <div className="node">
-        <h1>Camera node</h1>
+        <h1>Camera</h1>
         <p>This camera was removed on the hub.</p>
         <button type="button" onClick={onForget}>Forget</button>
       </div>
@@ -165,16 +168,16 @@ function PairedNode({ pairing, deps, onForget }: { pairing: Pairing; deps?: Deps
   if (loaded.status === "failed")
     return (
       <div className="node">
-        <h1>Camera node</h1>
+        <h1>Camera</h1>
         <ErrorState message={`Couldn't load this camera: ${loaded.message}`} onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
-  return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} player={deps?.player} checkin={deps?.checkin} />;
+  return <Running pairing={pairing} uid={uid} info={loaded.info} makeSession={deps?.session} player={deps?.player} checkin={deps?.checkin} dimAfterMs={deps?.dimAfterMs} />;
 }
 
 type Played = { sound: string; at: number };
 
-function Running({ pairing, uid, info, makeSession, player: injected, checkin }: { pairing: Pairing; uid?: string; info: SourceInfo; makeSession?: Deps["session"]; player?: SoundPlayer; checkin?: Deps["checkin"] }) {
+function Running({ pairing, uid, info, makeSession, player: injected, checkin, dimAfterMs }: { pairing: Pairing; uid?: string; info: SourceInfo; makeSession?: Deps["session"]; player?: SoundPlayer; checkin?: Deps["checkin"]; dimAfterMs?: number }) {
   const player = useMemo(() => injected ?? sharedPlayer(), [injected]);
   const [played, setPlayed] = useState<Played | null>(null);
   const session = useMemo(() => {
@@ -234,6 +237,21 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin }:
 
   const running = RUNNING.includes(st.state);
   const wake = useWakeLock(running);
+  // P78 (decision 8b): live is full screen and dark; the app header steps aside until Stop.
+  useEffect(() => {
+    if (!running) return;
+    const html = document.documentElement;
+    const theme = html.dataset.theme;
+    html.dataset.fullscreen = "node";
+    html.dataset.theme = "dark";
+    return () => {
+      delete html.dataset.fullscreen;
+      if (theme === undefined) delete html.dataset.theme;
+      else html.dataset.theme = theme;
+    };
+  }, [running]);
+  // Only "Watching" may dim: any other status (reconnecting, can't reach the hub) wakes the screen.
+  const night = useIdleDim(running && st.state === "live", st.state, dimAfterMs);
   const now = useNow(running);
 
   const start = useCallback(() => {
@@ -249,7 +267,13 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin }:
   const ago = ping == null ? null : Math.max(0, Math.round((now - ping) / 1000));
 
   return (
-    <div className="node">
+    <div className={`node${running ? " node-running" : ""}`}>
+      {night.dimmed && (
+        <div className="night-light" role="button" tabIndex={0} aria-label="Wake the screen" onPointerDown={night.wake} onKeyDown={night.wake}>
+          <Mark size={48} className="night-mark" />
+          <span>{`Watching the ${(info.room || info.name).toLowerCase()} · tap to wake`}</span>
+        </div>
+      )}
       <div className="node-head">
         <h1>{info.room || info.name}</h1>
         {info.room && <p className="muted">{info.name}</p>}
