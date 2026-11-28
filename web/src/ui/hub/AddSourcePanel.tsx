@@ -27,7 +27,7 @@ const KINDS: { kind: Kind; label: string; hint: string }[] = [
   { kind: "laptop", label: "This laptop's camera", hint: "Camera and mic on this laptop" },
   { kind: "phone", label: "A phone", hint: "Scan a code with the phone" },
   { kind: "video", label: "A video", hint: "A file or a link, played as a camera" },
-  { kind: "stream", label: "A stream", hint: "An IP camera through go2rtc" },
+  { kind: "stream", label: "A network camera", hint: "An IP camera's stream (RTSP, RTMP or HLS)" },
 ];
 
 /**
@@ -63,10 +63,10 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
         return;
       }
       if (kind === "stream") {
-        if (streamUrl.trim() && stream.trim()) throw new Error("use one of: a stream URL or a go2rtc stream name");
+        if (streamUrl.trim() && stream.trim()) throw new Error("enter a stream URL or a relay stream name, not both");
         if (streamUrl.trim()) await manager.addStream({ name, room, url: streamUrl, audio, go2rtcUrl });
         else if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
-        else throw new Error("enter a stream URL or a go2rtc stream name");
+        else throw new Error("enter a stream URL");
       } else if (kind === "video") {
         if (!file && !url.trim()) throw new Error("choose a video file or paste a link");
         await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
@@ -74,7 +74,8 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
       onAdded();
       onClose();
     } catch (err) {
-      onError(err instanceof Error ? err.message : String(err));
+      console.warn("add source failed", err);
+      onError(`Couldn't add the camera: ${err instanceof Error ? err.message : "something went wrong"}.`);
     } finally {
       setBusy(false);
     }
@@ -86,7 +87,10 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
     let live = true;
     scan().then(
       (d) => live && setDevices(d),
-      (e: unknown) => live && onError(String(e)),
+      (e: unknown) => {
+        console.warn("device scan failed", e);
+        if (live) onError("Couldn't list this laptop's cameras. Allow camera access for this site in Chrome, then try again.");
+      },
     );
     return () => {
       live = false;
@@ -147,7 +151,7 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
             </button>
           ))}
         </div>
-        {!canPairPhone && <p className="muted small">Sign in with Google to pair a phone</p>}
+        {!canPairPhone && <p className="muted small">Sign in with Google to pair a phone.</p>}
         <div className="add-row">
           <button type="button" onClick={onClose}>
             Cancel
@@ -208,15 +212,21 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
               <input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Has audio
             </label>
           </div>
-          <div className="add-row small muted">
-            <label>
-              go2rtc address <input name="go2rtcUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
-            </label>
-            <label>
-              Stream name <input name="stream" spellCheck={false} autoComplete="off" value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam…" />
-            </label>
-            <span>go2rtc relays RTSP, RTMP and other streams; a stream name is one set up in go2rtc.local.yaml</span>
-          </div>
+          <details className="add-relay small">
+            <summary>Relay settings</summary>
+            <p className="muted">
+              Browsers can't open RTSP or RTMP themselves, so the stream plays through a small relay running on this laptop
+              (<span translate="no">go2rtc</span>). Leave these as they are unless you set the relay up differently.
+            </p>
+            <div className="add-row muted">
+              <label>
+                Relay address <input name="go2rtcUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={go2rtcUrl} onChange={(e) => setGo2rtcUrl(e.target.value)} />
+              </label>
+              <label>
+                Relay stream name <input name="stream" spellCheck={false} autoComplete="off" value={stream} onChange={(e) => setStream(e.target.value)} placeholder="fakecam…" />
+              </label>
+            </div>
+          </details>
         </>
       )}
       <div className="add-row">

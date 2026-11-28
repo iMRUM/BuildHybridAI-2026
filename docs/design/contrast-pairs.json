@@ -400,5 +400,53 @@
     "fg": "#b8a690",
     "bg": "#241c15",
     "min": 4.5
+  },
+  {
+    "name": "hub critique dark: status strip warn headline, warn on card",
+    "fg": "#fbbf24",
+    "bg": "#241c15",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique dark: status strip alarm headline, crit-text on card",
+    "fg": "#ff8a6b",
+    "bg": "#241c15",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique dark: Sound is off chip, fg on warn-bg",
+    "fg": "#f3e7d3",
+    "bg": "#33270f",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique dark: Sound is off chip border, warn on card (UI)",
+    "fg": "#fbbf24",
+    "bg": "#241c15",
+    "min": 3
+  },
+  {
+    "name": "hub critique dark: digest placeholder, muted on bg",
+    "fg": "#b8a690",
+    "bg": "#1b1510",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique dark: alarm band mark, crit-fg on crit (UI)",
+    "fg": "#fff6ee",
+    "bg": "#b8321f",
+    "min": 3
+  },
+  {
+    "name": "hub critique dark: alarm strip ring, crit-line on bg (UI)",
+    "fg": "#e0533a",
+    "bg": "#1b1510",
+    "min": 3
+  },
+  {
+    "name": "hub critique dark: rule chip Paused (no Gemini Nano), muted on soft",
+    "fg": "#b8a690",
+    "bg": "#2f251c",
+    "min": 4.5
   }
 ]

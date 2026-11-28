@@ -4,10 +4,15 @@ import { downloadNano } from "./deviceModel";
 import type { Router } from "./router";
 import { useAvailability, useRouterStats } from "./useRouter";
 
-type Props = { router: Router; onDownload?: (onProgress: (pct: number) => void) => Promise<void> };
+type Props = {
+  router: Router;
+  onDownload?: (onProgress: (pct: number) => void) => Promise<void>;
+  /** The hub's status strip says what is paused itself (critique 2026-11-28); then only the actions show. */
+  compact?: boolean;
+};
 
 /** Shown while on-device AI is not ready: visual checks are paused (or in cloud vision mode). */
-export function NanoPauseBanner({ router, onDownload = downloadNano }: Props) {
+export function NanoPauseBanner({ router, onDownload = downloadNano, compact = false }: Props) {
   const avail = useAvailability(router);
   const stats = useRouterStats(router);
   const [pct, setPct] = useState<number | null>(null);
@@ -21,25 +26,28 @@ export function NanoPauseBanner({ router, onDownload = downloadNano }: Props) {
       await onDownload(setPct);
       await router.refreshAvailability();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      console.warn("Gemini Nano download failed", e);
+      setError("Couldn't download Gemini Nano. Check the connection and try again.");
     } finally {
       setPct(null);
     }
   };
 
   return (
-    <div role="status" className="banner">
-      <p>
-        {stats.state === "cloud-vision"
-          ? "On-device AI isn't ready on this hub, so cameras are checked by the cloud model, under a cap."
-          : "On-device AI isn't ready on this hub, so cameras are not being checked."}
-      </p>
+    <div role="status" className={compact ? "status-actions" : "banner"}>
+      {!compact && (
+        <p>
+          {stats.state === "cloud-vision"
+            ? "Gemini Nano isn't available on this hub, so cameras are checked in the cloud, at most 1 frame every 10 s."
+            : "Gemini Nano isn't available on this hub, so cameras are not being checked."}
+        </p>
+      )}
       {avail === "downloadable" && (
         <button type="button" onClick={download} disabled={pct !== null}>
-          {pct === null ? "Download model" : `Downloading model… ${pct}%`}
+          {pct === null ? "Download Gemini Nano" : `Downloading Gemini Nano… ${pct}%`}
         </button>
       )}
-      {avail === "downloading" && <p className="muted">The on-device model is downloading.</p>}
+      {avail === "downloading" && !compact && <p className="muted">Gemini Nano is downloading.</p>}
       {error && <p className="error">{error}</p>}
       <CloudVisionConsent router={router} />
     </div>

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Timestamp } from "firebase/firestore";
 import { describe, expect, it, vi } from "vitest";
 import { demoEvents } from "../../../inference/text/fixtures";
 import type { AskOptions, TextAnswer, TextAssistant } from "../../../inference/text";
@@ -223,5 +224,30 @@ describe("DigestCard", () => {
     renderCard(assistant(pick([1])));
     await screen.findByText(TOTALS);
     expect(screen.getByText("Gemini Nano").getAttribute("translate")).toBe("no");
+  });
+});
+
+describe("DigestCard counts honestly (critique 2026-11-28)", () => {
+  const fire = (id: string, at: number) => ({ ...demoEvents(NOW)[0]!, id, createdAt: Timestamp.fromMillis(at) });
+
+  it("never says nothing happened beside events that came in after it loaded", async () => {
+    render(<DigestCard hid="h1" since={SINCE} assistant={assistant(pick([1]))} list={list([])} now={() => NOW} live={[fire("new1", NOW - 5_000), fire("new2", NOW - 1_000)]} />);
+    expect(await screen.findByText("Nothing happened before this hub opened. 2 events since then: see Events.")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing happened while you were out.")).toBeNull();
+    expect(screen.getByText(/· 2 events/)).toBeInTheDocument();
+  });
+
+  it("offers to update a summary that newer events have overtaken", async () => {
+    const events = demoEvents(NOW);
+    render(<DigestCard hid="h1" since={SINCE} assistant={assistant(pick([1]))} list={list(events)} now={() => NOW} live={[fire("new1", NOW - 5_000), ...events]} />);
+    await screen.findByText(TOTALS);
+    expect(screen.getByText(/^1 event since this summary\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Update it" })).toBeInTheDocument();
+  });
+
+  it("a first visit is titled the last 24 hours, not while you were out", async () => {
+    render(<DigestCard hid="h1" since={SINCE} assistant={assistant(pick([1]))} list={list([])} now={() => NOW} firstVisit />);
+    expect(screen.getByRole("region", { name: "The last 24 hours" })).toBeInTheDocument();
+    expect(await screen.findByText("Nothing happened in the last 24 hours.")).toBeInTheDocument();
   });
 });

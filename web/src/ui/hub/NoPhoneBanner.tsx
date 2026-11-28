@@ -28,7 +28,8 @@ export function NoPhoneBanner({ events }: { events: EventDoc[] }) {
   const dismiss = () => setDismissed({ id: e.id, ms: e.createdAt?.toMillis() ?? Date.now() });
   const at = e.createdAt ? clockTime(e.createdAt.toMillis()) : "just now";
   return (
-    <p className="banner warn" role="status">
+    // During a fire this is urgent, so it is announced at once.
+    <p className="banner warn" role={e.severity === "critical" ? "alert" : "status"}>
       No phone got the last alert: {e.ruleName} — {e.room}, {at}. Turn on alerts on a phone so the next one reaches you.{" "}
       <button className="link" onClick={dismiss}>Dismiss</button>
     </p>

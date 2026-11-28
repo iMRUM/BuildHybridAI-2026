@@ -15,8 +15,11 @@ export function Empty({
   hint,
   action,
   art,
+  extra,
 }: {
   title: string;
+  /** More first-run actions under the main one (the hub leaves room for P14's "Try the demo"). */
+  extra?: ReactNode;
   /** Decorative art above the title (P43): drawn SVG or a picture; hidden from assistive tech. */
   art?: ReactNode;
   hint?: string;
@@ -36,6 +39,7 @@ export function Empty({
           {action.label}
         </button>
       )}
+      {extra}
     </div>
   );
 }

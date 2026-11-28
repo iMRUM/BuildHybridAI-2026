@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EventDoc, Rule } from "../../rules/model";
 import { decisionPath, type PathKind } from "./decisionPath";
 import { PATH_BADGE, isOpenAlert } from "./verdict";
@@ -13,7 +12,7 @@ export { isOpenAlert } from "./verdict";
 /** Kinds whose one-line path says more than the badge does. */
 const DETAILED: ReadonlySet<PathKind> = new Set<PathKind>(["pending", "dismissed", "fail-open", "skipped"]);
 
-function Row({ e, rule, now, highlight }: { e: EventDoc; rule: Rule | undefined; now: number; highlight: boolean }) {
+function Row({ e, rule, now, highlight, began }: { e: EventDoc; rule: Rule | undefined; now: number; highlight: boolean; began: EventDoc | null }) {
   const path = decisionPath(e, rule);
   const where = whereBadge(PATH_BADGE[path.kind]);
   return (
@@ -31,80 +30,50 @@ function Row({ e, rule, now, highlight }: { e: EventDoc; rule: Rule | undefined;
         {DETAILED.has(path.kind) && <span className="event-path small">{path.text}</span>}
       </div>
       {e.alertText && <div className="event-text">{e.alertText}</div>}
+      {began && <div className="muted small">{`Began ${eventTime(began, now) === "just now" ? "just now" : `at ${eventTime(began, now)}`} with people in the room.`}</div>}
       {e.ack && <div className="muted small">{e.ack.kind === "seen" ? "Seen" : "Marked false alarm"}</div>}
     </li>
   );
 }
 
 /**
- * The hub's Events card. `info` (P78, decision 3) is the "Where it was decided" panel: the ⓘ in the
- * heading opens it over the card; ⓘ again, Escape or a click outside closes it. Nothing navigates.
+ * The hub's Events card. `superseded` (critique 2026-11-28): "people present" fire events that a
+ * later unattended fire took over; they are not listed, and the fire that took over says when it began.
  */
 export function EventTimeline({
   state,
   rules,
   now = Date.now(),
-  info,
+  superseded,
 }: {
   state: EventsState;
   rules: Map<string, Rule>;
   now?: number;
-  info?: ReactNode;
+  superseded?: Map<string, EventDoc>;
 }) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const shown = state.status === "ready" ? state.events.filter((e) => !superseded?.has(e.id)) : [];
+  const beganOf = (e: EventDoc): EventDoc | null => {
+    if (!superseded || state.status !== "ready") return null;
+    let first: EventDoc | null = null;
+    for (const x of state.events) if (superseded.get(x.id)?.id === e.id) first = x; // newest first: the last is the earliest
+    return first;
+  };
+  const hl = shown.find(isOpenAlert)?.id;
   return (
     <section className="hub-timeline" aria-label="Events">
       <div className="timeline-head">
         <h2>Events</h2>
-        {info !== undefined && (
-          <button
-            ref={button}
-            type="button"
-            className="info-button"
-            aria-label="Where it was decided"
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            i
-          </button>
-        )}
       </div>
-      {open && info !== undefined && (
-        <div className="info-panel" ref={panel}>
-          {info}
-        </div>
-      )}
       {state.status === "loading" && <Loading label="Loading events…" />}
       {state.status === "error" && <ErrorState message={`Couldn't load events: ${state.message}`} onRetry={state.retry} />}
-      {state.status === "ready" && state.events.length === 0 && (
+      {state.status === "ready" && shown.length === 0 && (
         <Empty title="No events yet." hint="When a rule matches, it shows up here." art={<EmptyEventsArt />} />
       )}
-      {state.status === "ready" && state.events.length > 0 && (
+      {shown.length > 0 && (
         <ol className="events">
-          {(() => {
-            const hl = state.events.find(isOpenAlert)?.id;
-            return state.events.map((e) => <Row key={e.id} e={e} rule={rules.get(e.ruleId)} now={now} highlight={e.id === hl} />);
-          })()}
+          {shown.map((e) => (
+            <Row key={e.id} e={e} rule={rules.get(e.ruleId)} now={now} highlight={e.id === hl} began={beganOf(e)} />
+          ))}
         </ol>
       )}
     </section>

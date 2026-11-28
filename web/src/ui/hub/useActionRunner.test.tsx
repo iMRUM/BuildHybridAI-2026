@@ -61,7 +61,7 @@ describe("SoundBanners", () => {
   it("shows the sound-off banner while blocked and unlocks on click", async () => {
     const { player, ctx } = fakePlayer(false);
     render(<SoundBanners player={player} runner={null} />);
-    expect(screen.getByText(/Sound is off in this tab: alarms and sounds can't play here\./)).toBeInTheDocument();
+    expect(screen.getByText(/Sound is off in this tab\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Turn sound on" }));
     await waitFor(() => expect(ctx.resume).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText(/Sound is off/)).not.toBeInTheDocument());

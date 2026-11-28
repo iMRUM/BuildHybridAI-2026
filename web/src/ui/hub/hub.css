@@ -11,7 +11,6 @@
 .hub-controls { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
 .menu-check-box { display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem; border: 1px solid var(--accent-line); border-radius: 0.25rem; color: var(--accent-line); font-size: 0.8rem; flex: none; }
 .sound-menu .menu-button { display: inline-flex; align-items: center; gap: var(--s1); }
-.sound-off .menu-button { color: var(--warn); }
 .hub-controls .spacer { flex: 1; }
 
 /* Model pill (hub bar) */
@@ -24,59 +23,98 @@
 .pill-bad .model-dot { color: var(--crit-text); }
 .pill-fake, .header .pill.pill-fake { background: var(--warn); color: var(--bg); border-color: var(--warn); font-weight: 700; font-size: var(--t-sm); }
 
-/* "Where it was decided" (P78): the path of light (brief §6) as a short vertical path in a panel the ⓘ on
-   the Events card opens over the card. With Details open it widens leftward over the cameras. */
-.timeline-head { display: flex; align-items: center; gap: var(--s2); }
-.timeline-head h2 { flex: 1; }
-.info-button {
-  width: 2rem; height: 2rem; min-height: 0; padding: 0; border-radius: 50%; flex: none;
-  font-family: var(--font-serif); font-style: italic; font-weight: 600; color: var(--accent-line); border-color: var(--accent-line);
+/* Status strip (critique 2026-11-28, brief §6): the hub's first line. One sentence on the left saying
+   whether the home is OK and what is watching; the path of light on the right; notices under both,
+   most serious first. It replaces the stacked banners and the ⓘ popover. */
+.hub-status {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3) var(--s6); align-items: center;
+  padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
 }
-.info-button[aria-expanded="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-.hub-side { position: relative; }
-.info-panel { position: absolute; top: 3.25rem; right: 0; z-index: 20; animation: menu-in var(--dur) var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .info-panel { animation: none; } }
-.path {
-  display: flex; flex-direction: column; gap: var(--s3); width: 22rem; max-width: calc(100vw - 2rem);
-  padding: var(--s4); border: 1px solid var(--accent-line); border-radius: var(--r-lg); background: var(--soft);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.4);
+.status-main { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.status-say { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.status-say p { margin: 0; }
+.status-line { display: flex; align-items: center; gap: var(--s4); min-height: 2rem; }
+.status-line .status-headline { flex: 0 1 auto; min-width: 0; }
+.status-headline {
+  display: flex; align-items: center; gap: var(--s2);
+  font-family: var(--font-serif); font-weight: 600; font-size: var(--t-lg); line-height: 1.2; text-wrap: balance;
 }
-.path.wide { width: min(56rem, calc(100vw - 3rem)); }
-.path h3 { margin: 0; font-family: var(--font-serif); font-size: var(--t-lg); }
-.path-row { display: flex; flex-direction: column; gap: var(--s3); }
-.path-pools { display: flex; flex-direction: column; gap: 0; }
-.pool { display: flex; align-items: baseline; gap: var(--s2); position: relative; padding: 0; }
-.pool-count { font-family: var(--font-serif); font-weight: 600; font-size: var(--t-xl); line-height: 1.1; color: var(--fg); min-width: 3ch; }
-.pool-label { color: var(--muted); font-size: var(--t-sm); }
+.status-detail { color: var(--muted); max-width: 70ch; }
+/* No red ring here: the alarm tile carries the one ring (brief §7); the strip names it in red. */
+.status-alarm .status-headline { color: var(--crit-text); }
+.status-warn .status-headline { color: var(--warn); }
+/* "Sound is off": a chip on the first line, so turning sound on moves nothing. */
+.status-sound {
+  display: inline-flex; align-items: center; gap: var(--s1); margin: 0; flex: none; max-height: 2rem; white-space: nowrap;
+  padding: 0 0.35rem 0 0.7rem; border: 1px solid var(--warn); border-radius: var(--r-pill);
+  background: var(--warn-bg); color: var(--fg); font-size: var(--t-sm);
+}
+.status-sound button.link { color: var(--fg); min-height: 30px; padding: 0 var(--s2); }
+.status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.status-actions > p { margin: 0; }
+.status-actions .error { color: var(--crit-text); flex-basis: 100%; }
+.status-actions .consent-card { flex-basis: 100%; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--s2); max-width: 46rem; background: var(--soft); }
+.consent-card p { margin: 0 0 var(--s1); flex-basis: 100%; }
+/* Notices sit straight under the sentence; opened details go below them, never between. */
+.status-notices { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: column; gap: var(--s1); }
+.hub-status > .path { grid-column: 2; grid-row: 1; }
+.hub-status > .path.wide { grid-column: 1 / -1; grid-row: 3; }
+.status-notices:empty { display: none; }
+.status-notices .banner { margin: 0; padding: var(--s2) var(--s3); font-size: var(--t-sm); }
+.status-notices .banner button:not(.link) { min-height: 32px; padding: 0 var(--s3); }
+
+/* The path of light: pools left to right, joined by a line that thins as checks go further from home. */
+.path { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; justify-self: end; }
+.path.wide { grid-column: 1 / -1; justify-self: stretch; }
+.path-row { display: flex; align-items: center; gap: var(--s5); flex-wrap: wrap; justify-content: flex-end; }
+.path-pools { display: flex; align-items: flex-start; gap: var(--s3); }
+.pool { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; position: relative; text-align: center; max-width: 8.5rem; }
+.pool-count { font-family: var(--font-serif); font-weight: 600; font-size: var(--t-xl); line-height: 1.1; color: var(--fg); position: relative; }
+.pool-label { color: var(--muted); font-size: var(--t-sm); line-height: 1.25; text-wrap: balance; }
 .pool-label.warn { color: var(--warn); font-weight: 700; }
 .pool-device .pool-count, .pool-device .pool-label { color: var(--device); }
 .pool-cloud .pool-count, .pool-cloud .pool-label { color: var(--cloud); }
 .pool-count.muted { color: var(--muted); }
-.path-line { display: block; width: 2px; height: 0.9rem; margin-left: 1.1ch; }
-.path-line-1 { background: linear-gradient(var(--device), var(--cloud)); }
-.path-line-2 { background: repeating-linear-gradient(var(--cloud) 0 0.2rem, transparent 0.2rem 0.4rem); }
-.path-meta { display: flex; flex-direction: column; gap: 0.15rem; color: var(--muted); font-size: var(--t-sm); }
+/* A soft pool of lamplight under the first two counts (brief §6), still: it is not awake. */
+.pool-device .pool-count::before, .pool-cloud .pool-count::before {
+  content: ""; position: absolute; inset: -0.6rem -1rem; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--device) 20%, transparent), transparent);
+}
+.pool-cloud .pool-count::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--cloud) 20%, transparent), transparent); }
+.path-pools .pool-count { isolation: isolate; }
+.path-line { display: block; height: 2px; width: 3rem; flex: none; align-self: flex-start; margin-top: 1.15rem; }
+.path-line-1 { background: linear-gradient(90deg, var(--device), var(--cloud)); }
+.path-line-2 { background: linear-gradient(90deg, var(--cloud), transparent); }
+.path-meta { display: flex; flex-direction: column; gap: 0.15rem; color: var(--muted); font-size: var(--t-sm); max-width: 18rem; }
 .path-meta p { margin: 0; }
-.hub-strip-toggle { align-self: flex-start; font-size: var(--t-sm); min-height: 36px; display: inline-flex; align-items: center; padding: 0 var(--s2); }
-.hub-notice { margin: 0; color: var(--warn); font-weight: 700; }
+.hub-strip-toggle { align-self: flex-start; font-size: var(--t-sm); min-height: 36px; display: inline-flex; align-items: center; padding: 0; }
 .hub-strip-details {
-  display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); font-size: var(--t-sm);
+  display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: var(--s5); align-items: start; font-size: var(--t-sm);
   padding-top: var(--s3); border-top: 1px solid var(--line);
 }
-.hub-strip-details dl { display: grid; grid-template-columns: auto auto; gap: 0.2rem 0.75rem; margin: 0; }
+.hub-strip-details dl { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.75rem; margin: 0; }
 .hub-strip-details dt { color: var(--muted); }
-.hub-strip-details dd { margin: 0; font-variant-numeric: tabular-nums; }
+.hub-strip-details dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
 .hub-decisions { border-collapse: collapse; width: 100%; }
 .hub-decisions caption { text-align: left; color: var(--muted); padding-bottom: var(--s1); }
 .hub-decisions th { text-align: left; font-weight: 400; color: var(--muted); padding: 0.2rem 0.5rem; }
 .hub-decisions td { padding: 0.25rem 0.5rem; border-top: 1px solid var(--line); vertical-align: top; }
 .hub-decisions td.tabular { white-space: nowrap; }
 .hub-strip-details > table { min-width: 0; }
+@media (max-width: 1360px) {
+  .hub-status { grid-template-columns: 1fr; }
+  .hub-status > .path, .hub-status > .path.wide { grid-column: 1; grid-row: 2; }
+  .status-notices { grid-row: 3; }
+  .path { justify-self: start; }
+  .path-row { justify-content: flex-start; }
+}
 @media (max-width: 900px) { .hub-strip-details { grid-template-columns: 1fr; } }
 
-/* Banners */
-.hub-banners:empty { display: none; }
-.hub-banners { display: flex; flex-direction: column; gap: 0.4rem; }
+/* One alarm mark everywhere: the drawn triangle of the event list, never a text glyph. */
+.sev-mark { display: inline-block; flex: none; width: 0.8rem; height: 0.7rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--crit-line); }
+.sev-mark-warning { background: var(--warn); width: 0.7rem; height: 0.6rem; margin-right: 0.3rem; vertical-align: 0.05rem; }
+.tile-alarm-band .sev-mark { background: var(--crit-fg); }
+.status-headline .sev-mark { width: 1rem; height: 0.9rem; }
 
 /* Sounds and test actions (P12; P15 restyles) */
 .hub-panel {
@@ -91,14 +129,20 @@
 .sound-upload label { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--t-sm); color: var(--muted); }
 .sound-upload .field-error { flex-basis: 100%; margin: 0; }
 
-/* Main grid. The side column takes no height of its own (contain: size), so it is exactly as tall as
-   the tiles beside it (or its min-height) and the events scroll inside it: the page never grows with
-   the event list. Tiles: 2 columns for 1–2 sources, 3 from 3 on, so 6 fit at 1920×1080. */
-.hub-main { display: grid; grid-template-columns: minmax(0, 1fr) 30rem; gap: var(--s5); align-items: stretch; }
+/* Main grid. The hub fills the window below the header, and the side column takes no height of its
+   own (contain: size), so it reaches the bottom of the window (or of the tiles, when they are taller)
+   and the events scroll inside it: the page never grows with the event list. Tiles: one column for
+   one source, 2 for two, 3 from 3 on, so 6 fit at 1920×1080. */
+.container:has(.hub) { min-height: calc(100dvh - var(--header-h)); display: flex; flex-direction: column; box-sizing: border-box; }
+.hub { flex: 1; }
+.hub-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 30rem; gap: var(--s5); align-items: stretch; }
 .hub-sources { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
 .hub-section-head { display: flex; align-items: center; gap: var(--s2); }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-content: start; }
 .tiles[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* One source spans the grid, but no taller than the window lets it be. */
+.tiles[data-count="1"] { grid-template-columns: minmax(0, min(100%, calc((100dvh - var(--header-h) - 19rem) * 16 / 9))); }
+.tiles[hidden] { display: none; }
 
 /* Tile: a window into a room. Red only for an alarm (a ring, never a fill, on the hub). */
 .tile {
@@ -111,8 +155,14 @@
 .tile-stage { position: relative; flex: none; }
 .tile-alarm-band {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: var(--s2) var(--s4);
+  display: flex; align-items: center; gap: var(--s2);
   background: var(--crit); color: var(--crit-fg); font-weight: 700; line-height: 1.3;
 }
+.band-part { white-space: nowrap; }
+.band-text { min-width: 0; flex: 1; }
+/* The phone's answers, on the hub too: Seen it (primary), False alarm, and Stop siren while it sounds. */
+.tile-answers { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+.hub .tile-answers button { min-height: 44px; padding: 0.5rem 1.1rem; }
 .tile-media {
   aspect-ratio: 16 / 9; position: relative; overflow: hidden; flex: none;
   background: var(--tile-bg); color: var(--muted); display: flex; align-items: center; justify-content: center;
@@ -141,7 +191,7 @@
 .tile-title .tile-verdict { white-space: nowrap; }
 /* Final review C1: the tile clips its overflow, so its ⋯ list opens upward, over the video. */
 .tile-menu .menu-list { top: auto; bottom: calc(100% + var(--s1)); }
-.tile-menu .menu-button { min-height: 32px; padding: 0 var(--s2); line-height: 1; font-size: 1.1rem; }
+.tile-menu .menu-button { min-height: 44px; min-width: 44px; padding: 0 var(--s2); line-height: 1; font-size: 1.1rem; }
 .tile-info { container: tile-info / inline-size; }
 @container tile-info (max-width: 420px) {
   .tile-title .tile-name { display: none; }
@@ -164,6 +214,7 @@
 }
 .badge.where-badge.where-device { color: var(--device); background: var(--device-bg); }
 .badge.where-badge.where-cloud { color: var(--cloud); background: var(--cloud-bg); }
+.badge.where-badge.where-paused { color: var(--muted); background: var(--soft); font-weight: 400; }
 
 /* Add source */
 .add-source { min-height: 0; gap: var(--s3); }
@@ -171,6 +222,8 @@
 .add-row label { display: flex; flex-direction: column; font-size: var(--t-sm); gap: 0.2rem; color: var(--muted); }
 
 /* Timeline */
+/* The empty events state sits in the card as content, not as a second card inside it. */
+.hub-timeline .state-empty { border: 0; background: none; padding: var(--s4) 0 0; }
 .hub-timeline {
   overflow: auto; overscroll-behavior: contain;
   border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); padding: var(--s4) var(--s4) var(--s2);
@@ -181,9 +234,10 @@
   border-top: 1px solid var(--line); animation: hub-in var(--dur) var(--ease-out);
   content-visibility: auto; contain-intrinsic-size: auto 6rem; /* long event lists stay cheap */
 }
+/* The open alarm: a tint and a full hairline, not a side stripe. */
 .event.highlight {
   background: color-mix(in srgb, var(--crit-line) 8%, transparent);
-  box-shadow: inset 3px 0 0 var(--crit-line); padding-left: var(--s3);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--crit-line) 55%, transparent); border-radius: var(--r-sm); padding-left: var(--s3);
 }
 .event.path-dismissed { opacity: 0.7; }
 .event-meta { display: flex; gap: var(--s2); color: var(--muted); font-size: var(--t-sm); }
@@ -201,7 +255,7 @@
 /* Side column: away digest (P36) above the timeline, which fills the rest and scrolls */
 .hub-side {
   display: flex; flex-direction: column; gap: var(--s4); min-width: 0;
-  contain: size; min-height: min(36rem, calc(100dvh - 4rem));
+  contain: size; min-height: 24rem;
 }
 /* A long digest scrolls inside its card so the column never spills past the viewport (P43). */
 .hub-side .digest { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
@@ -218,7 +272,7 @@
 .bubble { padding: var(--s2) var(--s3); border-radius: var(--r-md) var(--r-md) var(--r-md) 0.2rem; background: var(--soft); line-height: 1.55; }
 .bubble-question { align-self: flex-end; margin-left: 3rem; border-radius: var(--r-md) var(--r-md) 0.2rem var(--r-md); background: var(--bg); border: 1px solid var(--line); }
 .bubble-meta { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s1) !important; font-size: var(--t-sm); }
-.digest .refresh { min-height: 32px; width: 2rem; padding: 0; margin-left: auto; }
+.digest .refresh { min-height: 36px; width: 2.25rem; padding: 0; margin-left: auto; }
 
 
 .digest-error { color: var(--crit-text); }
@@ -247,9 +301,7 @@
 }
 @media (max-width: 900px) {
   .container:has(.hub) { padding: var(--s3) var(--s4); }
-  .tiles, .tiles[data-count="3"] { grid-template-columns: 1fr; }
-  .hub-strip-details { grid-template-columns: 1fr; }
-  .path-meta { align-items: flex-start; text-align: left; }
+  .tiles, .tiles[data-count="3"], .tiles[data-count="1"] { grid-template-columns: 1fr; }
 }
 
 /* Phone pairing */
@@ -272,12 +324,13 @@
 .pair-link-fallback { display: flex; flex-direction: column; gap: var(--s1); width: 100%; }
 .pair-link-fallback input { width: 100%; }
 
-/* Narrow windows (P43): the pools stack, and the lines that join them would only squeeze, so they hide. */
+/* Narrow windows (P43): the joining lines would only squeeze, so they hide. */
 @media (max-width: 680px) {
-  .path-pools { flex-direction: column; align-items: flex-start; gap: var(--s3); }
+  .path-pools { flex-direction: column; align-items: flex-start; }
   .path-line { display: none; }
-  .path-meta { align-items: flex-start; text-align: left; }
 }
+.add-relay summary { cursor: pointer; color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
+.add-relay > p { margin: var(--s1) 0 var(--s2); max-width: 60ch; }
 
 /* P43 critique: the video file picker's button looks like the app's buttons. */
 .add-row input[type="file"]::file-selector-button {

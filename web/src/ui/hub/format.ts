@@ -3,12 +3,19 @@ import type { EventDoc } from "../../rules/model";
 // 24-hour HH:MM in the viewer's locale (Intl, P43); h23 keeps "17:50" rather than "5:50 PM" on the dense timeline.
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
-/** "just now" for local pending writes (null createdAt) and the last minute; else local HH:MM. */
-export function eventTime(e: EventDoc, now: number): string {
-  if (!e.createdAt) return "just now";
-  const at = e.createdAt.toMillis();
-  if (now - at < 60_000) return "just now";
+/**
+ * The hub's one clock for events (critique 2026-11-28): the tile's alarm band, the status strip and
+ * the event row all say the same thing. "just now" for a pending write (null) and the last minute;
+ * else local HH:MM.
+ */
+export function atTime(at: number | null, now: number): string {
+  if (at === null || now - at < 60_000) return "just now";
   return clock.format(at);
+}
+
+/** An event's time in the hub's words (see atTime). */
+export function eventTime(e: EventDoc, now: number): string {
+  return atTime(e.createdAt ? e.createdAt.toMillis() : null, now);
 }
 
 export function ago(at: number, now: number): string {

@@ -1,9 +1,9 @@
 import { Menu, MenuItem } from "../shell/Menu";
-import { useEffect, useRef, useState } from "react";
-import type { Severity } from "../../rules/model";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type { AckKind, Severity } from "../../rules/model";
 import { isWebRtcSource, type WebRtcSource } from "../../sources/webrtc";
 import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
-import { ago } from "./format";
+import { ago, atTime } from "./format";
 import { PairPhoneQr } from "./PairPhoneQr";
 import type { MintSignInCode } from "./useSignInCode";
 import type { HubSourceView } from "./useHubSources";
@@ -36,7 +36,19 @@ type Props = {
   onToggleBoxes?(on: boolean): void;
   /** P72: checks run on Nano now, which never draws boxes. */
   nanoPath?: boolean;
+  /**
+   * The unanswered alarm on this tile (critique 2026-11-28): its time for the band, and the answers
+   * the phone's alert detail gives ("Seen it" / "False alarm"), plus Stop siren while it sounds.
+   */
+  alarm?: { at: number | null; answering: boolean; siren: boolean; onAnswer(kind: AckKind): void; onStopSiren(): void } | null;
 };
+
+/** The hub's one alarm mark, the same drawn triangle as the event list (not a text glyph). */
+export function SevMark({ severity }: { severity: Severity }) {
+  return <span className={`sev-mark sev-mark-${severity}`} aria-hidden="true" />;
+}
+
+const plain = (text: string) => text.replace(/^⚠\s*/, "");
 
 const PHONE_RECONNECT_MS = 30_000;
 
@@ -159,7 +171,7 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode, boxes = null, boxesOn = false, onToggleBoxes, nanoPath = false }: Props) {
+export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode, boxes = null, boxesOn = false, onToggleBoxes, nanoPath = false, alarm = null }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
@@ -177,7 +189,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
   const critical = alert === "critical";
   const options = (
     <Menu label="Camera options" buttonLabel="⋯" className="tile-menu">
-      {canBox && <MenuItem onSelect={() => onToggleBoxes!(!boxesOn)}>{boxesOn ? "Hide boxes" : "Show boxes"}</MenuItem>}
+      {canBox && <MenuItem onSelect={() => onToggleBoxes!(!boxesOn)}>{boxesOn ? "Hide outlines" : "Outline what the cloud sees"}</MenuItem>}
       {isWebRtcSource(s) && hid && <MenuItem onSelect={() => setShowQr((x) => !x)}>{showQr ? "Hide QR" : "Show QR"}</MenuItem>}
       <MenuItem danger onSelect={() => setConfirming(true)}>
         Remove
@@ -190,10 +202,20 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
         <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} boxes={shown?.boxes ?? null} />
         {critical && (
           // P78 (decision 7a): an alarming tile says what, where it was decided and when, across the video.
-          <div className="tile-alarm-band" role="status">
-            {["▲ " + verdict.text.replace(/^⚠\s*/, ""), badge?.label, verdict.at !== null ? ago(verdict.at, now) : null]
-              .filter(Boolean)
-              .join(" · ")}
+          // Announced at once (role="alert"): this is the one loud thing on the hub.
+          <div className="tile-alarm-band" role="alert">
+            <SevMark severity="critical" />
+            {/* Each part keeps its words together when the band wraps ("just now", never "7 s / ago"). */}
+            <span className="band-text">
+              {[plain(verdict.text), badge?.label, atTime(alarm ? alarm.at : verdict.at, now)]
+                .filter(Boolean)
+                .map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && " · "}
+                    <span className="band-part">{part}</span>
+                  </Fragment>
+                ))}
+            </span>
           </div>
         )}
       </div>
@@ -204,7 +226,8 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           <span className="tile-name muted">{s.name}</span>
           {!critical && (
             <span className={`tile-verdict tone-${verdict.tone}`}>
-              <span>{verdict.text}</span>
+              {verdict.tone === "warning" && verdict.text.startsWith("⚠") && <SevMark severity="warning" />}
+              <span>{plain(verdict.text)}</span>
               {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
             </span>
           )}
@@ -216,10 +239,25 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           )}
           {options}
         </div>
+        {critical && alarm && (
+          <div className="tile-answers" role="group" aria-label={`Answer the alarm in the ${s.room}`}>
+            <button className="primary" disabled={alarm.answering} onClick={() => alarm.onAnswer("seen")}>
+              Seen it
+            </button>
+            <button disabled={alarm.answering} onClick={() => alarm.onAnswer("false_alarm")}>
+              False alarm
+            </button>
+            {alarm.siren && (
+              <button className="danger" onClick={alarm.onStopSiren}>
+                Stop siren
+              </button>
+            )}
+          </div>
+        )}
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
         {canBox && boxesOn && view.status === "live" && (
           <div className="tile-boxes-caption muted small">
-            {shown ? ["cloud", boxLabels(shown.boxes), ago(shown.at, now)].filter(Boolean).join(" · ") : `Boxes come from cloud checks, none yet${nanoPath ? " (on-device checks don't draw boxes)" : ""}`}
+            {shown ? ["cloud", boxLabels(shown.boxes), ago(shown.at, now)].filter(Boolean).join(" · ") : `Outlines come from cloud checks; none yet${nanoPath ? " (checks on this laptop don't draw them)" : ""}`}
           </div>
         )}
         {view.error && view.status !== "error" && (

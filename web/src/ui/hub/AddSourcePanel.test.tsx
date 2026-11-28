@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { AddSourcePanel } from "./AddSourcePanel";
 import type { HubSourceManager } from "./useHubSources";
 
-type Kind = "This laptop's camera" | "A phone" | "A video" | "A stream";
+type Kind = "This laptop's camera" | "A phone" | "A video" | "A network camera";
 
-function setup(kind: Kind | null = "A stream", canPairPhone = true) {
+function setup(kind: Kind | null = "A network camera", canPairPhone = true) {
   const manager = {
     load: vi.fn(),
     list: vi.fn(),
@@ -41,7 +41,7 @@ describe("AddSourcePanel: pick the kind first (P78)", () => {
       ["This laptop's camera", "Camera and mic on this laptop"],
       ["A phone", "Scan a code with the phone"],
       ["A video", "A file or a link, played as a camera"],
-      ["A stream", "An IP camera through go2rtc"],
+      ["A network camera", "An IP camera's stream (RTSP, RTMP or HLS)"],
     ])
       expect(screen.getByRole("button", { name: new RegExp(`^${name}`) })).toHaveTextContent(hint);
     expect(screen.queryByLabelText("Name")).toBeNull();
@@ -50,14 +50,14 @@ describe("AddSourcePanel: pick the kind first (P78)", () => {
   it("a guest can't pick A phone, and is told why", () => {
     setup(null, false);
     expect(screen.getByRole("button", { name: /^A phone/ })).toBeDisabled();
-    expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
+    expect(screen.getByText("Sign in with Google to pair a phone.")).toBeInTheDocument();
   });
 
   it("A video shows Name, Room, a file button and a link, and nothing about streams", () => {
     setup("A video");
     expect(screen.getByLabelText("A video file")).toBeInTheDocument();
     expect(screen.getByLabelText("or a link")).toBeInTheDocument();
-    expect(screen.queryByLabelText("go2rtc address")).toBeNull();
+    expect(screen.queryByLabelText("Relay address")).toBeNull();
     expect(screen.queryByLabelText("Stream URL")).toBeNull();
   });
 
@@ -92,14 +92,14 @@ describe("AddSourcePanel: a stream", () => {
   it("offers a stream URL, a go2rtc address, a stream name and a ticked audio box", () => {
     setup();
     expect(screen.getByLabelText("Stream URL")).toBeInTheDocument();
-    expect(screen.getByLabelText("go2rtc address")).toHaveProperty("value", "http://localhost:1984");
-    expect(screen.getByLabelText("Stream name")).toHaveProperty("placeholder", "fakecam…");
+    expect(screen.getByLabelText("Relay address")).toHaveProperty("value", "http://localhost:1984");
+    expect(screen.getByLabelText("Relay stream name")).toHaveProperty("placeholder", "fakecam…");
     expect(screen.getByLabelText("Has audio")).toHaveProperty("checked", true);
   });
 
   it("adds an RTSP camera when a stream name is given", async () => {
     const { manager, onAdded, onClose, type } = setup();
-    type("Stream name", "fakecam");
+    type("Relay stream name", "fakecam");
     fireEvent.click(screen.getByLabelText("Has audio"));
     fireEvent.click(screen.getByRole("button", { name: "Add camera" }));
     await waitFor(() =>
@@ -121,7 +121,7 @@ describe("AddSourcePanel: a stream", () => {
   it("the go2rtc address can be changed", async () => {
     const { manager, type } = setup();
     type("Stream URL", "rtsp://h/1");
-    type("go2rtc address", "http://localhost:2000");
+    type("Relay address", "http://localhost:2000");
     fireEvent.click(screen.getByRole("button", { name: "Add camera" }));
     await waitFor(() => expect(manager.addStream).toHaveBeenCalledWith(expect.objectContaining({ go2rtcUrl: "http://localhost:2000" })));
   });
@@ -129,9 +129,9 @@ describe("AddSourcePanel: a stream", () => {
   it("a stream URL together with a stream name shows an error and adds nothing", async () => {
     const { manager, onError, type } = setup();
     type("Stream URL", "rtsp://h/1");
-    type("Stream name", "fakecam");
+    type("Relay stream name", "fakecam");
     fireEvent.click(screen.getByRole("button", { name: "Add camera" }));
-    await waitFor(() => expect(onError).toHaveBeenCalledWith("use one of: a stream URL or a go2rtc stream name"));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith("Couldn't add the camera: enter a stream URL or a relay stream name, not both."));
     expect(manager.addRtsp).not.toHaveBeenCalled();
     expect(manager.addStream).not.toHaveBeenCalled();
   });
@@ -139,7 +139,7 @@ describe("AddSourcePanel: a stream", () => {
   it("neither a URL nor a stream name says what's missing", async () => {
     const { manager, onError } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Add camera" }));
-    await waitFor(() => expect(onError).toHaveBeenCalledWith("enter a stream URL or a go2rtc stream name"));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith("Couldn't add the camera: enter a stream URL."));
     expect(manager.addLocal).not.toHaveBeenCalled();
   });
 });

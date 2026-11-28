@@ -2,24 +2,26 @@ import { useState } from "react";
 import { ms } from "./format";
 import { decisionWords } from "./verdict";
 import type { Rule } from "../../rules/model";
+import { DAILY_CLOUD_FRAMES, VISION_INTERVAL_MS } from "../../inference/router/cap";
 import { nanoProps } from "./nano";
 import type { HubModelStatus, HubRouterSnapshot } from "./routerPort";
 
-function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn" | "bad" } {
-  if (snap.state === "cloud-vision") return { text: "Cloud vision mode", tone: "warn" };
-  if (snap.state === "starting") return { text: "Checking on-device AI…", tone: "warn" };
+function modelText(snap: HubRouterSnapshot): { text: string; tone: "ok" | "warn" } {
+  if (snap.state === "cloud-vision") return { text: "Cameras checked in the cloud", tone: "warn" };
+  if (snap.state === "starting") return { text: "Looking for Gemini Nano…", tone: "warn" };
   if (snap.state === "locked") return { text: "Running in another tab", tone: "warn" };
-  if (snap.state === "off" && snap.error) return { text: "Hub didn't start — reload to retry", tone: "bad" };
+  if (snap.state === "off" && snap.error) return { text: "Hub didn't start — reload to retry", tone: "warn" };
   const m: HubModelStatus = snap.model;
   switch (m.state) {
     case "available":
       return { text: "Gemini Nano ready", tone: "ok" };
     case "downloading":
-      return { text: `Downloading model…${m.progress !== null ? ` ${Math.round(m.progress * 100)}%` : ""}`, tone: "warn" };
+      return { text: `Downloading Gemini Nano…${m.progress !== null ? ` ${Math.round(m.progress * 100)}%` : ""}`, tone: "warn" };
     case "downloadable":
       return { text: "Gemini Nano can be downloaded", tone: "warn" };
     default:
-      return { text: "On-device AI unavailable — cameras paused", tone: "bad" };
+      // Not danger, so not red (brief §1): the status strip says what this means.
+      return { text: "No Gemini Nano in this Chrome", tone: "warn" };
   }
 }
 
@@ -31,11 +33,11 @@ function counterText(checks: number, confirmations: number, frames: number, clip
       ? `${n(frames, "frame left the home", "frames left the home")}, ${withoutCause} without a reason`
       : n(frames, "frame left the home, with a reason", "frames left the home, all with a reason");
   return [
-    n(checks, "on-device check", "on-device checks"),
-    n(confirmations, "cloud confirmation", "cloud confirmations"),
+    n(checks, "check on this laptop", "checks on this laptop"),
+    n(confirmations, "double-check in the cloud", "double-checks in the cloud"),
     framesText,
-    n(clips, "sound clip checked in the cloud", "sound clips checked in the cloud"),
-    ...(videoClips > 0 ? [n(videoClips, "video clip left the home", "video clips left the home")] : []),
+    n(clips, "sound checked in the cloud", "sounds checked in the cloud"),
+    ...(videoClips > 0 ? [n(videoClips, "video clip left the home with an alert", "video clips left the home with alerts")] : []),
   ].join(" · ");
 }
 
@@ -67,12 +69,22 @@ function Pool({ id, count, label, warn = false }: { id: string; count: number | 
 
 const word = (count: number | null, one: string, many: string) => (count === 1 ? one : many);
 
+/** "Median: 1.4 s on this laptop · 3.1 s in the cloud", leaving out a side with no timing yet. */
+function medians(snap: HubRouterSnapshot): string | null {
+  const parts = [
+    snap.device.latency.median !== null ? `${ms(snap.device.latency.median)} on this laptop` : null,
+    snap.cloud.latency.median !== null ? `${ms(snap.cloud.latency.median)} in the cloud` : null,
+  ].filter(Boolean);
+  return parts.length ? `Median: ${parts.join(" · ")}` : null;
+}
+
 /**
- * "Where it was decided" (P78, decision 3): the path of light (brief §6) as a short vertical path —
- * on-device checks → cloud confirmations → frames that left the home — opened from the ⓘ on the
- * Events card. The pools are drawn for the eye; screen readers get the same counts as one sentence.
- * `text`: P36 text-assistant answers (PREFER_ON_DEVICE) by where they ran. `rules` names matches in
- * the decisions table.
+ * The path of light (brief §6) in the hub's status strip: checks on this laptop → double-checks in
+ * the cloud → frames that left the home, with "How it decided" opening the numbers and the last
+ * decisions under it. Without Gemini Nano there is no laptop path to draw, so it says what runs
+ * instead (cloud vision) or nothing at all (paused) — never a 0 → 0 → N story. The pools are drawn
+ * for the eye; screen readers get the same counts as one sentence. `text`: P36 text answers by
+ * where they ran. `rules` names matches in the decisions table.
  */
 export function HybridPanel({
   snap,
@@ -86,6 +98,7 @@ export function HybridPanel({
   const [open, setOpen] = useState(false);
   const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
   const on = snap.connected;
+  const mode = snap.state === "cloud-vision" ? "cloud" : snap.model.state === "available" || !on ? "laptop" : "paused";
   const checks = on ? snap.device.checks : null;
   const confirmations = on ? snap.cloud.confirmations : null;
   const left = on ? frames : null;
@@ -96,69 +109,95 @@ export function HybridPanel({
       : on
         ? word(left, "frame left the home, with a reason", "frames left the home, all with a reason")
         : "frames left the home";
+  const median = on ? medians(snap) : null;
+  const tally = text && text.device + text.cloud > 0 && (
+    <span data-testid="text-tally">{`${n(text.device, "answer", "answers")} on this laptop · ${text.cloud} in the cloud`}</span>
+  );
+
+  // Paused with nothing heard either: there is no path to show, and the strip already says why.
+  if (on && mode === "paused" && snap.audioClipsUploaded === 0 && !tally) return null;
 
   return (
-    <section className={`hybrid-panel path${open ? " wide" : ""}`} aria-labelledby="hybrid-panel-title">
-      <h3 id="hybrid-panel-title">Where it was decided</h3>
+    <section className={`hybrid-panel path path-${mode}${open ? " wide" : ""}`} aria-labelledby="hybrid-panel-title">
+      <h3 id="hybrid-panel-title" className="sr-only">
+        Where it was decided
+      </h3>
       <div className="path-row">
-        <div className="path-pools" aria-hidden="true">
-          <Pool id="device" count={checks} label={word(checks, "on-device check", "on-device checks")} />
-          <span className="path-line path-line-1" />
-          <Pool id="cloud" count={confirmations} label={word(confirmations, "cloud confirmation", "cloud confirmations")} />
-          <span className="path-line path-line-2" />
-          <Pool id="frames" count={left} label={framesLabel} warn={without > 0} />
-        </div>
+        {mode === "laptop" && (
+          <div className="path-pools" aria-hidden="true">
+            <Pool id="device" count={checks} label={word(checks, "check on this laptop", "checks on this laptop")} />
+            <span className="path-line path-line-1" />
+            <Pool id="cloud" count={confirmations} label={word(confirmations, "double-check in the cloud", "double-checks in the cloud")} />
+            <span className="path-line path-line-2" />
+            <Pool id="frames" count={left} label={framesLabel} warn={without > 0} />
+          </div>
+        )}
+        {mode === "cloud" && (
+          <div className="path-pools" aria-hidden="true">
+            <Pool id="cloud" count={left} label={`${word(left, "frame", "frames")} checked in the cloud`} warn={without > 0} />
+          </div>
+        )}
         <div className="path-meta">
           {on ? (
             <>
               <p className="sr-only">
-                {counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded, without, snap.videoClipsUploaded)}
+                {mode === "cloud"
+                  ? `${n(frames, "frame", "frames")} checked in the cloud · ${n(snap.audioClipsUploaded, "sound checked in the cloud", "sounds checked in the cloud")}`
+                  : counterText(snap.device.checks, snap.cloud.confirmations, frames, snap.audioClipsUploaded, without, snap.videoClipsUploaded)}
               </p>
-              <span aria-hidden="true">{n(snap.audioClipsUploaded, "sound clip checked in the cloud", "sound clips checked in the cloud")}</span>
-              {snap.videoClipsUploaded > 0 && (
-                <span aria-hidden="true">{n(snap.videoClipsUploaded, "video clip sent to a backup contact", "video clips sent to backup contacts")}</span>
+              {mode === "cloud" && (
+                <span>{`No Gemini Nano here, so each camera sends at most 1 frame every ${VISION_INTERVAL_MS / 1000} s, ${DAILY_CLOUD_FRAMES} a day.`}</span>
               )}
-              <span>{`on-device ${ms(snap.device.latency.median)} median · cloud ${ms(snap.cloud.latency.median)} median`}</span>
+              {(mode === "laptop" || snap.audioClipsUploaded > 0) && (
+                <span aria-hidden="true">{n(snap.audioClipsUploaded, "sound checked in the cloud", "sounds checked in the cloud")}</span>
+              )}
+              {snap.videoClipsUploaded > 0 && (
+                <span aria-hidden="true">{n(snap.videoClipsUploaded, "video clip left the home with an alert", "video clips left the home with alerts")}</span>
+              )}
+              {median && <span>{median}</span>}
             </>
           ) : snap.state === "starting" ? (
-            <span>Starting the hybrid loop…</span>
+            <span>Starting the checks…</span>
           ) : (
-            <span>Router not connected yet — counts appear when the hybrid loop is running.</span>
+            <span>Counts appear once the hub is running.</span>
           )}
-          {text && text.device + text.cloud > 0 && (
-            <span data-testid="text-tally">{`${n(text.device, "answer", "answers")} on-device · ${text.cloud} in cloud`}</span>
-          )}
+          {tally}
           {on && (
             <button className="link hub-strip-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-              {open ? "Hide details" : "Details"}
+              {open ? "Hide details" : "How it decided"}
             </button>
           )}
         </div>
       </div>
-      {snap.state === "locked" && <p className="hub-notice">The hub is already running in another tab.</p>}
       {open && on && (
         <div className="hub-strip-details">
           <dl>
-            <dt>Frames sent to confirm</dt>
+            <dt>Frames sent to double-check</dt>
             <dd>{snap.framesUploaded.confirm}</dd>
-            <dt>Frames sent in cloud vision mode</dt>
+            <dt>Frames checked in the cloud (no Gemini Nano)</dt>
             <dd>{snap.framesUploaded.vision}</dd>
             <dt>Alert snapshots sent to phones</dt>
             <dd>{snap.framesUploaded.snapshot}</dd>
             <dt>Frames sent without a reason</dt>
             <dd>{snap.framesUploadedWithoutCause}</dd>
-            <dt>Sound clips checked in the cloud</dt>
+            <dt>Sounds checked in the cloud</dt>
             <dd>{snap.audioClipsUploaded}</dd>
-            <dt>Video clips sent to backup contacts</dt>
+            <dt>Video clips uploaded with alerts</dt>
             <dd>{snap.videoClipsUploaded}</dd>
             <dt>False alarms avoided</dt>
             <dd>{snap.cloud.dismissed}</dd>
-            <dt>Dropped / capped / failed checks</dt>
-            <dd>{`${snap.device.dropped} / ${snap.cloud.capped} / ${snap.device.failures}`}</dd>
-            <dt>Queue</dt>
+            <dt>Skipped while busy</dt>
+            <dd>{snap.device.dropped}</dd>
+            <dt>Not sent: over the cloud limit</dt>
+            <dd>{snap.cloud.capped}</dd>
+            <dt>Checks that failed</dt>
+            <dd>{snap.device.failures}</dd>
+            <dt>Waiting to be checked</dt>
             <dd>{snap.queueDepth}</dd>
-            <dt>p95 latency</dt>
-            <dd>{`on-device ${ms(snap.device.latency.p95)} · cloud ${ms(snap.cloud.latency.p95)}`}</dd>
+            <dt>Slowest 5%, on this laptop</dt>
+            <dd>{ms(snap.device.latency.p95)}</dd>
+            <dt>Slowest 5%, in the cloud</dt>
+            <dd>{ms(snap.cloud.latency.p95)}</dd>
           </dl>
           <table className="hub-decisions">
             <caption>Last 10 decisions</caption>

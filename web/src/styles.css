@@ -164,7 +164,8 @@ button.icon { padding: var(--s1) var(--s2); min-height: 36px; min-width: 36px; }
 button.compact, .button.compact { padding: 0.4rem 0.75rem; min-height: 36px; }
 button.block { width: 100%; }
 
-/* Form controls */
+/* Form controls. Placeholders use --muted (7.65:1 on --bg dark, 5.76:1 light), not Chrome's grey. */
+::placeholder { color: var(--muted); opacity: 1; }
 input, select, textarea {
   font: inherit; color: var(--fg); background: var(--bg);
   border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0.45rem 0.6rem;
