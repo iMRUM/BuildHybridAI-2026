@@ -55,7 +55,10 @@ function useRun() {
   return { state, run, retry, set };
 }
 
-function Answer({ run, retry, kind }: { run: Run; retry: () => void; kind: "digest" | "ask" }) {
+/** The digest's sentences say "while you were out"; on a first visit there was no "out" to speak of. */
+const lastDay = (text: string) => text.replace(/ while you were (out|away)/g, " in the last 24 hours");
+
+function Answer({ run, retry, kind, firstVisit = false }: { run: Run; retry: () => void; kind: "digest" | "ask"; firstVisit?: boolean }) {
   if (run.status === "busy") return <p role="status" className="muted">Thinking…</p>;
   if (run.status === "error")
     return (
@@ -69,7 +72,7 @@ function Answer({ run, retry, kind }: { run: Run; retry: () => void; kind: "dige
   const model = MODEL[answer.source];
   return (
     <div className="bubble bubble-answer">
-      <p>{answer.text}</p>
+      <p>{firstVisit && kind === "digest" ? lastDay(answer.text) : answer.text}</p>
       {chip && (
         <p className="bubble-meta">
           <span className={`badge where-badge where-${answer.source}`}>{chip}</span>
@@ -99,12 +102,21 @@ export function DigestCard({
   assistant,
   list = firestoreListEvents,
   now = Date.now,
+  live,
+  firstVisit = false,
 }: {
   hid: string;
   since: number;
   assistant: TextAssistant;
   list?: ListEvents;
   now?: () => number;
+  /**
+   * The hub's live events (critique 2026-11-28): ones that arrived after the summary was fetched
+   * count too, so the card never says "nothing happened" beside a fire on the Events list.
+   */
+  live?: EventDoc[];
+  /** No earlier visit on this browser: there was no "while you were out", only the last 24 h. */
+  firstVisit?: boolean;
 }) {
   // A ref, so an inline `now` prop never re-runs the digest.
   const nowRef = useRef(now);
@@ -160,13 +172,22 @@ export function DigestCard({
     });
   };
 
-  const count = digestEvents?.length;
+  // Live events since the window start that the fetched summary doesn't know about yet.
+  const fresh = useMemo(() => {
+    if (!digestEvents || !live) return 0;
+    const known = new Set(digestEvents.map((e) => e.id));
+    const t = nowRef.current();
+    return live.filter((e) => !known.has(e.id) && atOf(e, t) >= since).length;
+  }, [digestEvents, live, since]);
+  const summarised = digestEvents?.length;
+  const count = summarised === undefined ? undefined : summarised + fresh;
+  const title = firstVisit ? "The last 24 hours" : "While you were out";
   const canAsk = events.status === "ready" && question.trim() !== "" && ask.state.status !== "busy";
 
   return (
-    <section className="digest" aria-label="While you were out">
+    <section className="digest" aria-label={title}>
       <div className="hub-section-head">
-        <h2>While you were out</h2>
+        <h2>{title}</h2>
         <span className="muted">{`Since ${sinceText(since, now())}${count !== undefined ? ` · ${count} event${count === 1 ? "" : "s"}` : ""}`}</span>
         <button className="icon refresh" aria-label="Refresh" title="Refresh" onClick={refresh}>
           ↻
@@ -178,8 +199,19 @@ export function DigestCard({
           Couldn't load events: {events.message} <button className="link" onClick={refresh}>Retry</button>
         </p>
       )}
-      {count === 0 && <p>Nothing happened while you were out.</p>}
-      {count !== 0 && <Answer run={digest.state} retry={digest.retry} kind="digest" />}
+      {count === 0 && <p>{firstVisit ? "Nothing happened in the last 24 hours." : "Nothing happened while you were out."}</p>}
+      {summarised === 0 && fresh > 0 && (
+        <p>{`Nothing happened before this hub opened. ${fresh === 1 ? "1 event" : `${fresh} events`} since then: see Events.`}</p>
+      )}
+      {summarised !== 0 && <Answer run={digest.state} retry={digest.retry} kind="digest" firstVisit={firstVisit} />}
+      {summarised !== undefined && summarised > 0 && fresh > 0 && (
+        <p className="muted small">
+          {`${fresh === 1 ? "1 event" : `${fresh} events`} since this summary.`}{" "}
+          <button className="link" onClick={refresh}>
+            Update it
+          </button>
+        </p>
+      )}
       {asked && ask.state.status !== "idle" && <p className="bubble bubble-question">{asked}</p>}
       <Answer run={ask.state} retry={ask.retry} kind="ask" />
       <form className="digest-ask" onSubmit={onAsk}>

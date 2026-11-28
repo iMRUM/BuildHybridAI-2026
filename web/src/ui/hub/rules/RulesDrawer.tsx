@@ -37,7 +37,10 @@ export function RulesDrawer({
   onRemoveSound,
   onClose,
   closeRequest = 0,
+  cameras,
 }: {
+  /** Where camera rules run right now (critique 2026-11-28); see RuleRow. */
+  cameras?: "laptop" | "cloud" | "paused";
   state: RulesState;
   repo: RulesRepo;
   sources: Source[];
@@ -112,6 +115,7 @@ export function RulesDrawer({
       sources={sources}
       uploads={uploads}
       onToggle={toggle(r)}
+      cameras={cameras}
       onEdit={() => setV(r.kind === "builtin" ? { view: "builtin", id: r.id } : { view: "custom", id: r.id })}
     />
   );

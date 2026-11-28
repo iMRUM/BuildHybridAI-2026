@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
 import { HouseholdError } from "../../household/HouseholdError";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
-import type { EventDoc, HouseholdSettings, Severity } from "../../rules/model";
+import type { AckKind, EventDoc, HouseholdSettings } from "../../rules/model";
 import type { watchRules as watchRulesFn } from "../../rules/rulesRepo";
 import type { scanDevices } from "../../sources/local";
 import { firestoreSourcesRepo, SourceManager } from "../../sources/manager";
@@ -15,7 +15,7 @@ import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { CloudStopBanner } from "./CloudStopBanner";
-import { SoundBanners, SoundMenu } from "./SoundBanners";
+import { SirenNotice, SoundMenu, SoundOffChip } from "./SoundBanners";
 import { HeaderPortal } from "../shell/HeaderSlot";
 import { NoPhoneBanner } from "./NoPhoneBanner";
 import { firebaseSoundsRepo, useSounds, type SoundsRepo } from "./sounds";
@@ -24,10 +24,12 @@ import { Empty, Loading } from "../shell/states";
 import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
 import { useCheckin } from "./useCheckin";
 import { simulateFall } from "../../checkin/simulate";
-import { createEvent } from "../../rules/eventsRepo";
-import { EventTimeline, isOpenAlert } from "./EventTimeline";
+import { ackEvent, createEvent } from "../../rules/eventsRepo";
+import { EventTimeline } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
-import { HybridPanel, ModelStatus } from "./HybridPanel";
+import { ModelStatus } from "./HybridPanel";
+import { StatusStrip } from "./StatusStrip";
+import { alarmFor, hubStatus, supersededFires, tileAlert } from "./hubState";
 import { awakeSourceId, holdAwake, type AwakeHold } from "./awake";
 import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { canPairPhone, registerPhoneSources } from "./phoneSources";
@@ -41,7 +43,7 @@ import { firebaseRulesRepo, type RulesRepo } from "./rules/rulesRepoPort";
 import { useRules } from "./rules/useRules";
 import { useHubRouter, useOwnedRouter, pickRouter } from "./useHubRouter";
 import { useHubSources, type HubSourceManager } from "./useHubSources";
-import { tileVerdict } from "./verdict";
+import { tileVerdict, type TileVerdict } from "./verdict";
 import { defaultTextAssistant, useTextTally, type TextAssistant, type TextTally } from "../../inference/text";
 import { DigestCard } from "./digest/DigestCard";
 import { digestWindowStart, useLastSeen, type ListEvents } from "./digest/window";
@@ -74,11 +76,13 @@ type Deps = {
   search?: string;
   /** P36 away digest and Ask box; absent: not shown (tests that don't exercise it). */
   digest?: { assistant: TextAssistant; list?: ListEvents; tally?: TextTally; storage?: Storage };
+  /** "Seen it" / "False alarm" from an alarm tile; defaults to the phone's ackEvent, as the owner. */
+  ack?: (eventId: string, kind: AckKind) => Promise<void>;
+  /** Slot for a first-run action under the empty hub's "Add a camera" (P14's "Try the demo"). */
+  emptyExtra?: ReactNode;
 };
 
-const ALERT_WINDOW_MS = 10 * 60_000;
-
-/** The laptop hub: hybrid strip, source tiles, live event timeline. */
+/** The laptop hub: status strip (with the path of light), source tiles, live event timeline. */
 export function HubScreen({ deps }: { deps?: Deps }) {
   if (deps) return <HubBody {...deps} />;
   return <WithHousehold />;
@@ -153,11 +157,9 @@ function BoxedSourceTile({ router, ...p }: Parameters<typeof SourceTile>[0] & { 
   return <SourceTile {...p} boxesOn={boxesOn} onToggleBoxes={setBoxesOn} />;
 }
 
-function alertFor(sourceId: string, events: EventDoc[], now: number): Severity | null {
-  const e = events.find((x) => x.sourceId === sourceId);
-  if (!e || !isOpenAlert(e)) return null;
-  const at = e.createdAt ? e.createdAt.toMillis() : now;
-  return now - at <= ALERT_WINDOW_MS ? e.severity : null;
+/** A camera nothing is checking says so, rather than "No checks yet" as if checks were coming. */
+function pausedVerdict(v: TileVerdict, paused: boolean): TileVerdict {
+  return paused && v.at === null && !v.lastCheckFailed ? { ...v, text: "Paused", tone: "muted" } : v;
 }
 
 function HubBody({
@@ -179,6 +181,8 @@ function HubBody({
   rulesRepo,
   search,
   digest,
+  ack: ackDep,
+  emptyExtra,
 }: Deps) {
   const snap = useHubRouter(router);
   useEffect(() => {
@@ -215,7 +219,32 @@ function HubBody({
   const debugActions =
     new URLSearchParams(search ?? (typeof location !== "undefined" ? location.search : "")).get("debug") === "actions";
 
-  const evs = events.status === "ready" ? events.events : [];
+  const allEvents = events.status === "ready" ? events.events : [];
+  // One fire, one alarm: "people present" gives way to a later unattended fire in the same room.
+  const superseded = useMemo(() => supersededFires(allEvents), [allEvents]);
+  const evs = useMemo(() => allEvents.filter((e) => !superseded.has(e.id)), [allEvents, superseded]);
+  const [answering, setAnswering] = useState<Set<string>>(() => new Set());
+  const answer = (e: EventDoc, kind: AckKind) => {
+    const send = ackDep ?? ((id: string, k: AckKind) => ackEvent(db, hid, id, hid, k));
+    // The fire it took over is answered with it, so the phone's list doesn't keep it open.
+    // (Only those still open: the rules refuse a second answer.)
+    const taken = allEvents.filter((x) => x.ack === null && superseded.get(x.id)?.id === e.id).map((x) => x.id);
+    const ids = [e.id, ...taken];
+    setAnswering((s) => new Set(s).add(e.id));
+    runner?.ack(e.id);
+    Promise.all(ids.map((id) => send(id, kind)))
+      .catch((err: unknown) => {
+        console.warn("ack failed", err);
+        setError("Couldn't save your answer. Check the connection and try again.");
+      })
+      .finally(() =>
+        setAnswering((s) => {
+          const next = new Set(s);
+          next.delete(e.id);
+          return next;
+        }),
+      );
+  };
   // An acknowledged event ("Seen it" / "False alarm") silences the siren it raised.
   useEffect(() => {
     if (!runner) return;
@@ -240,7 +269,7 @@ function HubBody({
   const insecure = typeof window !== "undefined" && window.isSecureContext === false;
   const paused = snap.model.state !== "available" && snap.state !== "cloud-vision";
 
-  const alerts = new Map(hub.sources.map((v) => [v.source.id, alertFor(v.source.id, evs, now)] as const));
+  const alerts = new Map(hub.sources.map((v) => [v.source.id, tileAlert(v.source.id, evs, now)] as const));
   const alarming = new Set([...alerts].filter(([, sev]) => sev === "critical").map(([id]) => id));
   const liveSources = hub.sources.filter((v) => v.status === "live").map((v) => v.source);
   // Held for a full breath so the glow doesn't hop between tiles on every check (brief §5).
@@ -252,7 +281,12 @@ function HubBody({
     now,
   );
   awakeHold.current = held;
-  const awake = held?.id ?? null;
+  // Brief §5: glow means awake. Paused cameras are not being looked at, so nothing glows.
+  const awake = paused ? null : (held?.id ?? null);
+  const siren = runner?.siren() ?? null;
+  const sirenOnTile = !!siren && hub.sources.some((v) => alarming.has(v.source.id));
+  const status = hubStatus({ snap, sources: hub.sources, events: evs, now });
+  const empty = hub.sources.length === 0;
 
   return (
     <div className="hub">
@@ -265,7 +299,7 @@ function HubBody({
           <button onClick={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} aria-expanded={showRules}>
             Rules
           </button>
-          {!adding && (
+          {!adding && !empty && (
             <button className="primary" onClick={() => setAdding(true)}>
               + Add a camera
             </button>
@@ -280,7 +314,15 @@ function HubBody({
           liveSources={hub.sources.filter((v) => v.status === "live").map((v) => v.source)}
           uploads={uploads}
           nano={snap.model}
-          onPreview={(sound) => void resolve(sound).then((ref) => player.play(ref)).catch((e: unknown) => setError(String(e)))}
+          cameras={snap.model.state === "available" ? "laptop" : snap.state === "cloud-vision" ? "cloud" : "paused"}
+          onPreview={(sound) =>
+            void resolve(sound)
+              .then((ref) => player.play(ref))
+              .catch((e: unknown) => {
+                console.warn("sound preview failed", e);
+                setError("Couldn't play that sound. Turn sound on for this tab, or upload the sound again.");
+              })
+          }
           onPreviewSpeak={(text) =>
             void runner?.speakNow(text).then((r) => {
               if (r === "error") setError("Couldn't speak that phrase; see the action log (?debug=actions).");
@@ -292,25 +334,38 @@ function HubBody({
           closeRequest={closeRules}
         />
       )}
-      <div className="hub-banners">
-        <SoundBanners player={player} runner={runner} />
-        <NoPhoneBanner events={evs} />
-        {insecure && (
-          <p className="banner warn">
-            This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.
-          </p>
-        )}
-        {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
-        {Banner ? <Banner /> : paused && <p className="banner">On-device AI isn't ready on this hub, so cameras are not being checked.</p>}
-        <CloudStopBanner tick={snap.recent} deviceChecks={snap.model.state === "available"} vision={snap.state === "cloud-vision"} />
-        {snap.error && <p className="banner error">Couldn't start the hub: {snap.error}</p>}
-        {hub.loadError && <p className="banner error">Couldn't load sources: {hub.loadError}</p>}
-        {error && (
-          <p className="banner error">
-            {error} <button className="link" onClick={() => setError(null)}>Dismiss</button>
-          </p>
-        )}
-      </div>
+      <StatusStrip
+        status={status}
+        snap={snap}
+        text={textCounts}
+        rules={rules}
+        actions={Banner && !empty ? <Banner /> : null}
+        showPath={!empty || textCounts.device + textCounts.cloud > 0}
+        sound={<SoundOffChip player={player} />}
+        notices={
+          <>
+            <SirenNotice player={player} runner={runner} onTile={sirenOnTile} />
+            {hub.loadError && (
+              <p className="banner error" title={hub.loadError}>
+                Couldn't load your cameras. Check the connection, then reload the page.
+              </p>
+            )}
+            {error && (
+              <p className="banner error">
+                {error} <button className="link" onClick={() => setError(null)}>Dismiss</button>
+              </p>
+            )}
+            <NoPhoneBanner events={evs} />
+            <CloudStopBanner tick={snap.recent} deviceChecks={snap.model.state === "available"} vision={snap.state === "cloud-vision"} />
+            {insecure && (
+              <p className="banner warn">
+                This page isn't a secure context (open it at http://localhost), so sound checks, ping and the one-tab lock won't work.
+              </p>
+            )}
+            {(hidden || hub.throttled) && <p className="banner warn">Keep this tab visible — camera checks slow down when it's hidden.</p>}
+          </>
+        }
+      />
       <div className="hub-main">
         <section className="hub-sources" aria-label="Cameras and mics">
           <h2 className="sr-only">Cameras &amp; mics</h2>
@@ -340,15 +395,20 @@ function HubBody({
               onClose={() => setAdding(false)}
             />
           )}
-          {hub.sources.length === 0 && !adding && (
+          {empty && !adding && (
             <Empty
               art={<EmptyHubPicture />}
               title="No cameras or mics yet."
-              hint="Add this laptop's camera, a phone, or a video file to start watching."
+              hint={
+                canPair
+                  ? "Use this laptop's camera, a spare phone, or a video file."
+                  : "Use this laptop's camera or a video file. Sign in with Google to pair a phone as a camera."
+              }
               action={{ label: "Add a camera", onClick: () => setAdding(true) }}
+              extra={emptyExtra}
             />
           )}
-          <div className="tiles" data-count={Math.min(hub.sources.length, 3)}>
+          <div className="tiles" data-count={Math.min(hub.sources.length, 3)} hidden={empty}>
             {hub.sources.map((v) => (
               <BoxedSourceTile
                 key={v.source.id}
@@ -356,26 +416,39 @@ function HubBody({
                 boxes={latestBoxes(snap.connected ? snap.latestBoxes : null, v.source.id)}
                 nanoPath={snap.state === "running"}
                 view={v}
-                verdict={tileVerdict(v.source, decisions, evs, rules)}
+                verdict={pausedVerdict(tileVerdict(v.source, decisions, evs, rules), paused && v.source.modalities.includes("video"))}
                 alert={alerts.get(v.source.id) ?? null}
                 awake={v.source.id === awake}
                 now={now}
                 hid={hid}
                 onRetry={() => hub.retry(v.source.id)}
                 onPickFile={(f) => hub.provideFile(v.source.id, f)}
-                onRemove={() => void hub.remove(v.source.id).catch((e: unknown) => setError(String(e)))}
+                onRemove={() =>
+                  void hub.remove(v.source.id).catch((e: unknown) => {
+                    console.warn("remove failed", e);
+                    setError(`Couldn't remove ${v.source.name}. Check the connection and try again.`);
+                  })
+                }
+                alarm={(() => {
+                  const e = alarmFor(v.source.id, evs);
+                  if (!e) return null;
+                  return {
+                    at: e.createdAt ? e.createdAt.toMillis() : null,
+                    answering: answering.has(e.id),
+                    siren: !!siren,
+                    onAnswer: (kind: AckKind) => answer(e, kind),
+                    onStopSiren: () => runner?.stopSiren(),
+                  };
+                })()}
               />
             ))}
           </div>
         </section>
         <div className="hub-side">
-          <EventTimeline
-            state={events}
-            rules={rules}
-            now={now}
-            info={<HybridPanel snap={snap} text={textCounts} rules={rules} />}
-          />
-          {digest && <DigestCard hid={hid} since={digestSince} assistant={digest.assistant} list={digest.list} />}
+          <EventTimeline state={events} rules={rules} now={now} superseded={superseded} />
+          {digest && (
+            <DigestCard hid={hid} since={digestSince} assistant={digest.assistant} list={digest.list} live={evs} firstVisit={lastSeen === null} />
+          )}
         </div>
       </div>
     </div>

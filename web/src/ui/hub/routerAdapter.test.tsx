@@ -271,7 +271,8 @@ describe("createRouterAdapter", () => {
     expect(container.textContent).toBe("");
     await flush();
     await act(() => new Promise((r) => setTimeout(r, 300)));
-    expect(screen.getByText(/On-device AI isn't ready on this hub/)).toBeTruthy();
+    // The strip says what is paused; the adapter's banner brings only the actions (critique 2026-11-28).
+    expect(screen.getByRole("button", { name: "Check cameras in the cloud…" })).toBeTruthy();
   });
 
   describe("confirmed events and audio mute", () => {

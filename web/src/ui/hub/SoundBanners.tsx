@@ -5,25 +5,46 @@ import { browserKV, type KV } from "../../inference/router/cap";
 import { usePlayerState, useRunnerTick } from "./useActionRunner";
 import { Menu, MenuCheck, MenuItem, MenuRow } from "../shell/Menu";
 
-/** "Sound is off" (autoplay blocked) and "Siren sounding" banners for the hub. */
-export function SoundBanners({ player, runner }: { player: SoundPlayer; runner: ActionRunner | null }) {
+/**
+ * "Siren sounding" for the status strip. Hidden while an alarm tile carries Stop siren itself
+ * (`onTile`), so the control sits beside the alarm it belongs to.
+ */
+export function SirenNotice({ player, runner, onTile = false }: { player: SoundPlayer; runner: ActionRunner | null; onTile?: boolean }) {
   const state = usePlayerState(player);
   useRunnerTick(runner);
   const siren = runner?.siren() ?? null;
+  if (!siren || onTile) return null;
+  return (
+    <p className="banner error" role="alert">
+      Siren sounding{state === "blocked" ? " (waiting for sound to be turned on)" : ""}.{" "}
+      <button onClick={() => runner?.stopSiren()}>Stop siren</button>
+    </p>
+  );
+}
+
+/**
+ * "Sound is off" (autoplay blocked) as a small chip on the status strip's first line, so it leaves
+ * without moving anything when the first click turns sound on.
+ */
+export function SoundOffChip({ player }: { player: SoundPlayer }) {
+  const state = usePlayerState(player);
+  if (state !== "blocked") return null;
+  return (
+    <p className="status-sound">
+      <SpeakerIcon on={false} /> Sound is off in this tab.{" "}
+      <button className="link" onClick={() => void player.unlock().catch(() => {})}>
+        Turn sound on
+      </button>
+    </p>
+  );
+}
+
+/** Both, for a screen without the strip's layout. */
+export function SoundBanners({ player, runner }: { player: SoundPlayer; runner: ActionRunner | null }) {
   return (
     <>
-      {siren && (
-        <p className="banner error" role="alert">
-          Siren sounding{state === "blocked" ? " (waiting for sound to be turned on)" : ""}.{" "}
-          <button onClick={() => runner?.stopSiren()}>Stop siren</button>
-        </p>
-      )}
-      {state === "blocked" && (
-        <p className="banner warn">
-          Sound is off in this tab: alarms and sounds can't play here.{" "}
-          <button onClick={() => void player.unlock().catch(() => {})}>Turn sound on</button>
-        </p>
-      )}
+      <SirenNotice player={player} runner={runner} />
+      <SoundOffChip player={player} />
     </>
   );
 }
@@ -74,10 +95,11 @@ export function SoundMenu({ player, kv }: { player: SoundPlayer; kv?: KV }) {
   return (
     <Menu
       label="Sound"
-      className={on ? "sound-menu" : "sound-menu sound-off"}
+      className="sound-menu"
       buttonLabel={
+        // The state itself is on the status strip; the button only opens the settings.
         <>
-          <SpeakerIcon on={on} /> {on ? "Sound on" : "Sound off"} ▾
+          <SpeakerIcon on={on} /> Sound ▾
         </>
       }
     >

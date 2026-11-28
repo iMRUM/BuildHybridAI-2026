@@ -166,7 +166,7 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
     },
     Banner() {
       useSyncExternalStore(adapter.subscribe, adapter.snapshot);
-      return inner && ready ? <NanoPauseBanner router={inner} /> : null;
+      return inner && ready ? <NanoPauseBanner router={inner} compact /> : null;
     },
   };
   return adapter;

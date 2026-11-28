@@ -44,6 +44,15 @@ Amended 2026-11-28 (owner, P78; `docs/design/p78/decisions.md`):
 - The live phone camera is dark and full-screen and dims itself to a "night light" (black, a faint lantern)
   after 30 s untouched; a tap or any status change wakes it.
 
+Amended 2026-11-28 (owner, hub critique; `.impeccable/critique/`, branch `hub-critique-fixes`):
+- The hub has an always-visible **status strip** across the top: one sentence saying whether the home is
+  OK and what is watching, the path of light (§6) beside it, and notices below it ordered by severity.
+  It replaces the ⓘ panel on the Events card (P78 decision 3) and the stack of full-width banners.
+- Without Gemini Nano the strip shows no on-device pools: "Cameras are paused", or one pool of frames
+  checked in the cloud with its limit. It never shows an empty laptop pool beside a full cloud one.
+- The alarm tile carries **Seen it** and **False alarm** (and Stop siren while it sounds); a critical
+  tile stays red until someone answers it.
+
 ## 2. Palette
 
 Token names follow P15's `web/src/styles.css`. New tokens: `--soft`, `--accent-line`, `--flame`,
