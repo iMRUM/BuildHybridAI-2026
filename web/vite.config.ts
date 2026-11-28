@@ -1,8 +1,9 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { demoClips } from "./vite/demoClips";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), demoClips()],
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
