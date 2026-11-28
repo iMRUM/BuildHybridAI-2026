@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_CAP_LIMITS, setCapLimits } from "../../inference/router/cap";
 import { CloudStopBanner } from "./CloudStopBanner";
 
-const LIMIT = "Daily cloud limit reached on this laptop (500 cloud calls). Cloud checks resume at midnight; on-device checks keep running.";
-const PAUSED = "Cloud AI is paused by the owner. On-device checks keep running.";
+const LIMIT = "Daily cloud limit reached on this laptop (500 cloud calls). Cloud checks resume at midnight; checks on this laptop keep running.";
+const PAUSED = "Cloud AI is paused by the owner. Checks on this laptop keep running.";
 const caps = (allowed: boolean) => ({ canCall: () => allowed });
 
 afterEach(() => {

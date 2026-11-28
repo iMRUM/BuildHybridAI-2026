@@ -41,8 +41,8 @@ describe("NanoPauseBanner", () => {
   it("shows when Nano is unavailable and hides when it is available", async () => {
     const { router } = await makeRouter("unavailable");
     const { unmount } = render(<NanoPauseBanner router={router} />);
-    expect(screen.getByText(/On-device AI isn't ready on this hub/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Download model/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Gemini Nano isn't available on this hub/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Download Gemini Nano/ })).not.toBeInTheDocument();
     unmount();
 
     const ok = await makeRouter("available");
@@ -54,7 +54,7 @@ describe("NanoPauseBanner", () => {
     const { router } = await makeRouter("downloadable");
     const onDownload = vi.fn(async () => {});
     render(<NanoPauseBanner router={router} onDownload={onDownload} />);
-    await userEvent.click(screen.getByRole("button", { name: /Download model/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Download Gemini Nano/ }));
     expect(onDownload).toHaveBeenCalled();
   });
 });
@@ -63,17 +63,16 @@ describe("CloudVisionConsent", () => {
   it("asks before turning cloud vision on, and turns it off", async () => {
     const { router } = await makeRouter("unavailable");
     render(<CloudVisionConsent router={router} />);
-    await userEvent.click(screen.getByRole("button", { name: "Use cloud vision…" }));
+    await userEvent.click(screen.getByRole("button", { name: "Check cameras in the cloud…" }));
     expect(screen.getByText(/at most 1 frame every 10 seconds per camera and 300 frames a day/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(router.consent.get()).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Use cloud vision…" }));
-    await userEvent.click(screen.getByRole("button", { name: "Allow cloud vision" }));
+    await userEvent.click(screen.getByRole("button", { name: "Check cameras in the cloud…" }));
+    await userEvent.click(screen.getByRole("button", { name: "Allow cloud checks" }));
     expect(router.consent.get()).not.toBeNull();
     await settle();
-    expect(screen.getByText("Cloud vision is on")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    await userEvent.click(screen.getByRole("button", { name: "Stop cloud checks" }));
     expect(router.consent.get()).toBeNull();
   });
 });

@@ -36,10 +36,10 @@ export function CloudStopBanner({ caps: given, now = Date.now, tick, deviceCheck
   if (!stop && !framesOut) return null;
   let text: string;
   if (stop === "paused") {
-    text = deviceChecks ? "Cloud AI is paused by the owner. On-device checks keep running." : "Cloud AI is paused by the owner.";
+    text = deviceChecks ? "Cloud AI is paused by the owner. Checks on this laptop keep running." : "Cloud AI is paused by the owner.";
   } else {
     const count = framesOut ? `${capLimits().dailyFrames} cloud frames` : `${capLimits().dailyCalls} cloud calls`;
-    const resume = deviceChecks ? "Cloud checks resume at midnight; on-device checks keep running." : "Cloud checks resume at midnight.";
+    const resume = deviceChecks ? "Cloud checks resume at midnight; checks on this laptop keep running." : "Cloud checks resume at midnight.";
     text = `Daily cloud limit reached on this laptop (${count}). ${resume}`;
   }
   return (

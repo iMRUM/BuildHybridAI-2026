@@ -12,7 +12,10 @@ export function RuleRow({
   uploads,
   onToggle,
   onEdit,
+  cameras = "laptop",
 }: {
+  /** Where camera rules run right now: without Gemini Nano they are paused or checked in the cloud. */
+  cameras?: "laptop" | "cloud" | "paused";
   rule: Rule;
   sources: Source[];
   uploads: SoundDoc[];
@@ -58,6 +61,10 @@ export function RuleRow({
             {rule.modality === "visual" ? <EyeIcon /> : <MicIcon />}
             {rule.modality === "audio" ? (
               <span className="badge where-badge where-cloud">Cloud (sound)</span>
+            ) : cameras === "paused" ? (
+              <span className="badge where-badge where-paused">Paused: no Gemini Nano</span>
+            ) : cameras === "cloud" ? (
+              <span className="badge where-badge where-cloud">In the cloud (no Gemini Nano)</span>
             ) : (
               <>
                 <span className="badge where-badge where-device">On this laptop</span>

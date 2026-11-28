@@ -89,7 +89,7 @@ describe("SourceTile boxes (P72)", () => {
     vi.setSystemTime(30_000);
     rerender(<SourceTile {...props} now={31_000} />);
     expect(container.querySelector(".box-overlay")).toBeNull();
-    expect(screen.getByText(/Boxes come from cloud checks, none yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Outlines come from cloud checks; none yet/)).toBeInTheDocument();
 
     rerender(<SourceTile {...props} now={33_000} boxes={{ boxes: [flame], at: 32_000 }} />);
     expect(container.querySelector(".box-overlay")).not.toBeNull();
@@ -131,37 +131,37 @@ describe("SourceTile boxes (P72)", () => {
 
   it("says boxes come from the cloud when there are none yet", () => {
     tile({ boxesOn: true, boxes: null, nanoPath: true });
-    expect(screen.getByText("Boxes come from cloud checks, none yet (on-device checks don't draw boxes)")).toBeInTheDocument();
+    expect(screen.getByText("Outlines come from cloud checks; none yet (checks on this laptop don't draw them)")).toBeInTheDocument();
   });
 
   it("drops the on-device note off the Nano path", () => {
     tile({ boxesOn: true, boxes: null, nanoPath: false });
-    expect(screen.getByText("Boxes come from cloud checks, none yet")).toBeInTheDocument();
+    expect(screen.getByText("Outlines come from cloud checks; none yet")).toBeInTheDocument();
   });
 
   it("toggles with Show boxes / Hide boxes", () => {
     const onToggleBoxes = vi.fn();
     const { rerender } = tile({ boxesOn: false, onToggleBoxes });
     fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Show boxes" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Outline what the cloud sees" }));
     expect(onToggleBoxes).toHaveBeenCalledWith(true);
     rerender(<SourceTile view={view()} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} boxesOn onToggleBoxes={onToggleBoxes} />);
     fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Hide boxes" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hide outlines" }));
     expect(onToggleBoxes).toHaveBeenLastCalledWith(false);
   });
 
   it("puts the boxes toggle in the tile's ⋯ menu, keeping the footer one line (P75, P78)", () => {
     tile({ boxesOn: false });
-    expect(screen.queryByRole("button", { name: "Show boxes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Outline what the cloud sees" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
-    expect(screen.getByRole("menuitem", { name: "Show boxes" }).closest(".tile-title")).not.toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Outline what the cloud sees" }).closest(".tile-title")).not.toBeNull();
   });
 
   it("has no toggle on audio-only tiles", () => {
     tile({ view: view(["audio"]) });
     fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
-    expect(screen.queryByRole("menuitem", { name: /boxes/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /outline/i })).toBeNull();
   });
 });
 

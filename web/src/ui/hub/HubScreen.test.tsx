@@ -74,10 +74,13 @@ describe("HubScreen", () => {
 
     expect(await screen.findByText("Gemini Nano ready")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
-    expect(screen.queryByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Where it was decided" }));
-    expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
+    // The status strip is always on screen (critique 2026-11-28): the alarm first, the path of light beside it.
+    const strip = screen.getByRole("region", { name: "Home status" });
+    expect(within(strip).getByText("Unattended fire in the Kitchen.")).toBeInTheDocument();
+    expect(within(strip).getByText("Counts appear once the hub is running.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Where it was decided" })).toBeNull();
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    expect(within(container.querySelector('[aria-label="Kitchen cam, Kitchen"]') as HTMLElement).getByRole("button", { name: "Seen it" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Events" })).getByText("On this laptop")).toBeInTheDocument();
     expect(container.querySelector('[aria-label="Kitchen cam, Kitchen"]')).toHaveClass("alert-critical");
     expect(container.querySelector('[aria-label="Garage cam, Kitchen"]')).not.toHaveClass("alert-critical");
@@ -85,6 +88,26 @@ describe("HubScreen", () => {
     expect(screen.queryByRole("heading", { name: "What are you adding?" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "+ Add a camera" }));
     expect(screen.getByRole("heading", { name: "What are you adding?" })).toBeInTheDocument();
+    router.stop();
+  });
+
+  it("an alarm is answered on its tile, with the fire it took over, and one fire is one alarm (critique 2026-11-28)", async () => {
+    const live = src("s1", "Kitchen cam", "idle");
+    const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+    const attended = event({ id: "a", ruleId: "fire-attended", ruleName: "Fire or smoke (people present)", severity: "warning", createdAt: Timestamp.fromMillis(Date.now() - 150_000) });
+    const unattended = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000) });
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => (cb([unattended, attended]), () => {}));
+    const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
+    const ack = vi.fn(async () => {});
+    render(<HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack }} />);
+    const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+    expect(screen.queryByText("Fire or smoke (people present)")).toBeNull();
+    fireEvent.click(within(tile).getByRole("button", { name: "Seen it" }));
+    await waitFor(() => expect(ack).toHaveBeenCalledTimes(2));
+    expect(ack).toHaveBeenCalledWith("u", "seen");
+    expect(ack).toHaveBeenCalledWith("a", "seen");
     router.stop();
   });
 
@@ -100,12 +123,12 @@ describe("HubScreen", () => {
     render(<HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: none as never, watchRules: none as never }} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Camera options" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Show boxes" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Outline what the cloud sees" }));
     await waitFor(() => expect(setBoxes).toHaveBeenLastCalledWith("s1", true));
     expect(localStorage.getItem("hearthguard.boxes.s1")).toBe("1");
-    expect(screen.getByText(/Boxes come from cloud checks, none yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Outlines come from cloud checks; none yet/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Hide boxes" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hide outlines" }));
     await waitFor(() => expect(setBoxes).toHaveBeenLastCalledWith("s1", false));
     base.stop();
     localStorage.clear();
@@ -200,7 +223,8 @@ describe("HubScreen", () => {
     });
     const settings = { unattendedWindowSec: 120, escalateAfterSec: 60 };
     render(<HubScreen deps={{ manager, router, hid: "h1", settings, watchEvents: none as never, watchRules: none as never }} />);
-    expect(await screen.findByText("Couldn't start the hub: rc down")).toBeInTheDocument();
+    expect(await screen.findByText("The hub didn't start.")).toBeInTheDocument();
+    expect(screen.getByText("Reload the page to try again.")).toBeInTheDocument();
     expect(setSettings).toHaveBeenCalledWith(settings);
   });
 
@@ -244,11 +268,11 @@ describe("HubScreen", () => {
         }}
       />,
     );
-    const card = await screen.findByRole("region", { name: "While you were out" });
-    expect(await within(card).findByText(/^1 event while you were out/)).toBeInTheDocument();
+    // No earlier visit in this storage: there was no "while you were out", only the last 24 hours.
+    const card = await screen.findByRole("region", { name: "The last 24 hours" });
+    expect(await within(card).findByText(/^1 event in the last 24 hours/)).toBeInTheDocument();
     expect(within(card).getByText("Written on this laptop")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Where it was decided" }));
-    expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
+    expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on this laptop · 0 in the cloud");
     router.stop();
   });
 
@@ -270,9 +294,12 @@ describe("HubScreen", () => {
       return () => {};
     });
     render(<HubScreen deps={{ manager, router, hid: "h1", canPairPhone: false, watchEvents: none as never, watchRules: none as never }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "+ Add a camera" }));
+    // Said up front on the empty hub, and again beside the disabled choice.
+    expect(await screen.findByText(/Sign in with Google to pair a phone as a camera\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "+ Add a camera" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add a camera" }));
     expect(screen.getByRole("button", { name: /^A phone/ })).toBeDisabled();
-    expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
+    expect(screen.getByText("Sign in with Google to pair a phone.")).toBeInTheDocument();
     router.stop();
   });
 
@@ -297,7 +324,7 @@ describe("HubScreen", () => {
     try {
       render(<HubScreen deps={deps} />);
       await screen.findByText("Gemini Nano ready");
-      expect(screen.getByText("Cloud AI is paused by the owner. On-device checks keep running.")).toBeInTheDocument();
+      expect(screen.getByText("Cloud AI is paused by the owner. Checks on this laptop keep running.")).toBeInTheDocument();
     } finally {
       setCapLimits(DEFAULT_CAP_LIMITS);
     }
@@ -319,7 +346,7 @@ describe("HubScreen", () => {
       cb([]);
       return () => {};
     });
-    const text = "This hub page isn't a secure context (open it at http://localhost), so audio checks, ping and the hub lock won't work.";
+    const text = "This page isn't a secure context (open it at http://localhost), so sound checks, ping and the one-tab lock won't work.";
     const deps = () => ({ manager, router: disconnectedRouter({ probe: async () => ({ state: "available" as const }) }), hid: "h1", watchEvents: none as never, watchRules: none as never });
     const secure = Object.getOwnPropertyDescriptor(window, "isSecureContext");
     try {
@@ -377,7 +404,7 @@ describe("HubScreen sound actions (P12)", () => {
       />,
     );
     const src = { id: "s1", name: "Kitchen cam", room: "Kitchen", kind: "file" as const, modalities: ["video" as const] };
-    await waitFor(() => expect(screen.getByText("Sound on", { exact: false })).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Sound is off/)).toBeNull());
     act(() => router.emitConfirmed({ eventId: "e1", rule: rule({ actions: [{ type: "siren" }] }), source: src, at: 1 }));
     expect(await screen.findByRole("button", { name: "Stop siren" })).toBeInTheDocument();
     act(() => push([event({ id: "e1", ack: { by: "u", at: Timestamp.fromMillis(2), kind: "seen" } })]));
@@ -512,7 +539,8 @@ describe("HubScreen (P41 night watch)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sound" }));
     const menu = screen.getByRole("menu", { name: "Sound" });
     expect(within(menu).getByRole("menuitemcheckbox", { name: "Read critical alerts aloud" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sound" })).toHaveTextContent(/Sound (on|off)/);
+    // The state lives on the status strip; the button only opens the settings (critique 2026-11-28).
+    expect(screen.getByRole("button", { name: "Sound" })).toHaveTextContent("Sound");
     expect(within(menu).getByText(/alarms and (rule )?sounds/i)).toBeInTheDocument();
   });
 
@@ -520,12 +548,11 @@ describe("HubScreen (P41 night watch)", () => {
     const router = scriptedRouter(running(1));
     render(<HubScreen deps={deps(router)} />);
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
-    fireEvent.click(screen.getByRole("button", { name: "Where it was decided" }));
-    expect(screen.getByText(/^1 on-device check ·/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 check on this laptop ·/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Rules" }));
     act(() => router.set(running(2)));
     expect(screen.getByRole("dialog", { name: "Rules" })).toBeInTheDocument();
-    expect(screen.getByText(/^2 on-device checks ·/)).toBeInTheDocument();
+    expect(screen.getByText(/^2 checks on this laptop ·/)).toBeInTheDocument();
     expect(screen.getAllByRole("article")).toHaveLength(2);
   });
 

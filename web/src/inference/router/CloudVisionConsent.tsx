@@ -10,27 +10,24 @@ export function CloudVisionConsent({ router }: { router: Router }) {
 
   if (stats.state === "cloud-vision")
     return (
-      <p className="consent-on">
-        <span>Cloud vision is on</span>{" "}
-        <button type="button" onClick={() => router.consent.revoke()}>
-          Turn off
-        </button>
-      </p>
+      <button type="button" onClick={() => router.consent.revoke()}>
+        Stop cloud checks
+      </button>
     );
 
   if (!asking)
     return (
       <button type="button" onClick={() => setAsking(true)}>
-        Use cloud vision…
+        Check cameras in the cloud…
       </button>
     );
 
   return (
-    <div role="dialog" aria-label="Cloud vision" className="card">
+    <div role="dialog" aria-label="Check cameras in the cloud" className="card consent-card">
       <p>
-        Frames from your cameras will be sent to Google's cloud model to check them, at most 1 frame every{" "}
-        {VISION_INTERVAL_MS / 1000} seconds per camera and {DAILY_CLOUD_FRAMES} frames a day. Sound checks already use
-        the cloud. You can turn this off at any time.
+        Without Gemini Nano, pictures from your cameras go to Gemini in Google's cloud to be checked: at most 1 frame every{" "}
+        {VISION_INTERVAL_MS / 1000} seconds per camera and {DAILY_CLOUD_FRAMES} frames a day. Sounds are already checked in
+        the cloud. You can stop this at any time.
       </p>
       <button
         type="button"
@@ -39,7 +36,7 @@ export function CloudVisionConsent({ router }: { router: Router }) {
           setAsking(false);
         }}
       >
-        Allow cloud vision
+        Allow cloud checks
       </button>{" "}
       <button type="button" onClick={() => setAsking(false)}>
         Not now

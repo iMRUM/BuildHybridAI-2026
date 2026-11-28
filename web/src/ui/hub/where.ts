@@ -7,7 +7,7 @@ const LABEL: Record<TileBadge, string> = {
   "cloud ✓": "Cloud confirmed",
   "cloud ✗": "Cloud said no",
   "cloud ?": "Cloud didn't answer",
-  "cloud vision": "Cloud vision",
+  "cloud vision": "Checked in the cloud",
   "audio · cloud": "Sound checked in the cloud",
 };
 
@@ -17,7 +17,7 @@ const TITLE: Record<TileBadge, string> = {
   "cloud ✓": "The cloud confirmed what the laptop saw.",
   "cloud ✗": "The cloud checked and found no problem.",
   "cloud ?": "The cloud didn't answer, so the laptop's alert went out.",
-  "cloud vision": "Checked in the cloud while cloud vision mode is on.",
+  "cloud vision": "Checked in the cloud, because this Chrome has no Gemini Nano.",
   "audio · cloud": "This sound was checked in the cloud.",
 };
 

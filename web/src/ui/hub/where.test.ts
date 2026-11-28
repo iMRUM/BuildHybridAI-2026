@@ -7,7 +7,7 @@ describe("whereBadge", () => {
     ["cloud ✓", "Cloud confirmed", "cloud"],
     ["cloud ✗", "Cloud said no", "cloud"],
     ["cloud ?", "Cloud didn't answer", "cloud"],
-    ["cloud vision", "Cloud vision", "cloud"],
+    ["cloud vision", "Checked in the cloud", "cloud"],
     ["audio · cloud", "Sound checked in the cloud", "cloud"],
   ] as const)("%s → %s", (badge, label, where) => {
     expect(whereBadge(badge)).toMatchObject({ label, where });
