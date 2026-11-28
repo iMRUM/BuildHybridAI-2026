@@ -8,7 +8,7 @@ import { SignInHint, useSignInHint } from "./SignInHint";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
-import { FirstScreenPicture } from "../ui/art/pictures";
+import { PaintedScreen } from "../ui/shell/PaintedScreen";
 import { useHubTheme } from "../ui/shell/useHubTheme";
 
 type Props = {
@@ -45,11 +45,12 @@ export function SignIn({
   };
 
   return (
-    <main className="container signin">
-      <section className="first-screen">
-        <FirstScreenPicture />
-        <Mark size={64} className="first-mark" />
-        <h1 translate="no">Hearthguard</h1>
+    <main className="signin">
+      <PaintedScreen>
+        <h1 className="painted-title" translate="no">
+          <Mark size={40} />
+          Hearthguard
+        </h1>
         <p className="signin-pitch">
           A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.
         </p>
@@ -68,7 +69,7 @@ export function SignIn({
         )}
         {hint && <SignInHint url={location.href} />}
         <FirstScreenFooter action={demo} />
-      </section>
+      </PaintedScreen>
     </main>
   );
 }

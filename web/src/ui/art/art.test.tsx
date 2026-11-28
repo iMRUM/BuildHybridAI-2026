@@ -46,7 +46,8 @@ describe("generated art (P43)", () => {
     expect(src("hub/EventTimeline.tsx")).toMatch(/art=\{<EmptyEventsArt \/>\}/);
     expect(src("household/JoinScreen.tsx")).toMatch(/<JoinArt \/>/);
     expect(src("shell/ModePicker.tsx")).toMatch(/<FirstScreenPicture className="modes-picture" \/>/);
-    expect(src("../auth/SignIn.tsx")).toMatch(/<FirstScreenPicture \/>/);
+    expect(src("../auth/SignIn.tsx")).toMatch(/<PaintedScreen>/);
+    expect(src("shell/PaintedScreen.tsx")).toMatch(/<FirstScreenPicture className="painted-picture" \/>/);
     expect(src("hub/HubScreen.tsx")).toMatch(/art=\{<EmptyHubPicture \/>\}/);
   });
 

@@ -12,6 +12,7 @@ import {
 } from "../../household/members";
 import { retryHousehold } from "../../household/useHousehold";
 import { Loading } from "../shell/states";
+import { PaintedScreen } from "../shell/PaintedScreen";
 import { Mark } from "../shell/Mark";
 import "./household.css";
 import { JoinArt } from "../art/lineArt";
@@ -95,17 +96,21 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
       }
     };
     return (
-      <section className="join panel">
-        <Mark size={40} />
-        <h1>You're invited to a household</h1>
-        <p>Sign in with Google to see who invited you and accept.</p>
-        <button type="button" className="primary" disabled={signingIn} onClick={onSignIn}>
-          Sign in
+      <PaintedScreen className="join-painted">
+        <h1 className="painted-title">
+          <Mark size={32} />
+          You're invited to a household
+        </h1>
+        <p className="signin-pitch">
+          As a backup contact you'll get a critical alert — a fire, a fall — if nobody at home answers it in time.
+        </p>
+        <button type="button" className="primary block" disabled={signingIn} onClick={onSignIn}>
+          Sign in with Google to accept
         </button>
         {signInError && <p role="alert" className="banner error">{signInError}</p>}
         {/* An invitee signs in as themselves: the owner's hub QR would sign them in as the owner. */}
         {hint && <SignInHint url={location.href} qr={false} />}
-      </section>
+      </PaintedScreen>
     );
   }
 

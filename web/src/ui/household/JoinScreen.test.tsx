@@ -37,14 +37,15 @@ describe("JoinScreen", () => {
   it("asks an anonymous user to sign in without previewing", () => {
     const { preview } = setup({ anonymous: true });
     expect(screen.getByRole("heading", { level: 1, name: "You're invited to a household" })).toBeTruthy();
-    expect(screen.getByText("Sign in with Google to see who invited you and accept.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByText(/backup contact/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in with Google to accept" })).toBeTruthy();
+    expect(document.querySelector(".painted")).not.toBeNull();
     expect(preview).not.toHaveBeenCalled();
   });
 
   it("signs a guest in with Google in place instead of bouncing through /signin", async () => {
     const { signInWithGoogle, navigate } = setup({ anonymous: true });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in with Google to accept" }));
     await waitFor(() => expect(signInWithGoogle).toHaveBeenCalledTimes(1));
     expect(navigate).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -52,14 +53,14 @@ describe("JoinScreen", () => {
 
   it("shows an inline sentence when the guest's Google sign-in fails", async () => {
     setup({ anonymous: true, signInWithGoogle: vi.fn(async () => Promise.reject({ code: "auth/popup-closed-by-user" })) });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in with Google to accept" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The sign-in window was closed before finishing.");
-    expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Sign in with Google to accept" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("suggests Incognito, not the hub QR, when the popup closes without signing in (P54)", async () => {
     setup({ anonymous: true, signInWithGoogle: vi.fn(async () => Promise.reject({ code: "auth/popup-closed-by-user" })) });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in with Google to accept" }));
     expect(await screen.findByText(/Open this page in an Incognito tab\./)).toBeTruthy();
     expect(screen.queryByText(/pairing QR/)).toBeNull();
   });

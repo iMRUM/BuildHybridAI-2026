@@ -26,6 +26,14 @@ describe("SignIn", () => {
     renderSignIn(null);
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
+  it("sits on the full painting with its name and both buttons (P78)", () => {
+    renderSignIn(null);
+    const painted = document.querySelector(".painted");
+    expect(painted).not.toBeNull();
+    expect(painted).toContainElement(screen.getByRole("heading", { level: 1, name: "Hearthguard" }));
+    expect(painted).toContainElement(screen.getByRole("button", { name: "Sign in with Google" }));
+    expect(painted).toContainElement(screen.getByRole("button", { name: "Continue as guest" }));
+  });
   it("shows no alert without one", () => {
     renderSignIn(null);
     expect(screen.queryByRole("alert")).toBeNull();
