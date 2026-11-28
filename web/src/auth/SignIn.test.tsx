@@ -79,4 +79,17 @@ describe("SignIn", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/demo/i);
   });
+
+  it("turns sound on with the demo click, so the hub's alarms can play (P14)", async () => {
+    let unlocked = 0;
+    render(
+      <AuthProvider value={{ user: null, loading: false }}>
+        <MemoryRouter initialEntries={["/signin"]}>
+          <SignIn signInGoogle={async () => {}} startDemo={async () => {}} unlockSound={() => void unlocked++} />
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
+    expect(unlocked).toBe(1);
+  });
 });

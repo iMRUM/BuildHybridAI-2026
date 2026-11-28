@@ -6,6 +6,7 @@ import { SignInHint, useSignInHint } from "./SignInHint";
 import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter } from "../ui/shell/FirstScreenFooter";
+import { sharedPlayer } from "../actions/player";
 import { demoErrorMessage, startDemo as defaultStartDemo, useDemoRunning } from "../demo/useDemo";
 import { PaintedScreen } from "../ui/shell/PaintedScreen";
 import { useHubTheme } from "../ui/shell/useHubTheme";
@@ -14,11 +15,14 @@ type Props = {
   signInGoogle?: () => Promise<unknown>;
   /** P14: signs in a guest and seeds their demo household (tests pass a fake). */
   startDemo?: (restart: boolean) => Promise<void>;
+  /** Runs inside the demo click (a user gesture), so the hub can play alarms without another click. */
+  unlockSound?: () => void;
 };
 
 export function SignIn({
   signInGoogle = signInWithGoogle,
   startDemo = defaultStartDemo,
+  unlockSound = () => void sharedPlayer().unlock().catch(() => {}),
 }: Props) {
   const { user, loading, codeError } = useAuth();
   const [params] = useSearchParams();
@@ -46,6 +50,7 @@ export function SignIn({
   };
 
   const tryDemo = async () => {
+    unlockSound();
     setDemoBusy(true);
     setError(null);
     try {
