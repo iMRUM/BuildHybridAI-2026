@@ -7,7 +7,7 @@ import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter } from "../ui/shell/FirstScreenFooter";
 import { sharedPlayer } from "../actions/player";
-import { demoErrorMessage, startDemo as defaultStartDemo, useDemoRunning } from "../demo/useDemo";
+import { clearDemoError, demoErrorMessage, startDemo as defaultStartDemo, useDemoError, useDemoRunning } from "../demo/useDemo";
 import { PaintedScreen } from "../ui/shell/PaintedScreen";
 import { useHubTheme } from "../ui/shell/useHubTheme";
 
@@ -32,14 +32,17 @@ export function SignIn({
   const navigate = useNavigate();
   // A guest exists before their demo household is seeded: wait, or the hub opens empty.
   const demoRunning = useDemoRunning();
+  // A failed demo can leave a signed-in guest with a half-seeded household: stay and say why.
+  const demoFailed = useDemoError();
   const [demoBusy, setDemoBusy] = useState(false);
   useHubTheme();
 
-  if (!loading && user && !demoBusy && !demoRunning) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
+  if (!loading && user && !demoBusy && !demoRunning && !demoFailed) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
+    clearDemoError();
     try {
       await fn();
     } catch (e) {
@@ -80,9 +83,9 @@ export function SignIn({
             Sign in with Google
           </button>
         </div>
-        {(error ?? codeError) && (
+        {(error ?? demoFailed ?? codeError) && (
           <p role="alert" className="banner error">
-            {error ?? codeError}
+            {error ?? demoFailed ?? codeError}
           </p>
         )}
         {hint && <SignInHint url={location.href} />}

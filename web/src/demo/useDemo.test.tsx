@@ -4,9 +4,21 @@ import { describe, expect, it } from "vitest";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "../auth/AuthProvider";
 import { DemoModePicker } from "./DemoModePicker";
-import { startDemo } from "./useDemo";
+import { clearDemoError, demoError, startDemo } from "./useDemo";
 
 describe("startDemo", () => {
+  it("remembers why a restart failed after the picker is gone, until the next try (P14 review)", async () => {
+    const deps = {
+      signIn: async () => Promise.reject(new Error("offline")),
+      signOut: async () => {},
+      seed: async () => {},
+    };
+    await expect(startDemo(true, deps)).rejects.toThrow("offline");
+    expect(demoError()).toMatch(/Couldn't start the demo \(offline\)/);
+    clearDemoError();
+    expect(demoError()).toBeNull();
+  });
+
   it("signs in as a guest and seeds that guest's household", async () => {
     const calls: string[] = [];
     await startDemo(false, {

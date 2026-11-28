@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "./AuthProvider";
 import { SignIn } from "./SignIn";
+import { startDemo } from "../demo/useDemo";
 
 function renderSignIn(codeError: string | null) {
   render(
@@ -91,5 +92,34 @@ describe("SignIn", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
     expect(unlocked).toBe(1);
+  });
+
+  it("keeps a seed failure on screen even though the guest is already signed in (P14 review)", async () => {
+    function Harness({ user }: { user: User | null }) {
+      return (
+        <AuthProvider value={{ user, loading: false }}>
+          <MemoryRouter initialEntries={["/signin"]}>
+            <Routes>
+              <Route
+                path="/signin"
+                element={<SignIn signInGoogle={async () => {}} startDemo={() => startDemo(false, failingSeed)} unlockSound={() => {}} />}
+              />
+              <Route path="/" element={<p>picker</p>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      );
+    }
+    const failingSeed = {
+      signIn: async () => ({ uid: "g1", isAnonymous: true }),
+      signOut: async () => {},
+      seed: async () => Promise.reject(new Error("permission-denied")),
+    };
+    const { rerender } = render(<Harness user={null} />);
+    await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
+    rerender(<Harness user={{ uid: "g1", isAnonymous: true } as User} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't start the demo/);
+    expect(screen.queryByText("picker")).toBeNull();
+    expect(screen.getByRole("button", { name: "Try the demo" })).toBeEnabled();
   });
 });
