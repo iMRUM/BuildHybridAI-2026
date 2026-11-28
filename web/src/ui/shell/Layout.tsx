@@ -7,6 +7,8 @@ import { retryHousehold, useHousehold, type HouseholdState } from "../../househo
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 import { Mark } from "./Mark";
 import { useHubTheme } from "./useHubTheme";
+import { Menu, MenuItem, MenuLink } from "./Menu";
+import { HeaderSlot, HeaderSlotProvider } from "./HeaderSlot";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
@@ -31,7 +33,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
 
   return (
-    <>
+    <HeaderSlotProvider>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -40,22 +42,21 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
           <Mark />
           Hearthguard
         </Link>
-        <span className="header-status">
-          <span
-            className={`pill small ${household.status === "error" ? "error" : "muted"}`}
-            title={household.status === "error" ? household.message : undefined}
-          >
-            {householdText(household)}
+        {household.status === "error" && (
+          <span className="header-status">
+            <span className="pill small error" title={household.message}>
+              {householdText(household)}
+            </span>
+            <button onClick={retryHousehold}>Retry</button>
           </span>
-          {household.status === "error" && <button onClick={retryHousehold}>Retry</button>}
-        </span>
+        )}
+        <HeaderSlot />
         <span className="spacer" />
-        <nav className="header-account" aria-label="Account">
-          <span className="header-who">{who}</span>
-          {user && !user.isAnonymous && <Link to="/household">Household</Link>}
-          {pathname !== "/" && <Link to="/">Switch mode</Link>}
-          <button onClick={() => void handleSignOut()}>Sign out</button>
-        </nav>
+        <Menu label="Account" buttonLabel={<><span className="header-who">{who}</span> ▾</>}>
+          {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
+          {pathname !== "/" && <MenuLink to="/">Switch mode</MenuLink>}
+          <MenuItem onSelect={() => void handleSignOut()}>Sign out</MenuItem>
+        </Menu>
       </header>
       {signOutFailed && (
         <p role="alert" className="banner error header-banner">
@@ -65,6 +66,6 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
       <main id="main" tabIndex={-1} className="container">
         <Outlet />
       </main>
-    </>
+    </HeaderSlotProvider>
   );
 }

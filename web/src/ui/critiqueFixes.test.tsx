@@ -8,13 +8,13 @@ const read = (p: string) => readFileSync(`${process.cwd()}/src/${p}`, "utf8");
 const styles = read("styles.css");
 
 describe("critique fixes (P43)", () => {
-  it("phone header: Switch mode and Sign out are 44 px targets", () => {
+  it("phone header: the account menu button and its items are 44 px targets (P78)", () => {
     const phone = styles.match(/@media \(max-width: 480px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-    expect(phone).toMatch(/\.header-account a,\s*\.header-account button\s*\{[^}]*min-height:\s*44px/);
+    expect(phone).toMatch(/\.menu-button,\s*\.menu-item\s*\{[^}]*min-height:\s*44px/);
   });
 
   it("the mode picker hides its own Switch mode link", () => {
-    expect(read("ui/shell/Layout.tsx")).toMatch(/pathname !== "\/" && <Link to="\/">Switch mode<\/Link>/);
+    expect(read("ui/shell/Layout.tsx")).toMatch(/pathname !== "\/" && <MenuLink to="\/">Switch mode<\/MenuLink>/);
   });
 
   it("empty states are a quiet solid card, not a dashed drop zone", () => {

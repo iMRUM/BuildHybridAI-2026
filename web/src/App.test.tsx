@@ -181,15 +181,38 @@ describe("header", () => {
   it("reports a failed sign-out, keeps the user, and clears it on the next try", async () => {
     vi.mocked(signOut).mockRejectedValueOnce(new Error("offline"));
     render(tree("/hub", { user: user(), loading: false }));
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Couldn't sign out. Check your connection and try again.");
     // A banner under the header, not squeezed into its flex row.
     expect(screen.getByRole("banner")).not.toContainElement(alert);
-    expect(screen.getByText("Ada")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(screen.getByRole("button", { name: "Account" })).toHaveTextContent("Ada");
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(/Couldn't sign out/)).not.toBeInTheDocument();
+  });
+
+  it("a guest's account menu has Switch mode and Sign out, no Household (P78)", async () => {
+    render(tree("/alerts", { user: user("g1", true), loading: false }));
+    const account = screen.getByRole("button", { name: "Account" });
+    expect(account).toHaveTextContent("Guest");
+    await userEvent.click(account);
+    expect(screen.getByRole("menuitem", { name: "Switch mode" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Household" })).toBeNull();
+  });
+
+  it("a Google user's account menu has Household (P78)", async () => {
+    render(tree("/alerts", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(screen.getByRole("menuitem", { name: "Household" })).toBeInTheDocument();
+  });
+
+  it("no household pill once the household is ready (P78)", () => {
+    render(tree("/alerts", { user: user(), loading: false }));
+    expect(screen.queryByText("Household ready")).toBeNull();
   });
 
   it("shows the Hearthguard mark and an icon card per mode", () => {

@@ -277,8 +277,7 @@ a.card:hover { border-color: var(--accent-line); }
 .header button, .header .button { padding: 0.4rem 0.75rem; min-height: 36px; }
 .header .pill { background: var(--soft); border-color: transparent; }
 .header .pill.error { background: var(--error-bg); border-color: var(--crit-line); color: var(--crit-text); }
-.header-account a { color: var(--muted); text-underline-offset: 3px; }
-.header-account a:hover { color: var(--fg); }
+.header-slot { display: contents; }
 .header-banner { margin: var(--s2) var(--s4) 0; }
 .brand {
   display: inline-flex; align-items: center; gap: var(--s2); text-decoration: none;
@@ -315,20 +314,39 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
 }
 
 .header-status { display: inline-flex; align-items: center; gap: var(--s2); min-width: 0; }
-.header-account { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
-.header-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-who { display: inline-block; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
-/* Phones: brand on the first row, account controls on the second (the name gives way first),
-   and a household error on its own row with its text wrapping. "Household ready" hides; an error never does. */
+/* Menus (P78): account, Sound, a tile's or a member's ⋯. A list under its button; quick and quiet. */
+.menu { position: relative; display: inline-flex; }
+.menu-list {
+  position: absolute; top: calc(100% + var(--s1)); z-index: 30; min-width: 12rem;
+  display: flex; flex-direction: column; padding: var(--s1);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  animation: menu-in var(--dur-fast) var(--ease-out);
+}
+.menu-end { right: 0; }
+.menu-start { left: 0; }
+.menu-item {
+  display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 36px; padding: var(--s2) var(--s3);
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg); text-align: left; text-decoration: none;
+  font: inherit; cursor: pointer;
+}
+.menu-item:hover, .menu-item:focus-visible { background: var(--soft); }
+.menu-item.danger { color: var(--crit-text); }
+.menu-row { padding: var(--s2) var(--s3); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .menu-list { animation: none; } }
+
+/* Phones: one row — brand, then the account menu (the name gives way first). A household error takes its
+   own row with its text wrapping. */
 @media (max-width: 480px) {
-  .header { gap: var(--s2); padding: var(--s2) var(--s3); }
-  .header .pill.muted { display: none; }
+  .header { gap: var(--s2); padding: var(--s2) var(--s3); flex-wrap: wrap; }
   .header .brand { flex: 1; }
   .header .spacer { display: none; }
-  .header-account { flex-basis: 100%; gap: var(--s3); }
-  .header-who { flex: 1; }
-  /* P43 critique: 44 px phone targets for the account controls. */
-  .header-account a, .header-account button { min-height: 44px; display: inline-flex; align-items: center; }
+  .header-who { max-width: 7rem; }
+  /* P43 critique, P78: 44 px phone targets for the account menu. */
+  .menu-button, .menu-item { min-height: 44px; display: inline-flex; align-items: center; }
   .header-status:has(.pill.error) { order: 3; flex-basis: 100%; }
   .header .pill.error { white-space: normal; border-radius: var(--r-sm); flex: 1; }
   .container { padding: var(--s4) var(--s3); }
