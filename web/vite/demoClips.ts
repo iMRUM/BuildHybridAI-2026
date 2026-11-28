@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
-import { DEMO_CLIPS } from "../src/demo/catalog";
+import { DEMO_CLIPS } from "../src/demo/catalog.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TYPES: Record<string, string> = { mp4: "video/mp4", mp3: "audio/mpeg" };
