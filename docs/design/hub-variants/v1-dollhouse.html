@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub variant 1: Dollhouse</title>
+<link rel="stylesheet" href="_fonts.css">
+<style>
+/* Variant 1, Dollhouse. The home is a house you look into at night: rooms are lit windows in its
+   front, the one on fire burns. Indigo night, painted sky, Bricolage Grotesque (condensed, heavy)
+   over Atkinson. Layout: painted hero with the verdict, a facade of windows, a log book beside it. */
+:root {
+  --bg: #0f1226; --wall: #1a2040; --wall-2: #151a36; --frame: #323b72; --card: #1a2040; --soft: #232b55;
+  --line: #2c3566; --fg: #f4ecdc; --muted: #b3b9d9; --lamp: #ffc46b; --lamp-ink: #1c1306;
+  --device: #62e6cd; --device-bg: #0f3a3a; --cloud: #a3bcff; --cloud-bg: #1d2a5c;
+  --crit: #d93a22; --crit-fg: #fff6ee; --crit-text: #ff8f72; --warn: #ffd166;
+  --head: "Bricolage Grotesque", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.5 var(--body); min-height: 100vh; }
+::selection { background: var(--lamp); color: var(--lamp-ink); }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+a, button { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3 { font-family: var(--head); margin: 0; text-wrap: balance; }
+
+.bar { display: flex; align-items: center; gap: 14px; padding: 14px 40px; position: relative; z-index: 3; }
+.bar .brand { font: 700 24px/1 var(--head); font-stretch: 85%; letter-spacing: -0.01em; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(15,18,38,.72); border: 1px solid var(--line); font-size: 14px; }
+.chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--device); box-shadow: 0 0 10px 1px rgba(98,230,205,.6); }
+.sp { flex: 1; }
+.btn { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--frame); background: rgba(15,18,38,.6); font-weight: 700; transition: transform .16s cubic-bezier(.2,.8,.2,1), background .16s; }
+.btn:hover { background: var(--soft); transform: translateY(-1px); }
+.btn.primary { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+.btn.primary:hover { background: #ffd48f; }
+
+/* hero: the painting is the sky; the verdict sits in the dark left of it */
+.hero { position: relative; margin-top: -78px; padding: 118px 40px 0; min-height: 430px; isolation: isolate;
+  background: linear-gradient(90deg, var(--bg) 0%, rgba(15,18,38,.88) 34%, rgba(15,18,38,0) 66%), linear-gradient(0deg, var(--bg) 0%, rgba(15,18,38,0) 30%),
+    url("../../../assets/generated/hub-variants/hubv-dollhouse-a.webp") center 62% / cover no-repeat; }
+.hero .say { max-width: 640px; }
+.hero h1 { font-size: 76px; line-height: .96; font-weight: 800; font-stretch: 80%; letter-spacing: -0.02em; }
+.hero h1 em { font-style: normal; color: var(--crit-text); }
+.hero p.lede { margin: 18px 0 0; font-size: 19px; color: var(--muted); max-width: 46ch; }
+.hero p.lede strong { color: var(--fg); }
+.hero .acts { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.btn.stop { border-color: var(--crit); color: var(--crit-text); }
+
+/* path of light, told as one sentence the house says */
+.path { position: absolute; right: 40px; bottom: 28px; width: 430px; padding: 18px 22px; border-radius: 20px; background: rgba(15,18,38,.82); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+.path ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.path li { display: grid; grid-template-columns: 76px 1fr; align-items: baseline; gap: 12px; font-size: 15px; color: var(--muted); }
+.path li b { font: 800 34px/1 var(--head); font-stretch: 85%; font-variant-numeric: tabular-nums; text-align: right; }
+.path .d b { color: var(--device); } .path .c b { color: var(--cloud); } .path .o b { color: var(--fg); }
+.path .d span, .path .c span { color: var(--fg); }
+.path li:nth-child(2) b { opacity: .95; }
+.path .meta { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+
+/* the house */
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 36px; padding: 0 40px 56px; align-items: start; }
+.roof { position: relative; height: 98px; margin: 0 -10px -2px; background: #2a3166; clip-path: polygon(0 100%, 7% 22%, 50% 0, 93% 22%, 100% 100%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; gap: 18px; }
+.roof h2 { font-size: 26px; font-weight: 700; font-stretch: 88%; }
+.facade { background:
+    repeating-linear-gradient(180deg, transparent 0 46px, rgba(0,0,0,.22) 46px 48px), var(--wall);
+  border-radius: 0 0 22px 22px; padding: 30px 34px 34px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 28px 30px; border: 1px solid var(--line); border-top: 0; }
+.room { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.win { position: relative; border: 9px solid var(--frame); border-radius: 34px 34px 8px 8px; overflow: hidden; aspect-ratio: 16 / 10; background: #120d0a; box-shadow: 0 10px 22px rgba(4,6,18,.5); }
+.win .scene, .win .scene svg { width: 100%; height: 100%; display: block; }
+.win .name { position: absolute; left: 14px; top: 10px; font: 700 14px/1 var(--head); padding: 5px 10px; border-radius: 999px; background: rgba(15,18,38,.82); }
+.sill { height: 12px; margin: -4px -6px 0; border-radius: 4px; background: var(--frame); box-shadow: 0 6px 10px rgba(4,6,18,.4); }
+.room .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.room .verdict { font: 700 22px/1.15 var(--head); font-stretch: 90%; }
+.room .sub { color: var(--muted); font-size: 15px; width: 100%; }
+.where { font-size: 13px; font-weight: 700; padding: 3px 11px; border-radius: 999px; white-space: nowrap; }
+.where.device { background: var(--device-bg); color: var(--device); } .where.cloud { background: var(--cloud-bg); color: var(--cloud); }
+.room.up { /* upstairs rooms are lit softly: awake only for the one just checked */ }
+.room.awake .win { border-color: #6b5a30; box-shadow: 0 10px 26px rgba(255,196,107,.28); }
+.room.alarm { grid-row: span 2; }
+.room.alarm .win { border-color: var(--crit); aspect-ratio: 16 / 14; box-shadow: 0 12px 34px rgba(217,58,34,.5); }
+.room.alarm .verdict { color: var(--crit-text); font-size: 30px; }
+.room.alarm .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.room.alarm .btn { min-height: 52px; }
+.btn.crit { background: var(--crit); color: var(--crit-fg); border-color: var(--crit); }
+.btn.crit:hover { background: #ee4a30; }
+
+/* log book hangs beside the house */
+.side { display: grid; gap: 22px; margin-top: 98px; }
+.book { background: #f1e6cf; color: #2a1d12; border-radius: 6px 20px 20px 6px; padding: 24px 24px 18px 30px; position: relative; box-shadow: 0 14px 30px rgba(4,6,18,.5); }
+.book::before { content: ""; position: absolute; left: 12px; top: 18px; bottom: 18px; border-left: 2px dotted #b49a70; }
+.book h2 { font-size: 28px; font-weight: 800; font-stretch: 85%; margin-bottom: 8px; }
+.book ul { list-style: none; margin: 0; padding: 0; }
+.book li { padding: 12px 0; border-top: 1px solid #d7c6a3; display: grid; gap: 3px; }
+.book li:first-child { border-top: 0; }
+.book .t { font-size: 13.5px; color: #6a5638; font-variant-numeric: tabular-nums; }
+.book .what { font-weight: 700; font-size: 17px; }
+.book .what.crit { color: #a6240f; }
+.book .where.device { background: #cdeee6; color: #0b5c52; } .book .where.cloud { background: #d9e3fb; color: #1f469c; }
+.book .where { justify-self: start; }
+.out { background: var(--wall-2); border: 1px solid var(--line); border-radius: 20px; padding: 22px 24px; }
+.out h2 { font-size: 24px; font-weight: 800; font-stretch: 85%; }
+.out p { color: var(--muted); margin: 8px 0 12px; }
+@media (max-width: 1180px) { .wrap { grid-template-columns: 1fr; } .side { margin-top: 0; } .path { position: static; margin: 24px 0 0; width: auto; } .hero h1 { font-size: 56px; } .facade { grid-template-columns: 1fr; } .room.alarm { grid-row: auto; } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M12.6 8.2a3.4 3.4 0 0 1 6.8 0" stroke="#ffc46b" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M11 8.5h10l1.6 2.5H9.4Z" fill="#ffc46b"/><rect x="8.5" y="11" width="15" height="15.5" rx="4.5" fill="none" stroke="#ffc46b" stroke-width="2.4"/><path d="M10.5 28.6h11" stroke="#ffc46b" stroke-width="2.4" stroke-linecap="round"/><path d="M16 13.8c2.3 2 3.4 3.7 3.4 5.6a3.4 3.4 0 0 1-6.8 0c0-1.2.5-2.3 1.3-3.1.2.9.7 1.5 1.3 1.8-.2-1.6.1-3 .8-4.3Z" fill="#ffd27a"/></svg>
+  <span class="brand">Hearthguard</span><span class="chip">Maple Street home</span><span class="sp"></span>
+  <span class="chip"><span class="dot"></span>Gemini Nano ready</span><button class="btn">Rules</button><button class="btn">Sign out</button>
+</header>
+
+<section class="hero" aria-labelledby="say">
+  <div class="say">
+    <h1 id="say">The kitchen <em>needs you.</em></h1>
+    <p class="lede"><strong>Unattended fire.</strong> Smoke by the stove and nobody in the room for 6 minutes. The cloud agrees (91%). Dana is told in 0:42 if you don't answer.</p>
+    <div class="acts"><button class="btn primary">Seen it</button><button class="btn">False alarm</button><button class="btn stop">Stop siren</button></div>
+  </div>
+  <aside class="path" aria-label="Where checks were decided">
+    <ol>
+      <li class="d"><b>1,284</b><span>checks stayed on this laptop</span></li>
+      <li class="c"><b>6</b><span>were confirmed in the cloud</span></li>
+      <li class="o"><b>4</b><span>frames left the home, each with a reason</span></li>
+    </ol>
+    <p class="meta">2 sound clips checked in the cloud · on-device 1.4 s median, cloud 3.1 s median</p>
+  </aside>
+</section>
+
+<main class="wrap">
+  <section aria-label="Cameras and mics">
+    <div class="roof"><h2>Cameras and mics</h2><button class="btn" style="min-height:38px;padding:0 16px">+ Add a camera</button></div>
+    <div class="facade">
+      <article class="room alarm"><div class="win"><div class="scene" data-scene="kitchen"></div><span class="name">Kitchen</span></div><div class="sill"></div>
+        <div class="meta"><span class="verdict">Unattended fire</span><span class="where cloud">Cloud confirmed</span><span class="sub">On-device: match 82% · Cloud: confirmed 91%</span></div>
+        <div class="acts"><button class="btn crit">Seen it</button><button class="btn">False alarm</button></div></article>
+      <article class="room awake up"><div class="win"><div class="scene" data-scene="living"></div><span class="name">Living room</span></div><div class="sill"></div>
+        <div class="meta"><span class="verdict">All quiet</span><span class="where device">On this laptop</span><span class="sub">Last checked 22:04</span></div></article>
+      <article class="room up"><div class="win"><div class="scene" data-scene="nursery"></div><span class="name">Nursery</span></div><div class="sill"></div>
+        <div class="meta"><span class="verdict">Baby crying</span><span class="where cloud">Cloud confirmed</span><span class="sub">Sound checked in the cloud</span></div></article>
+      <article class="room" style="grid-column: 1 / -1"><div class="win" style="aspect-ratio: 16 / 6"><div class="scene" data-scene="counter"></div><span class="name">Kitchen counter</span></div><div class="sill"></div>
+        <div class="meta"><span class="verdict">Cat on the counter</span><span class="where device">On this laptop</span><span class="sub">Played “bark” on this camera</span></div></article>
+    </div>
+  </section>
+  <aside class="side">
+    <section class="book"><h2>Events</h2>
+      <ul>
+        <li><span class="t">22:02 · Kitchen</span><span class="what crit">Unattended fire</span><span class="where cloud">Cloud confirmed</span></li>
+        <li><span class="t">21:40 · Kitchen counter</span><span class="what">Cat on the counter → bark</span><span class="where device">On this laptop</span></li>
+        <li><span class="t">20:15 · Nursery</span><span class="what">Baby crying</span><span class="where cloud">Cloud confirmed</span></li>
+        <li><span class="t">19:02 · Living room</span><span class="what">Nobody fell. Rejected on-device.</span><span class="where device">On this laptop</span></li>
+      </ul></section>
+    <section class="out"><h2>While you were out</h2><p>Quiet afternoon. The cat was on the counter twice and left after the bark. One fire alert at 22:02, confirmed in the cloud.</p><span class="where device">On this laptop</span></section>
+  </aside>
+</main>
+<script src="_scenes.js"></script>
+</body>
+</html>

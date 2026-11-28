@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub variant 2: Evening paper</title>
+<link rel="stylesheet" href="_fonts.css">
+<style>
+/* Variant 2, Evening paper. The home reports to you like a small-town paper: one headline, the day's
+   photographs with captions, a log in ruled columns. Light, ink on cream paper, Newsreader (display
+   italics) over Atkinson, one vermilion that only ever means danger. Read at a kitchen table. */
+:root {
+  --paper: #f3ebd8; --paper-2: #ebe1c9; --ink: #1c1814; --muted: #5e5445; --rule: #1c1814; --hair: #cdbf9f;
+  --device: #0a6a5e; --device-bg: #d3ece5; --cloud: #214aa8; --cloud-bg: #dbe3f7;
+  --crit: #b8281b; --crit-fg: #fff6ee; --warn: #8a4a05;
+  --head: "Newsreader", Georgia, serif; --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+body { background: var(--paper); color: var(--ink); font: 400 17px/1.5 var(--body); }
+::selection { background: var(--ink); color: var(--paper); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--head); margin: 0; text-wrap: balance; }
+.sheet { max-width: 1360px; margin: 0 auto; padding: 0 40px 56px; }
+
+.topline { display: flex; align-items: center; gap: 18px; padding: 12px 0; font-size: 14.5px; border-bottom: 1px solid var(--rule); }
+.topline .sp { flex: 1; }
+.topline .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--device); margin-right: 8px; }
+.link { background: none; border: 0; padding: 10px 4px; min-height: 44px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.masthead { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 5px double var(--rule); min-height: 210px;
+  background: #f0dfbe url("../../../assets/generated/hub-variants/hubv-paper-a.webp") right center / auto 118% no-repeat; padding: 8px 28px 14px; }
+.masthead h1 { font-size: 116px; line-height: .92; font-weight: 500; font-style: italic; letter-spacing: -0.03em; font-variation-settings: "opsz" 72; display: flex; align-items: center; gap: 22px; }
+.masthead .date { font-size: 15px; color: var(--muted); margin: 6px 0 0 4px; }
+
+.lead { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 40px; padding-top: 26px; }
+.lead h2 { grid-column: 1 / -1; font-size: 96px; line-height: .98; font-weight: 700; letter-spacing: -0.03em; font-variation-settings: "opsz" 72; max-width: 22ch; }
+.lead h2 em { font-style: italic; font-weight: 500; color: var(--crit); }
+.deck { grid-column: 1 / -1; font: 400 24px/1.35 var(--head); color: var(--muted); margin: 14px 0 22px; max-width: 52ch; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+
+figure { margin: 0; }
+.photo { border: 1px solid var(--ink); background: #120d0a; position: relative; }
+.photo .scene, .photo .scene svg { display: block; width: 100%; height: 100%; }
+.photo.big { aspect-ratio: 16 / 9; border: 3px solid var(--crit); }
+figcaption { font-size: 15.5px; color: var(--muted); margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+figcaption b { color: var(--ink); font-family: var(--head); font-size: 22px; font-weight: 700; }
+.where { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+.where.device { color: var(--device); background: var(--device-bg); } .where.cloud { color: var(--cloud); background: var(--cloud-bg); }
+.acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.btn { min-height: 52px; padding: 0 26px; border: 2px solid var(--ink); background: transparent; font-weight: 700; font-size: 17px; border-radius: 2px; transition: background .15s, color .15s; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.btn.primary { background: var(--ink); color: var(--paper); } .btn.primary:hover { background: var(--crit); border-color: var(--crit); }
+.btn.crit { border-color: var(--crit); color: var(--crit); }
+.small-btn { min-height: 44px; padding: 0 16px; font-size: 15px; }
+
+.also { border-left: 1px solid var(--rule); padding-left: 40px; display: grid; align-content: start; gap: 0; }
+.also h3 { font-size: 30px; font-weight: 700; padding-bottom: 8px; border-bottom: 3px solid var(--ink); margin-bottom: 4px; }
+.story { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.story .photo { aspect-ratio: 4 / 3; } .story:last-child { border-bottom: 0; }
+.story h4 { font: 700 23px/1.15 var(--head); margin: 0 0 4px; }
+.story p { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+
+.cols { display: grid; grid-template-columns: 5fr 4fr 3fr; gap: 0; margin-top: 30px; border-top: 3px solid var(--ink); }
+.cols > section { padding: 18px 32px 0 0; } .cols > section + section { padding-left: 32px; border-left: 1px solid var(--rule); }
+.cols h3 { font-size: 30px; font-weight: 700; margin-bottom: 14px; }
+.figure-path { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 18px; align-items: start; }
+.figure-path .bar { display: block; height: 18px; border-radius: 1px; margin-bottom: 10px; }
+.figure-path .d .bar { background: var(--device); width: 100%; } .figure-path .c .bar { background: var(--cloud); width: 48%; } .figure-path .o .bar { background: var(--ink); width: 14%; }
+.figure-path b { display: block; font: 700 46px/1 var(--head); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.02em; }
+.figure-path .d b { color: var(--device); } .figure-path .c b { color: var(--cloud); }
+.figure-path span { font-size: 15px; color: var(--muted); display: block; margin-top: 4px; }
+.cols .fine { font-size: 14.5px; color: var(--muted); margin: 18px 0 0; }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.log .t { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14.5px; padding-top: 2px; }
+.log .what { font-weight: 700; } .log .what.crit { color: var(--crit); }
+.log .room { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
+.quote { font: italic 400 24px/1.35 var(--head); }
+.quote cite { display: block; font: 400 14.5px/1.4 var(--body); font-style: normal; color: var(--muted); margin-top: 12px; }
+@media (max-width: 1100px) { .lead { grid-template-columns: 1fr; } .also { border-left: 0; padding-left: 0; margin-top: 28px; } .cols { grid-template-columns: 1fr; } .cols > section + section { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); margin-top: 20px; } .lead h2 { font-size: 54px; } .masthead h1 { font-size: 72px; } }
+@media (max-width: 700px) { .masthead { background-image: none; padding: 8px 16px 14px; } .masthead h1 { font-size: 48px; } .masthead h1 svg { width: 44px; height: 44px; } .topline { flex-wrap: wrap; gap: 4px 14px; } .sheet { padding: 0 16px 40px; } .lead h2 { font-size: 44px; } .story { grid-template-columns: 110px 1fr; } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="topline"><span><span class="dot"></span>Gemini Nano ready</span><span>Maple Street home</span><span class="sp"></span><span>Saturday 28 November, 22:08</span><button class="link">Rules</button><button class="link">Sign out</button></div>
+  <header class="masthead">
+    <div><h1><svg width="76" height="76" viewBox="0 0 32 32" aria-hidden="true"><path d="M12.6 8.2a3.4 3.4 0 0 1 6.8 0" stroke="#1c1814" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M11 8.5h10l1.6 2.5H9.4Z" fill="#1c1814"/><rect x="8.5" y="11" width="15" height="15.5" rx="4.5" fill="none" stroke="#1c1814" stroke-width="2.4"/><path d="M10.5 28.6h11" stroke="#1c1814" stroke-width="2.4" stroke-linecap="round"/><path d="M16 13.8c2.3 2 3.4 3.7 3.4 5.6a3.4 3.4 0 0 1-6.8 0c0-1.2.5-2.3 1.3-3.1.2.9.7 1.5 1.3 1.8-.2-1.6.1-3 .8-4.3Z" fill="#b8281b"/></svg>Hearthguard</h1>
+    <p class="date">The home report, kept all day on this laptop.</p></div><span></span>
+  </header>
+
+  <main>
+    <article class="lead" aria-labelledby="lead">
+      <h2 id="lead">One fire needs you <em>in the kitchen.</em></h2>
+      <p class="deck">Smoke by the stove and nobody in the room for 6 minutes. Three other rooms are quiet. If nobody answers, Dana is told in 0:42.</p>
+      <figure>
+        <div class="photo big"><div class="scene" data-scene="kitchen"></div></div>
+        <figcaption><b>Unattended fire</b> Kitchen, 22:02. On-device: match 82% · Cloud: confirmed 91%. <span class="where cloud">Cloud confirmed</span></figcaption>
+        <div class="acts"><button class="btn primary">Seen it</button><button class="btn">False alarm</button><button class="btn crit">Stop siren</button></div>
+      </figure>
+      <aside class="also" aria-label="Also tonight">
+        <h3>Also tonight</h3>
+        <div class="story"><div class="photo"><div class="scene" data-scene="living"></div></div><div><h4>All quiet in the living room</h4><p>Last checked 22:04</p><span class="where device">On this laptop</span></div></div>
+        <div class="story"><div class="photo"><div class="scene" data-scene="counter"></div></div><div><h4>Cat on the counter</h4><p>Played “bark” on this camera</p><span class="where device">On this laptop</span></div></div>
+        <div class="story"><div class="photo"><div class="scene" data-scene="nursery"></div></div><div><h4>Baby crying in the nursery</h4><p>Sound checked in the cloud</p><span class="where cloud">Cloud confirmed</span></div></div>
+        <div><button class="btn small-btn">+ Add a camera</button></div>
+      </aside>
+    </article>
+
+    <div class="cols">
+      <section aria-label="Where tonight was decided"><h3>Where tonight was decided</h3>
+        <div class="figure-path">
+          <div class="d"><i class="bar"></i><b>1,284</b><span>checks stayed on this laptop</span></div>
+          <div class="c"><i class="bar"></i><b>6</b><span>went to the cloud to be confirmed</span></div>
+          <div class="o"><i class="bar"></i><b>4</b><span>frames left the home, each with a reason</span></div>
+        </div>
+        <p class="fine">2 sound clips checked in the cloud. On-device 1.4 s median, cloud 3.1 s median.</p></section>
+      <section><h3>Events</h3>
+        <ul class="log">
+          <li><span class="t">22:02</span><span class="what crit">Unattended fire<span class="room">Kitchen · cloud confirmed</span></span></li>
+          <li><span class="t">21:40</span><span class="what">Cat on the counter → bark<span class="room">Kitchen counter · on this laptop</span></span></li>
+          <li><span class="t">20:15</span><span class="what">Baby crying<span class="room">Nursery · cloud confirmed</span></span></li>
+          <li><span class="t">19:02</span><span class="what">Nobody fell. Rejected on-device.<span class="room">Living room · on this laptop</span></span></li>
+        </ul></section>
+      <section><h3>While you were out</h3>
+        <p class="quote">Quiet afternoon. The cat was on the counter twice and left after the bark. One fire alert at 22:02.</p>
+        <p class="fine" style="margin-top:12px"><span class="where device">On this laptop</span></p></section>
+    </div>
+  </main>
+</div>
+<script src="_scenes.js"></script>
+</body>
+</html>

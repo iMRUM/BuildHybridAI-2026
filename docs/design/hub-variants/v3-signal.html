@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub variant 3: Signal</title>
+<link rel="stylesheet" href="_fonts.css">
+<style>
+/* Variant 3, Signal. The product's claim is the page: most checks never leave the house. The first thing
+   on screen is the path of light drawn across a night hillside (a painting), with the three numbers
+   standing on it. Cameras sit below as a contact strip. Forest-black, Familjen Grotesk over Hanken. */
+:root {
+  --bg: #08120f; --card: #0f1f1a; --soft: #16302a; --line: #1f3d35; --fg: #eaf3ea; --muted: #a9c2b6;
+  --cream: #f3ead0; --cream-ink: #15130a;
+  --device: #52f0cf; --device-bg: #0d3d38; --cloud: #8eb0ff; --cloud-bg: #182a5a;
+  --crit: #e03a22; --crit-fg: #fff6ee; --crit-text: #ff8f72;
+  --head: "Familjen Grotesk", system-ui, sans-serif; --body: "Hanken Grotesk", system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.5 var(--body); }
+::selection { background: var(--device); color: var(--bg); }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--head); margin: 0; text-wrap: balance; }
+.bar { display: flex; align-items: center; gap: 14px; padding: 14px 36px; border-bottom: 1px solid var(--line); }
+.bar .brand { font: 700 23px/1 var(--head); letter-spacing: -0.01em; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+.chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--device); }
+.sp { flex: 1; }
+.btn { min-height: 44px; padding: 0 20px; border-radius: 6px; border: 1.5px solid var(--line); background: transparent; font-weight: 700; transition: background .15s, border-color .15s; }
+.btn:hover { background: var(--soft); border-color: var(--muted); }
+.btn.primary { background: var(--cream); color: var(--cream-ink); border-color: var(--cream); } .btn.primary:hover { background: #fff6dc; }
+
+/* the alarm, loud only while it lasts */
+.alarm-bar { display: flex; align-items: center; gap: 22px; padding: 12px 36px; background: var(--crit); color: var(--crit-fg); }
+.alarm-bar strong { font: 700 24px/1.1 var(--head); }
+.alarm-bar span { font-size: 16px; }
+.alarm-bar .sp { flex: 1; }
+.alarm-bar .btn { border-color: rgba(255,246,238,.7); color: var(--crit-fg); min-height: 44px; }
+.alarm-bar .btn:hover { background: rgba(0,0,0,.22); }
+.alarm-bar .btn.primary { background: var(--crit-fg); color: #8a1c0d; border-color: var(--crit-fg); }
+
+/* the path of light */
+.path { position: relative; height: 640px; overflow: hidden; background: linear-gradient(0deg, var(--bg) 0%, rgba(8,18,15,0) 22%), url("../../../assets/generated/hub-variants/hubv-signal-a.webp") center 70% / cover no-repeat; isolation: isolate; }
+.path h1 { position: absolute; left: 36px; top: 36px; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; max-width: 14ch; }
+.stage { position: absolute; max-width: 340px; }
+.stage b { display: block; font: 700 96px/.9 var(--head); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.stage p { margin: 8px 0 0; font-size: 18px; line-height: 1.3; }
+.stage.d { left: 36px; bottom: 56px; } .stage.d b { color: var(--device); }
+.stage.c { left: 22%; top: 190px; max-width: 190px; } .stage.c b { color: var(--cloud); }
+.stage.o { right: 44px; bottom: 150px; text-align: right; } .stage.o b { color: var(--cream); }
+.stage .where { display: inline-block; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.path .fine { position: absolute; right: 36px; bottom: 44px; text-align: right; font-size: 14.5px; color: var(--muted); max-width: 30ch; }
+
+/* contact strip */
+main { padding: 6px 36px 56px; }
+.strip-head { display: flex; align-items: baseline; gap: 16px; margin: 0 0 14px; }
+.strip-head h2 { font-size: 30px; font-weight: 700; }
+.strip { display: grid; grid-template-columns: 1.55fr 1fr 1fr 1fr; gap: 14px; }
+.tile { position: relative; border-radius: 10px; overflow: hidden; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; }
+.tile .scene, .tile .scene svg { display: block; width: 100%; height: 100%; }
+.tile .pic { flex: 1; min-height: 300px; position: relative; }
+.tile .pic .scene { position: absolute; inset: 0; } .tile .pic svg { object-fit: cover; }
+.tile .room { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 4px; background: rgba(8,18,15,.85); font: 700 14px/1.2 var(--head); }
+.tile .cap { padding: 14px 16px 16px; display: grid; gap: 6px; }
+.tile .verdict { font: 700 22px/1.15 var(--head); }
+.tile .sub { color: var(--muted); font-size: 14.5px; }
+.where { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 4px; justify-self: start; }
+.where.device { background: var(--device-bg); color: var(--device); } .where.cloud { background: var(--cloud-bg); color: var(--cloud); }
+.tile.alarm { border: 3px solid var(--crit); background: #2b0f0a; }
+.tile.alarm .verdict { color: var(--crit-text); font-size: 28px; }
+.tile.awake { border-color: #bda861; box-shadow: 0 10px 28px rgba(243,234,208,.12); }
+.tile.alarm .cap .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; } .tile.alarm-bar .btn { min-height: 52px; }
+
+.under { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-top: 30px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; }
+.panel h2 { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+.tape { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 22px; }
+.tape li { border-top: 3px solid var(--line); padding-top: 12px; display: grid; gap: 5px; align-content: start; }
+.tape li.crit { border-top-color: var(--crit); }
+.tape .t { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tape .what { font: 700 18px/1.2 var(--head); } .tape .crit .what { color: var(--crit-text); }
+.panel p { color: var(--muted); margin: 6px 0 12px; }
+@media (max-width: 1180px) { .strip { grid-template-columns: 1fr 1fr; } .under { grid-template-columns: 1fr; } .tape { grid-template-columns: 1fr 1fr; gap: 18px 22px; } .stage b { font-size: 64px; } .path { height: 520px; } .stage.c { left: 36%; } .path .fine { display: none; } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M12.6 8.2a3.4 3.4 0 0 1 6.8 0" stroke="#f3ead0" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M11 8.5h10l1.6 2.5H9.4Z" fill="#f3ead0"/><rect x="8.5" y="11" width="15" height="15.5" rx="4.5" fill="none" stroke="#f3ead0" stroke-width="2.4"/><path d="M10.5 28.6h11" stroke="#f3ead0" stroke-width="2.4" stroke-linecap="round"/><path d="M16 13.8c2.3 2 3.4 3.7 3.4 5.6a3.4 3.4 0 0 1-6.8 0c0-1.2.5-2.3 1.3-3.1.2.9.7 1.5 1.3 1.8-.2-1.6.1-3 .8-4.3Z" fill="#ffd27a"/></svg>
+  <span class="brand">Hearthguard</span><span class="chip">Maple Street home</span><span class="sp"></span>
+  <span class="chip"><span class="dot"></span>Gemini Nano ready</span><button class="btn">Rules</button><button class="btn">Sign out</button>
+</header>
+
+<div class="alarm-bar" role="alert"><strong>Unattended fire in the kitchen</strong><span>Nobody in the room for 6 minutes. Dana is told in 0:42.</span><span class="sp"></span><button class="btn primary">Seen it</button><button class="btn">False alarm</button><button class="btn">Stop siren</button></div>
+
+<section class="path" aria-label="Where tonight's checks were decided">
+  <h1>Most of what we see never leaves the house.</h1>
+  <p class="fine">2 sound clips checked in the cloud.<br>On-device 1.4 s median · cloud 3.1 s median</p>
+  <div class="stage d"><b>1,284</b><p>checks decided on this laptop</p></div>
+  <div class="stage c"><b>6</b><p>asked the cloud to confirm</p></div>
+  <div class="stage o"><b>4</b><p>frames left the home, each one with a reason</p></div>
+</section>
+
+<main>
+  <div class="strip-head"><h2>Cameras and mics</h2><span class="sp"></span><button class="btn">+ Add a camera</button></div>
+  <div class="strip">
+    <article class="tile alarm"><div class="pic"><div class="scene" data-scene="kitchen"></div><span class="room">Kitchen</span></div>
+      <div class="cap"><span class="verdict">Unattended fire</span><span class="sub">On-device: match 82% · Cloud: confirmed 91%</span><span class="where cloud">Cloud confirmed</span>
+        <div class="acts"><button class="btn primary">Seen it</button><button class="btn">False alarm</button></div></div></article>
+    <article class="tile awake"><div class="pic"><div class="scene" data-scene="living"></div><span class="room">Living room</span></div>
+      <div class="cap"><span class="verdict">All quiet</span><span class="sub">Last checked 22:04</span><span class="where device">On this laptop</span></div></article>
+    <article class="tile"><div class="pic"><div class="scene" data-scene="counter"></div><span class="room">Kitchen counter</span></div>
+      <div class="cap"><span class="verdict">Cat on the counter</span><span class="sub">Played “bark” on this camera</span><span class="where device">On this laptop</span></div></article>
+    <article class="tile"><div class="pic"><div class="scene" data-scene="nursery"></div><span class="room">Nursery</span></div>
+      <div class="cap"><span class="verdict">Baby crying</span><span class="sub">Sound checked in the cloud</span><span class="where cloud">Cloud confirmed</span></div></article>
+  </div>
+  <div class="under">
+    <section class="panel"><h2>Events</h2>
+      <ol class="tape">
+        <li class="crit"><span class="t">22:02 · Kitchen</span><span class="what">Unattended fire</span><span class="where cloud">Cloud confirmed</span></li>
+        <li><span class="t">21:40 · Kitchen counter</span><span class="what">Cat on the counter → bark</span><span class="where device">On this laptop</span></li>
+        <li><span class="t">20:15 · Nursery</span><span class="what">Baby crying</span><span class="where cloud">Cloud confirmed</span></li>
+        <li><span class="t">19:02 · Living room</span><span class="what">Nobody fell. Rejected on-device.</span><span class="where device">On this laptop</span></li>
+      </ol></section>
+    <section class="panel"><h2>While you were out</h2><p>Quiet afternoon. The cat was on the counter twice and left after the bark. One fire alert at 22:02, confirmed in the cloud.</p><span class="where device">On this laptop</span></section>
+  </div>
+</main>
+<script src="_scenes.js"></script>
+</body>
+</html>

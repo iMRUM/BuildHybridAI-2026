@@ -1,0 +1,64 @@
+{
+ "negativePrompt": "text, captions, subtitles, on-screen display, HUD, recording indicator, timestamp, viewfinder overlay, logos, brand names, badges, patches, printed labels, watermark, signage, screens, television, phone, people, faces, children, blood, injury, gore, fire spreading, thick smoke, security camera look, fisheye",
+ "musicNegativePrompt": "vocals, singing, lyrics, speech, choir, harsh distortion, horror, jump scare, heavy drums, alarm, siren, beeping",
+ "svgRules": "Draw it as a single-colour line illustration in SVG. Rules: the root element is <svg xmlns=\"http://www.w3.org/2000/svg\"> with the given viewBox and no width or height; every shape uses stroke=\"currentColor\" and fill=\"none\", except at most two tiny accents (a flame, a glow dot) with fill=\"currentColor\"; stroke-width between 1.5 and 2; stroke-linecap and stroke-linejoin round; no text, letters or numbers; no gradients, filters, masks, patterns, images, scripts or external references; at most 40 elements; leave about 8% empty margin. Style: warm, homely, hand-drawn but tidy, like the line icons of a small hanging lantern; calm, not cute, nothing that looks like a security camera or a surveillance screen.",
+ "imageNegativePrompt": "people, person, faces, hands, silhouettes, text, letters, numbers, writing, logos, brands, labels, signs, screens, monitors, televisions, phones, laptops, cameras, CCTV, security equipment, fire, flames in a fireplace, candles, photorealistic photograph, stock photo, 3D render, cold blue light, harsh contrast, clutter",
+ "entries": [
+  {
+   "name": "hubv-dollhouse-a",
+   "kind": "image",
+   "seed": 5101,
+   "aspectRatio": "16:9",
+   "prompt": "A family house seen from the front at night, two storeys, every window a different warm glowing colour (amber, rose, honey), a deep indigo sky full of soft stars, dark rounded trees on both sides, a path of pale stones leading to the door, painterly gouache illustration with soft paper grain, calm and protective, lots of empty dark indigo sky in the top half."
+  },
+  {
+   "name": "hubv-dollhouse-b",
+   "kind": "image",
+   "seed": 5102,
+   "aspectRatio": "16:9",
+   "prompt": "A cutaway view of a small cottage at night with the front wall removed, four rooms stacked and side by side, each room lit by a different soft lamp, no furniture detail, deep midnight blue surroundings with a few stars, painterly gouache illustration with soft paper grain, storybook, quiet."
+  },
+  {
+   "name": "hubv-paper-a",
+   "kind": "image",
+   "seed": 5201,
+   "aspectRatio": "16:9",
+   "prompt": "A hand-printed linocut illustration of a small house with one lit window and a lantern hanging by the door, black ink on warm cream paper with a single vermilion orange accent, bold carved lines, generous empty paper space on the left half, folk-print style, calm."
+  },
+  {
+   "name": "hubv-paper-b",
+   "kind": "image",
+   "seed": 5202,
+   "aspectRatio": "16:9",
+   "prompt": "A woodblock print of rooftops of a quiet village at dusk, one window lit, a crescent moon, cream paper, dark ink, one muted orange accent colour, simple flat shapes, plenty of blank paper space, editorial illustration."
+  },
+  {
+   "name": "hubv-signal-a",
+   "kind": "image",
+   "seed": 5301,
+   "aspectRatio": "16:9",
+   "prompt": "A flat graphic gouache illustration: a small lit house at the far left on a dark green-black hillside, a long winding trail of tiny glowing dots leading away across the hills to a far-off soft blue mountain on the right, deep forest-green and black palette with teal and pale blue glow, minimal, spacious, poster-like."
+  },
+  {
+   "name": "hubv-signal-b",
+   "kind": "image",
+   "seed": 5302,
+   "aspectRatio": "16:9",
+   "prompt": "A night landscape poster: a single glowing window of a house on the left, thin luminous lines fanning out over dark hills toward a distant pale blue horizon glow on the right, deep green-black background, teal and cream highlights, minimal flat painterly shapes, very spacious."
+  },
+  {
+   "name": "hubv-lamplit-a",
+   "kind": "image",
+   "seed": 5401,
+   "aspectRatio": "16:9",
+   "prompt": "The inside of a dark family kitchen at night seen from the doorway, a single pendant lamp glowing over a round wooden table, terracotta tiles, plum and aubergine shadows, a window with deep blue night outside, warm rose and amber light pooling on the floor, painterly gouache illustration with soft paper grain, immersive, the edges fade into dark plum."
+  },
+  {
+   "name": "hubv-lamplit-b",
+   "kind": "image",
+   "seed": 5402,
+   "aspectRatio": "16:9",
+   "prompt": "A cosy dark living room at night, a low lamp with a pink-amber shade on a side table, a long sofa in shadow, a tall window with a blue night sky and a thin moon, plum and terracotta palette, painterly gouache illustration with soft paper grain, deep calm shadows, space at the top for text."
+  }
+ ]
+}
