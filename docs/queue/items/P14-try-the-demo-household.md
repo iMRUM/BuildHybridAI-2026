@@ -36,3 +36,4 @@ amendments, "premise wrong" corrections.
 
 - 2026-11-18 amendment: P03 creates a household per guest ("Continue as guest"), so they pile up. Owner agreed this item replaces that with the shared demo household and cleans up the existing guest households once. Added to *Decided* and *Done when*.
 - 2026-11-28: owner picked approach A (per-guest temporary demo household, swept after 24 h) over the shared household; *Decided* and *Done when* amended. Spec: `docs/superpowers/specs/2026-11-28-p14-try-the-demo-household-design.md`.
+- 2026-11-28: Spec approved by owner: docs/superpowers/specs/2026-11-28-p14-try-the-demo-household-design.md
