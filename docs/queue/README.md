@@ -149,7 +149,8 @@ short label for grouping.
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
 | P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14, P32 | README.md, docs/architecture | D |
-| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78 | video/ | D |
+| P83 | [Hub as a conversation (variant D)](items/P83-hub-as-a-conversation-variant-d.md) | todo |  | web/src/ui/hub, web/src/ui/shell, web/src/styles.css | D |
+| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78, P83 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | todo |  | web/src/demo, functions/ | D |
 
