@@ -50,3 +50,22 @@ amendments, "premise wrong" corrections.
   - A guest's empty hub offers "Add the demo cameras" in the `emptyExtra` slot: it re-seeds, then reloads.
   - Verified: `cd web && npm test` 2093 passed (+1 expected fail), build ok, `npm run test:rules` 177, functions 102 unit / 101 emulator.
   - E2E on the emulators: empty hub → "Add the demo cameras" → 4 cameras, each named for its room (`docs/evidence/p14/2026-11-28-demo-hub-rooms.png`).
+- 2026-11-28 (owner's three fixes before deploy):
+  - **Rooms:** each room now matches its clip: Living room (tree fire), Kitchen (cat), Hallway (fall), Nursery (baby).
+  - **First fire:**
+    - Why: the first fire was "people present" because of the P05 start floor. A room nobody has been seen in counts as attended for the first unattended window after the hub starts. The fire clip has no person, and its room is not shared.
+    - Fix: the seed records "last person seen 10 min ago" in the Living room, so the first fire is "Unattended fire" (2 s after consent in the final run).
+  - **Digest:**
+    - Why: this was not a merge regression; DigestCard matches master. Right after a reload, "since" became the moment the hub was last seen, so the card said "Nothing happened while you were out · 0 events" next to events that had arrived while someone was watching.
+    - Fix: a gap under 2 min (a reload, a quick tab switch) is not "out", so the card reads "The last 24 hours" (`wasAway`, `AWAY_MIN_MS`).
+  - **Alert text:** `inRoom()` names the place once ("Cat on the kitchen counter.", not "... in the Kitchen counter."). It is used in local alert text, router fallbacks, read-aloud and the status strip headline.
+  - **Cat clip:**
+    - Why: captured request bodies showed the jump at each 13 s loop restart is motion, so a triggered frame of the empty counter took every 10 s cloud slot.
+    - Fix: the cat camera plays `demo/cat-counter-hold.mp4` (+30 s hold, licence row and check added).
+  - **Empty hub:** a guest's empty hub offers "Add the demo cameras".
+  - **Verified:**
+    - `cd web && npm test` 2101 passed (+1 expected fail); build ok (`dist/demo` has the 4 clips); `npm run test:rules` 178.
+    - `cd functions && npm test` 102, `npm run test:emulator` 101; `bash assets/check.sh` OK.
+  - **E2E (emulators, fresh profile, Chromium without Nano):** after one consent click, Unattended fire fired at +2 s, cat at +20 s, fall at +43 s and baby crying at about +75 s. Screenshots: `docs/evidence/p14/2026-11-28-final-1-first-click-paused.png`, `-final-2-all-rules-fired.png`, `-final-3-after-reload-digest.png`.
+  - **Final review:** done earlier (fresh reviewer; Important fixed). The later fixes are each covered by a test that failed first.
+  - Owner approved deploying `--only hosting,functions` (including the first `sweepGuests` cleanup). The hosted fresh-profile check follows the deploy.

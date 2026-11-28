@@ -1112,11 +1112,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** P14 can put "Try the demo" in the mode picker's footer slot; P19 films on this look (now frozen).
 
 
-## 2026-11-28: P14 Try-the-demo household (built; waiting for deploy approval)
+## 2026-11-28: P14 Try-the-demo household (done)
 
 - **What changed:** guests now get their own temporary demo household (owner's approach A), not a shared one. "Try the demo" seeds four clip cameras (fire, cat, fall-hold, baby crying), the cat→bark rule, 120 s cooldowns and a 30 s unattended window, then opens the hub. A daily `sweepGuests` function deletes guest households older than 24 h. Clips are served from `assets/demo/` at `/demo/` by a Vite plugin (no copies in `web/public`).
 - **Verified:** all suites green (see the item Log). On the emulators without Nano, every rule fired within ~3 min after one consent click.
-- **Blockers:** deploy of hosting + functions needs the owner's approval. The first sweep run deletes the existing guest households.
-- **Owner owes:** deploy approval; then P38 runs the hosted fresh-profile check.
-- **For P38/P19:** start the demo, click "Check cameras in the cloud…" and wait about 3 min: unattended fire (Living room camera) comes 30 s after the start, and the fall needs ~30 s of the person lying still (the hallway clip holds it). The first fire may be "people present". Restart the demo from the mode picker.
+- **Blockers:** none. The owner approved deploying hosting + functions; the first sweep deletes the old guest households.
+- **Later fixes:** rooms match the clips (Living room fire, Kitchen cat). The seed records nobody in the Living room for 10 min, so the first fire is "Unattended fire" (the P05 start floor made it "people present"). A reload no longer counts as "out" in the digest. Alert text names the place once (`inRoom`). The cat clip got a 30 s hold, because the loop-restart motion trigger took every cloud slot with an empty-counter frame.
+- **Owner owes:** nothing. P38 can rerun the hosted judge path.
+- **For P38/P19:** start the demo, click "Check cameras in the cloud…" and wait about 3 min: unattended fire (Living room) comes within seconds, then the cat (~20 s) and the fall (~45 s; the clip holds the person still); baby crying within ~75 s. Restart the demo from the mode picker.
 - **New work:** a "demo expired" message when the sweep removes an open guest's household; a test for resuming a half-finished seed; Range support in the dev clip server.
