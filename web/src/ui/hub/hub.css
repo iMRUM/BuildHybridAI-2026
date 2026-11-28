@@ -242,10 +242,24 @@
 }
 
 /* Phone pairing */
-.add-choice { flex-direction: row !important; align-items: center; gap: 0.4rem !important; font-size: 0.95rem !important; }
-.pair-qr { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+/* Add a camera (P78): pick the kind first, then a short form; a phone shows its QR with steps beside it. */
+.add-title { margin: 0; font-family: var(--font-serif); font-size: var(--t-lg); }
+.add-row .spacer { flex: 1; }
+.add-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.add-kind {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left;
+  padding: var(--s4); min-height: 5rem; border-radius: var(--r-md); background: var(--bg); color: var(--fg);
+}
+.add-kind strong { font-size: 1.0625rem; }
+.add-kind:hover:not(:disabled) { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--glow-line); }
+.add-kind:disabled { opacity: 1; color: var(--muted); }
+@media (max-width: 680px) { .add-kinds { grid-template-columns: 1fr; } }
+.pair-qr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s4); }
 .pair-qr img { background: #fff; border-radius: 0.5rem; }
-.pair-url { margin: 0; word-break: break-all; }
+.pair-steps { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); max-width: 22rem; }
+.pair-steps ol { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: var(--s1); line-height: 1.4; }
+.pair-link-fallback { display: flex; flex-direction: column; gap: var(--s1); width: 100%; }
+.pair-link-fallback input { width: 100%; }
 
 /* Narrow windows (P43): the pools stack, and the lines that join them would only squeeze, so they hide. */
 @media (max-width: 680px) {

@@ -21,7 +21,7 @@ describe("PairPhoneQr sign-in code", () => {
     const toDataUrl = vi.fn(async () => "data:image/png;base64,AAAA");
     render(<PairPhoneQr url={URL_} toDataUrl={toDataUrl} mintCode={async () => ({ code: "c1", expiresAt: Date.now() + 600_000 })} />);
     await waitFor(() => expect(toDataUrl).toHaveBeenLastCalledWith(`${URL_}#signin=c1`));
-    expect(screen.getByText(`${URL_}#signin=c1`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toHaveAttribute("data-link", `${URL_}#signin=c1`);
     expect(screen.getByText("Scanning this signs the phone in to your account.")).toBeTruthy();
   });
 
@@ -34,7 +34,7 @@ describe("PairPhoneQr sign-in code", () => {
     await waitFor(() => expect(mintCode).toHaveBeenCalled());
     await act(async () => {});
     expect(toDataUrl).toHaveBeenLastCalledWith(URL_);
-    expect(screen.getByText(URL_)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toHaveAttribute("data-link", URL_);
     expect(screen.queryByText("Scanning this signs the phone in to your account.")).toBeNull();
   });
 
@@ -45,12 +45,12 @@ describe("PairPhoneQr sign-in code", () => {
     const mintCode = vi.fn(async () => ({ code: `c${++n}`, expiresAt: t0 + 90_000 * n }));
     render(<PairPhoneQr url={URL_} toDataUrl={async () => "data:,"} mintCode={mintCode} />);
     await act(async () => {});
-    expect(screen.getByText(`${URL_}#signin=c1`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toHaveAttribute("data-link", `${URL_}#signin=c1`);
     await act(async () => vi.advanceTimersByTime(90_000 - 30_000 - 1));
     expect(mintCode).toHaveBeenCalledTimes(1);
     await act(async () => vi.advanceTimersByTime(1));
     expect(mintCode).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(`${URL_}#signin=c2`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toHaveAttribute("data-link", `${URL_}#signin=c2`);
   });
 
   it("renews at least every 2 minutes, so a used code doesn't stay on screen", async () => {
@@ -63,7 +63,7 @@ describe("PairPhoneQr sign-in code", () => {
     expect(mintCode).toHaveBeenCalledTimes(1);
     await act(async () => vi.advanceTimersByTime(1));
     expect(mintCode).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(`${URL_}#signin=c2`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toHaveAttribute("data-link", `${URL_}#signin=c2`);
   });
 
   it("does not mint when given no minter", async () => {
@@ -101,7 +101,7 @@ describe("PairPhoneQr sign-in code, follow-ups", () => {
     vi.setSystemTime(Date.now() + 61_000); // a sleeping laptop: the clock jumps, no timers fire
     await visible();
     expect(mintCode).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(`${URL_}#signin=c2`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toHaveAttribute("data-link", `${URL_}#signin=c2`);
   });
 
   it("backs off after repeated mint failures", async () => {

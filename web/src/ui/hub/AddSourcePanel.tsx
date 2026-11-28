@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { scanDevices, type DeviceOption } from "../../sources/local";
 import type { LiveSourceStatus } from "../../sources/types";
 import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
@@ -21,9 +21,23 @@ type Props = {
   onClose(): void;
 };
 
-/** Add a camera / mic on this laptop, any stream URL (direct or via go2rtc), a looping video file or URL, or pair a phone camera. */
+type Kind = "laptop" | "phone" | "video" | "stream";
+
+const KINDS: { kind: Kind; label: string; hint: string }[] = [
+  { kind: "laptop", label: "This laptop's camera", hint: "Camera and mic on this laptop" },
+  { kind: "phone", label: "A phone", hint: "Scan a code with the phone" },
+  { kind: "video", label: "A video", hint: "A file or a link, played as a camera" },
+  { kind: "stream", label: "A stream", hint: "An IP camera through go2rtc" },
+];
+
+/**
+ * Add a camera (P78, decision 4): first "What are you adding?" — this laptop's camera, a phone, a
+ * looping video (file or link), or a stream (direct URL or via go2rtc) — then Name, Room and only that
+ * kind's fields. A phone then shows its pairing QR (decision 8a). It all stays in the hub's camera area.
+ */
 export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone, toDataUrl, mintCode, statusOf, onAdded, onError, onClose }: Props) {
-  const [phone, setPhone] = useState(false);
+  const [kind, setKind] = useState<Kind | null>(null);
+  const phone = kind === "phone";
   const [pairing, setPairing] = useState<{ id: string; url: string } | null>(null);
   const [devices, setDevices] = useState<{ cameras: DeviceOption[]; mics: DeviceOption[] } | null>(null);
   const [name, setName] = useState("");
@@ -48,12 +62,15 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
         setPairing({ id: added.id, url: joinUrl(joinOrigin(), { hid, sourceId: added.id }) });
         return;
       }
-      const picked = [streamUrl.trim(), stream.trim(), file || url.trim()].filter(Boolean).length;
-      if (picked > 1) throw new Error("use one of: stream URL, go2rtc stream name, or video file/URL");
-      if (streamUrl.trim()) await manager.addStream({ name, room, url: streamUrl, audio, go2rtcUrl });
-      else if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
-      else if (file || url) await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
-      else await manager.addLocal({ name, room, videoDeviceId: cam || undefined, audioDeviceId: mic || undefined });
+      if (kind === "stream") {
+        if (streamUrl.trim() && stream.trim()) throw new Error("use one of: a stream URL or a go2rtc stream name");
+        if (streamUrl.trim()) await manager.addStream({ name, room, url: streamUrl, audio, go2rtcUrl });
+        else if (stream.trim()) await manager.addRtsp({ name, room, go2rtcUrl, stream, audio });
+        else throw new Error("enter a stream URL or a go2rtc stream name");
+      } else if (kind === "video") {
+        if (!file && !url.trim()) throw new Error("choose a video file or paste a link");
+        await manager.addFile({ name, room, file: file ?? undefined, url: url || undefined });
+      } else await manager.addLocal({ name, room, videoDeviceId: cam || undefined, audioDeviceId: mic || undefined });
       onAdded();
       onClose();
     } catch (err) {
@@ -62,6 +79,20 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
       setBusy(false);
     }
   };
+
+  // This laptop's camera lists its devices on entry: no "Scan devices" click.
+  useEffect(() => {
+    if (kind !== "laptop") return;
+    let live = true;
+    scan().then(
+      (d) => live && setDevices(d),
+      (e: unknown) => live && onError(String(e)),
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scan once per entry
+  }, [kind]);
 
   const select = (label: string, value: string, set: (v: string) => void, opts: DeviceOption[]) => (
     <label>
@@ -78,12 +109,19 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
   );
 
   if (pairing) {
+    const connected = statusOf?.(pairing.id) === "live";
     return (
       <div className="add-source card" role="group" aria-label="Pair a phone">
+        <h3 className="add-title">{`Pair a phone: ${room || name}`}</h3>
         <PairPhoneQr url={pairing.url} toDataUrl={toDataUrl} {...(mintCode !== undefined && { mintCode })} />
-        {statusOf?.(pairing.id) === "live" ? <p>Phone connected</p> : <p className="muted">Waiting for phone…</p>}
         <div className="add-row">
-          <button type="button" className="primary" onClick={onClose}>
+          {connected ? (
+            <span className="badge where-badge where-device">Phone connected — watching</span>
+          ) : (
+            <span className="muted">Waiting for the phone…</span>
+          )}
+          <span className="spacer" />
+          <button type="button" className={connected ? "primary" : undefined} onClick={onClose}>
             Done
           </button>
         </div>
@@ -91,8 +129,38 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
     );
   }
 
+  if (!kind) {
+    return (
+      <div className="add-source card" role="group" aria-label="Add a camera">
+        <h3 className="add-title">What are you adding?</h3>
+        <div className="add-kinds">
+          {KINDS.map((k) => (
+            <button
+              key={k.kind}
+              type="button"
+              className="add-kind"
+              disabled={k.kind === "phone" && !canPairPhone}
+              onClick={() => setKind(k.kind)}
+            >
+              <strong>{k.label}</strong>
+              <span className="muted small">{k.hint}</span>
+            </button>
+          ))}
+        </div>
+        {!canPairPhone && <p className="muted small">Sign in with Google to pair a phone</p>}
+        <div className="add-row">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const chosen = KINDS.find((k) => k.kind === kind)!;
   return (
     <form className="add-source card" onSubmit={submit} aria-label="Add a source">
+      <h3 className="add-title">{chosen.label}</h3>
       <div className="add-row">
         <label>
           Name <input name="sourceName" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder="Kitchen cam…" />
@@ -101,16 +169,26 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
           Room <input name="room" autoComplete="off" value={room} onChange={(e) => setRoom(e.target.value)} required maxLength={40} placeholder="Kitchen…" />
         </label>
       </div>
-      <div className="add-row" role="radiogroup" aria-label="Kind of source">
-        <label className="add-choice">
-          <input type="radio" name="kind" checked={!phone} onChange={() => setPhone(false)} /> This laptop or a video
-        </label>
-        <label className="add-choice">
-          <input type="radio" name="kind" checked={phone} disabled={!canPairPhone} onChange={() => setPhone(true)} /> Phone camera
-        </label>
-        {!canPairPhone && <span className="muted small">Sign in with Google to pair a phone</span>}
-      </div>
-      {!phone && (
+      {kind === "laptop" && (
+        <div className="add-row">
+          {select("Camera", cam, setCam, devices?.cameras ?? [])}
+          {select("Mic", mic, setMic, devices?.mics ?? [])}
+        </div>
+      )}
+      {kind === "video" && (
+        <>
+          <div className="add-row">
+            <label>
+              A video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+            <label>
+              or a link <input name="videoUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link to an .mp4…" />
+            </label>
+          </div>
+          <p className="muted small">The video plays on a loop and is checked like a live camera.</p>
+        </>
+      )}
+      {kind === "stream" && (
         <>
           <div className="add-row">
             <label>
@@ -139,26 +217,14 @@ export function AddSourcePanel({ manager, scan = scanDevices, hid, canPairPhone,
             </label>
             <span>go2rtc relays RTSP, RTMP and other streams; a stream name is one set up in go2rtc.local.yaml</span>
           </div>
-          <div className="add-row">
-            <button type="button" onClick={() => scan().then(setDevices, (e: unknown) => onError(String(e)))}>
-              Scan devices
-            </button>
-            {select("Camera", cam, setCam, devices?.cameras ?? [])}
-            {select("Mic", mic, setMic, devices?.mics ?? [])}
-          </div>
-          <div className="add-row">
-            <label>
-              or a video file <input type="file" accept="video/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
-            <label>
-              or a video URL <input name="videoUrl" type="url" inputMode="url" spellCheck={false} autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Link to an .mp4…" />
-            </label>
-          </div>
         </>
       )}
       <div className="add-row">
         <button type="submit" className="primary" disabled={busy}>
-          Add source
+          Add camera
+        </button>
+        <button type="button" onClick={() => setKind(null)}>
+          Back
         </button>
         <button type="button" onClick={onClose}>
           Cancel

@@ -55,16 +55,27 @@ export function PairPhoneQr({ url: pairUrl, toDataUrl = defaultToDataUrl, mintCo
       ) : (
         <p className="muted small">{failed ? "Couldn't draw the QR code, use the link" : "Drawing QR code…"}</p>
       )}
-      {ready && (
-        <>
-          <p className="pair-url small">{url}</p>
-          {code && <p className="muted small">Scanning this signs the phone in to your account.</p>}
-          <button type="button" onClick={onCopy}>
-            {copy === "copied" ? "Copied" : "Copy"}
-          </button>
-          {copy === "failed" && <p className="muted small">Copy failed — select the link above</p>}
-        </>
-      )}
+      <div className="pair-steps">
+        <ol>
+          <li>Open the camera app on the phone.</li>
+          <li>Scan this code.</li>
+          <li>Tap Start and stand the phone facing the room.</li>
+        </ol>
+        {ready && (
+          <>
+            {code && <p className="muted small">Scanning this signs the phone in to your account.</p>}
+            <button type="button" onClick={onCopy} data-link={url}>
+              {copy === "copied" ? "Copied" : "Copy link"}
+            </button>
+            {copy === "failed" && (
+              <label className="pair-link-fallback small">
+                Couldn't copy. Select the link:
+                <input aria-label="Pairing link" name="pairingLink" autoComplete="off" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+              </label>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -82,9 +82,9 @@ describe("HubScreen", () => {
     expect(container.querySelector('[aria-label="Kitchen cam, Kitchen"]')).toHaveClass("alert-critical");
     expect(container.querySelector('[aria-label="Garage cam, Kitchen"]')).not.toHaveClass("alert-critical");
 
-    expect(screen.queryByRole("button", { name: "Scan devices" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What are you adding?" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "+ Add a camera" }));
-    expect(screen.getByRole("button", { name: "Scan devices" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What are you adding?" })).toBeInTheDocument();
     router.stop();
   });
 
@@ -271,7 +271,7 @@ describe("HubScreen", () => {
     });
     render(<HubScreen deps={{ manager, router, hid: "h1", canPairPhone: false, watchEvents: none as never, watchRules: none as never }} />);
     fireEvent.click(await screen.findByRole("button", { name: "+ Add a camera" }));
-    expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^A phone/ })).toBeDisabled();
     expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
     router.stop();
   });
