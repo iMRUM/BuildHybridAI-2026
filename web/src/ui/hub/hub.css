@@ -210,9 +210,13 @@
 .digest .hub-section-head .muted { font-size: var(--t-sm); }
 .digest .hub-section-head .spacer { flex: 1; }
 .digest p { margin: 0; }
-.digest-answer { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
-.digest-answer p { flex-basis: 100%; line-height: 1.55; }
-.digest-answer .muted { font-size: var(--t-sm); }
+/* P78 (decision 6a): the summary and answers as bubbles; the question on the right. */
+.bubble { padding: var(--s2) var(--s3); border-radius: var(--r-md) var(--r-md) var(--r-md) 0.2rem; background: var(--soft); line-height: 1.55; }
+.bubble-question { align-self: flex-end; margin-left: 3rem; border-radius: var(--r-md) var(--r-md) 0.2rem var(--r-md); background: var(--bg); border: 1px solid var(--line); }
+.bubble-meta { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s1) !important; font-size: var(--t-sm); }
+.digest .refresh { min-height: 32px; width: 2rem; padding: 0; margin-left: auto; }
+
+
 .digest-error { color: var(--crit-text); }
 .digest-ask { display: flex; gap: var(--s2); }
 .digest-ask input, .add-row input:not([type="checkbox"]), .add-row select {

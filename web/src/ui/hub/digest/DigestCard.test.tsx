@@ -37,7 +37,8 @@ describe("DigestCard", () => {
     renderCard(a);
     const p = await screen.findByText(TOTALS);
     expect(p).toHaveTextContent(/Baby crying in the Nursery at \d\d:00/);
-    expect(screen.getByText("On-device · Gemini Nano")).toHaveClass("where-badge", "where-device");
+    expect(screen.getByText("Written on this laptop")).toHaveClass("where-badge", "where-device");
+    expect(p.closest(".bubble")).toHaveClass("bubble-answer");
     expect(screen.getByRole("region", { name: "While you were out" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "While you were out" })).toBeInTheDocument();
     expect(screen.getByText(/7 events ·|· 7 events/)).toBeInTheDocument();
@@ -61,7 +62,7 @@ describe("DigestCard", () => {
     const a = assistant(ok("garbage"), pick([1], "cloud"));
     renderCard(a);
     expect(await screen.findByText(TOTALS)).toBeInTheDocument();
-    expect(screen.getByText("Cloud · Gemini")).toHaveClass("where-badge", "where-cloud");
+    expect(screen.getByText("Written in the cloud")).toHaveClass("where-badge", "where-cloud");
     expect(a.ask).toHaveBeenCalledTimes(2);
     expect(a.ask.mock.calls[1][1]?.forceCloud).toBe(true);
   });
@@ -70,7 +71,8 @@ describe("DigestCard", () => {
     const a = assistant(pick([1]));
     renderCard(a, list(demoEvents(NOW).filter((e) => e.status === "dismissed")));
     expect(await screen.findByText(/false alarm avoided while you were out/)).toBeInTheDocument();
-    expect(screen.getByText("On-device · from the log")).toHaveClass("where-badge", "where-device");
+    // Written from the log, no model: no chip (P78).
+    expect(screen.queryByText(/Written (on this laptop|in the cloud)/)).toBeNull();
     expect(a.ask).not.toHaveBeenCalled();
   });
 
@@ -104,7 +106,32 @@ describe("DigestCard", () => {
     const p = a.ask.mock.calls[1][0] as string;
     expect(p).toContain("<question>Did I lock the door?</question>");
     expect(p).toContain("<log>");
-    expect(screen.getByText("Cloud · Gemini")).toBeInTheDocument();
+    expect(screen.getByText("Answered in the cloud")).toHaveClass("where-badge", "where-cloud");
+    const q = screen.getByText("Did I lock the door?");
+    expect(q).toHaveClass("bubble", "bubble-question");
+    expect(screen.getByText(DONT_KNOW).closest(".bubble")).toHaveClass("bubble-answer");
+  });
+
+  it("a second question replaces the first pair (P78)", async () => {
+    const a = assistant(pick([1]), unknown("cloud"), unknown("device"));
+    renderCard(a);
+    await screen.findByText(TOTALS);
+    const box = screen.getByRole("textbox", { name: "Ask about your home" });
+    fireEvent.change(box, { target: { value: "Did I lock the door?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await screen.findByText("Answered in the cloud");
+    fireEvent.change(box, { target: { value: "Is the cat in?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByText("Answered on this laptop")).toBeInTheDocument();
+    expect(screen.queryByText("Did I lock the door?")).toBeNull();
+    expect(screen.getByText("Is the cat in?")).toHaveClass("bubble-question");
+    expect(screen.getAllByText(DONT_KNOW)).toHaveLength(1);
+  });
+
+  it("Refresh is a small ↻ by the since time (P78)", async () => {
+    renderCard(assistant(none()));
+    const btn = await screen.findByRole("button", { name: "Refresh" });
+    expect(btn).toHaveTextContent("↻");
   });
 
   it("shows error and retry", async () => {
@@ -184,7 +211,7 @@ describe("DigestCard", () => {
   it("privacy note", async () => {
     renderCard(assistant(pick([1])));
     expect(screen.getByText(PRIVACY_NOTE)).toBeInTheDocument();
-    expect(PRIVACY_NOTE).toBe("Uses event text only, never camera frames. Without on-device AI, or if its answer can't be read, the text is sent to Gemini in the cloud.");
+    expect(PRIVACY_NOTE).toBe("Reads event text only, never camera frames.");
   });
 
   it("Ask placeholder ends with an ellipsis (P43)", async () => {
@@ -193,10 +220,8 @@ describe("DigestCard", () => {
     expect(box.getAttribute("placeholder")).toBe("Did anything happen in the kitchen today…");
   });
   it("keeps the model name untranslated (P43)", async () => {
-    const { container } = renderCard(assistant(none()));
-    await screen.findByRole("textbox");
-    const label = await screen.findByText("On-device · Gemini Nano");
-    expect(label.getAttribute("translate")).toBe("no");
-    expect(container).toBeTruthy();
+    renderCard(assistant(pick([1])));
+    await screen.findByText(TOTALS);
+    expect(screen.getByText("Gemini Nano").getAttribute("translate")).toBe("no");
   });
 });

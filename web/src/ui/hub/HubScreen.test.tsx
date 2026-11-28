@@ -246,7 +246,7 @@ describe("HubScreen", () => {
     );
     const card = await screen.findByRole("region", { name: "While you were out" });
     expect(await within(card).findByText(/^1 event while you were out/)).toBeInTheDocument();
-    expect(within(card).getByText("On-device · Gemini Nano")).toBeInTheDocument();
+    expect(within(card).getByText("Written on this laptop")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Where it was decided" }));
     expect(await screen.findByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
     router.stop();

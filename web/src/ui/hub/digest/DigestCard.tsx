@@ -7,17 +7,18 @@ import type { EventDoc } from "../../../rules/model";
 import { ms } from "../format";
 import { DAY_MS, DIGEST_EVENT_LIMIT, firestoreListEvents, useWindowEvents, type ListEvents } from "./window";
 
-export const PRIVACY_NOTE =
-  "Uses event text only, never camera frames. Without on-device AI, or if its answer can't be read, the text is sent to Gemini in the cloud.";
+export const PRIVACY_NOTE = "Reads event text only, never camera frames.";
+const PRIVACY_TITLE = "Without on-device AI, or if its answer can't be read, the text is sent to Gemini in the cloud.";
 
-const LABEL: Record<TextAnswer["source"], string> = {
-  device: "On-device · Gemini Nano",
-  cloud: "Cloud · Gemini",
-  unknown: "Unknown source",
-  log: "On-device · from the log",
+/**
+ * P78 (decision 6a): each bubble says where Gemini ran, in the meaning colours. A digest written from
+ * the log alone (no model) carries no chip.
+ */
+const CHIP: Record<"digest" | "ask", Partial<Record<TextAnswer["source"], string>>> = {
+  digest: { device: "Written on this laptop", cloud: "Written in the cloud" },
+  ask: { device: "Answered on this laptop", cloud: "Answered in the cloud" },
 };
-// A "log" answer never left the device, so it wears the on-device badge.
-const badgeOf = (s: TextAnswer["source"]) => (s === "log" ? "device" : s);
+const MODEL: Partial<Record<TextAnswer["source"], string>> = { device: "Gemini Nano", cloud: "Gemini" };
 
 type Run = { status: "idle" } | { status: "busy" } | { status: "done"; answer: TextAnswer } | { status: "error"; message: string };
 
@@ -54,7 +55,7 @@ function useRun() {
   return { state, run, retry, set };
 }
 
-function Answer({ run, retry }: { run: Run; retry: () => void }) {
+function Answer({ run, retry, kind }: { run: Run; retry: () => void; kind: "digest" | "ask" }) {
   if (run.status === "busy") return <p role="status" className="muted">Thinking…</p>;
   if (run.status === "error")
     return (
@@ -64,11 +65,22 @@ function Answer({ run, retry }: { run: Run; retry: () => void }) {
     );
   if (run.status !== "done") return null;
   const { answer } = run;
+  const chip = CHIP[kind][answer.source];
+  const model = MODEL[answer.source];
   return (
-    <div className="digest-answer">
+    <div className="bubble bubble-answer">
       <p>{answer.text}</p>
-      <span className={`badge where-badge where-${badgeOf(answer.source)} digest-source`} {...nanoProps(LABEL[answer.source])}>{LABEL[answer.source]}</span>{" "}
-      <span className="muted">{ms(answer.latencyMs)}</span>
+      {chip && (
+        <p className="bubble-meta">
+          <span className={`badge where-badge where-${answer.source}`}>{chip}</span>
+          {model && (
+            <span className="muted" {...nanoProps(model)}>
+              {model}
+            </span>
+          )}
+          <span className="muted">{ms(answer.latencyMs)}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -104,6 +116,7 @@ export function DigestCard({
   const digest = useRun();
   const ask = useRun();
   const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState<string | null>(null);
 
   const digestEvents = useMemo(() => {
     if (events.status !== "ready") return null;
@@ -139,6 +152,7 @@ export function DigestCard({
     e.preventDefault();
     if (events.status !== "ready" || !question.trim()) return;
     const q = question;
+    setAsked(q.trim());
     ask.run(async () => {
       const t = nowRef.current();
       const fresh = await list(hid, t - DAY_MS, DIGEST_EVENT_LIMIT);
@@ -154,8 +168,9 @@ export function DigestCard({
       <div className="hub-section-head">
         <h2>While you were out</h2>
         <span className="muted">{`Since ${sinceText(since, now())}${count !== undefined ? ` · ${count} event${count === 1 ? "" : "s"}` : ""}`}</span>
-        <span className="spacer" />
-        <button onClick={refresh}>Refresh</button>
+        <button className="icon refresh" aria-label="Refresh" title="Refresh" onClick={refresh}>
+          ↻
+        </button>
       </div>
       {events.status === "loading" && <p role="status" className="muted">Loading events…</p>}
       {events.status === "error" && (
@@ -164,7 +179,9 @@ export function DigestCard({
         </p>
       )}
       {count === 0 && <p>Nothing happened while you were out.</p>}
-      {count !== 0 && <Answer run={digest.state} retry={digest.retry} />}
+      {count !== 0 && <Answer run={digest.state} retry={digest.retry} kind="digest" />}
+      {asked && ask.state.status !== "idle" && <p className="bubble bubble-question">{asked}</p>}
+      <Answer run={ask.state} retry={ask.retry} kind="ask" />
       <form className="digest-ask" onSubmit={onAsk}>
         <input name="question" autoComplete="off"
           aria-label="Ask about your home"
@@ -177,8 +194,9 @@ export function DigestCard({
           Ask
         </button>
       </form>
-      <Answer run={ask.state} retry={ask.retry} />
-      <p className="muted digest-note">{PRIVACY_NOTE}</p>
+      <p className="muted digest-note" title={PRIVACY_TITLE}>
+        {PRIVACY_NOTE}
+      </p>
     </section>
   );
 }
