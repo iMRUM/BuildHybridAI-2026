@@ -7,7 +7,7 @@ import { useAuth } from "../../auth/AuthProvider";
 
 /** P14: every guest is in a demo household, whose cameras play bundled clips. */
 export const DEMO_BANNER_LINE =
-  "These cameras are bundled demo clips, not your camera. Turn on cloud vision to see the rules fire (capped).";
+  "These cameras are bundled demo clips, not your camera. Check them in the cloud to see the rules fire (capped).";
 
 type Props = {
   router: Router;
