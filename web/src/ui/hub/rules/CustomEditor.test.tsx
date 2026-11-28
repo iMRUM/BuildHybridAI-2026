@@ -148,7 +148,9 @@ describe("CustomEditor: Describe it", () => {
     render(<CustomEditor rule={rule} repo={r} sources={[cam, mic, living]} uploads={[]} writer={writer} onDone={vi.fn()} />);
     return r;
   }
-  const describeBox = () => screen.getByLabelText("Describe it in your own words");
+  // P78: with a writer, a new rule starts from one box; the form's own sentence field sits under "Change the details".
+  const describeBox = () => screen.getByLabelText("What should Hearthguard watch for?");
+  const sentenceW = () => screen.getByLabelText("What it looks or listens for");
   const writeBtn = () => screen.getByRole("button", { name: /Write it for me|Writing…/ });
 
   it("Write it for me fills the form from a visual draft, and Save creates it", async () => {
@@ -156,8 +158,13 @@ describe("CustomEditor: Describe it", () => {
     const r = setupW(writer);
     fireEvent.change(describeBox(), { target: { value: "tell me if the dog gets on the sofa" } });
     fireEvent.click(writeBtn());
-    await waitFor(() => expect(sentence()).toHaveValue("A dog on the sofa"));
+    await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the sofa"));
     expect(writer).toHaveBeenCalledWith("tell me if the dog gets on the sofa");
+    const card = screen.getByRole("region", { name: "A dog on the sofa" });
+    expect(card).toHaveTextContent(/^A dog on the sofa/);
+    expect(card).toHaveTextContent("When a dog on the sofa · Sofa cam → push");
+    expect(card).toHaveTextContent("On this laptop");
+    expect(card).toHaveTextContent("Info");
     expect(screen.getByLabelText(/Look/)).toBeChecked();
     expect(screen.getByLabelText(/Sofa cam/)).toBeChecked();
     expect(screen.getByLabelText("Push to phones")).toBeChecked();
@@ -187,7 +194,8 @@ describe("CustomEditor: Describe it", () => {
     fireEvent.change(describeBox(), { target: { value: "blah" } });
     fireEvent.click(writeBtn());
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
-    expect(sentence()).toHaveValue("");
+    expect(sentenceW()).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Save rule" })).toBeInTheDocument();
     expect(writeBtn()).toBeEnabled();
   });
 
@@ -216,11 +224,22 @@ describe("CustomEditor: Describe it", () => {
     expect(writeBtn()).toBeEnabled();
   });
 
-  it("no Describe box when editing a rule or without a writer", () => {
+  it("no writer box when editing a rule or without a writer; the form is open", () => {
     setupW(vi.fn(), cat);
-    expect(screen.queryByLabelText("Describe it in your own words")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Write it for me" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Change the details")).not.toBeInTheDocument();
+    expect(sentence()).toHaveValue(cat.detect);
     cleanup();
     setup(null);
+    expect(screen.queryByRole("button", { name: "Write it for me" })).not.toBeInTheDocument();
+  });
+
+  it("a new rule starts from one box; the full form waits under Change the details (P78)", () => {
+    setupW(vi.fn());
+    expect(screen.getAllByRole("textbox", { name: "What should Hearthguard watch for?" })).toHaveLength(1);
     expect(screen.queryByLabelText("Describe it in your own words")).not.toBeInTheDocument();
+    const details = screen.getByText("Change the details").closest("details")!;
+    expect(details.open).toBe(false);
+    expect(details).toContainElement(sentenceW());
   });
 });

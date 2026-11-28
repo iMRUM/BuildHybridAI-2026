@@ -14,6 +14,8 @@ import { ActionsPicker } from "./ActionsPicker";
 import { cooldownError, fieldErrors, nameFromDetect, newDraft } from "./draft";
 import type { RulesRepo } from "./rulesRepoPort";
 import { SourcesPicker } from "./SourcesPicker";
+import { describeActions, describeSources } from "./describe";
+import { SEVERITY_LABEL } from "./severity";
 import { failMessage, type WriteResult } from "./writeRule";
 import { MAX_SENTENCE_CHARS } from "../../../inference/text/rulePrompt";
 
@@ -115,6 +117,11 @@ export function CustomEditor({
     }
   };
 
+  // P78 (decision 5): a new rule with a writer starts from one box; Gemini's draft comes back as a rule card
+  // to save or test, and the full form waits, folded, under "Change the details".
+  const folded = rule === null && !!writer;
+  const card = folded && written?.ok === true;
+
   // Errors only show once the user has typed something, so a blank new form isn't a wall of red.
   const show = (k: keyof typeof errs) => (d.detect !== "" || rule ? errs[k] : undefined);
 
@@ -122,7 +129,7 @@ export function CustomEditor({
     <div className="rule-form">
       {rule === null && writer && (
         <div className="field rule-describe">
-          <label htmlFor="rule-describe">Describe it in your own words</label>
+          <label htmlFor="rule-describe">What should Hearthguard watch for?</label>
           <textarea name="describe" autoComplete="off"
             id="rule-describe"
             maxLength={MAX_SENTENCE_CHARS}
@@ -143,6 +150,26 @@ export function CustomEditor({
               ))}
             </div>
           )}
+          {card && (
+            <section className="rule-card" aria-labelledby="rule-card-name">
+              <h4 id="rule-card-name">{draft.name}</h4>
+              <p>{`When ${lowerFirst(draft.detect)} · ${describeSources(draft.sources, draft.modality, sources)} → ${describeActions(draft.actions, uploads)}`}</p>
+              <p className="rule-card-meta">
+                {draft.modality === "audio" ? (
+                  <span className="badge where-badge where-cloud">Cloud (sound)</span>
+                ) : (
+                  <span className="badge where-badge where-device">On this laptop</span>
+                )}
+                <span className={`sev sev-${draft.severity}`}>{SEVERITY_LABEL[draft.severity]}</span>
+              </p>
+              <div className="rule-form-buttons">
+                <button className="primary" disabled={!canSave} onClick={() => void save()}>
+                  Save rule
+                </button>
+              </div>
+              {draft.modality === "visual" && testSlot?.(draft)}
+            </section>
+          )}
           {written && !written.ok && (
             <p className="field-error" role="alert">
               {written.text}
@@ -150,8 +177,9 @@ export function CustomEditor({
           )}
         </div>
       )}
+      <Fold folded={folded}>
       <div className="field">
-        <label htmlFor="rule-detect">What should Hearthguard watch for?</label>
+        <label htmlFor="rule-detect">{folded ? "What it looks or listens for" : "What should Hearthguard watch for?"}</label>
         <textarea name="detect" autoComplete="off"
           id="rule-detect"
           maxLength={MAX_DETECT}
@@ -251,7 +279,9 @@ export function CustomEditor({
         </label>
       </div>
 
-      {d.modality === "visual" ? (
+      </Fold>
+
+      {card ? null : d.modality === "visual" ? (
         testSlot?.(draft)
       ) : (
         <p className="readonly">
@@ -265,9 +295,11 @@ export function CustomEditor({
         </p>
       )}
       <div className="rule-form-buttons">
+        {!card && (
         <button className="primary" disabled={!canSave} onClick={() => void save()}>
           Save rule
         </button>
+        )}
         <button disabled={busy} onClick={onDone}>
           Cancel
         </button>
@@ -290,5 +322,18 @@ export function CustomEditor({
         </div>
       )}
     </div>
+  );
+}
+
+const lowerFirst = (t: string) => (t ? t[0].toLowerCase() + t.slice(1) : t);
+
+/** The full form, folded under "Change the details" for a new rule started from the writer. */
+function Fold({ folded, children }: { folded: boolean; children: ReactNode }) {
+  if (!folded) return <>{children}</>;
+  return (
+    <details className="rule-details">
+      <summary>Change the details</summary>
+      <div className="rule-form">{children}</div>
+    </details>
   );
 }
