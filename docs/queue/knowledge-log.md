@@ -1102,3 +1102,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **What changed:** harness sweep on `hearthguard-2026` (owner approved ~$0.50; spent $0.0605, 100 calls, 0 errors). `docs/evidence/runs/2026-11-27-sprint3-rescore-main.json`.
 - **Result:** smoke-alarm P 100 % / R 100 % on the app column (cloud alone 67 % / 100 %; was 60 % recall with the retired Veo alarms); glass-breaking 75 % / 46 % (unchanged, still the weakest audio rule); birdsong (26 committed P70 clips) 89 % / 94 %, confirming P77's offline 93 %.
 - **Next:** these rows go into the README (P18) and Devpost (P20) tables. Glass-breaking recall is a known weakness to state plainly or tune.
+
+## 2026-11-28: P78 UX/UI review, screen by screen (done)
+
+- **What changed:** the owner reviewed every screen against mocked alternatives and chose per screen (`docs/design/p78/decisions.md`); all 11 decisions are built (see the item Log). Brief amended (`docs/design/brief.md` §1, 2026-11-28): sign-in, mode picker and join are always dark; the live phone camera is dark and dims to a night light. "Built-in" rules are now the **Rules collection**; the hub has no Sounds panel (sounds live in a rule's actions); the hybrid numbers sit behind ⓘ on the Events card (P19 should open it on camera to tell the hybrid story).
+- **Verified:** `cd web && npm test` 2050 passed; build ok; contrast 67 PASS / 0 FAIL. After shots in `docs/design/p78/after/`.
+- **Blockers:** none. Not shot: pairing, live camera/night light, signed-in household (need a Google user or paired phone); P38's hosted judge-path check should look at them once.
+- **New work (deferred minors from the final review):** a deferred rule removal that fails after the drawer closes shows no error; Escape inside the rules drawer can also close an open ⓘ/menu; hand-written rgb() in the painted gradients; screen-reader gaps (guest hint on "A phone", rule-row summary hidden by its aria-label, ⓘ panel without aria-controls/role). Undecided: should the night light wake when the hub plays a sound or starts a check-in on the phone? Does the hub header wrap past 3.5 rem at 1024–1280 px?
+- **Next:** P14 can put "Try the demo" in the mode picker's footer slot; P19 films on this look (now frozen).
+
