@@ -96,15 +96,21 @@ export async function setBuiltinOverride(
   await setDoc(ruleRef(db, hid, id), { kind: "builtin", ...fields, updatedAt: serverTimestamp() }, { merge: true });
 }
 
-export async function createCustomRule(db: Firestore, hid: string, input: CustomRuleInput): Promise<string> {
+/** Creates a custom rule; with `id` (the demo's fixed rule) at that id, else at a new one. */
+export async function createCustomRule(db: Firestore, hid: string, input: CustomRuleInput, id?: string): Promise<string> {
   const errs = validateCustomRule(input);
   if (errs.length) throw new Error(errs.join("; "));
-  const ref = await addDoc(rulesCol(db, hid), {
+  const data = {
     kind: "custom",
     ...pickCustom(input as unknown as Record<string, unknown>),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
+  };
+  if (id) {
+    await setDoc(ruleRef(db, hid, id), data);
+    return id;
+  }
+  const ref = await addDoc(rulesCol(db, hid), data);
   return ref.id;
 }
 

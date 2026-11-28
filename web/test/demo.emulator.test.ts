@@ -1,0 +1,61 @@
+// @vitest-environment node
+// P14: a guest's demo household is seeded under the real rules (Auth + Firestore emulators).
+import { afterAll, describe, expect, it } from "vitest";
+import { deleteApp, initializeApp } from "firebase/app";
+import { connectAuthEmulator, getAuth, signInAnonymously, signOut } from "firebase/auth";
+import { connectFirestoreEmulator, doc, getDoc, getFirestore, terminate } from "firebase/firestore";
+import { ensureHousehold } from "../src/household/household";
+import { listRules } from "../src/rules/rulesRepo";
+import { listSources } from "../src/rules/sourcesRepo";
+import { DEMO_CAT_RULE_ID, DEMO_COOLDOWN_SEC, DEMO_UNATTENDED_SEC, seedDemo } from "../src/demo/seed";
+import { authHost, firestoreHost } from "./emulatorHosts";
+
+const app = initializeApp({ apiKey: "demo-key", projectId: "hearthguard-2026" }, "demo-seed-test");
+const auth = getAuth(app);
+const db = getFirestore(app);
+connectAuthEmulator(auth, `http://${authHost().host}:${authHost().port}`, { disableWarnings: true });
+connectFirestoreEmulator(db, firestoreHost().host, firestoreHost().port);
+
+afterAll(async () => {
+  await signOut(auth);
+  await terminate(db);
+  await deleteApp(app);
+});
+
+describe("seedDemo (emulators, real rules)", () => {
+  it("gives a guest four clip cameras, the cat rule, short cooldowns and a 30 s unattended window", async () => {
+    const { user } = await signInAnonymously(auth);
+    await ensureHousehold(db, user);
+    await seedDemo(db, user.uid);
+
+    const sources = await listSources(db, user.uid);
+    expect(sources.map((s) => s.id).sort()).toEqual(["demo-counter", "demo-hallway", "demo-kitchen", "demo-nursery"]);
+    expect(sources.every((s) => s.kind === "file")).toBe(true);
+
+    const rules = await listRules(db, user.uid);
+    const cat = rules.find((r) => r.id === DEMO_CAT_RULE_ID);
+    expect(cat).toMatchObject({
+      kind: "custom",
+      name: "Cat on the kitchen counter",
+      modality: "visual",
+      sources: ["demo-counter"],
+      actions: [{ type: "sound", sound: "bark", on: "detecting" }],
+      cooldownSec: 120,
+      enabled: true,
+    });
+    for (const id of ["unattended-fire", "person-fallen", "baby-crying"])
+      expect(rules.find((r) => r.id === id)?.cooldownSec).toBe(DEMO_COOLDOWN_SEC);
+
+    const h = await getDoc(doc(db, `households/${user.uid}`));
+    expect(h.data()?.settings?.unattendedWindowSec).toBe(DEMO_UNATTENDED_SEC);
+  });
+
+  it("can run twice at once and again later without errors or duplicates", async () => {
+    const { user } = await signInAnonymously(auth);
+    await ensureHousehold(db, user);
+    await Promise.all([seedDemo(db, user.uid), seedDemo(db, user.uid)]);
+    await seedDemo(db, user.uid);
+    expect((await listSources(db, user.uid)).length).toBe(4);
+    expect((await listRules(db, user.uid)).filter((r) => r.kind === "custom").length).toBe(1);
+  });
+});
