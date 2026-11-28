@@ -1,17 +1,16 @@
 /* Hub dashboard, "night watch" (P41, brief docs/design/brief.md): always dark, lamp on top —
    hub bar, the path of light, then tiles beside a side column (digest above events). */
-.container:has(.hub) { max-width: 120rem; padding: var(--s4) var(--s5) var(--s5); }
-.hub { display: flex; flex-direction: column; gap: var(--s4); }
+.container:has(.hub) { max-width: 112rem; padding: var(--s4) var(--s5) var(--s5); }
+.hub { display: flex; flex-direction: column; gap: var(--s4); width: 100%; max-width: 108rem; margin-inline: auto; }
 .hub h2 { font-size: var(--t-lg); margin: 0; }
 .hub .small { font-size: var(--t-sm); }
 .hub button:not(.link), .hub .button { padding: 0.4rem 0.85rem; min-height: 36px; }
 
 /* Hub bar: model status left, actions right */
 /* The hub's controls sit in the one header (P78): model status left, Sound ▾, Rules, + Add a camera right. */
-.hub-controls { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+.hub-controls { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
 .menu-check-box { display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem; border: 1px solid var(--accent-line); border-radius: 0.25rem; color: var(--accent-line); font-size: 0.8rem; flex: none; }
 .sound-menu .menu-button { display: inline-flex; align-items: center; gap: var(--s1); }
-.hub-controls .spacer { flex: 1; }
 
 /* Model pill (hub bar) */
 .model-pill { background: var(--soft); border-color: transparent; font-size: var(--t-sm); padding: 0.3rem 0.75rem; }
@@ -26,23 +25,14 @@
 /* Status strip (critique 2026-11-28, brief §6): the hub's first line. One sentence on the left saying
    whether the home is OK and what is watching; the path of light on the right; notices under both,
    most serious first. It replaces the stacked banners and the ⓘ popover. */
-.hub-status {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3) var(--s6); align-items: center;
-  padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
-}
-.status-main { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
-.status-say { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
-.status-say p { margin: 0; }
-.status-line { display: flex; align-items: center; gap: var(--s4); min-height: 2rem; }
-.status-line .status-headline { flex: 0 1 auto; min-width: 0; }
-.status-headline {
-  display: flex; align-items: center; gap: var(--s2);
-  font-family: var(--font-serif); font-weight: 600; font-size: var(--t-lg); line-height: 1.2; text-wrap: balance;
-}
-.status-detail { color: var(--muted); max-width: 70ch; }
-/* No red ring here: the alarm tile carries the one ring (brief §7); the strip names it in red. */
+.status-notes { display: flex; flex-direction: column; gap: var(--s2); }
+.status-notes:not(:has(> :not(:empty))) { display: none; }
+/* The bar in the header: headline, then the path of light as one line, numbers in a dropdown. */
+.hub-statusbar { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s5); }
+.hub-statusbar .status-headline { flex: 0 1 auto; min-width: 0; font-size: var(--t-md); }
 .status-alarm .status-headline { color: var(--crit-text); }
 .status-warn .status-headline { color: var(--warn); }
+.status-detail { color: var(--muted); max-width: 70ch; }
 /* "Sound is off": a chip on the first line, so turning sound on moves nothing. */
 .status-sound {
   display: inline-flex; align-items: center; gap: var(--s1); margin: 0; flex: none; max-height: 2rem; white-space: nowrap;
@@ -57,8 +47,6 @@
 .consent-card p { margin: 0 0 var(--s1); flex-basis: 100%; }
 /* Notices sit straight under the sentence; opened details go below them, never between. */
 .status-notices { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: column; gap: var(--s1); }
-.hub-status > .path { grid-column: 2; grid-row: 1; }
-.hub-status > .path.wide { grid-column: 1 / -1; grid-row: 3; }
 .status-notices:empty { display: none; }
 .status-notices .banner { margin: 0; padding: var(--s2) var(--s3); font-size: var(--t-sm); }
 .status-notices .banner button:not(.link) { min-height: 32px; padding: 0 var(--s3); }
@@ -87,6 +75,23 @@
 .path-line-2 { background: linear-gradient(90deg, var(--cloud), transparent); }
 .path-meta { display: flex; flex-direction: column; gap: 0.15rem; color: var(--muted); font-size: var(--t-sm); max-width: 18rem; }
 .path-meta p { margin: 0; }
+/* Compact (header bar): pools in a row, no lines of small print; the numbers open as a dropdown. */
+.path-compact { flex-direction: row; align-items: center; justify-self: auto; }
+.path-compact .path-row { flex-wrap: nowrap; gap: var(--s3); justify-content: flex-end; }
+.path-compact .path-pools { align-items: center; gap: var(--s2); }
+.path-compact .pool { flex-direction: row; align-items: baseline; gap: 0.3rem; max-width: none; text-align: left; }
+.path-compact .pool-count { font-size: 1.125rem; }
+.path-compact .pool-count::before { display: none; }
+.path-compact .pool-label { font-size: 0.8rem; white-space: nowrap; }
+.path-compact .path-line { width: 0.9rem; margin-top: 0; align-self: center; }
+.path-meta-compact > span { display: none; }
+.path-meta-compact { flex-direction: row; align-items: center; max-width: none; }
+.hub-details-pop {
+  position: fixed; top: calc(var(--header-h) + var(--s1)); right: var(--s4); z-index: 25;
+  width: min(64rem, calc(100vw - 2rem)); max-height: calc(100dvh - var(--header-h) - 2rem); overflow: auto;
+  padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
 .hub-strip-toggle { align-self: flex-start; font-size: var(--t-sm); min-height: 36px; display: inline-flex; align-items: center; padding: 0; }
 .hub-strip-details {
   display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: var(--s5); align-items: start; font-size: var(--t-sm);
@@ -102,9 +107,7 @@
 .hub-decisions td.tabular { white-space: nowrap; }
 .hub-strip-details > table { min-width: 0; }
 @media (max-width: 1360px) {
-  .hub-status { grid-template-columns: 1fr; }
-  .hub-status > .path, .hub-status > .path.wide { grid-column: 1; grid-row: 2; }
-  .status-notices { grid-row: 3; }
+    .status-notices { grid-row: 3; }
   .path { justify-self: start; }
   .path-row { justify-content: flex-start; }
 }
@@ -129,20 +132,48 @@
 .sound-upload label { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--t-sm); color: var(--muted); }
 .sound-upload .field-error { flex-basis: 100%; margin: 0; }
 
-/* Main grid. The hub fills the window below the header, and the side column takes no height of its
-   own (contain: size), so it reaches the bottom of the window (or of the tiles, when they are taller)
-   and the events scroll inside it: the page never grows with the event list. Tiles: one column for
-   one source, 2 for two, 3 from 3 on, so 6 fit at 1920×1080. */
+/* Layout (owner, 2026-11-28): one centred column. The status strip, then the camera grid, then the
+   Rules and Events cards side by side below it. The page scrolls; the Events card scrolls inside itself
+   so a long list never pushes Rules away. Tiles wrap and the last row is centred: 2 per row for one or
+   two cameras (the add tile is the next cell), 3 from three on. */
 .container:has(.hub) { min-height: calc(100dvh - var(--header-h)); display: flex; flex-direction: column; box-sizing: border-box; }
-.hub { flex: 1; }
-.hub-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 30rem; gap: var(--s5); align-items: stretch; }
+/* Rules sit to the left of the camera grid; the grid takes the rest and stays centred in its own space. */
+.hub-grid { display: grid; grid-template-columns: 19rem minmax(0, 1fr) 24rem; gap: var(--s5); align-items: start; }
+.hub-rules-col { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
 .hub-sources { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
 .hub-section-head { display: flex; align-items: center; gap: var(--s2); }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-content: start; }
-.tiles[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* One source spans the grid, but no taller than the window lets it be. */
-.tiles[data-count="1"] { grid-template-columns: minmax(0, min(100%, calc((100dvh - var(--header-h) - 19rem) * 16 / 9))); }
+.tiles { --cols: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s4); }
+.tiles > .tile { flex: 0 0 calc((100% - (var(--cols) - 1) * var(--s4)) / var(--cols)); }
 .tiles[hidden] { display: none; }
+/* Add a camera: a small tile under the Rules card, drawn like an empty slot. */
+.hub .tile-add {
+  width: 100%; min-height: 5.5rem;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s2);
+  padding: var(--s4); border: 1px dashed var(--accent-line); border-radius: var(--r-lg);
+  background: transparent; color: var(--fg); font-weight: 700;
+}
+.hub .tile-add svg { width: 1.5rem; height: 1.5rem; color: var(--accent-line); }
+.hub .tile-add:hover { background: var(--soft); border-style: solid; }
+
+/* Below the grid: Rules (with the away digest under it) beside Events. */
+/* Events above the away digest, together as tall as the window: Events scrolls inside, the digest keeps its size. */
+.hub-side { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; min-height: 0; }
+.hub-side .hub-timeline { flex: 1 1 0; min-height: 14rem; }
+.hub-side .digest { flex: 0 1 auto; max-height: 15rem; }
+.hub-rules, .hub-timeline {
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); padding: var(--s4);
+}
+.timeline-head { display: flex; align-items: baseline; gap: var(--s3); }
+.timeline-head .spacer { flex: 1; }
+.timeline-head button { align-self: center; }
+.hub-rule-list { list-style: none; margin: var(--s3) 0 0; padding: 0; display: flex; flex-direction: column; }
+.hub-rule { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--line); }
+.hub-rule-name { font-weight: 600; min-width: 0; }
+.hub-rule-sev { color: var(--muted); font-size: var(--t-sm); flex: none; }
+.hub-rule.sev-critical:not(.off) .hub-rule-sev { color: var(--crit-text); }
+.hub-rule.sev-warning:not(.off) .hub-rule-sev { color: var(--warn); }
+.hub-rule.off { opacity: 0.7; }
+.hub-rules .state-empty { border: 0; background: none; padding: var(--s3) 0 0; }
 
 /* Tile: a window into a room. Red only for an alarm (a ring, never a fill, on the hub). */
 .tile {
@@ -224,10 +255,7 @@
 /* Timeline */
 /* The empty events state sits in the card as content, not as a second card inside it. */
 .hub-timeline .state-empty { border: 0; background: none; padding: var(--s4) 0 0; }
-.hub-timeline {
-  overflow: auto; overscroll-behavior: contain;
-  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); padding: var(--s4) var(--s4) var(--s2);
-}
+.hub-timeline { overflow: auto; overscroll-behavior: contain; padding-bottom: var(--s2); }
 .events { list-style: none; margin: var(--s2) 0 0; padding: 0; display: flex; flex-direction: column; }
 .event {
   display: flex; flex-direction: column; gap: 0.2rem; padding: var(--s3) var(--s2);
@@ -252,14 +280,8 @@
 .event-where { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; }
 .event-path { color: var(--muted); }
 .event-text { margin-top: 0.1rem; }
-/* Side column: away digest (P36) above the timeline, which fills the rest and scrolls */
-.hub-side {
-  display: flex; flex-direction: column; gap: var(--s4); min-width: 0;
-  contain: size; min-height: 24rem;
-}
-/* A long digest scrolls inside its card so the column never spills past the viewport (P43). */
-.hub-side .digest { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
-.hub-side .hub-timeline { position: static; flex: 1 1 0; min-height: 12rem; max-height: none; }
+/* The away digest sits under Rules; a long one scrolls inside its card (P43). */
+.hub-side .digest { min-height: 0; overflow-y: auto; }
 .digest {
   border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card);
   padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3);
@@ -289,19 +311,17 @@
 @keyframes hub-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .event { animation: none; } }
 
-/* Three tile columns only where each tile stays wide enough for its room name and badge. */
-@media (max-width: 1500px) {
-  .tiles[data-count="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1280px) {
+  .hub-grid { grid-template-columns: 17rem minmax(0, 1fr); }
+  .hub-side { grid-column: 1 / -1; position: static; height: auto; min-height: 0; }
+  .hub-side .hub-timeline { flex: none; max-height: 40rem; }
 }
-@media (max-width: 1200px) {
-  .hub-main { grid-template-columns: 1fr; }
-  .hub-side { contain: none; min-height: 0; }
-  .hub-side .hub-timeline { flex: none; max-height: 70vh; }
-  .tiles[data-count="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1000px) {
+  .hub-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   .container:has(.hub) { padding: var(--s3) var(--s4); }
-  .tiles, .tiles[data-count="3"], .tiles[data-count="1"] { grid-template-columns: 1fr; }
+  .tiles { --cols: 1; }
 }
 
 /* Phone pairing */
@@ -338,3 +358,17 @@
   border-radius: var(--r-sm); padding: 0.3rem 0.7rem; margin-right: var(--s2); cursor: pointer;
 }
 .add-row input[type="checkbox"] { accent-color: var(--accent-line); width: 1.1rem; height: 1.1rem; }
+
+/* The page fits the screen (owner, 2026-11-28): no scrolling of the page itself on a laptop-sized window.
+   The header takes its height, the hub fills the rest, and each column scrolls inside itself when it has
+   more than fits. Narrower or shorter windows scroll the page as usual. */
+@media (min-width: 1281px) and (min-height: 620px) {
+  #root:has(.hub) { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  #root:has(.hub) > .container { flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+  .container:has(.hub) .hub { flex: 1; min-height: 0; }
+  .hub-grid { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .hub-grid > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .hub-side { overflow: hidden; }
+  .hub-grid > .hub-side { overflow: hidden; }
+  .hub-side .hub-timeline { min-height: 8rem; }
+}

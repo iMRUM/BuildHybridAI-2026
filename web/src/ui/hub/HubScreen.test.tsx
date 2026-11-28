@@ -1,4 +1,5 @@
-import { HeaderSlot, HeaderSlotProvider } from "../shell/HeaderSlot";
+import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "../shell/HeaderSlot";
+import { Menu } from "../shell/Menu";
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
@@ -86,7 +87,7 @@ describe("HubScreen", () => {
     expect(container.querySelector('[aria-label="Garage cam, Kitchen"]')).not.toHaveClass("alert-critical");
 
     expect(screen.queryByRole("heading", { name: "What are you adding?" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "+ Add a camera" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a camera" }));
     expect(screen.getByRole("heading", { name: "What are you adding?" })).toBeInTheDocument();
     router.stop();
   });
@@ -192,7 +193,7 @@ describe("HubScreen", () => {
       />,
     );
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(1));
-    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit rules" }));
     expect(screen.getByRole("dialog", { name: "Rules" })).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Unattended fire" })).toBeInTheDocument();
     expect(screen.getAllByRole("article")).toHaveLength(1);
@@ -296,7 +297,8 @@ describe("HubScreen", () => {
     render(<HubScreen deps={{ manager, router, hid: "h1", canPairPhone: false, watchEvents: none as never, watchRules: none as never }} />);
     // Said up front on the empty hub, and again beside the disabled choice.
     expect(await screen.findByText(/Sign in with Google to pair a phone as a camera\./)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "+ Add a camera" })).toBeNull();
+    // The grid is hidden when empty, so its add tile is not offered twice.
+    expect(screen.getAllByRole("button", { name: "Add a camera" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Add a camera" }));
     expect(screen.getByRole("button", { name: /^A phone/ })).toBeDisabled();
     expect(screen.getByText("Sign in with Google to pair a phone.")).toBeInTheDocument();
@@ -416,7 +418,7 @@ describe("HubScreen sound actions (P12)", () => {
     const common = { manager: manager(), hid: "h1", player: fakePlayer(true).player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: none as never, watchRules: none as never };
     const r1 = fakeRouter();
     const first = render(<HubScreen deps={{ ...common, router: r1, search: "" }} />);
-    await screen.findByRole("button", { name: "Rules" });
+    await screen.findByRole("button", { name: "Edit rules" });
     expect(screen.queryByText("Test actions")).toBeNull();
     first.unmount();
     r1.stop();
@@ -433,7 +435,7 @@ describe("HubScreen sound actions (P12)", () => {
         deps={{ manager: manager(), router, hid: "h1", player: fakePlayer(true).player, resolveSound: resolveBuiltin, soundsRepo: fakeSoundsRepo(), watchEvents: none as never, watchRules: none as never }}
       />,
     );
-    await screen.findByRole("button", { name: "Rules" });
+    await screen.findByRole("button", { name: "Edit rules" });
     expect(screen.queryByRole("button", { name: "Sounds" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Sounds" })).toBeNull();
     router.stop();
@@ -517,30 +519,35 @@ describe("HubScreen (P41 night watch)", () => {
     soundsRepo: fakeSoundsRepo(),
   });
 
-  it("hub controls live in the one header: model status, Sound menu, Rules, + Add a camera (P78)", async () => {
+  it("the header carries the model status; sound switches go to the header menu's Settings (owner 2026-11-28)", async () => {
     const { container } = render(
       <HeaderSlotProvider>
         <header>
           <HeaderSlot />
+          <HeaderMenuProbe />
         </header>
         <HubScreen deps={deps(scriptedRouter(running(0)))} />
       </HeaderSlotProvider>,
     );
     const header = screen.getByRole("banner");
     await waitFor(() => expect(within(header).getByText("Gemini Nano ready")).toBeInTheDocument());
-    expect(within(header).getByRole("button", { name: "Sound" })).toBeInTheDocument();
-    for (const name of ["Rules", "+ Add a camera"]) expect(within(header).getByRole("button", { name })).toBeInTheDocument();
-    expect(within(header).queryByRole("button", { name: "Sounds" })).toBeNull();
+    // Rules and Add a camera moved into the page: a Rules card and an add tile under it.
+    for (const name of ["Rules", "Add a camera", "Sound", "Sounds"]) expect(within(header).queryByRole("button", { name })).toBeNull();
+    expect(screen.getByRole("region", { name: "Rules" })).toBeInTheDocument();
+    expect(container.querySelector(".hub-rules-col .tile-add")).not.toBeNull();
     expect(container.querySelector(".hub-bar")).toBeNull();
   });
 
-  it("the Sound menu holds sound on/off and read critical alerts aloud (P78)", async () => {
-    render(<HubScreen deps={deps(scriptedRouter(running(0)))} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Sound" }));
-    const menu = screen.getByRole("menu", { name: "Sound" });
+  it("the Settings menu holds sound on/off and read critical alerts aloud (P78)", async () => {
+    render(
+      <HeaderSlotProvider>
+        <HeaderMenuProbe />
+        <HubScreen deps={deps(scriptedRouter(running(0)))} />
+      </HeaderSlotProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
+    const menu = screen.getByRole("menu", { name: "Settings" });
     expect(within(menu).getByRole("menuitemcheckbox", { name: "Read critical alerts aloud" })).toBeInTheDocument();
-    // The state lives on the status strip; the button only opens the settings (critique 2026-11-28).
-    expect(screen.getByRole("button", { name: "Sound" })).toHaveTextContent("Sound");
     expect(within(menu).getByText(/alarms and (rule )?sounds/i)).toBeInTheDocument();
   });
 
@@ -549,7 +556,7 @@ describe("HubScreen (P41 night watch)", () => {
     render(<HubScreen deps={deps(router)} />);
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
     expect(screen.getByText(/^1 check on this laptop ·/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit rules" }));
     act(() => router.set(running(2)));
     expect(screen.getByRole("dialog", { name: "Rules" })).toBeInTheDocument();
     expect(screen.getByText(/^2 checks on this laptop ·/)).toBeInTheDocument();
@@ -575,3 +582,13 @@ describe("HubScreen (P41 night watch)", () => {
     expect(container.querySelector('[aria-label="Kitchen cam, Kitchen"]')).not.toHaveClass("awake");
   });
 });
+
+/** Stands in for the layout's hamburger: shows what the hub put in the menu's Settings group. */
+function HeaderMenuProbe() {
+  const settings = useHeaderSettings();
+  return (
+    <Menu label="Settings" buttonLabel="Settings">
+      {settings}
+    </Menu>
+  );
+}

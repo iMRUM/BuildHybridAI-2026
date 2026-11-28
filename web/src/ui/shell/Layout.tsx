@@ -7,8 +7,9 @@ import { retryHousehold, useHousehold, type HouseholdState } from "../../househo
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 import { Mark } from "./Mark";
 import { useHubTheme } from "./useHubTheme";
-import { Menu, MenuItem, MenuLink } from "./Menu";
-import { HeaderSlot, HeaderSlotProvider } from "./HeaderSlot";
+import { Menu, MenuItem, MenuLink, MenuRow } from "./Menu";
+import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "./HeaderSlot";
+import { MenuIcon } from "./icons";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
@@ -38,6 +39,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
         Skip to content
       </a>
       <header className="header">
+        <HeaderMenu who={who} user={user} pathname={pathname} onSignOut={() => void handleSignOut()} />
         <Link to="/" className="brand" translate="no">
           <Mark />
           Hearthguard
@@ -52,11 +54,6 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
         )}
         <HeaderSlot />
         <span className="spacer" />
-        <Menu label="Account" buttonLabel={<><span className="header-who">{who}</span> ▾</>}>
-          {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
-          {pathname !== "/" && <MenuLink to="/">Switch mode</MenuLink>}
-          <MenuItem onSelect={() => void handleSignOut()}>Sign out</MenuItem>
-        </Menu>
       </header>
       {signOutFailed && (
         <p role="alert" className="banner error header-banner">
@@ -67,5 +64,37 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
         <Outlet />
       </main>
     </HeaderSlotProvider>
+  );
+}
+
+/** The header's one hamburger: who is signed in and where to go (Personal), then the screen's own switches (Settings). */
+function HeaderMenu({
+  who,
+  user,
+  pathname,
+  onSignOut,
+}: {
+  who: string;
+  user: { isAnonymous: boolean } | null;
+  pathname: string;
+  onSignOut: () => void;
+}) {
+  const settings = useHeaderSettings();
+  return (
+    <Menu label="Menu" className="header-menu" align="start" buttonLabel={<MenuIcon />}>
+      <p className="menu-heading" role="none">Personal</p>
+      <MenuRow>
+        <span className="header-who">{who}</span>
+      </MenuRow>
+      {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
+      {pathname !== "/" && <MenuLink to="/">Switch mode</MenuLink>}
+      <MenuItem onSelect={onSignOut}>Sign out</MenuItem>
+      {settings && (
+        <>
+          <p className="menu-heading" role="none">Settings</p>
+          {settings}
+        </>
+      )}
+    </Menu>
   );
 }

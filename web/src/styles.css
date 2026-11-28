@@ -223,7 +223,7 @@ input.switch:disabled { opacity: 0.55; cursor: default; }
 a.card:hover { border-color: var(--accent-line); }
 .panel { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); padding: var(--s3) var(--s4); }
 /* P78: drawers open below the one header, so its controls stay usable. --header-h is the header's height. */
-:root { --header-h: 3.5rem; }
+:root { --header-h: 3.5rem; --cols: 2; }
 .drawer {
   position: fixed; top: var(--header-h); right: 0; bottom: 0; width: min(34rem, 100vw); z-index: 20;
   background: var(--bg); border-left: 1px solid var(--line); box-shadow: var(--shadow-panel);
@@ -349,13 +349,19 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
 .menu-end { right: 0; }
 .menu-start { left: 0; }
 .menu-item {
-  display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 36px; padding: var(--s2) var(--s3);
+  display: flex; align-items: center; justify-content: flex-start; gap: var(--s2); width: 100%; min-height: 36px; padding: var(--s2) var(--s3);
   border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg); text-align: left; text-decoration: none;
   font: inherit; cursor: pointer;
 }
 .menu-item:hover, .menu-item:focus-visible { background: var(--soft); }
 .menu-item.danger { color: var(--crit-text); }
 .menu-row { padding: var(--s2) var(--s3); }
+.menu-heading { margin: 0; padding: var(--s3) var(--s3) var(--s1); color: var(--muted); font-size: var(--t-sm); font-weight: 700; }
+.menu-heading:first-child { padding-top: var(--s2); }
+.menu-heading ~ .menu-heading { margin-top: var(--s1); border-top: 1px solid var(--line); }
+.header-menu .menu-list { min-width: 15rem; }
+.header-menu .menu-button { min-width: 44px; min-height: 44px; padding: 0 var(--s2); display: inline-flex; align-items: center; justify-content: center; }
+.header-menu .header-who { max-width: 14rem; font-weight: 600; }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .menu-list { animation: none; } }
 

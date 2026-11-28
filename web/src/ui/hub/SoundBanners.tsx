@@ -3,7 +3,7 @@ import type { SoundPlayer } from "../../actions/player";
 import { readAloudSetting, type ActionRunner } from "../../actions/runner";
 import { browserKV, type KV } from "../../inference/router/cap";
 import { usePlayerState, useRunnerTick } from "./useActionRunner";
-import { Menu, MenuCheck, MenuItem, MenuRow } from "../shell/Menu";
+import { MenuCheck, MenuItem, MenuRow } from "../shell/Menu";
 
 /**
  * "Siren sounding" for the status strip. Hidden while an alarm tile carries Stop siren itself
@@ -86,31 +86,22 @@ function ReadAloudItem({ kv }: { kv?: KV }) {
 }
 
 /**
- * The hub's one Sound menu (P78): whether this tab can play alarms (and a way to turn it on), and
- * "Read critical alerts aloud". The button shows the state at a glance.
+ * The hub's sound settings (P78), items for the header menu's Settings group: whether this tab can
+ * play alarms (and a way to turn it on), and "Read critical alerts aloud".
  */
-export function SoundMenu({ player, kv }: { player: SoundPlayer; kv?: KV }) {
+export function SoundSettings({ player, kv }: { player: SoundPlayer; kv?: KV }) {
   const state = usePlayerState(player);
   const on = state === "on";
   return (
-    <Menu
-      label="Sound"
-      className="sound-menu"
-      buttonLabel={
-        // The state itself is on the status strip; the button only opens the settings.
-        <>
-          <SpeakerIcon on={on} /> Sound ▾
-        </>
-      }
-    >
+    <>
       <MenuRow>
         <span className="muted small">
-          {on ? "This tab can play alarms and rule sounds." : "Alarms and sounds can't play in this tab yet."}
+          <SpeakerIcon on={on} /> {on ? "This tab can play alarms and rule sounds." : "Alarms and sounds can't play in this tab yet."}
         </span>
       </MenuRow>
       {!on && <MenuItem onSelect={() => void player.unlock().catch(() => {})}>Turn sound on</MenuItem>}
       <ReadAloudItem kv={kv} />
-    </Menu>
+    </>
   );
 }
 

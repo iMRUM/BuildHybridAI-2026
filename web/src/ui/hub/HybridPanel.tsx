@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ms } from "./format";
 import { decisionWords } from "./verdict";
 import type { Rule } from "../../rules/model";
@@ -90,12 +90,22 @@ export function HybridPanel({
   snap,
   text,
   rules,
+  compact = false,
 }: {
   snap: HubRouterSnapshot;
   text?: { device: number; cloud: number };
   rules?: Map<string, Rule>;
+  /** One line for the header bar; the numbers open as a dropdown under it. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // The dropdown closes on Escape, like the menus.
+  useEffect(() => {
+    if (!compact || !open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [compact, open]);
   const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
   const on = snap.connected;
   const mode = snap.state === "cloud-vision" ? "cloud" : snap.model.state === "available" || !on ? "laptop" : "paused";
@@ -118,7 +128,7 @@ export function HybridPanel({
   if (on && mode === "paused" && snap.audioClipsUploaded === 0 && !tally) return null;
 
   return (
-    <section className={`hybrid-panel path path-${mode}${open ? " wide" : ""}`} aria-labelledby="hybrid-panel-title">
+    <section className={`hybrid-panel path path-${mode}${open && !compact ? " wide" : ""}${compact ? " path-compact" : ""}`} aria-labelledby="hybrid-panel-title">
       <h3 id="hybrid-panel-title" className="sr-only">
         Where it was decided
       </h3>
@@ -137,7 +147,7 @@ export function HybridPanel({
             <Pool id="cloud" count={left} label={`${word(left, "frame", "frames")} checked in the cloud`} warn={without > 0} />
           </div>
         )}
-        <div className="path-meta">
+        <div className={`path-meta${compact ? " path-meta-compact" : ""}`}>
           {on ? (
             <>
               <p className="sr-only">
@@ -170,7 +180,7 @@ export function HybridPanel({
         </div>
       </div>
       {open && on && (
-        <div className="hub-strip-details">
+        <div className={`hub-strip-details${compact ? " hub-details-pop" : ""}`}>
           <dl>
             <dt>Frames sent to double-check</dt>
             <dd>{snap.framesUploaded.confirm}</dd>

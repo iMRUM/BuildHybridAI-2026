@@ -16,8 +16,9 @@ import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { CloudStopBanner } from "./CloudStopBanner";
-import { SirenNotice, SoundMenu, SoundOffChip } from "./SoundBanners";
-import { HeaderPortal } from "../shell/HeaderSlot";
+import { SirenNotice, SoundSettings, SoundOffChip } from "./SoundBanners";
+import { HeaderPortal, HeaderSettings } from "../shell/HeaderSlot";
+import { PlusIcon } from "../shell/icons";
 import { NoPhoneBanner } from "./NoPhoneBanner";
 import { firebaseSoundsRepo, useSounds, type SoundsRepo } from "./sounds";
 import { TestActionsPanel } from "./TestActionsPanel";
@@ -40,6 +41,7 @@ import { latestBoxes } from "./boxes";
 import { useBoxToggle } from "./useBoxToggle";
 import { useEvents } from "./useEvents";
 import { RulesDrawer } from "./rules/RulesDrawer";
+import { RulesCard } from "./rules/RulesCard";
 import { firebaseRulesRepo, type RulesRepo } from "./rules/rulesRepoPort";
 import { useRules } from "./rules/useRules";
 import { useHubRouter, useOwnedRouter, pickRouter } from "./useHubRouter";
@@ -234,6 +236,7 @@ function HubBody({
   const [error, setError] = useState<string | null>(null);
 
   const player = injectedPlayer ?? sharedPlayer();
+  const soundSettings = useMemo(() => <SoundSettings player={player} />, [player]);
   const resolve = useMemo(() => resolveSound ?? firebaseSoundResolver(hid), [resolveSound, hid]);
   const runner = useActionRunner({ router, manager, hid, player, resolve, speech });
   const checkin = useCheckin({ router, manager, hid });
@@ -317,17 +320,9 @@ function HubBody({
         <span className="hub-controls" role="group" aria-label="Hub">
           <ModelStatus snap={snap} fake={isFake(router)} />
           <span className="spacer" />
-          <SoundMenu player={player} />
-          <button onClick={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} aria-expanded={showRules}>
-            Rules
-          </button>
-          {!adding && !empty && (
-            <button className="primary" onClick={() => setAdding(true)}>
-              + Add a camera
-            </button>
-          )}
         </span>
       </HeaderPortal>
+      <HeaderSettings>{soundSettings}</HeaderSettings>
       {showRules && (
         <RulesDrawer
           state={rulesState}
@@ -388,7 +383,16 @@ function HubBody({
           </>
         }
       />
-      <div className="hub-main">
+      <div className="hub-grid">
+        <aside className="hub-rules-col">
+          <RulesCard state={rulesState} open={showRules} onEdit={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} />
+          {!adding && !empty && (
+            <button type="button" className="tile-add" onClick={() => setAdding(true)}>
+              <PlusIcon />
+              Add a camera
+            </button>
+          )}
+        </aside>
         <section className="hub-sources" aria-label="Cameras and mics">
           <h2 className="sr-only">Cameras &amp; mics</h2>
           {debugActions && (
@@ -430,7 +434,7 @@ function HubBody({
               extra={emptyExtra}
             />
           )}
-          <div className="tiles" data-count={Math.min(hub.sources.length, 3)} hidden={empty}>
+          <div className="tiles" hidden={empty}>
             {hub.sources.map((v) => (
               <BoxedSourceTile
                 key={v.source.id}

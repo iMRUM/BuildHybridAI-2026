@@ -17,11 +17,10 @@ describe("hub.css (P43)", () => {
   it("the Details toggle is a 36 px target", () => {
     expect(rule(".hub-strip-toggle")).toMatch(/min-height:\s*36px/);
   });
-  it("a long digest scrolls inside the side column instead of spilling", () => {
+  it("a long digest scrolls inside its card instead of spilling", () => {
     const d = rule(".hub-side .digest");
     expect(d).toMatch(/min-height:\s*0/);
     expect(d).toMatch(/overflow-y:\s*auto/);
-    expect(d).not.toMatch(/flex:\s*none/);
   });
   it("the P72 box overlay sits over the video and never takes clicks", () => {
     const o = rule(".box-overlay", boxCss);

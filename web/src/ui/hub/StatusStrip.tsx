@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 import type { Rule } from "../../rules/model";
+import { HeaderPortal } from "../shell/HeaderSlot";
 import { HybridPanel } from "./HybridPanel";
 import type { HubStatus } from "./hubState";
 import type { HubRouterSnapshot } from "./routerPort";
 import { SevMark } from "./SourceTile";
 
 /**
- * The hub's first line (critique 2026-11-28, brief §6): one sentence saying whether the home is OK
- * and what is watching it, the path of light beside it, and the hub's notices under it, most
- * serious first. It replaces the stack of banners and the ⓘ popover.
+ * The hub's status (critique 2026-11-28, brief §6), in the top bar: one sentence saying whether the
+ * home is OK, the path of light beside it as a single line, and "How it decided" opening the numbers
+ * as a dropdown. What needs reading or doing about it (notices, most serious first, and the buttons
+ * that fix them) stays in the page, under the bar, and only takes room when there is something to say.
  */
 export function StatusStrip({
   status,
@@ -26,7 +28,7 @@ export function StatusStrip({
   rules?: Map<string, Rule>;
   /** What can be done about the status (download Gemini Nano, check cameras in the cloud). */
   actions?: ReactNode;
-  /** The "Sound is off" chip; it sits on the first line so leaving moves nothing. */
+  /** The "Sound is off" chip; it sits beside the headline so leaving moves nothing. */
   sound?: ReactNode;
   /** Already in order: errors, then warnings. */
   notices?: ReactNode;
@@ -34,23 +36,22 @@ export function StatusStrip({
   showPath?: boolean;
 }) {
   return (
-    <section className={`hub-status status-${status.tone}`} aria-label="Home status">
-      <div className="status-main">
-        <div className="status-say">
-          {/* The chip shares the headline's line and is no taller, so its leaving moves nothing. */}
-          <div className="status-line">
-            <p className="status-headline" aria-live="polite">
-              {status.tone === "alarm" && <SevMark severity="critical" />}
-              <span>{status.headline}</span>
-            </p>
-            {sound}
-          </div>
-          {status.detail && <p className="status-detail">{status.detail}</p>}
-        </div>
-        {actions}
+    <>
+      <HeaderPortal>
+        <section className={`hub-statusbar status-${status.tone}`} aria-label="Home status">
+          <p className="status-headline" aria-live="polite">
+            {status.tone === "alarm" && <SevMark severity="critical" />}
+            <span>{status.headline}</span>
+          </p>
+          {status.detail && <p className="sr-only">{status.detail}</p>}
+          {sound}
+          {showPath && <HybridPanel snap={snap} text={text} rules={rules} compact />}
+        </section>
+      </HeaderPortal>
+      <div className="status-notes">
+        {actions && <div className="status-actions">{actions}</div>}
+        <div className="status-notices">{notices}</div>
       </div>
-      {showPath && <HybridPanel snap={snap} text={text} rules={rules} />}
-      <div className="status-notices">{notices}</div>
-    </section>
+    </>
   );
 }

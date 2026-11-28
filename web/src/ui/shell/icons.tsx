@@ -48,3 +48,15 @@ export const BellIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M10 20.5a2 2 0 0 0 4 0" />
   </svg>
 );
+
+export const MenuIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)} width="20" height="20">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+export const PlusIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
