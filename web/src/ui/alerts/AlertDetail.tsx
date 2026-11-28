@@ -126,10 +126,18 @@ function DetailBody({ myHid, household, deps }: { myHid: string; household: Deta
 const pct = (c: number) => `${Math.round(c * 100)}%`;
 
 /** "On-device: match 82% · Cloud: confirmed 91%"; a missing side reads as a dash. */
-function verdictLine(ev: EventDoc): string {
-  const d = ev.device ? `${ev.device.match ? "match" : "no match"} ${pct(ev.device.confidence)}` : "—";
-  const c = ev.cloud ? `${ev.cloud.match ? "confirmed" : "rejected"} ${pct(ev.cloud.confidence)}` : "—";
-  return `On-device: ${d} · Cloud: ${c}`;
+/** P78 (decision 10): where it was decided, as teal → blue chips with the scores. */
+function Verdicts({ ev }: { ev: EventDoc }) {
+  const d = ev.device ? `On the laptop${ev.device.match ? "" : ": no match"} · ${pct(ev.device.confidence)}` : null;
+  const c = ev.cloud ? `${ev.cloud.match ? "Cloud confirmed" : "Cloud said no"} · ${pct(ev.cloud.confidence)}` : null;
+  if (!d && !c) return null;
+  return (
+    <p className="verdicts">
+      {d && <span className="badge where-badge where-device">{d}</span>}
+      {d && c && <span aria-hidden="true"> → </span>}
+      {c && <span className="badge where-badge where-cloud">{c}</span>}
+    </p>
+  );
 }
 
 const CHECKIN_LABEL = {
@@ -179,7 +187,7 @@ function ReadAloud({ text, speak }: { text: string; speak: BodyProps["speak"] })
   };
   return (
     <p className="read-aloud">
-      <button type="button" className="block" onClick={go} disabled={speaking}>
+      <button type="button" className="link" onClick={go} disabled={speaking}>
         {speaking ? "Speaking…" : "Read aloud"}
       </button>
       {err && <span className="error"> Couldn't read it aloud: {err}</span>}
@@ -205,42 +213,20 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
       .finally(() => setBusy(false));
   };
 
+  const at = ev.createdAt ? ev.createdAt.toMillis() : null;
   return (
     <>
-      <header className={`alert-head sev-${ev.severity}`}>
-        {ev.severity === "critical" && <span className="sr-only">Critical alert</span>}
-        <p className="alert-meta">
-          {ev.room} · {ev.createdAt ? clockTime(ev.createdAt.toMillis()) : "just now"}
-        </p>
-        <h1>{ev.ruleName}</h1>
-        {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
-      </header>
-      {reachedNoPhone(ev) && (
-        <p className="banner warn no-phone" role="status">
-          No phone got this alert. Alerts aren't turned on on a main contact's phone.
-        </p>
-      )}
-      <CheckinLine ev={ev} now={now} />
-      <div className="snapshot">
-        {snap.kind === "loaded" && (
-          <>
-            {/* P75: one frame and one img either way, so boxes arriving never reload the picture. */}
-            <div className="snapshot-frame">
-              <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
-              {/* The image is shown whole (not cropped), so plain 0..1000 percentages line up. */}
-              {boxes.length > 0 && <BoxOverlay boxes={boxes} video={null} fit="whole" />}
-            </div>
-            {boxes.length > 0 && <p className="muted box-caption">{`Boxes from the cloud check: ${boxLabels(boxes)}`}</p>}
-          </>
-        )}
-        {snap.kind === "uploading" && <p className="muted">The picture is on its way…</p>}
-        {snap.kind === "stayed-home" && <p className="muted">No snapshot — this event's image stayed in the home.</p>}
-        {snap.kind === "expired" && <p className="muted">Snapshot expired (deleted after 7 days).</p>}
-        {snap.kind === "error" && <p className="error">Couldn't load the snapshot: {snap.message}</p>}
-      </div>
-      {clip.kind !== "none" && (
-        <div className="clip">
-          {clip.kind === "loaded" && (
+      <div className={`alert-block${ev.severity === "critical" ? " crit" : ""}`}>
+        <header className={`alert-head sev-${ev.severity}`}>
+          {ev.severity === "critical" && <span className="sr-only">Critical alert</span>}
+          <p className="alert-meta">
+            {ev.room} · {at !== null ? `${clockTime(at)} · ${ago(at, now)}` : "just now"}
+          </p>
+          <h1>{ev.ruleName}</h1>
+          {ev.alertText && <p className="alert-text">{ev.alertText}</p>}
+        </header>
+        <div className="alert-media">
+          {clip.kind === "loaded" ? (
             <video
               src={clip.url}
               poster={snap.kind === "loaded" ? snap.url : undefined}
@@ -250,26 +236,50 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
               playsInline
               aria-label={`Clip: ${ev.ruleName} in ${ev.room}`}
             />
+          ) : (
+            <div className="snapshot">
+              {snap.kind === "loaded" && (
+                <>
+                  {/* P75: one frame and one img either way, so boxes arriving never reload the picture. */}
+                  <div className="snapshot-frame">
+                    <img src={snap.url} alt={`Snapshot: ${ev.ruleName} in ${ev.room}`} width={1280} height={720} />
+                    {/* The image is shown whole (not cropped), so plain 0..1000 percentages line up. */}
+                    {boxes.length > 0 && <BoxOverlay boxes={boxes} video={null} fit="whole" />}
+                  </div>
+                  {boxes.length > 0 && <p className="box-caption">{`Boxes from the cloud check: ${boxLabels(boxes)}`}</p>}
+                </>
+              )}
+              {snap.kind === "uploading" && <p className="media-note">The picture is on its way…</p>}
+              {snap.kind === "stayed-home" && <p className="media-note">No snapshot — this event's image stayed in the home.</p>}
+              {snap.kind === "expired" && <p className="media-note">Snapshot expired (deleted after 7 days).</p>}
+              {snap.kind === "error" && <p className="media-note">Couldn't load the snapshot: {snap.message}</p>}
+            </div>
           )}
-          {clip.kind === "uploading" && <p className="muted">The video clip is on its way…</p>}
-          {clip.kind === "expired" && <p className="muted">Clip expired (deleted after 7 days).</p>}
-          {clip.kind === "error" && <p className="error">Couldn't load the clip: {clip.message}</p>}
+          {clip.kind === "uploading" && <p className="media-note clip">The video clip is on its way…</p>}
+          {clip.kind === "expired" && <p className="media-note clip">Clip expired (deleted after 7 days).</p>}
+          {clip.kind === "error" && <p className="media-note clip">Couldn't load the clip: {clip.message}</p>}
         </div>
+        {countdown(ev)}
+      </div>
+      {reachedNoPhone(ev) && (
+        <p className="banner warn no-phone" role="status">
+          No phone got this alert. Alerts aren't turned on on a main contact's phone.
+        </p>
       )}
-      <p className="muted verdicts">{verdictLine(ev)}</p>
-      {countdown(ev)}
+      <CheckinLine ev={ev} now={now} />
+      <Verdicts ev={ev} />
+      {ev.alertText && <ReadAloud text={ev.alertText} speak={speak} />}
+      {error && <p className="error">Couldn't save: {error}</p>}
       {ev.ack ? (
         <p className="acked">
           Marked {ackLabel[ev.ack.kind]} {ago(ev.ack.at ? ev.ack.at.toMillis() : now, now)}
         </p>
       ) : (
-        <div className="ack-buttons">
+        <div className="ack-buttons alert-answers">
           <button className="primary" disabled={busy} onClick={() => send("seen")}>Seen it</button>
           <button disabled={busy} onClick={() => send("false_alarm")}>False alarm</button>
         </div>
       )}
-      {error && <p className="error">Couldn't save: {error}</p>}
-      {ev.alertText && <ReadAloud text={ev.alertText} speak={speak} />}
     </>
   );
 }

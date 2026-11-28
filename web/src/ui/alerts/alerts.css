@@ -53,8 +53,29 @@
 .alert-meta { font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
 .alert-head .alert-text { font-size: var(--t-md); line-height: 1.5; }
 .alert-head.sev-warning .alert-meta { color: var(--warn); }
-.alert-head.sev-critical { background: var(--crit); border-color: var(--crit); color: var(--crit-fg); padding: var(--s5) var(--s4); }
+.alert-head.sev-critical { background: var(--crit); border-color: var(--crit); color: var(--crit-fg); padding: var(--s5) var(--s4) var(--s3); }
 .alert-head.sev-critical .alert-meta { color: var(--crit-fg); }
+/* P78 (decision 10): one block holds the alarm, its picture and the escalation line; the answers sit at
+   the bottom of the screen, where the thumb is. */
+.alert-block { display: flex; flex-direction: column; gap: var(--s3); }
+.alert-block.crit { background: var(--crit); color: var(--crit-fg); border-radius: var(--r-md); padding-bottom: var(--s4); }
+.alert-block.crit > .alert-media, .alert-block.crit > .escalation { margin-inline: var(--s4); }
+.alert-media { display: flex; flex-direction: column; gap: var(--s2); }
+.alert-media video { display: block; width: 100%; border-radius: var(--r-md); background: var(--tile-bg); }
+.media-note {
+  display: flex; align-items: center; justify-content: center; min-height: 7rem; padding: var(--s3); text-align: center;
+  border-radius: var(--r-md); background: var(--tile-bg); color: var(--muted);
+}
+.media-note.clip { min-height: 0; }
+.alert-block.crit .escalation { background: color-mix(in srgb, var(--crit-fg) 14%, transparent); color: var(--crit-fg); }
+.alert-block.crit .escalation a { color: var(--crit-fg); text-decoration: underline; }
+.alert-block.crit .box-caption { color: var(--crit-fg); }
+.verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); }
+.alert-answers {
+  position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: var(--s3) 0 max(var(--s3), env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid var(--line);
+}
+.alert-answers .primary { flex: 2; min-height: 56px; font-size: 1.125rem; }
 .snapshot:empty { display: none; }
 .snapshot img { display: block; width: 100%; height: auto; border-radius: var(--r-md); }
 /* P74: the cloud's boxes sit over the whole, uncropped snapshot. */
@@ -62,7 +83,6 @@
 .snapshot-frame .box-overlay { border-radius: var(--r-md); }
 .box-caption { margin: var(--s2) 0 0; font-size: var(--t-sm); }
 .clip video { display: block; width: 100%; border-radius: var(--r-md); background: var(--tile-bg); }
-.verdicts { font-size: var(--t-sm); }
 .escalation, .acked { padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--soft); color: var(--fg); }
 .escalation .tabular { font-weight: 700; }
 .escalation a { color: var(--accent-line); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
@@ -71,7 +91,7 @@
 .read-aloud button { min-height: 48px; }
 @media (max-width: 480px) {
   /* The red block runs edge to edge on a phone, under the header. */
-  .alert-head.sev-critical { margin-inline: calc(-1 * var(--s3)); border-radius: 0; border-inline: 0; }
+  .alert-block.crit { margin-inline: calc(-1 * var(--s3)); border-radius: 0; }
 }
 @media (max-width: 360px) {
   .ack-buttons { flex-direction: column; }

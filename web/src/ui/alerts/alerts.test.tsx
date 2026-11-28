@@ -320,19 +320,32 @@ describe("detail", () => {
     expect(head?.textContent).toContain("Kitchen · ");
   });
 
-  it("critical detail shows the red block with room, clock time, title and text", async () => {
+  it("critical detail shows the red block with room, clock time, age, title and text (P78)", async () => {
     detail("/alerts/u1/e1", event({ severity: "critical" }));
     const head = (await screen.findByRole("heading", { level: 1, name: "Unattended fire" })).closest(".alert-head");
     const time = new Date(1_000_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    expect(head?.querySelector(".alert-meta")?.textContent).toBe(`Kitchen · ${time}`);
+    expect(head?.querySelector(".alert-meta")?.textContent).toBe(`Kitchen · ${time} · 5 s ago`);
     expect(head?.textContent).toContain("Smoke near the stove");
     expect(screen.queryByText(/^critical$/i)).toBeNull();
+  });
+
+  it("the red block holds the picture; answers sit in a bar at the bottom (P78)", async () => {
+    detail("/alerts/u1/e1", event({ severity: "critical" }));
+    const block = (await screen.findByRole("heading", { level: 1 })).closest(".alert-block")!;
+    expect(block).toHaveClass("crit");
+    expect(block.querySelector(".alert-media")).not.toBeNull();
+    expect(block.querySelectorAll(".alert-media")).toHaveLength(1);
+    const answers = document.querySelector(".alert-answers")!;
+    expect(answers).toContainElement(screen.getByRole("button", { name: "Seen it" }));
+    expect(answers).toContainElement(screen.getByRole("button", { name: "False alarm" }));
+    expect(screen.getByRole("button", { name: "Read aloud" })).toHaveClass("link");
   });
 
   it("a warning has no red block and no Critical alert label", async () => {
     detail("/alerts/u1/e1", event({ severity: "warning" }));
     const head = (await screen.findByRole("heading", { level: 1 })).closest(".alert-head");
     expect(head?.className).toContain("sev-warning");
+    expect(head?.closest(".alert-block")).not.toHaveClass("crit");
     expect(screen.queryByText("Critical alert")).toBeNull();
     expect(document.querySelector(".escalation")).toBeNull();
   });
@@ -350,15 +363,17 @@ describe("detail", () => {
     expect(screen.getByRole("link", { name: "All alerts" })).toBeTruthy();
   });
 
-  it("shows the on-device and cloud verdicts in one line", async () => {
+  it("shows where it was decided as teal → blue chips with scores (P78)", async () => {
     const a = detail("/alerts/u1/e1", event({ device: { ...dv, confidence: 0.82 }, cloud: cv(true) }));
-    expect(await screen.findByText("On-device: match 82% · Cloud: confirmed 90%")).toBeTruthy();
+    expect(await screen.findByText("On the laptop · 82%")).toHaveClass("where-device");
+    expect(screen.getByText("Cloud confirmed · 90%")).toHaveClass("where-cloud");
     a.unmount();
     const b = detail("/alerts/u1/e1", event({ device: null, cloud: cv(false) }));
-    expect(await screen.findByText("On-device: — · Cloud: rejected 90%")).toBeTruthy();
+    expect(await screen.findByText("Cloud said no · 90%")).toHaveClass("where-cloud");
+    expect(screen.queryByText(/On the laptop/)).toBeNull();
     b.unmount();
     detail("/alerts/u1/e1", event({ device: { ...dv, match: false, confidence: 0.3 }, cloud: null }));
-    expect(await screen.findByText("On-device: no match 30% · Cloud: —")).toBeTruthy();
+    expect(await screen.findByText("On the laptop: no match · 30%")).toHaveClass("where-device");
   });
 
   it("shows uploading, stayed-home and expired states", async () => {
