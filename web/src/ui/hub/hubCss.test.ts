@@ -31,6 +31,10 @@ describe("hub.css (P43)", () => {
     expect(rule(".box", boxCss)).toMatch(/position:\s*absolute/);
     expect(rule(".box-rule", boxCss)).toMatch(/border-color:\s*var\(--crit-line\)/);
   });
+  it("a tile's ⋯ menu opens upward, inside the tile, so overflow:hidden never clips it (final review C1)", () => {
+    expect(css).toMatch(/\.tile-menu \.menu-list\s*\{[^}]*bottom:\s*calc\(100% \+ var\(--s1\)\)/);
+    expect(css).toMatch(/\.tile-menu \.menu-list\s*\{[^}]*top:\s*auto/);
+  });
   it("on a narrow tile the name gives way and the verdict takes its own line (P78; the boxes toggle moved into ⋯)", () => {
     const narrow = css.match(/@container tile-info \(max-width: 420px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
     expect(narrow).toMatch(/\.tile-title \.tile-name\s*\{[^}]*display:\s*none/);

@@ -96,6 +96,20 @@ describe("HouseholdScreen", () => {
     expect(d.toDataURL).toHaveBeenCalledWith("https://h.test/join/o/new1");
   });
 
+  it("a failed copy shows the link to copy by hand (final review I1)", async () => {
+    const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    try {
+      setup();
+      fireEvent.click(screen.getByRole("button", { name: "Invite a backup contact" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+      expect(await screen.findByRole("textbox", { name: "Invite link" })).toHaveValue("https://h.test/join/o/new1");
+    } finally {
+      if (before) Object.defineProperty(navigator, "clipboard", before);
+      else delete (navigator as { clipboard?: unknown }).clipboard;
+    }
+  });
+
   it("lists only open invites with hours left and revokes", async () => {
     const d = setup({ invites: [invite(), invite({ id: "u", usedBy: "x" }), invite({ id: "r", revoked: true }), invite({ id: "e", expiresAt: ts(NOW - 1) })] });
     expect(screen.getByText("Expires in 3 h")).toBeTruthy();

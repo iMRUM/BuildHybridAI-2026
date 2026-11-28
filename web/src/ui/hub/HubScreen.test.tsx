@@ -511,7 +511,7 @@ describe("HubScreen (P41 night watch)", () => {
     render(<HubScreen deps={deps(scriptedRouter(running(0)))} />);
     fireEvent.click(await screen.findByRole("button", { name: "Sound" }));
     const menu = screen.getByRole("menu", { name: "Sound" });
-    expect(within(menu).getByRole("checkbox", { name: "Read critical alerts aloud" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitemcheckbox", { name: "Read critical alerts aloud" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sound" })).toHaveTextContent(/Sound (on|off)/);
     expect(within(menu).getByText(/alarms and (rule )?sounds/i)).toBeInTheDocument();
   });

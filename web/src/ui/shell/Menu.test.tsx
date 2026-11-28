@@ -51,4 +51,42 @@ describe("Menu", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("opening moves focus to the first item; arrows move between items (final review I4)", async () => {
+    const { button } = setup();
+    await userEvent.click(button);
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Switch mode" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(screen.getByRole("menuitem", { name: "Switch mode" })).toHaveFocus();
+  });
+
+  it("tabbing out closes it, so two menus never stack (final review I4)", async () => {
+    render(
+      <MemoryRouter>
+        <Menu label="One" buttonLabel="1">
+          <MenuItem onSelect={() => {}}>A</MenuItem>
+        </Menu>
+        <Menu label="Two" buttonLabel="2">
+          <MenuItem onSelect={() => {}}>B</MenuItem>
+        </Menu>
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "One" }));
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Two" })).toHaveFocus();
+    expect(screen.queryByRole("menuitem", { name: "A" })).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+  });
+
+  it("choosing an item hands focus back to the button (final review I4)", async () => {
+    const { button } = setup();
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    expect(button).toHaveFocus();
+  });
 });

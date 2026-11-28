@@ -195,10 +195,23 @@ describe("ActionsPicker sounds (P78: sounds live in the rule editor)", () => {
     expect(onUpload).not.toHaveBeenCalled();
   });
 
-  it("an uploaded sound can be deleted from its row", async () => {
+  it("an uploaded sound is deleted only after an inline confirm (final review I2)", async () => {
     const { onRemoveSound } = picker({ value: [{ type: "sound", sound: "u1", on: "detecting" }] });
     fireEvent.click(screen.getByRole("button", { name: "Delete Hiss" }));
+    expect(onRemoveSound).not.toHaveBeenCalled();
+    expect(screen.getByText("Delete Hiss for every rule?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.queryByText("Delete Hiss for every rule?")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Delete Hiss" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(onRemoveSound).toHaveBeenCalledWith("u1"));
+  });
+
+  it("a failed delete says so (final review I2)", async () => {
+    picker({ value: [{ type: "sound", sound: "u1", on: "detecting" }], onRemoveSound: vi.fn(async () => Promise.reject(new Error("offline"))) });
+    fireEvent.click(screen.getByRole("button", { name: "Delete Hiss" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Couldn't delete Hiss: offline")).toBeInTheDocument();
   });
 
   it("without an upload handler there is no upload button", () => {

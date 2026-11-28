@@ -9,7 +9,7 @@
 /* Hub bar: model status left, actions right */
 /* The hub's controls sit in the one header (P78): model status left, Sound ▾, Rules, + Add a camera right. */
 .hub-controls { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
-.menu-check { display: flex; align-items: center; gap: var(--s2); min-height: 36px; cursor: pointer; }
+.menu-check-box { display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem; border: 1px solid var(--accent-line); border-radius: 0.25rem; color: var(--accent-line); font-size: 0.8rem; flex: none; }
 .sound-menu .menu-button { display: inline-flex; align-items: center; gap: var(--s1); }
 .sound-off .menu-button { color: var(--warn); }
 .hub-controls .spacer { flex: 1; }
@@ -139,6 +139,8 @@
 /* P78: one footer line — room, name, verdict, where, ⋯. On a narrow tile the verdict drops to its own line. */
 .tile-title { flex-wrap: wrap; }
 .tile-title .tile-verdict { white-space: nowrap; }
+/* Final review C1: the tile clips its overflow, so its ⋯ list opens upward, over the video. */
+.tile-menu .menu-list { top: auto; bottom: calc(100% + var(--s1)); }
 .tile-menu .menu-button { min-height: 32px; padding: 0 var(--s2); line-height: 1; font-size: 1.1rem; }
 .tile-info { container: tile-info / inline-size; }
 @container tile-info (max-width: 420px) {

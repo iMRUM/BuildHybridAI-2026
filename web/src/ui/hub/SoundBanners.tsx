@@ -3,7 +3,7 @@ import type { SoundPlayer } from "../../actions/player";
 import { readAloudSetting, type ActionRunner } from "../../actions/runner";
 import { browserKV, type KV } from "../../inference/router/cap";
 import { usePlayerState, useRunnerTick } from "./useActionRunner";
-import { Menu, MenuItem, MenuRow } from "../shell/Menu";
+import { Menu, MenuCheck, MenuItem, MenuRow } from "../shell/Menu";
 
 /** "Sound is off" (autoplay blocked) and "Siren sounding" banners for the hub. */
 export function SoundBanners({ player, runner }: { player: SoundPlayer; runner: ActionRunner | null }) {
@@ -47,6 +47,23 @@ export function ReadAloudToggle({ kv }: { kv?: KV }) {
   );
 }
 
+/** "Read critical alerts aloud" as a switch item in the Sound menu (final review I4: no checkbox inside a menu). */
+function ReadAloudItem({ kv }: { kv?: KV }) {
+  const [setting] = useState(() => readAloudSetting(kv ?? browserKV()));
+  const [on, setOn] = useState(() => setting.get());
+  return (
+    <MenuCheck
+      checked={on}
+      onChange={(v) => {
+        setting.set(v);
+        setOn(v);
+      }}
+    >
+      Read critical alerts aloud
+    </MenuCheck>
+  );
+}
+
 /**
  * The hub's one Sound menu (P78): whether this tab can play alarms (and a way to turn it on), and
  * "Read critical alerts aloud". The button shows the state at a glance.
@@ -70,9 +87,7 @@ export function SoundMenu({ player, kv }: { player: SoundPlayer; kv?: KV }) {
         </span>
       </MenuRow>
       {!on && <MenuItem onSelect={() => void player.unlock().catch(() => {})}>Turn sound on</MenuItem>}
-      <MenuRow>
-        <ReadAloudToggle kv={kv} />
-      </MenuRow>
+      <ReadAloudItem kv={kv} />
     </Menu>
   );
 }

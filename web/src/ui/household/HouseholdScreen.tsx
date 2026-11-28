@@ -61,6 +61,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<{ inviteId: string; url: string; qr: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const undoable = useDeferredAction(deps.undoMs ?? 8000);
   const hidden = undoable.pending?.id ?? null;
 
@@ -146,6 +147,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
       const r = await (deps.createInvite ?? createInvite)(household.id);
       const url = inviteLink(origin, household.id, r.inviteId);
       setCopied(false);
+      setCopyFailed(false);
       setLink({ inviteId: r.inviteId, url, qr: null });
       try {
         const qr = await toDataURL(url);
@@ -158,10 +160,12 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const onCopy = async () => {
     if (!link) return;
     try {
+      if (!navigator.clipboard) throw new Error("no clipboard");
       await navigator.clipboard.writeText(link.url);
       setCopied(true);
     } catch {
-      setError("Couldn't copy. Select the link and copy it by hand.");
+      // The link isn't printed (P78), so a failed copy shows it to select by hand (final review I1).
+      setCopyFailed(true);
     }
   };
 
@@ -259,6 +263,12 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
                   <button type="button" onClick={onCopy} data-link={link.url}>
                     {copied ? "Copied" : "Copy link"}
                   </button>
+                  {copyFailed && (
+                    <label className="invite-fallback small">
+                      Couldn't copy. Select the link:
+                      <input aria-label="Invite link" name="inviteLink" autoComplete="off" readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} />
+                    </label>
+                  )}
                 </div>
               </div>
             )}

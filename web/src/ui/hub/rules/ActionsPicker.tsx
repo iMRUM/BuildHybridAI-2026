@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { SoundUpload } from "./SoundUpload";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import { BUILTIN_SOUNDS, MAX_ACTIONS, MAX_SPEAK, SOUND_TARGETS, type Action, type SoundTarget } from "../../../rules/model";
@@ -92,14 +93,10 @@ export function ActionsPicker({
             </button>
           )}
           {onRemoveSound && uploads.some((u) => u.id === a.sound) && (
-            <button
-              type="button"
-              className="link small"
-              aria-label={`Delete ${uploads.find((u) => u.id === a.sound)!.name}`}
-              onClick={() => void onRemoveSound(a.sound).then(() => setAt(i, { ...a, sound: "bark" }))}
-            >
-              Delete sound
-            </button>
+            <DeleteSound
+              name={uploads.find((u) => u.id === a.sound)!.name}
+              onDelete={() => onRemoveSound(a.sound).then(() => setAt(i, { ...a, sound: "bark" }))}
+            />
           )}
           <button
             type="button"
@@ -171,5 +168,51 @@ export function ActionsPicker({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Deleting an uploaded sound removes it for every rule (final review I2), so it asks inline first and
+ * says when the delete fails.
+ */
+function DeleteSound({ name, onDelete }: { name: string; onDelete: () => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!asking)
+    return (
+      <>
+        <button type="button" className="link small" aria-label={`Delete ${name}`} onClick={() => setAsking(true)}>
+          Delete sound
+        </button>
+        {error && <span className="field-error">{error}</span>}
+      </>
+    );
+  return (
+    <span className="delete-sound" role="group" aria-label={`Delete ${name}`}>
+      <span>{`Delete ${name} for every rule?`}</span>
+      <button
+        type="button"
+        className="compact danger"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          setError(null);
+          onDelete().then(
+            () => setAsking(false),
+            (e: unknown) => {
+              setBusy(false);
+              setAsking(false);
+              setError(`Couldn't delete ${name}: ${e instanceof Error ? e.message : String(e)}`);
+            },
+          );
+        }}
+      >
+        Delete
+      </button>
+      <button type="button" className="compact" onClick={() => setAsking(false)}>
+        Keep it
+      </button>
+    </span>
   );
 }

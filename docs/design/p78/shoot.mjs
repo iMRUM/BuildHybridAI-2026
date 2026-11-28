@@ -185,6 +185,11 @@ if (!ONLY || ONLY.startsWith("hub")) {
     await page.waitForTimeout(3000);
     await shot(page, "hub-alarm");
   });
+  await step("hub-tile-menu", async () => {
+    await page.getByRole("button", { name: "Camera options" }).first().click();
+    await shot(page, "hub-tile-menu");
+    await page.keyboard.press("Escape");
+  });
   await step("hub-rules", async () => {
     await page.getByRole("button", { name: "Rules", exact: true }).click();
     await shot(page, "hub-rules-open");

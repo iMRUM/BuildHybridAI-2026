@@ -1,6 +1,6 @@
 import { doc, getDoc } from "firebase/firestore";
 import { ErrorState, Loading } from "../shell/states";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { playSoundHandler, speakHandler } from "../../actions/nodeHandlers";
@@ -238,7 +238,8 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin, d
   const running = RUNNING.includes(st.state);
   const wake = useWakeLock(running);
   // P78 (decision 8b): live is full screen and dark; the app header steps aside until Stop.
-  useEffect(() => {
+  // A layout effect: on leaving, its cleanup runs before the next screen sets its own theme (final review).
+  useLayoutEffect(() => {
     if (!running) return;
     const html = document.documentElement;
     const theme = html.dataset.theme;
@@ -269,7 +270,7 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin, d
   return (
     <div className={`node${running ? " node-running" : ""}`}>
       {night.dimmed && (
-        <div className="night-light" role="button" tabIndex={0} aria-label="Wake the screen" onPointerDown={night.wake} onKeyDown={night.wake}>
+        <div className="night-light" role="button" tabIndex={0} aria-label="Wake the screen" onClick={night.wake} onKeyDown={night.wake}>
           <Mark size={48} className="night-mark" />
           <span>{`Watching the ${(info.room || info.name).toLowerCase()} · tap to wake`}</span>
         </div>

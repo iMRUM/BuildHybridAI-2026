@@ -23,7 +23,20 @@ describe("useIdleDim (P78 night light)", () => {
     expect(result.current.dimmed).toBe(false);
     act(() => vi.advanceTimersByTime(1_000));
     expect(result.current.dimmed).toBe(true);
+  });
+
+  it("a touch before it dims restarts the 30 s; while dimmed only wake() wakes it (final review I3)", () => {
+    const { result } = renderHook(() => useIdleDim(true, "live"));
+    act(() => vi.advanceTimersByTime(20_000));
     act(() => void document.dispatchEvent(new Event("pointerdown")));
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(result.current.dimmed).toBe(false);
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(result.current.dimmed).toBe(true);
+    // The overlay takes the whole tap (its click calls wake), so the tap can't land on Stop beneath it.
+    act(() => void document.dispatchEvent(new Event("pointerdown")));
+    expect(result.current.dimmed).toBe(true);
+    act(() => result.current.wake());
     expect(result.current.dimmed).toBe(false);
   });
 

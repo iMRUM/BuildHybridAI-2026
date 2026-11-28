@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
+import { useHubTheme } from "../shell/useHubTheme";
 import type { User } from "firebase/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/AuthProvider";
@@ -162,6 +163,32 @@ describe("NodeScreen", () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
+  it("leaving a live camera for the mode picker keeps the picker dark (final review, minor 1 re-graded)", async () => {
+    const f = fakeSession();
+    function Picker() {
+      useHubTheme();
+      return <p>picker</p>;
+    }
+    render(
+      <AuthProvider value={auth}>
+        <MemoryRouter initialEntries={["/node?hid=h1&source=s1"]}>
+          <Link to="/">back</Link>
+          <Routes>
+            <Route path="/" element={<Picker />} />
+            <Route path="/node" element={<NodeScreen deps={{ session: () => f.session, readSource: source }} />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await screen.findByRole("heading", { name: "Kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => f.emit("live"));
+    fireEvent.click(screen.getByText("back"));
+    await screen.findByText("picker");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.fullscreen).toBeUndefined();
+  });
+
   it("dims to a night light when untouched; a tap or a status change wakes it (P78)", async () => {
     const f = fakeSession();
     const { container } = setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source, dimAfterMs: 40 });
@@ -170,7 +197,10 @@ describe("NodeScreen", () => {
     act(() => f.emit("live"));
     await waitFor(() => expect(container.querySelector(".night-light")).not.toBeNull());
     expect(container.querySelector(".night-light")).toHaveTextContent("Watching the kitchen · tap to wake");
+    // A tap: pointerdown keeps the overlay (so the click can't reach Stop under it); its click wakes (final review I3).
     fireEvent.pointerDown(container.querySelector(".night-light")!);
+    expect(container.querySelector(".night-light")).not.toBeNull();
+    fireEvent.click(container.querySelector(".night-light")!);
     expect(container.querySelector(".night-light")).toBeNull();
     await waitFor(() => expect(container.querySelector(".night-light")).not.toBeNull());
     act(() => f.emit("reconnecting"));
