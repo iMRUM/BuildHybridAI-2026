@@ -15,9 +15,14 @@
 .household li button { padding: 0.4rem 0.85rem; }
 .household label { display: flex; flex-direction: column; gap: var(--s1); font-weight: 700; font-size: var(--t-sm); }
 .household label input { max-width: 8rem; min-height: 44px; font-weight: 400; }
-.invite { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s3); width: 100%; border: 1px dashed var(--accent-line); border-radius: var(--r-md); }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3); width: 100%; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--soft); }
+.invite-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); flex: 1 1 10rem; }
+.member-menu .menu-button { min-height: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; }
+.escalation-choice { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.escalation-choice legend { padding: 0; margin-bottom: var(--s2); font-weight: 600; }
+.escalation-choice .segmented { flex-wrap: wrap; }
 .invite img { background: #fff; border-radius: var(--r-sm); padding: var(--s2); }
-.invite-link { word-break: break-all; margin: 0; font-size: var(--t-sm); }
+
 /* Join: one centred card with the lantern. */
 .join { padding: var(--s5) var(--s4); align-items: center; text-align: center; }
 .join h1 { margin: 0; font-size: var(--t-xl); }

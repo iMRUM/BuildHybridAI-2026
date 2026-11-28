@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
@@ -16,7 +16,7 @@ const invite = (o: Partial<InviteDoc> = {}): InviteDoc => ({
   usedBy: null, usedAt: null, revoked: false, ...o,
 });
 
-function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?: boolean; invites?: InviteDoc[]; fail?: unknown; undoMs?: number } = {}) {
+function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?: boolean; invites?: InviteDoc[]; fail?: unknown; undoMs?: number; escalateAfterSec?: number } = {}) {
   const uid = opts.uid ?? "o";
   const role = opts.role ?? "primary";
   vi.mocked(useHousehold).mockReturnValue({
@@ -24,7 +24,7 @@ function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?:
     household: {
       id: "o", ownerUid: "o", myRole: role, anonymous: !!opts.anonymous,
       members: { o: "primary", s: "secondary" },
-      settings: { unattendedWindowSec: 120, escalateAfterSec: 60 },
+      settings: { unattendedWindowSec: 120, escalateAfterSec: opts.escalateAfterSec ?? 60 },
     },
   });
   const profiles: ProfileDoc[] = [{ uid: "o", displayName: "Ada" }, { uid: "s", displayName: "" }];
@@ -74,21 +74,25 @@ describe("HouseholdScreen", () => {
     expect(screen.queryByRole("heading", { level: 2, name: "Escalation" })).toBeNull();
   });
 
-  it("owner can remove and promote others, not themself", async () => {
+  it("owner can remove and promote others, not themself, from each row's ⋯ (P78)", async () => {
     const d = setup();
     expect(screen.getByText("Unnamed member")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Make primary" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getAllByRole("button", { name: /^Options for / })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Options for Ada" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Unnamed member" }));
+    expect(screen.getByRole("menuitem", { name: "Make primary" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
     await waitFor(() => expect(d.removeMember).toHaveBeenCalledWith("o", "s"));
     await waitFor(() => expect(retryHousehold).toHaveBeenCalled());
   });
 
-  it("invite shows a link and a QR code", async () => {
+  it("invite shows a QR code and Copy link, never the raw link (P78)", async () => {
     const d = setup();
     fireEvent.click(screen.getByRole("button", { name: "Invite a backup contact" }));
-    expect(await screen.findByText(/\/join\/o\/new1$/)).toBeTruthy();
     expect((await screen.findByAltText("Invite QR code")).getAttribute("src")).toContain("data:image");
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
+    expect(screen.queryByText(/\/join\/o\/new1$/)).toBeNull();
     expect(d.toDataURL).toHaveBeenCalledWith("https://h.test/join/o/new1");
   });
 
@@ -103,24 +107,28 @@ describe("HouseholdScreen", () => {
   it("secondary sees Leave household only", async () => {
     const d = setup({ uid: "s", role: "secondary" });
     expect(screen.queryByRole("button", { name: "Invite a backup contact" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Options for / })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Leave household" }));
     await waitFor(() => expect(d.navigate).toHaveBeenCalledWith("/"));
     expect(d.removeMember).toHaveBeenCalledWith("o", "s");
     expect(retryHousehold).toHaveBeenCalled();
   });
 
-  it("validates the escalation delay", async () => {
+  it("Call the backup after: four plain choices; picking one saves it (P78)", async () => {
     const d = setup();
-    const input = screen.getByLabelText("Escalate after (seconds)");
-    fireEvent.change(input, { target: { value: "5" } });
-    fireEvent.blur(input);
-    expect(screen.getByText("Enter 15 to 600 seconds.")).toBeTruthy();
+    const group = screen.getByRole("radiogroup", { name: "Call the backup after" });
+    expect(within(group).getAllByRole("radio").map((r) => r.closest("label")!.textContent!.trim())).toEqual(["30 s", "1 min", "2 min", "5 min"]);
+    expect(within(group).getByRole("radio", { name: "1 min" })).toBeChecked();
+    fireEvent.click(within(group).getByRole("radio", { name: "2 min" }));
+    await waitFor(() => expect(d.updateSettings).toHaveBeenCalledWith("o", { escalateAfterSec: 120 }));
+  });
+
+  it("a stored delay outside the four shows as a fifth choice, unchanged (P78)", async () => {
+    const d = setup({ escalateAfterSec: 45 });
+    const group = screen.getByRole("radiogroup", { name: "Call the backup after" });
+    expect(within(group).getByRole("radio", { name: "45 s" })).toBeChecked();
+    await act(async () => {});
     expect(d.updateSettings).not.toHaveBeenCalled();
-    fireEvent.change(input, { target: { value: "90" } });
-    fireEvent.blur(input);
-    await waitFor(() => expect(d.updateSettings).toHaveBeenCalledWith("o", { escalateAfterSec: 90 }));
-    expect(screen.queryByText("Enter 15 to 600 seconds.")).toBeNull();
   });
 
   it("refreshes the household once per newly joined member while open", () => {
@@ -150,25 +158,6 @@ describe("HouseholdScreen", () => {
     await waitFor(() => expect(d.revokeInvite).toHaveBeenCalledWith("o", "new1"));
     await waitFor(() => expect(screen.queryByAltText("Invite QR code")).toBeNull());
     expect(screen.queryByText(/h\.test\/join/)).toBeNull();
-  });
-
-  it("blurring the delay without a change does not save", async () => {
-    const d = setup();
-    const input = screen.getByLabelText(/Escalate after/);
-    fireEvent.focus(input);
-    fireEvent.blur(input);
-    await act(async () => {});
-    expect(d.updateSettings).not.toHaveBeenCalled();
-  });
-
-  it("after saving, the delay input follows the household again", async () => {
-    const d = setup();
-    const input = screen.getByLabelText(/Escalate after/);
-    fireEvent.change(input, { target: { value: "90" } });
-    fireEvent.blur(input);
-    await waitFor(() => expect(d.updateSettings).toHaveBeenCalledWith("o", { escalateAfterSec: 90 }));
-    // The mocked household still says 60: the input shows the stored value, not a sticky draft.
-    await waitFor(() => expect(input).toHaveValue(60));
   });
 
   it("a watcher error clears after the next successful snapshot", async () => {
@@ -204,9 +193,10 @@ describe("HouseholdScreen", () => {
 
   it("shows an inline alert when an action fails", async () => {
     setup({ fail: { code: "functions/unavailable" } });
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Options for Unnamed member" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
     expect((await screen.findByRole("alert")).textContent).toContain("offline");
-    expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Options for Unnamed member" })).toBeTruthy();
   });
 
   describe("undo (P43)", () => {
@@ -215,7 +205,8 @@ describe("HouseholdScreen", () => {
       vi.useFakeTimers();
       const d = setup({ undoMs: 8000, invites: [] });
       setProfileName(d, "s", "Dana");
-      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+      fireEvent.click(screen.getByRole("button", { name: "Options for Dana" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
       expect(screen.getByRole("status").textContent).toContain("Removed Dana.");
       expect(screen.queryByText("Dana")).toBeNull();
       act(() => vi.advanceTimersByTime(7999));
@@ -227,7 +218,8 @@ describe("HouseholdScreen", () => {
       vi.useFakeTimers();
       const d = setup({ undoMs: 8000 });
       setProfileName(d, "s", "Dana");
-      fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+      fireEvent.click(screen.getByRole("button", { name: "Options for Dana" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
       fireEvent.click(screen.getByRole("button", { name: "Undo" }));
       act(() => vi.advanceTimersByTime(20_000));
       expect(d.removeMember).not.toHaveBeenCalled();
@@ -246,13 +238,6 @@ describe("HouseholdScreen", () => {
     });
   });
 
-  it("the escalation delay input is numeric with a name, no autofill (P43)", () => {
-    setup();
-    const input = screen.getByLabelText("Escalate after (seconds)");
-    expect(input.getAttribute("name")).toBe("escalateAfterSec");
-    expect(input.getAttribute("inputmode")).toBe("numeric");
-    expect(input.getAttribute("autocomplete")).toBe("off");
-  });
 });
 
 function setProfileName(d: ReturnType<typeof setup>, uid: string, name: string) {

@@ -1,3 +1,4 @@
+import { Menu, MenuItem } from "../shell/Menu";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import QRCode from "qrcode";
@@ -40,8 +41,9 @@ export type HouseholdDeps = {
 };
 
 const ROLE_TEXT = { primary: "Primary", secondary: "Backup" } as const;
-const MIN_SEC = 15;
-const MAX_SEC = 600;
+const DELAYS = [30, 60, 120, 300] as const;
+const delayChoices = (stored: number) => (DELAYS.includes(stored as (typeof DELAYS)[number]) ? [...DELAYS] : [...DELAYS, stored].sort((a, b) => a - b));
+const delayLabel = (sec: number) => (sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`);
 
 /** The household: members and roles, invites, and the escalation delay. */
 export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
@@ -59,8 +61,6 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<{ inviteId: string; url: string; qr: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [delay, setDelay] = useState<string | null>(null);
-  const [delayError, setDelayError] = useState(false);
   const undoable = useDeferredAction(deps.undoMs ?? 8000);
   const hidden = undoable.pending?.id ?? null;
 
@@ -165,20 +165,10 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
     }
   };
 
-  const onDelayBlur = async () => {
-    if (delay === null) return;
-    const n = Number(delay);
-    if (delay.trim() === "" || !Number.isInteger(n) || n < MIN_SEC || n > MAX_SEC) {
-      setDelayError(true);
-      return;
-    }
-    setDelayError(false);
-    if (n === household.settings.escalateAfterSec) {
-      setDelay(null);
-      return;
-    }
-    // After saving, the input follows the stored value again (no sticky draft).
-    await run(() => (deps.updateSettings ?? ((h, p) => updateSettings(db, h, p)))(household.id, { escalateAfterSec: n }), () => setDelay(null));
+  // P78 (decision 11a): four plain choices; a stored value outside them shows as a fifth, unchanged.
+  const onDelay = async (sec: number) => {
+    if (sec === household.settings.escalateAfterSec) return;
+    await run(() => (deps.updateSettings ?? ((h, p) => updateSettings(db, h, p)))(household.id, { escalateAfterSec: sec }));
   };
 
   const openInvites = invites.filter(
@@ -208,31 +198,30 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
               <li key={id}>
                 <span className="member-name">{nameOf(id)}</span> <span className="pill">{ROLE_TEXT[role]}</span>
                 {isOwner && id !== uid && (
-                  <>
-                    <button
-                      type="button"
+                  <Menu label={`Options for ${nameOf(id)}`} buttonLabel="⋯" className="member-menu">
+                    <MenuItem
                       disabled={busy}
-                      onClick={() =>
-                        run(
+                      onSelect={() =>
+                        void run(
                           () => (deps.setMemberRole ?? setMemberRole)(household.id, id, role === "primary" ? "secondary" : "primary"),
                           retryHousehold,
                         )
                       }
                     >
                       {role === "primary" ? "Make secondary" : "Make primary"}
-                    </button>
-                    <button
-                      type="button"
+                    </MenuItem>
+                    <MenuItem
+                      danger
                       disabled={busy}
-                      onClick={() =>
+                      onSelect={() =>
                         undoable.schedule(id, `Removed ${nameOf(id)}.`, () =>
                           run(() => (deps.removeMember ?? removeMember)(household.id, id), retryHousehold),
                         )
                       }
                     >
                       Remove
-                    </button>
-                  </>
+                    </MenuItem>
+                  </Menu>
                 )}
                 {!isOwner && id === uid && (
                   <button
@@ -264,11 +253,13 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
             </button>
             {link && (
               <div className="invite">
-                <p className="invite-link">{link.url}</p>
-                <button type="button" onClick={onCopy}>
-                  {copied ? "Copied" : "Copy"}
-                </button>
                 {link.qr && <img src={link.qr} alt="Invite QR code" width={200} height={200} />}
+                <div className="invite-side">
+                  <p className="muted small">The backup contact scans this, or opens the link you send them.</p>
+                  <button type="button" onClick={onCopy} data-link={link.url}>
+                    {copied ? "Copied" : "Copy link"}
+                  </button>
+                </div>
               </div>
             )}
             {openInvites.length === 0 && <p className="muted">No open invites.</p>}
@@ -302,25 +293,24 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
           </section>
           <section className="panel" aria-labelledby="hh-escalation">
             <h2 id="hh-escalation">Escalation</h2>
-            <label>
-              Escalate after (seconds)
-              <input
-                type="number"
-                name="escalateAfterSec"
-                inputMode="numeric"
-                autoComplete="off"
-                min={MIN_SEC}
-                max={MAX_SEC}
-                value={delay ?? String(household.settings.escalateAfterSec)}
-                onChange={(e) => setDelay(e.target.value)}
-                onBlur={onDelayBlur}
-              />
-            </label>
-            {delayError && (
-              <p role="alert" className="field-error">
-                Enter 15 to 600 seconds.
-              </p>
-            )}
+            <fieldset className="field escalation-choice">
+              <legend id="hh-escalate-after">Call the backup after</legend>
+              <div className="segmented" role="radiogroup" aria-labelledby="hh-escalate-after">
+                {delayChoices(household.settings.escalateAfterSec).map((sec) => (
+                  <label key={sec}>
+                    <input
+                      type="radio"
+                      name="escalateAfterSec"
+                      checked={household.settings.escalateAfterSec === sec}
+                      disabled={busy}
+                      onChange={() => void onDelay(sec)}
+                    />
+                    {delayLabel(sec)}
+                  </label>
+                ))}
+              </div>
+              <p className="field-hint">If nobody here answers a critical alert in time, your backup contacts get it.</p>
+            </fieldset>
           </section>
         </>
       )}
