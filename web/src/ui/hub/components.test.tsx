@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
-import { HybridStrip, ModelStatus } from "./HybridStrip";
+import { HybridPanel, ModelStatus } from "./HybridPanel";
 import { phoneStatusText, SourceTile } from "./SourceTile";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { PairPhoneQr } from "./PairPhoneQr";
@@ -39,33 +39,33 @@ describe("P43 hub details", () => {
     const nano = Array.from(container.querySelectorAll('[translate="no"]')).map((e) => e.textContent);
     expect(nano).toContain("Gemini Nano ready");
   });
-  it("HybridStrip takes no fake prop", () => {
-    // @ts-expect-error fake was unused on HybridStrip (P41 minor); ModelStatus carries the "Fake data" pill.
-    render(<HybridStrip snap={emptySnapshot({ state: "available" })} fake />);
+  it("HybridPanel takes no fake prop", () => {
+    // @ts-expect-error fake was unused on HybridPanel (P41 minor); ModelStatus carries the "Fake data" pill.
+    render(<HybridPanel snap={emptySnapshot({ state: "available" })} fake />);
   });
 });
 
-describe("HybridStrip", () => {
+describe("HybridPanel", () => {
   it("text tally: shows text answers by where they ran, even before the router connects", () => {
-    const { unmount } = render(<HybridStrip snap={emptySnapshot({ state: "available" })} text={{ device: 2, cloud: 1 }} />);
+    const { unmount } = render(<HybridPanel snap={emptySnapshot({ state: "available" })} text={{ device: 2, cloud: 1 }} />);
     expect(screen.getByTestId("text-tally")).toHaveTextContent("2 answers on-device · 1 in cloud");
     unmount();
-    render(<HybridStrip snap={connected()} text={{ device: 1, cloud: 0 }} />);
+    render(<HybridPanel snap={connected()} text={{ device: 1, cloud: 0 }} />);
     expect(screen.getByTestId("text-tally")).toHaveTextContent("1 answer on-device · 0 in cloud");
   });
   it("text tally: hidden when no answers yet", () => {
-    render(<HybridStrip snap={connected()} text={{ device: 0, cloud: 0 }} />);
+    render(<HybridPanel snap={connected()} text={{ device: 0, cloud: 0 }} />);
     expect(screen.queryByTestId("text-tally")).toBeNull();
   });
   it("disconnected: not-connected copy, no counts", () => {
-    render(<HybridStrip snap={emptySnapshot({ state: "available" })} />);
+    render(<HybridPanel snap={emptySnapshot({ state: "available" })} />);
     expect(screen.getByText("Router not connected yet — counts appear when the hybrid loop is running.")).toBeInTheDocument();
     expect(screen.queryByText(/\d on-device checks/)).toBeNull();
     for (const id of ["pool-device", "pool-cloud", "pool-frames"]) expect(screen.getByTestId(id)).toHaveTextContent("–");
   });
   it("starting: says the loop is starting, no model verdict yet", () => {
     const snap = { ...emptySnapshot({ state: "unavailable" as const }), state: "starting" as const };
-    render(<><HybridStrip snap={snap} /><ModelStatus snap={snap} /></>);
+    render(<><HybridPanel snap={snap} /><ModelStatus snap={snap} /></>);
     expect(screen.getByText("Starting the hybrid loop…")).toBeInTheDocument();
     expect(screen.getByText("Checking on-device AI…")).toBeInTheDocument();
     expect(screen.queryByText(/cameras paused/)).toBeNull();
@@ -80,18 +80,18 @@ describe("HybridStrip", () => {
     expect(screen.queryByText(/cameras paused/)).toBeNull();
   });
   it("connected: counter, latencies with — for null", () => {
-    render(<HybridStrip snap={connected()} />);
+    render(<HybridPanel snap={connected()} />);
     expect(
       screen.getByText("312 on-device checks · 4 cloud confirmations · 5 frames left the home, all with a reason · 1 sound clip checked in the cloud"),
     ).toBeInTheDocument();
     expect(screen.getByText("on-device 5.4 s median · cloud — median")).toBeInTheDocument();
   });
   it("frames sum confirm, vision and snapshot", () => {
-    render(<HybridStrip snap={{ ...connected(), framesUploaded: { confirm: 1, vision: 1, snapshot: 1 } }} />);
+    render(<HybridPanel snap={{ ...connected(), framesUploaded: { confirm: 1, vision: 1, snapshot: 1 } }} />);
     expect(screen.getByText(/3 frames left the home, all with a reason/)).toBeInTheDocument();
   });
   it("never claims 'all with a reason' when some frames had none", () => {
-    render(<HybridStrip snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
+    render(<HybridPanel snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
     expect(
       screen.getByText("312 on-device checks · 4 cloud confirmations · 5 frames left the home, 3 without a reason · 1 sound clip checked in the cloud"),
     ).toBeInTheDocument();
@@ -100,7 +100,7 @@ describe("HybridStrip", () => {
   it("singular counts read naturally", () => {
     const s = connected();
     render(
-      <HybridStrip
+      <HybridPanel
         snap={{ ...s, device: { ...s.device, checks: 1 }, cloud: { ...s.cloud, confirmations: 1 }, framesUploaded: { confirm: 1, vision: 0, snapshot: 0 }, audioClipsUploaded: 1 }}
       />,
     );
@@ -120,38 +120,38 @@ describe("HybridStrip", () => {
   });
   it("fake label and locked notice", () => {
     const snap = { ...connected(), state: "locked" as const };
-    render(<><ModelStatus snap={snap} fake /><HybridStrip snap={snap} /></>);
+    render(<><ModelStatus snap={snap} fake /><HybridPanel snap={snap} /></>);
     expect(screen.getByText("Fake data")).toBeInTheDocument();
     expect(screen.getByText("The hub is already running in another tab.")).toBeInTheDocument();
   });
   it("details list alert snapshots so the rows add up to the headline", () => {
-    render(<HybridStrip snap={{ ...connected(), framesUploaded: { confirm: 3, vision: 2, snapshot: 4 } }} />);
+    render(<HybridPanel snap={{ ...connected(), framesUploaded: { confirm: 3, vision: 2, snapshot: 4 } }} />);
     fireEvent.click(screen.getByRole("button", { name: /details/i }));
     const dt = screen.getByText("Alert snapshots sent to phones");
     expect(dt.nextElementSibling?.textContent).toBe("4");
   });
   it("escalation clips appear in the headline only once one left the home", () => {
     const s = connected();
-    const { rerender } = render(<HybridStrip snap={{ ...s, videoClipsUploaded: 0 }} />);
+    const { rerender } = render(<HybridPanel snap={{ ...s, videoClipsUploaded: 0 }} />);
     expect(screen.queryByText(/video clip/)).toBeNull();
-    rerender(<HybridStrip snap={{ ...s, videoClipsUploaded: 1 }} />);
+    rerender(<HybridPanel snap={{ ...s, videoClipsUploaded: 1 }} />);
     expect(screen.getByText(/· 1 video clip left the home$/)).toBeInTheDocument();
-    rerender(<HybridStrip snap={{ ...s, videoClipsUploaded: 2 }} />);
+    rerender(<HybridPanel snap={{ ...s, videoClipsUploaded: 2 }} />);
     expect(screen.getByText(/· 2 video clips left the home$/)).toBeInTheDocument();
   });
   it("details list the video clips sent to backup contacts", () => {
-    render(<HybridStrip snap={{ ...connected(), videoClipsUploaded: 2 }} />);
+    render(<HybridPanel snap={{ ...connected(), videoClipsUploaded: 2 }} />);
     fireEvent.click(screen.getByRole("button", { name: /details/i }));
     expect(screen.getByText("Video clips sent to backup contacts").nextElementSibling?.textContent).toBe("2");
   });
   it("pools show grouped counts", () => {
-    render(<HybridStrip snap={{ ...connected(), device: { ...connected().device, checks: 1284 }, cloud: { ...connected().cloud, confirmations: 6 }, framesUploaded: { confirm: 2, vision: 1, snapshot: 1 } }} />);
+    render(<HybridPanel snap={{ ...connected(), device: { ...connected().device, checks: 1284 }, cloud: { ...connected().cloud, confirmations: 6 }, framesUploaded: { confirm: 2, vision: 1, snapshot: 1 } }} />);
     expect(screen.getByTestId("pool-device")).toHaveTextContent("1,284");
     expect(screen.getByTestId("pool-cloud")).toHaveTextContent("6");
     expect(screen.getByTestId("pool-frames")).toHaveTextContent("4");
   });
   it("frames without a reason use warn wording in the third pool", () => {
-    render(<HybridStrip snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
+    render(<HybridPanel snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
     const label = screen.getByTestId("pool-frames").querySelector(".pool-label");
     expect(label).toHaveTextContent("3 without a reason");
     expect(label).toHaveClass("warn");
@@ -163,7 +163,7 @@ describe("HybridStrip", () => {
     expect(container.querySelector(".glow-static")).toBeNull();
   });
   it("details toggle shows the last 10 decisions", () => {
-    render(<HybridStrip snap={connected()} />);
+    render(<HybridPanel snap={connected()} />);
     const btn = screen.getByRole("button", { name: /details/i });
     expect(btn).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(btn);
@@ -171,14 +171,22 @@ describe("HybridStrip", () => {
     expect(screen.getAllByTestId("decision-row")).toHaveLength(10);
     expect(screen.getByText(/false alarms avoided/i)).toBeInTheDocument();
   });
+  it("is titled and its table speaks plain words under named columns (P78)", () => {
+    render(<HybridPanel snap={connected()} />);
+    expect(screen.getByRole("heading", { name: "Where it was decided" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /details/i }));
+    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(heads).toEqual(["Time", "Where", "What", "Camera", "Result", "Took"]);
+    for (const row of screen.getAllByTestId("decision-row")) expect(row.textContent).not.toMatch(/frame-check|no-match|on-device/);
+  });
   it("a capped confirm row names the limit and says on-device (P66)", () => {
     const s = connected();
     const capped: HubDecision = { at: 2000, where: "cloud", kind: "confirm", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: ["r1"], outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 };
-    render(<HybridStrip snap={{ ...s, recent: [capped, ...s.recent] }} />);
+    render(<HybridPanel snap={{ ...s, recent: [capped, ...s.recent] }} />);
     fireEvent.click(screen.getByRole("button", { name: /details/i }));
     const row = screen.getAllByTestId("decision-row")[0];
     expect(row).toHaveTextContent("Cloud limit reached");
-    expect(row).toHaveTextContent("on-device");
+    expect(row).toHaveTextContent("This laptop");
     expect(row).not.toHaveTextContent("undecided");
   });
 });
@@ -430,6 +438,46 @@ describe("AddSourcePanel phone camera", () => {
     panel(manager(), { canPairPhone: false });
     expect(screen.getByRole("radio", { name: "Phone camera" })).toBeDisabled();
     expect(screen.getByText("Sign in with Google to pair a phone")).toBeInTheDocument();
+  });
+});
+
+describe("EventTimeline ⓘ (P78)", () => {
+  const rules = new Map();
+  const setup = () => {
+    render(
+      <>
+        <p>outside</p>
+        <EventTimeline state={{ status: "ready", events: [] }} rules={rules} info={<p>the numbers</p>} />
+      </>,
+    );
+    return screen.getByRole("button", { name: "Where it was decided" });
+  };
+  it("the ⓘ button toggles the info panel", () => {
+    const i = setup();
+    expect(i).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("the numbers")).toBeNull();
+    fireEvent.click(i);
+    expect(i).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("the numbers")).toBeInTheDocument();
+    fireEvent.click(i);
+    expect(screen.queryByText("the numbers")).toBeNull();
+  });
+  it("Escape closes it and focuses ⓘ", () => {
+    const i = setup();
+    fireEvent.click(i);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByText("the numbers")).toBeNull();
+    expect(i).toHaveFocus();
+  });
+  it("an outside click closes it", () => {
+    const i = setup();
+    fireEvent.click(i);
+    fireEvent.mouseDown(screen.getByText("outside"));
+    expect(screen.queryByText("the numbers")).toBeNull();
+  });
+  it("no ⓘ without info", () => {
+    render(<EventTimeline state={{ status: "ready", events: [] }} rules={rules} />);
+    expect(screen.queryByRole("button", { name: "Where it was decided" })).toBeNull();
   });
 });
 

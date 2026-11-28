@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
-import { decisionRow, tileVerdict } from "./verdict";
+import { decisionWords, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -268,34 +268,61 @@ describe("tileVerdict at the cloud cap and when paused (P58)", () => {
   });
 });
 
-describe("decisionRow (P66)", () => {
+describe("decisionWords (P66, P78: plain words)", () => {
   const confirm = (reason?: string) => d({ kind: "confirm", where: "cloud", outcome: "undecided", latencyMs: null, ...(reason ? { reason } : {}) });
   const audio = (reason?: string) => d({ kind: "audio", where: "cloud", outcome: "skipped", latencyMs: null, ...(reason ? { reason } : {}) });
   const vision = (reason?: string) => d({ kind: "vision", where: "cloud", outcome: "capped", ruleIds: [], latencyMs: null, ...(reason ? { reason } : {}) });
+  const names = new Map([["r1", rule({ name: "Cat on the counter" })]]);
 
-  it("capped confirm: decided on-device, names the limit", () => {
-    expect(decisionRow(confirm("daily cloud cap"))).toEqual({ where: "device", whereLabel: "on-device", outcome: "Cloud limit reached" });
+  it("capped confirm: decided on this laptop, names the limit", () => {
+    expect(decisionWords(confirm("daily cloud cap"))).toMatchObject({ where: "device", whereLabel: "This laptop", result: "Cloud limit reached" });
   });
   it("paused confirm names the pause", () => {
-    expect(decisionRow(confirm("cloud paused"))).toEqual({ where: "device", whereLabel: "on-device", outcome: "Cloud AI paused" });
+    expect(decisionWords(confirm("cloud paused"))).toMatchObject({ where: "device", whereLabel: "This laptop", result: "Cloud AI paused" });
   });
   it("capped vision: not sent, names the limit", () => {
-    expect(decisionRow(vision("daily cloud cap"))).toEqual({ where: "none", whereLabel: "not sent", outcome: "Cloud limit reached" });
+    expect(decisionWords(vision("daily cloud cap"))).toMatchObject({ where: "none", whereLabel: "Not sent", result: "Cloud limit reached" });
   });
   it("paused audio: not sent, names the pause", () => {
-    expect(decisionRow(audio("cloud paused"))).toEqual({ where: "none", whereLabel: "not sent", outcome: "Cloud AI paused" });
+    expect(decisionWords(audio("cloud paused"))).toMatchObject({ where: "none", whereLabel: "Not sent", result: "Cloud AI paused" });
   });
-  it("genuine failure keeps cloud / undecided", () => {
-    expect(decisionRow(confirm("timeout"))).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "undecided" });
-    expect(decisionRow(confirm())).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "undecided" });
+  it("genuine failure: cloud couldn't decide", () => {
+    expect(decisionWords(confirm("timeout"))).toMatchObject({ where: "cloud", whereLabel: "Cloud", result: "Cloud couldn't decide" });
   });
-  it("interval cap (no reason) keeps cloud / capped", () => {
-    expect(decisionRow(vision())).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "capped" });
+  it.each([
+    ["frame-check", "Checked a frame"],
+    ["confirm", "Double-checked an alert"],
+    ["audio", "Listened to a sound"],
+    ["vision", "Checked a frame in the cloud"],
+    ["snapshot", "Sent a snapshot to phones"],
+    ["clip", "Sent a clip"],
+  ] as const)("%s reads as %s", (kind, what) => {
+    expect(decisionWords(d({ kind })).what).toBe(what);
   });
-  it("own sound playing is not a stop", () => {
-    expect(decisionRow(audio("own sound playing"))).toEqual({ where: "cloud", whereLabel: "cloud", outcome: "skipped" });
+  it.each([
+    ["no-match", "Nothing seen"],
+    ["dismissed", "Cloud said no — false alarm avoided"],
+    ["failed", "Check failed"],
+    ["dropped", "Skipped (busy)"],
+    ["paused", "Paused"],
+    ["cooldown", "Cooling down"],
+    ["no-rule", "No rule for this camera"],
+    ["attended", "Someone was there"],
+    ["yielded", "Left to another check"],
+    ["rejected", "Not a real alarm"],
+  ] as const)("%s reads as %s", (outcome, result) => {
+    expect(decisionWords(d({ outcome })).result).toBe(result);
   });
-  it("plain on-device check is unchanged", () => {
-    expect(decisionRow(d({}))).toEqual({ where: "device", whereLabel: "on-device", outcome: "no-match" });
+  it("a match or confirmation names the rule", () => {
+    expect(decisionWords(d({ outcome: "match" }), names).result).toBe("Cat on the counter");
+    expect(decisionWords(d({ outcome: "confirmed", where: "cloud" }), names).result).toBe("Cat on the counter");
+    expect(decisionWords(d({ outcome: "match", ruleIds: ["zz"] }), names).result).toBe("Rule matched");
+  });
+  it("never shows a raw code", () => {
+    const all = (["match", "no-match", "confirmed", "dismissed", "undecided", "failed", "dropped", "paused", "capped", "cooldown", "no-rule", "attended", "yielded", "rejected", "skipped"] as HubOutcome[]).map(
+      (outcome) => decisionWords(d({ outcome }), names),
+    );
+    for (const w of all) expect(`${w.what} ${w.result}`).not.toMatch(/frame-check|no-match|no-rule|-/);
   });
 });
+

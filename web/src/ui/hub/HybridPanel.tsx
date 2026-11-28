@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ms } from "./format";
-import { decisionRow } from "./verdict";
+import { decisionWords } from "./verdict";
+import type { Rule } from "../../rules/model";
 import { nanoProps } from "./nano";
 import type { HubModelStatus, HubRouterSnapshot } from "./routerPort";
 
@@ -67,12 +68,21 @@ function Pool({ id, count, label, warn = false }: { id: string; count: number | 
 const word = (count: number | null, one: string, many: string) => (count === 1 ? one : many);
 
 /**
- * The path of light (brief §6): three pools (on-device checks, cloud confirmations, frames that left
- * the home) joined by a line that thins as fewer checks leave the laptop. The pools are drawn for the
- * eye; screen readers get the same counts as one sentence.
- * `text`: P36 text-assistant answers (PREFER_ON_DEVICE) by where they ran.
+ * "Where it was decided" (P78, decision 3): the path of light (brief §6) as a short vertical path —
+ * on-device checks → cloud confirmations → frames that left the home — opened from the ⓘ on the
+ * Events card. The pools are drawn for the eye; screen readers get the same counts as one sentence.
+ * `text`: P36 text-assistant answers (PREFER_ON_DEVICE) by where they ran. `rules` names matches in
+ * the decisions table.
  */
-export function HybridStrip({ snap, text }: { snap: HubRouterSnapshot; text?: { device: number; cloud: number } }) {
+export function HybridPanel({
+  snap,
+  text,
+  rules,
+}: {
+  snap: HubRouterSnapshot;
+  text?: { device: number; cloud: number };
+  rules?: Map<string, Rule>;
+}) {
   const [open, setOpen] = useState(false);
   const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
   const on = snap.connected;
@@ -88,7 +98,8 @@ export function HybridStrip({ snap, text }: { snap: HubRouterSnapshot; text?: { 
         : "frames left the home";
 
   return (
-    <section className="hub-strip path" aria-label="Hybrid AI status">
+    <section className={`hybrid-panel path${open ? " wide" : ""}`} aria-labelledby="hybrid-panel-title">
+      <h3 id="hybrid-panel-title">Where it was decided</h3>
       <div className="path-row">
         <div className="path-pools" aria-hidden="true">
           <Pool id="device" count={checks} label={word(checks, "on-device check", "on-device checks")} />
@@ -151,16 +162,28 @@ export function HybridStrip({ snap, text }: { snap: HubRouterSnapshot; text?: { 
           </dl>
           <table className="hub-decisions">
             <caption>Last 10 decisions</caption>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Where</th>
+                <th scope="col">What</th>
+                <th scope="col">Camera</th>
+                <th scope="col">Result</th>
+                <th scope="col">Took</th>
+              </tr>
+            </thead>
             <tbody>
               {snap.recent.slice(0, 10).map((d, i) => {
-                const row = decisionRow(d);
+                const row = decisionWords(d, rules);
                 return (
                   <tr key={`${d.at}-${i}`} data-testid="decision-row">
                     <td className="tabular">{time(d.at)}</td>
-                    <td className={`where-${row.where}`}>{row.whereLabel}</td>
-                    <td>{d.kind}</td>
+                    <td>
+                      <span className={`badge where-badge where-${row.where}`}>{row.whereLabel}</span>
+                    </td>
+                    <td>{row.what}</td>
                     <td>{`${d.room} · ${d.sourceName}`}</td>
-                    <td>{row.outcome}</td>
+                    <td>{row.result}</td>
                     <td className="tabular">{ms(d.latencyMs)}</td>
                   </tr>
                 );

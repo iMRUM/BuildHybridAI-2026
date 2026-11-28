@@ -1,7 +1,7 @@
 import { STOP_REASON, type CloudStop } from "../../inference/router/cap";
 import type { EventDoc, Rule, Severity } from "../../rules/model";
 import { decisionPath, type PathKind } from "./decisionPath";
-import { VERDICT_OUTCOMES, type HubDecision } from "./routerPort";
+import { VERDICT_OUTCOMES, type HubDecision, type HubOutcome } from "./routerPort";
 
 export type TileBadge = "on-device" | "cloud ✓" | "cloud ✗" | "cloud ?" | "cloud vision" | "audio · cloud";
 
@@ -51,16 +51,53 @@ const STOP_LEAD: Record<CloudStop, string> = { limit: "Cloud limit reached", pau
 
 export type RowWhere = "device" | "cloud" | "none";
 
+const WHAT: Record<HubDecision["kind"], string> = {
+  "frame-check": "Checked a frame",
+  confirm: "Double-checked an alert",
+  audio: "Listened to a sound",
+  vision: "Checked a frame in the cloud",
+  snapshot: "Sent a snapshot to phones",
+  clip: "Sent a clip",
+};
+
+const RESULT: Record<Exclude<HubOutcome, "match" | "confirmed">, string> = {
+  "no-match": "Nothing seen",
+  dismissed: "Cloud said no — false alarm avoided",
+  undecided: "Cloud couldn't decide",
+  failed: "Check failed",
+  error: "Check failed",
+  dropped: "Skipped (busy)",
+  paused: "Paused",
+  capped: "Over the cloud limit",
+  skipped: "Skipped",
+  cooldown: "Cooling down",
+  "no-rule": "No rule for this camera",
+  attended: "Someone was there",
+  yielded: "Left to another check",
+  rejected: "Not a real alarm",
+};
+
+const WHERE_LABEL: Record<RowWhere, "This laptop" | "Cloud" | "Not sent"> = { device: "This laptop", cloud: "Cloud", none: "Not sent" };
+
 /**
- * One row of the hub's "Last 10 decisions" table (P66). A check the cap or the owner's pause
- * kept from the cloud names the stop: a fire confirm was decided by the laptop's check, a vision
- * frame or sound check was not sent anywhere. Every other row keeps the router's where and outcome.
+ * One row of the hub's decisions table in plain words (P66, P78 decision 7b). A check the cap or the
+ * owner's pause kept from the cloud names the stop: a fire confirm was decided by the laptop's check,
+ * a vision frame or sound check was not sent anywhere. Every other row keeps the router's where.
  */
-export function decisionRow(d: HubDecision): { where: RowWhere; whereLabel: string; outcome: string } {
+export function decisionWords(
+  d: HubDecision,
+  rules?: Map<string, Rule>,
+): { where: RowWhere; whereLabel: "This laptop" | "Cloud" | "Not sent"; what: string; result: string } {
+  const what = WHAT[d.kind] ?? "Checked";
   const stop = stopOf(d);
-  if (stop && d.kind === "confirm" && d.outcome === "undecided") return { where: "device", whereLabel: "on-device", outcome: STOP_LEAD[stop] };
-  if (stop && (d.outcome === "capped" || d.outcome === "skipped")) return { where: "none", whereLabel: "not sent", outcome: STOP_LEAD[stop] };
-  return { where: d.where, whereLabel: d.where === "device" ? "on-device" : "cloud", outcome: d.outcome };
+  const row = (where: RowWhere, result: string) => ({ where, whereLabel: WHERE_LABEL[where], what, result });
+  if (stop && d.kind === "confirm" && d.outcome === "undecided") return row("device", STOP_LEAD[stop]);
+  if (stop && (d.outcome === "capped" || d.outcome === "skipped")) return row("none", STOP_LEAD[stop]);
+  if (d.outcome === "match" || d.outcome === "confirmed") {
+    const id = (d.decidedRuleIds ?? d.ruleIds)[0] ?? "";
+    return row(d.where, rules?.get(id)?.name ?? "Rule matched");
+  }
+  return row(d.where, RESULT[d.outcome] ?? "Checked");
 }
 
 /**

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EventDoc, Rule } from "../../rules/model";
 import { decisionPath, type PathKind } from "./decisionPath";
 import { PATH_BADGE, isOpenAlert } from "./verdict";
@@ -35,10 +36,64 @@ function Row({ e, rule, now, highlight }: { e: EventDoc; rule: Rule | undefined;
   );
 }
 
-export function EventTimeline({ state, rules, now = Date.now() }: { state: EventsState; rules: Map<string, Rule>; now?: number }) {
+/**
+ * The hub's Events card. `info` (P78, decision 3) is the "Where it was decided" panel: the ⓘ in the
+ * heading opens it over the card; ⓘ again, Escape or a click outside closes it. Nothing navigates.
+ */
+export function EventTimeline({
+  state,
+  rules,
+  now = Date.now(),
+  info,
+}: {
+  state: EventsState;
+  rules: Map<string, Rule>;
+  now?: number;
+  info?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   return (
     <section className="hub-timeline" aria-label="Events">
-      <h2>Events</h2>
+      <div className="timeline-head">
+        <h2>Events</h2>
+        {info !== undefined && (
+          <button
+            ref={button}
+            type="button"
+            className="info-button"
+            aria-label="Where it was decided"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            i
+          </button>
+        )}
+      </div>
+      {open && info !== undefined && (
+        <div className="info-panel" ref={panel}>
+          {info}
+        </div>
+      )}
       {state.status === "loading" && <Loading label="Loading events…" />}
       {state.status === "error" && <ErrorState message={`Couldn't load events: ${state.message}`} onRetry={state.retry} />}
       {state.status === "ready" && state.events.length === 0 && (

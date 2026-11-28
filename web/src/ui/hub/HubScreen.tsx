@@ -27,7 +27,7 @@ import { simulateFall } from "../../checkin/simulate";
 import { createEvent } from "../../rules/eventsRepo";
 import { EventTimeline, isOpenAlert } from "./EventTimeline";
 import { isFake } from "./fakeRouter";
-import { HybridStrip, ModelStatus } from "./HybridStrip";
+import { HybridPanel, ModelStatus } from "./HybridPanel";
 import { awakeSourceId, holdAwake, type AwakeHold } from "./awake";
 import { cloudIceServers } from "../../sources/webrtc/cloudIceServers";
 import { canPairPhone, registerPhoneSources } from "./phoneSources";
@@ -272,7 +272,6 @@ function HubBody({
           )}
         </span>
       </HeaderPortal>
-      <HybridStrip snap={snap} text={textCounts} />
       {showRules && (
         <RulesDrawer
           state={rulesState}
@@ -368,8 +367,13 @@ function HubBody({
           </div>
         </section>
         <div className="hub-side">
+          <EventTimeline
+            state={events}
+            rules={rules}
+            now={now}
+            info={<HybridPanel snap={snap} text={textCounts} rules={rules} />}
+          />
           {digest && <DigestCard hid={hid} since={digestSince} assistant={digest.assistant} list={digest.list} />}
-          <EventTimeline state={events} rules={rules} now={now} />
         </div>
       </div>
     </div>
