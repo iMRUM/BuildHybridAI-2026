@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { SoundPlayer, type AudioCtxLike } from "../../actions/player";
-import type { SoundsRepo } from "./SoundsPanel";
+import type { SoundsRepo } from "./sounds";
 
 /** A SoundPlayer over a fake AudioContext; `running` starts it unlocked. */
 export function fakePlayer(running = false) {

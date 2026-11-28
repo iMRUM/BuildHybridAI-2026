@@ -1,3 +1,4 @@
+import { SoundUpload } from "./SoundUpload";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import { BUILTIN_SOUNDS, MAX_ACTIONS, MAX_SPEAK, SOUND_TARGETS, type Action, type SoundTarget } from "../../../rules/model";
 import { TARGET_LONG } from "./describe";
@@ -12,12 +13,18 @@ export function ActionsPicker({
   uploads,
   onPreview,
   onPreviewSpeak,
+  onUpload,
+  onRemoveSound,
 }: {
   value: Action[];
   onChange: (a: Action[]) => void;
   uploads: SoundDoc[];
   onPreview?: (sound: string) => void;
   onPreviewSpeak?: (text: string) => void;
+  /** P78: upload a sound from here (the hub has no Sounds panel); resolves to the new sound's id. */
+  onUpload?: (file: File, name: string) => Promise<string>;
+  /** P78: delete an uploaded sound. */
+  onRemoveSound?: (id: string) => Promise<void>;
 }) {
   const has = (t: Flag) => value.some((a) => a.type === t);
   const toggle = (t: Flag) => {
@@ -54,7 +61,7 @@ export function ActionsPicker({
               value={a.sound}
               onChange={(e) => setAt(i, { ...a, sound: e.target.value })}
             >
-              <optgroup label="Built-in">
+              <optgroup label="Collection">
                 {BUILTIN_SOUNDS.map((s) => (
                   <option key={s} value={s}>
                     {label(s)}
@@ -82,6 +89,16 @@ export function ActionsPicker({
           {onPreview && (
             <button type="button" className="icon" aria-label="Preview sound" onClick={() => onPreview(a.sound)}>
               ▶
+            </button>
+          )}
+          {onRemoveSound && uploads.some((u) => u.id === a.sound) && (
+            <button
+              type="button"
+              className="link small"
+              aria-label={`Delete ${uploads.find((u) => u.id === a.sound)!.name}`}
+              onClick={() => void onRemoveSound(a.sound).then(() => setAt(i, { ...a, sound: "bark" }))}
+            >
+              Delete sound
             </button>
           )}
           <button
@@ -148,7 +165,10 @@ export function ActionsPicker({
           onClick={() => onChange([...value, { type: "speak", text: "Off the counter!", on: "detecting" }])}
         >
           Add spoken phrase
-        </button>
+        </button>{" "}
+        {onUpload && !full && (
+          <SoundUpload onUpload={onUpload} onUploaded={(id) => onChange([...value, { type: "sound", sound: id, on: "detecting" }])} />
+        )}
       </div>
     </div>
   );

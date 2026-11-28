@@ -33,6 +33,8 @@ export function RulesDrawer({
   nano,
   onPreview,
   onPreviewSpeak,
+  onUpload,
+  onRemoveSound,
   onClose,
   closeRequest = 0,
 }: {
@@ -44,6 +46,9 @@ export function RulesDrawer({
   nano: HubModelStatus;
   onPreview?: (sound: string) => void;
   onPreviewSpeak?: (text: string) => void;
+  /** P78: sounds are uploaded and deleted from a rule's actions. */
+  onUpload?: (file: File, name: string) => Promise<string>;
+  onRemoveSound?: (id: string) => Promise<void>;
   onClose: () => void;
   /** Bumped by the hub bar's Rules button: close, but ask first if an editor has unsaved changes (P43). */
   closeRequest?: number;
@@ -129,6 +134,8 @@ export function RulesDrawer({
         uploads={uploads}
         onPreview={onPreview}
         onPreviewSpeak={onPreviewSpeak}
+        onUpload={onUpload}
+        onRemoveSound={onRemoveSound}
         onDone={toList}
         onDirty={setDirty}
         onRemove={() => {
@@ -161,7 +168,7 @@ export function RulesDrawer({
         sources={sources}
         uploads={uploads}
         writer={(sentence) => writeRule(defaultTextAssistant(), sentence, sources)}
-        onPreview={onPreview} onPreviewSpeak={onPreviewSpeak}
+        onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} onUpload={onUpload} onRemoveSound={onRemoveSound}
         testSlot={(draft) => <RuleTestPanel draft={draft} liveSources={liveSources} nano={nano} />}
         onDone={toList}
         onDirty={setDirty}

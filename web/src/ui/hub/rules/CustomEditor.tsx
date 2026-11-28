@@ -42,6 +42,8 @@ export function CustomEditor({
   onPreview,
   writer,
   onPreviewSpeak,
+  onUpload,
+  onRemoveSound,
   onDone,
   onDirty,
 }: {
@@ -54,6 +56,8 @@ export function CustomEditor({
   /** Plain-English rule writer (P37): turns a sentence into a draft. New rules only. */
   writer?: (sentence: string) => Promise<WriteResult>;
   onPreviewSpeak?: (text: string) => void;
+  onUpload?: (file: File, name: string) => Promise<string>;
+  onRemoveSound?: (id: string) => Promise<void>;
   onDone: () => void;
   /** Tells the drawer whether leaving now would lose changes (P43). */
   onDirty?: (dirty: boolean) => void;
@@ -234,7 +238,7 @@ export function CustomEditor({
 
       <fieldset className="field">
         <legend>Then</legend>
-        <ActionsPicker value={d.actions} onChange={(actions) => set({ actions })} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} />
+        <ActionsPicker value={d.actions} onChange={(actions) => set({ actions })} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} onUpload={onUpload} onRemoveSound={onRemoveSound} />
         {errs.actions && <p className="field-error">{errs.actions}</p>}
       </fieldset>
 

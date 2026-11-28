@@ -18,7 +18,7 @@ import { CloudStopBanner } from "./CloudStopBanner";
 import { SoundBanners, SoundMenu } from "./SoundBanners";
 import { HeaderPortal } from "../shell/HeaderSlot";
 import { NoPhoneBanner } from "./NoPhoneBanner";
-import { firebaseSoundsRepo, useSounds, type SoundsRepo } from "./SoundsPanel";
+import { firebaseSoundsRepo, useSounds, type SoundsRepo } from "./sounds";
 import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
 import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
@@ -286,6 +286,8 @@ function HubBody({
               if (r === "error") setError("Couldn't speak that phrase; see the action log (?debug=actions).");
             })
           }
+          onUpload={(file, name) => soundsRepo.upload(hid, hid, file, name)}
+          onRemoveSound={(id) => soundsRepo.remove(hid, id)}
           onClose={() => setShowRules(false)}
           closeRequest={closeRules}
         />

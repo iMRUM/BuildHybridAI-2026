@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import { MAX_ACTIONS, type Action, type Source } from "../../../rules/model";
@@ -125,5 +125,84 @@ describe("ActionsPicker", () => {
     expect(onPreviewSpeak).toHaveBeenCalledWith("Off!");
     fireEvent.click(within(row).getByRole("button", { name: "Remove phrase" }));
     expect(onChange).toHaveBeenLastCalledWith([{ type: "push" }]);
+  });
+});
+
+describe("ActionsPicker sounds (P78: sounds live in the rule editor)", () => {
+  const audio = (name: string, type = "audio/mpeg") => new File([new Uint8Array(2048)], name, { type });
+  function picker(over: Partial<Parameters<typeof ActionsPicker>[0]> = {}) {
+    const onChange = vi.fn();
+    const onUpload = vi.fn(async () => "u9");
+    const onRemoveSound = vi.fn(async () => {});
+    const onPreview = vi.fn();
+    const r = render(
+      <ActionsPicker
+        value={[{ type: "sound", sound: "bark", on: "detecting" }]}
+        onChange={onChange}
+        uploads={[up]}
+        onPreview={onPreview}
+        onUpload={onUpload}
+        onRemoveSound={onRemoveSound}
+        {...over}
+      />,
+    );
+    return { onChange, onUpload, onRemoveSound, onPreview, ...r };
+  }
+
+  it("lists the collection's sounds and this home's uploads, each playable", () => {
+    const { onPreview } = picker();
+    const select = screen.getByRole("combobox", { name: "Sound" });
+    expect(within(select).getByRole("group", { name: "Collection" })).toBeInTheDocument();
+    expect(within(select).getByRole("group", { name: "Uploaded" })).toBeInTheDocument();
+    expect(within(select).getByRole("option", { name: "Hiss" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Preview sound" }));
+    expect(onPreview).toHaveBeenCalledWith("bark");
+  });
+
+  it("Upload a sound… takes a file and a name, uploads it and picks it", async () => {
+    const { onUpload, onChange } = picker();
+    fireEvent.click(screen.getByRole("button", { name: "Upload a sound…" }));
+    const file = audio("doorbell.mp3");
+    fireEvent.change(screen.getByLabelText("Sound file"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText("Sound name"), { target: { value: "Doorbell" } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await waitFor(() => expect(onUpload).toHaveBeenCalledWith(file, "Doorbell"));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith([
+        { type: "sound", sound: "bark", on: "detecting" },
+        { type: "sound", sound: "u9", on: "detecting" },
+      ]),
+    );
+  });
+
+  it("a file that isn't audio says so and uploads nothing", () => {
+    const { onUpload } = picker();
+    fireEvent.click(screen.getByRole("button", { name: "Upload a sound…" }));
+    fireEvent.change(screen.getByLabelText("Sound file"), { target: { files: [new File(["x"], "notes.txt", { type: "text/plain" })] } });
+    fireEvent.change(screen.getByLabelText("Sound name"), { target: { value: "Notes" } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(screen.getByText("Pick an audio file (MP3, WAV, OGG, WebM, M4A or AAC).")).toBeInTheDocument();
+    expect(onUpload).not.toHaveBeenCalled();
+  });
+
+  it("rejects a 2 MB file before uploading (moved from the old Sounds panel)", () => {
+    const { onUpload } = picker();
+    fireEvent.click(screen.getByRole("button", { name: "Upload a sound…" }));
+    fireEvent.change(screen.getByLabelText("Sound file"), { target: { files: [new File([new Uint8Array(2 * 1024 * 1024)], "big.mp3", { type: "audio/mpeg" })] } });
+    fireEvent.change(screen.getByLabelText("Sound name"), { target: { value: "Dog" } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(screen.getByText("The file is too big: sounds must be under 1 MB.")).toBeInTheDocument();
+    expect(onUpload).not.toHaveBeenCalled();
+  });
+
+  it("an uploaded sound can be deleted from its row", async () => {
+    const { onRemoveSound } = picker({ value: [{ type: "sound", sound: "u1", on: "detecting" }] });
+    fireEvent.click(screen.getByRole("button", { name: "Delete Hiss" }));
+    await waitFor(() => expect(onRemoveSound).toHaveBeenCalledWith("u1"));
+  });
+
+  it("without an upload handler there is no upload button", () => {
+    picker({ onUpload: undefined });
+    expect(screen.queryByRole("button", { name: "Upload a sound…" })).toBeNull();
   });
 });

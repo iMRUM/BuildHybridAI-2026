@@ -85,6 +85,9 @@
 .sound-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
 .sound-upload, .test-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .sound-upload input[type="file"] { max-width: 100%; }
+.sound-upload { margin-top: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.sound-upload label { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--t-sm); color: var(--muted); }
+.sound-upload .field-error { flex-basis: 100%; margin: 0; }
 
 /* Main grid. The side column takes no height of its own (contain: size), so it is exactly as tall as
    the tiles beside it (or its min-height) and the events scroll inside it: the page never grows with

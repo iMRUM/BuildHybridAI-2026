@@ -18,6 +18,8 @@ export function BuiltinEditor({
   uploads,
   onPreview,
   onPreviewSpeak,
+  onUpload,
+  onRemoveSound,
   onDone,
   onDirty,
   onRemove,
@@ -28,6 +30,8 @@ export function BuiltinEditor({
   uploads: SoundDoc[];
   onPreview?: (sound: string) => void;
   onPreviewSpeak?: (text: string) => void;
+  onUpload?: (file: File, name: string) => Promise<string>;
+  onRemoveSound?: (id: string) => Promise<void>;
   onDone: () => void;
   /** Tells the drawer whether leaving now would lose changes (P43). */
   onDirty?: (dirty: boolean) => void;
@@ -77,7 +81,7 @@ export function BuiltinEditor({
       </fieldset>
       <fieldset className="field">
         <legend>Then</legend>
-        <ActionsPicker value={actions} onChange={setActions} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} />
+        <ActionsPicker value={actions} onChange={setActions} uploads={uploads} onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} onUpload={onUpload} onRemoveSound={onRemoveSound} />
       </fieldset>
       <div className="field">
         <label htmlFor="builtin-cooldown">Cooldown (seconds)</label>

@@ -6,7 +6,6 @@ import type { LiveSource } from "../../sources/types";
 import { fakeRouter } from "./fakeRouter";
 import { rule } from "./fixtures.test-util";
 import { SoundBanners } from "./SoundBanners";
-import { SoundsPanel } from "./SoundsPanel";
 import { fakePlayer, fakeSoundsRepo, resolveBuiltin } from "./soundFakes.test-util";
 import { CRITICAL_TEST, SPEAK_TEST, TEST_RULE_NAME, TestActionsPanel } from "./TestActionsPanel";
 import { useActionRunner } from "./useActionRunner";
@@ -78,39 +77,6 @@ describe("SoundBanners", () => {
     render(<SoundBanners player={player} runner={runner} />);
     fireEvent.click(screen.getByRole("button", { name: "Stop siren" }));
     expect(runner.stopSiren).toHaveBeenCalled();
-  });
-});
-
-describe("SoundsPanel", () => {
-  const big = () => new File([new Uint8Array(2 * 1024 * 1024)], "big.mp3", { type: "audio/mpeg" });
-
-  it("rejects a 2 MB file before uploading", async () => {
-    const repo = fakeSoundsRepo();
-    const { player } = fakePlayer(true);
-    render(<SoundsPanel hid="h" uid="h" canEdit player={player} resolve={resolveBuiltin} repo={repo} />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Dog" } });
-    fireEvent.change(screen.getByLabelText("File"), { target: { files: [big()] } });
-    fireEvent.click(screen.getByRole("button", { name: "Upload sound" }));
-    expect(await screen.findByText("The file is too big: sounds must be under 1 MB.")).toBeInTheDocument();
-    expect(repo.upload).not.toHaveBeenCalled();
-  });
-
-  it("uploads a valid file", async () => {
-    const repo = fakeSoundsRepo();
-    const { player } = fakePlayer(true);
-    render(<SoundsPanel hid="h" uid="u" canEdit player={player} resolve={resolveBuiltin} repo={repo} />);
-    const f = new File([new Uint8Array(10)], "dog.mp3", { type: "audio/mpeg" });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Dog" } });
-    fireEvent.change(screen.getByLabelText("File"), { target: { files: [f] } });
-    fireEvent.click(screen.getByRole("button", { name: "Upload sound" }));
-    await waitFor(() => expect(repo.upload).toHaveBeenCalledWith("h", "u", f, "Dog"));
-  });
-
-  it("hides upload and delete without edit rights", () => {
-    const { player } = fakePlayer(true);
-    render(<SoundsPanel hid="h" uid="h" canEdit={false} player={player} resolve={resolveBuiltin} repo={fakeSoundsRepo()} />);
-    expect(screen.getByText("Bark")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Upload sound" })).not.toBeInTheDocument();
   });
 });
 
