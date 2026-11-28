@@ -142,23 +142,26 @@ describe("SourceTile boxes (P72)", () => {
   it("toggles with Show boxes / Hide boxes", () => {
     const onToggleBoxes = vi.fn();
     const { rerender } = tile({ boxesOn: false, onToggleBoxes });
-    fireEvent.click(screen.getByRole("button", { name: "Show boxes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show boxes" }));
     expect(onToggleBoxes).toHaveBeenCalledWith(true);
     rerender(<SourceTile view={view()} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} boxesOn onToggleBoxes={onToggleBoxes} />);
-    fireEvent.click(screen.getByRole("button", { name: "Hide boxes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hide boxes" }));
     expect(onToggleBoxes).toHaveBeenLastCalledWith(false);
   });
 
-  it("puts the boxes toggle in the tile header (P75)", () => {
+  it("puts the boxes toggle in the tile's ⋯ menu, keeping the footer one line (P75, P78)", () => {
     tile({ boxesOn: false });
-    const btn = screen.getByRole("button", { name: "Show boxes" });
-    expect(btn.closest(".tile-title")).not.toBeNull();
-    expect(btn.closest(".tile-actions")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show boxes" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    expect(screen.getByRole("menuitem", { name: "Show boxes" }).closest(".tile-title")).not.toBeNull();
   });
 
   it("has no toggle on audio-only tiles", () => {
     tile({ view: view(["audio"]) });
-    expect(screen.queryByRole("button", { name: /boxes/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    expect(screen.queryByRole("menuitem", { name: /boxes/ })).toBeNull();
   });
 });
 

@@ -99,11 +99,13 @@ describe("HubScreen", () => {
     const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
     render(<HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: none as never, watchRules: none as never }} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Show boxes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Camera options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show boxes" }));
     await waitFor(() => expect(setBoxes).toHaveBeenLastCalledWith("s1", true));
     expect(localStorage.getItem("hearthguard.boxes.s1")).toBe("1");
     expect(screen.getByText(/Boxes come from cloud checks, none yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Hide boxes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hide boxes" }));
     await waitFor(() => expect(setBoxes).toHaveBeenLastCalledWith("s1", false));
     base.stop();
     localStorage.clear();

@@ -31,11 +31,10 @@ describe("hub.css (P43)", () => {
     expect(rule(".box", boxCss)).toMatch(/position:\s*absolute/);
     expect(rule(".box-rule", boxCss)).toMatch(/border-color:\s*var\(--crit-line\)/);
   });
-  it("under 360 px only a tile with the boxes toggle hides its name (P76)", () => {
-    const narrow = css.match(/@container tile-info \(max-width: 360px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-    expect(narrow).toMatch(/\.tile-title:has\(\.tile-boxes-toggle\)\s+\.tile-name\s*\{[^}]*display:\s*none/);
-    expect(narrow).not.toMatch(/(^|\n)\s*\.tile-title \.tile-name\s*\{/);
-    expect(narrow).not.toMatch(/(^|\n)\s*\.tile-title\s*\{/);
+  it("on a narrow tile the name gives way and the verdict takes its own line (P78; the boxes toggle moved into ⋯)", () => {
+    const narrow = css.match(/@container tile-info \(max-width: 420px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(narrow).toMatch(/\.tile-title \.tile-name\s*\{[^}]*display:\s*none/);
+    expect(narrow).toMatch(/\.tile-title \.tile-verdict\s*\{[^}]*flex-basis:\s*100%/);
   });
   it("below 680 px the pools stack and the joining lines hide", () => {
     const narrow = css.match(/@media \(max-width: 680px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";

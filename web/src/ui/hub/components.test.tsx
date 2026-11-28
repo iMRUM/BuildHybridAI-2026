@@ -231,6 +231,25 @@ describe("SourceTile", () => {
     tile(view("live"), { awake: true });
     expect(screen.getByRole("article")).toHaveClass("awake");
   });
+  it("calm: one footer line with room, name, verdict, where and ⋯ (P78)", () => {
+    tile(view("live"));
+    const title = screen.getByRole("article").querySelector(".tile-title")!;
+    expect(title).toHaveTextContent("Kitchen");
+    expect(title).toHaveTextContent("Kitchen cam");
+    expect(title).toHaveTextContent("✓ Nothing to report");
+    expect(title).toHaveTextContent("On this laptop");
+    expect(title.querySelector('[aria-label="Camera options"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(document.querySelector(".tile-alarm-band")).toBeNull();
+  });
+  it("critical: a red band across the video says what, where decided and when (P78)", () => {
+    const v: TileVerdict = { text: "⚠ Unattended fire", tone: "critical", badge: "cloud ✓", at: Date.now() - 2000, lastCheckFailed: false };
+    render(<SourceTile view={view("live")} verdict={v} alert="critical" onRetry={noop} onPickFile={noop} onRemove={noop} />);
+    const band = document.querySelector(".tile-alarm-band");
+    expect(band).not.toBeNull();
+    expect(band!.textContent).toMatch(/^▲ Unattended fire · Cloud confirmed · \d+ s ago$/);
+    expect(screen.getByRole("article").querySelector(".tile-title")).not.toHaveTextContent("Unattended fire");
+  });
   it("a critical alert rings and pulses, and is never awake", () => {
     tile(view("live"), { awake: true, alert: "critical" });
     const a = screen.getByRole("article");
@@ -279,7 +298,8 @@ describe("SourceTile", () => {
   it("remove needs an inline confirm", () => {
     const onRemove = vi.fn();
     tile(view("live"), { onRemove });
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
     expect(onRemove).not.toHaveBeenCalled();
     expect(screen.getByText("Remove this source?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
@@ -365,14 +385,16 @@ describe("phone tile", () => {
   });
   it("Show QR opens the pairing code for this phone", async () => {
     const { container } = tile(phoneView("starting", phone()), { hid: "h1", origin: "https://hub.test", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
-    fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show QR" }));
     expect(screen.getByText("https://hub.test/node?hid=h1&source=p1")).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
   });
   it("Show QR links to VITE_JOIN_ORIGIN when set (the hub itself stays on localhost)", () => {
     vi.stubEnv("VITE_JOIN_ORIGIN", "http://192.168.1.20:5173");
     tile(phoneView("starting", phone()), { hid: "h1", toDataUrl: async () => "data:image/png;base64,AAAA", mintCode: null });
-    fireEvent.click(screen.getByRole("button", { name: "Show QR" }));
+    fireEvent.click(screen.getByRole("button", { name: "Camera options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show QR" }));
     expect(screen.getByText("http://192.168.1.20:5173/node?hid=h1&source=p1")).toBeInTheDocument();
     vi.unstubAllEnvs();
   });

@@ -1,3 +1,4 @@
+import { Menu, MenuItem } from "../shell/Menu";
 import { useEffect, useRef, useState } from "react";
 import type { Severity } from "../../rules/model";
 import { isWebRtcSource, type WebRtcSource } from "../../sources/webrtc";
@@ -173,30 +174,47 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
   const Icon = KIND_ICON[s.kind];
   const badge = verdict.badge ? whereBadge(verdict.badge) : null;
   const cls = ["tile", alert && `alert-${alert}`, alert === "critical" && "alarm-pulse", awake && alert !== "critical" && "awake"];
+  const critical = alert === "critical";
+  const options = (
+    <Menu label="Camera options" buttonLabel="⋯" className="tile-menu">
+      {canBox && <MenuItem onSelect={() => onToggleBoxes!(!boxesOn)}>{boxesOn ? "Hide boxes" : "Show boxes"}</MenuItem>}
+      {isWebRtcSource(s) && hid && <MenuItem onSelect={() => setShowQr((x) => !x)}>{showQr ? "Hide QR" : "Show QR"}</MenuItem>}
+      <MenuItem danger onSelect={() => setConfirming(true)}>
+        Remove
+      </MenuItem>
+    </Menu>
+  );
   return (
     <article className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`}>
-      <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} boxes={shown?.boxes ?? null} />
+      <div className="tile-stage">
+        <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} boxes={shown?.boxes ?? null} />
+        {critical && (
+          // P78 (decision 7a): an alarming tile says what, where it was decided and when, across the video.
+          <div className="tile-alarm-band" role="status">
+            {["▲ " + verdict.text.replace(/^⚠\s*/, ""), badge?.label, verdict.at !== null ? ago(verdict.at, now) : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </div>
+        )}
+      </div>
       <div className="tile-info">
         <div className="tile-title">
           <Icon className="tile-kind" />
           <span className="tile-room">{s.room}</span>
           <span className="tile-name muted">{s.name}</span>
+          {!critical && (
+            <span className={`tile-verdict tone-${verdict.tone}`}>
+              <span>{verdict.text}</span>
+              {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
+            </span>
+          )}
           <span className="spacer" />
           {badge && (
             <span className={`badge where-badge where-${badge.where}`} title={badge.title}>
               {badge.label}
             </span>
           )}
-          {canBox && (
-            // P72 spec / P75: the per-tile switch sits in the header, next to the badge.
-            <button className="link tile-boxes-toggle" aria-pressed={boxesOn} onClick={() => onToggleBoxes!(!boxesOn)}>
-              {boxesOn ? "Hide boxes" : "Show boxes"}
-            </button>
-          )}
-        </div>
-        <div className={`tile-verdict tone-${verdict.tone}`}>
-          <span>{verdict.text}</span>
-          {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
+          {options}
         </div>
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
         {canBox && boxesOn && view.status === "live" && (
@@ -211,25 +229,18 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           </div>
         )}
         {showQr && hid && <PairPhoneQr url={joinUrl(origin ?? joinOrigin(), { hid, sourceId: s.id })} toDataUrl={toDataUrl} {...(mintCode !== undefined && { mintCode })} />}
-        <div className="tile-actions">
-          {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
-          {isWebRtcSource(s) && hid && (
-            <button className="link" onClick={() => setShowQr((x) => !x)}>
-              {showQr ? "Hide QR" : "Show QR"}
-            </button>
-          )}
-          {confirming ? (
-            <>
-              <span>Remove this source?</span>
-              <button onClick={onRemove}>Yes</button>
-              <button onClick={() => setConfirming(false)}>No</button>
-            </>
-          ) : (
-            <button className="link" onClick={() => setConfirming(true)}>
-              Remove
-            </button>
-          )}
-        </div>
+        {((isWebRtcSource(s) && view.status === "live") || confirming) && (
+          <div className="tile-actions">
+            {isWebRtcSource(s) && view.status === "live" && <PingButton source={s} />}
+            {confirming && (
+              <>
+                <span>Remove this source?</span>
+                <button onClick={onRemove}>Yes</button>
+                <button onClick={() => setConfirming(false)}>No</button>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
