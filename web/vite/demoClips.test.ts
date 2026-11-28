@@ -11,7 +11,7 @@ describe("demoClips plugin", () => {
     const hook = plugin.generateBundle as unknown as (this: { emitFile(f: Emitted): string }) => void;
     hook.call({ emitFile: (f) => (emitted.push(f), f.fileName) });
     expect(emitted.map((e) => e.fileName).sort()).toEqual(
-      ["demo/baby-crying.mp3", "demo/cat-counter.mp4", "demo/fall-hold.mp4", "demo/fire-unattended.mp4"],
+      ["demo/baby-crying.mp3", "demo/cat-counter-hold.mp4", "demo/fall-hold.mp4", "demo/fire-unattended.mp4"],
     );
     for (const e of emitted) {
       expect(e.type).toBe("asset");

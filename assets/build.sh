@@ -118,4 +118,9 @@ done
 want demo/fall-hold.mp4 && [[ -f demo/fall.mp4 ]] && \
   "${FF[@]}" -i demo/fall.mp4 -an -vf "tpad=stop_mode=clone:stop_duration=45" -c:v libx264 -crf 23 demo/fall-hold.mp4
 
+# P14: the same for the cat. The jump from the seated cat back to the empty counter at each 13 s
+# loop start is motion, so a triggered frame of the empty counter took every 10 s cloud slot.
+want demo/cat-counter-hold.mp4 && [[ -f demo/cat-counter.mp4 ]] && \
+  "${FF[@]}" -i demo/cat-counter.mp4 -an -vf "tpad=stop_mode=clone:stop_duration=30" -c:v libx264 -crf 23 demo/cat-counter-hold.mp4
+
 echo "done"
