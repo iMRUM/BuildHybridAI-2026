@@ -83,3 +83,5 @@
 .rule-details { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .rule-details > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--muted); }
 .rule-details[open] > summary { margin-bottom: var(--s3); }
+.rule-details > summary::before { content: "▸"; margin-right: var(--s2); transition: transform var(--dur-fast) var(--ease-out); }
+.rule-details[open] > summary::before { transform: rotate(90deg); }

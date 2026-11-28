@@ -1,4 +1,4 @@
-// P78 screenshots: every screen the owner reviews. Phone screens at Pixel 7a size (412×915, light and dark),
+// P78 screenshots: every screen the owner reviews (before/ from the old UI, after/ from the new one). Phone screens at Pixel 7a size (412×915, light and dark),
 // the hub dark at 1920×1080, with an empty hub and a hub with two video sources and events.
 //   PW_DIR=<dir with node_modules/playwright> node docs/design/p78/shoot.mjs <out dir> [only-prefix]
 // Needs: emulators (auth, firestore, storage) on 9099/8080/9199 and vite on 127.0.0.1:5173.
@@ -93,13 +93,15 @@ const babyEvent = (createdAt) => ({
   ...fireEvent(createdAt), ruleId: "baby-crying", ruleName: "Baby crying", severity: "warning", modality: "audio",
   sourceName: "Nursery mic", room: "Nursery", alertText: "A baby is crying in the nursery.",
   device: null, cloud: { match: true, confidence: 0.88, note: "", latencyMs: 2600 }, unattended: false,
-  actions: [{ type: "push" }], ack: { by: "Guest", at: createdAt },
+  actions: [{ type: "push" }], ack: { by: "Guest", at: createdAt, kind: "false_alarm" },
 });
 
 // Phone screens, light and dark
 for (const scheme of ["light", "dark"]) {
   if (ONLY && !["signin", "modes", "alerts", "alert", "household", "node", "join"].some((p) => p.startsWith(ONLY) || ONLY.startsWith(p))) break;
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, colorScheme: scheme });
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, colorScheme: scheme, isMobile: true, hasTouch: true });
+  // A Pixel's Chrome says it is mobile; headless Chrome doesn't, so the mode picker would show the laptop view.
+  await ctx.addInitScript(() => Object.defineProperty(navigator, "userAgentData", { get: () => ({ mobile: true }) }));
   const page = await ctx.newPage();
   await step("signin", async () => { await page.goto(`${BASE}/signin`); await shot(page, `signin-${scheme}`); });
   const uid = await guest(page);
@@ -141,15 +143,18 @@ if (!ONLY || ONLY.startsWith("hub")) {
   await step("hub-empty", () => shot(page, "hub-empty"));
   await step("hub-add", async () => {
     await page.getByRole("button", { name: "+ Add a camera" }).click();
-    await shot(page, "hub-add-camera");
+    await shot(page, "hub-add-kind");
+    await page.getByRole("button", { name: /^A video/ }).click();
+    await shot(page, "hub-add-video");
+    await page.getByRole("button", { name: "Cancel" }).click();
   });
   const addFile = async (name, room, file) => {
-    if (!(await page.getByRole("form", { name: "Add a source" }).isVisible().catch(() => false)))
-      await page.getByRole("button", { name: "+ Add a camera" }).click();
+    await page.getByRole("button", { name: "+ Add a camera" }).click();
+    await page.getByRole("button", { name: /^A video/ }).click();
     await page.locator('input[name="sourceName"]').fill(name);
     await page.locator('input[name="room"]').fill(room);
     await page.locator('input[type="file"]').setInputFiles(resolve(file));
-    await page.getByRole("button", { name: "Add source" }).click();
+    await page.getByRole("button", { name: "Add camera" }).click();
     await page.waitForTimeout(1500);
   };
   await step("hub-live", async () => {
@@ -163,10 +168,12 @@ if (!ONLY || ONLY.startsWith("hub")) {
     await shot(page, "hub-live");
     await shot(page, "hub-live-full", { full: true });
   });
-  await step("hub-details", async () => {
+  await step("hub-info", async () => {
+    await page.getByRole("button", { name: "Where it was decided" }).click();
+    await shot(page, "hub-info-open");
     await page.getByRole("button", { name: "Details" }).click();
-    await shot(page, "hub-details", { full: true });
-    await page.getByRole("button", { name: "Hide details" }).click();
+    await shot(page, "hub-details");
+    await page.keyboard.press("Escape");
   });
   await step("hub-alarm", async () => {
     const r = await fetch(`${FS}/households/${uid}/sources`, { headers: { Authorization: "Bearer owner" } });
@@ -182,13 +189,15 @@ if (!ONLY || ONLY.startsWith("hub")) {
     await page.getByRole("button", { name: "Rules", exact: true }).click();
     await shot(page, "hub-rules-open");
     await page.getByRole("button", { name: "+ New rule" }).click();
-    await shot(page, "hub-rule-new");
+    await shot(page, "hub-rule-collection");
+    await page.locator(".new-rule-tabs label", { hasText: "Custom" }).click();
+    await shot(page, "hub-rule-custom");
     await page.getByRole("button", { name: "Close rules" }).click();
   });
-  await step("hub-sounds", async () => {
-    await page.getByRole("button", { name: "Sounds", exact: true }).click();
-    await shot(page, "hub-sounds-open");
-    await page.getByRole("button", { name: "Sounds", exact: true }).click();
+  await step("hub-sound-menu", async () => {
+    await page.getByRole("button", { name: "Sound" }).click();
+    await shot(page, "hub-sound-menu");
+    await page.keyboard.press("Escape");
   });
   await ctx.close();
 }

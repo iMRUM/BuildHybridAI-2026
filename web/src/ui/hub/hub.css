@@ -22,7 +22,7 @@
 .pill-warn .model-dot { color: var(--warn); }
 .pill-bad { border-color: var(--crit-line); }
 .pill-bad .model-dot { color: var(--crit-text); }
-.pill-fake, .header .pill-fake { background: var(--warn); color: var(--bg); border-color: var(--warn); font-weight: 700; font-size: var(--t-sm); }
+.pill-fake, .header .pill.pill-fake { background: var(--warn); color: var(--bg); border-color: var(--warn); font-weight: 700; font-size: var(--t-sm); }
 
 /* "Where it was decided" (P78): the path of light (brief §6) as a short vertical path in a panel the ⓘ on
    the Events card opens over the card. With Details open it widens leftward over the cameras. */
@@ -60,7 +60,7 @@
 .hub-strip-toggle { align-self: flex-start; font-size: var(--t-sm); min-height: 36px; display: inline-flex; align-items: center; padding: 0 var(--s2); }
 .hub-notice { margin: 0; color: var(--warn); font-weight: 700; }
 .hub-strip-details {
-  display: grid; grid-template-columns: minmax(14rem, 1fr) 2.6fr; gap: var(--s4); font-size: var(--t-sm);
+  display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--s4); font-size: var(--t-sm);
   padding-top: var(--s3); border-top: 1px solid var(--line);
 }
 .hub-strip-details dl { display: grid; grid-template-columns: auto auto; gap: 0.2rem 0.75rem; margin: 0; }
@@ -69,7 +69,9 @@
 .hub-decisions { border-collapse: collapse; width: 100%; }
 .hub-decisions caption { text-align: left; color: var(--muted); padding-bottom: var(--s1); }
 .hub-decisions th { text-align: left; font-weight: 400; color: var(--muted); padding: 0.2rem 0.5rem; }
-.hub-decisions td { padding: 0.25rem 0.5rem; border-top: 1px solid var(--line); white-space: nowrap; }
+.hub-decisions td { padding: 0.25rem 0.5rem; border-top: 1px solid var(--line); vertical-align: top; }
+.hub-decisions td.tabular { white-space: nowrap; }
+.hub-strip-details > table { min-width: 0; }
 @media (max-width: 900px) { .hub-strip-details { grid-template-columns: 1fr; } }
 
 /* Banners */
