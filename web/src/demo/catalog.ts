@@ -5,8 +5,8 @@ import type { Source } from "../rules/model";
 export type DemoSource = Source & { clip: string };
 
 export const DEMO_SOURCES: readonly DemoSource[] = [
-  { id: "demo-kitchen", name: "Kitchen camera", room: "Kitchen", kind: "file", modalities: ["video"], clip: "fire-unattended.mp4" },
-  { id: "demo-counter", name: "Counter camera", room: "Kitchen counter", kind: "file", modalities: ["video"], clip: "cat-counter.mp4" },
+  { id: "demo-living", name: "Living room camera", room: "Living room", kind: "file", modalities: ["video"], clip: "fire-unattended.mp4" },
+  { id: "demo-counter", name: "Kitchen camera", room: "Kitchen", kind: "file", modalities: ["video"], clip: "cat-counter.mp4" },
   { id: "demo-hallway", name: "Hallway camera", room: "Hallway", kind: "file", modalities: ["video"], clip: "fall-hold.mp4" },
   { id: "demo-nursery", name: "Nursery mic", room: "Nursery", kind: "file", modalities: ["audio"], clip: "baby-crying.mp3" },
 ];

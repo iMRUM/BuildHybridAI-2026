@@ -24,7 +24,7 @@ beforeEach(async () => {
 async function household(hid: string, anonymous: boolean, createdAt: Timestamp | null) {
   const ref = db.doc(`households/${hid}`);
   await ref.set({ ownerUid: hid, members: { [hid]: "primary" }, anonymous, ...(createdAt ? { createdAt } : {}) });
-  await ref.collection("sources").doc("demo-kitchen").set({ name: "Kitchen camera" });
+  await ref.collection("sources").doc("demo-living").set({ name: "Kitchen camera" });
   await ref.collection("events").doc("e1").set({ ruleName: "Unattended fire" });
 }
 
@@ -55,7 +55,7 @@ describe("sweepGuestHouseholds (emulator)", () => {
     expect(r).toEqual({ deleted: 2, kept: 1, failed: 0 });
     for (const hid of ["old1", "nodate"]) {
       expect(await exists(`households/${hid}`)).toBe(false);
-      expect(await exists(`households/${hid}/sources/demo-kitchen`)).toBe(false);
+      expect(await exists(`households/${hid}/sources/demo-living`)).toBe(false);
       expect(await exists(`households/${hid}/events/e1`)).toBe(false);
     }
     expect(await exists("households/fresh")).toBe(true);

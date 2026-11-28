@@ -3,10 +3,17 @@ import { DEMO_CLIPS, DEMO_SOURCES, demoClipUrl } from "./catalog";
 
 describe("demo catalogue", () => {
   it("maps each demo source to its bundled clip URL", () => {
-    expect(demoClipUrl("demo-kitchen")).toBe("/demo/fire-unattended.mp4");
+    expect(demoClipUrl("demo-living")).toBe("/demo/fire-unattended.mp4");
     expect(demoClipUrl("demo-counter")).toBe("/demo/cat-counter.mp4");
     expect(demoClipUrl("demo-hallway")).toBe("/demo/fall-hold.mp4");
     expect(demoClipUrl("demo-nursery")).toBe("/demo/baby-crying.mp3");
+  });
+  it("names each camera's room after what its clip shows", () => {
+    const room = (id: string) => DEMO_SOURCES.find((s) => s.id === id)?.room;
+    expect(room("demo-living")).toBe("Living room"); // NIST tree fire in a living room
+    expect(room("demo-counter")).toBe("Kitchen"); // cat on a kitchen counter
+    expect(room("demo-hallway")).toBe("Hallway");
+    expect(room("demo-nursery")).toBe("Nursery");
   });
   it("has no clip for other sources", () => {
     expect(demoClipUrl("other")).toBeUndefined();

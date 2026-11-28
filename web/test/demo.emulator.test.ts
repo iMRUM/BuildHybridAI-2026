@@ -29,7 +29,7 @@ describe("seedDemo (emulators, real rules)", () => {
     await seedDemo(db, user.uid);
 
     const sources = await listSources(db, user.uid);
-    expect(sources.map((s) => s.id).sort()).toEqual(["demo-counter", "demo-hallway", "demo-kitchen", "demo-nursery"]);
+    expect(sources.map((s) => s.id).sort()).toEqual(["demo-counter", "demo-hallway", "demo-living", "demo-nursery"]);
     expect(sources.every((s) => s.kind === "file")).toBe(true);
 
     const rules = await listRules(db, user.uid);

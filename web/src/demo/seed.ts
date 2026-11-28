@@ -13,7 +13,7 @@ export const DEMO_COOLDOWN_SEC = 120;
 export const DEMO_UNATTENDED_SEC = 30;
 const DEMO_BUILTINS = ["unattended-fire", "person-fallen", "baby-crying"] as const;
 /** Written last: its presence means the seed finished. */
-const MARKER = "demo-kitchen";
+const MARKER = "demo-living";
 
 const inFlight = new Map<string, Promise<void>>();
 
