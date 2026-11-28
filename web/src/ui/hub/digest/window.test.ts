@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DAY_MS, digestWindowStart, lastSeenKey, readLastSeen, useLastSeen, writeLastSeen } from "./window";
+import { AWAY_MIN_MS, DAY_MS, digestWindowStart, wasAway, lastSeenKey, readLastSeen, useLastSeen, writeLastSeen } from "./window";
 
 describe("useLastSeen", () => {
   it("returns the time the tab was hidden when it is shown again", () => {
@@ -37,7 +37,14 @@ function fakeStorage(init: Record<string, string> = {}): Storage {
   };
 }
 
+describe("wasAway (P14: a reload is not being out)", () => {
+  it("no last-seen → not away", () => expect(wasAway(null, NOW)).toBe(false));
+  it("a reload or a short tab switch → not away", () => expect(wasAway(NOW - 30_000, NOW)).toBe(false));
+  it("gone for a few minutes → away", () => expect(wasAway(NOW - AWAY_MIN_MS, NOW)).toBe(true));
+});
+
 describe("digestWindowStart", () => {
+  it("a reload a moment ago → last 24 h, not 'since 30 s ago'", () => expect(digestWindowStart(NOW - 30_000, NOW)).toBe(NOW - DAY_MS));
   it("no last-seen → last 24 h", () => expect(digestWindowStart(null, NOW)).toBe(NOW - DAY_MS));
   it("recent last-seen → since then", () => expect(digestWindowStart(NOW - 3_600_000, NOW)).toBe(NOW - 3_600_000));
   it("older than a day → capped at 24 h", () => expect(digestWindowStart(NOW - 2 * DAY_MS, NOW)).toBe(NOW - DAY_MS));

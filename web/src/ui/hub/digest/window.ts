@@ -10,7 +10,16 @@ const WRITE_EVERY_MS = 30_000;
 
 export const lastSeenKey = (hid: string) => `hearthguard.hubLastSeen.${hid}`;
 
+/** Shorter gaps (a reload, a quick tab switch) are not "out": the card shows the last 24 h. */
+export const AWAY_MIN_MS = 2 * 60_000;
+
+/** Whether the hub was really left: last seen at least AWAY_MIN_MS ago (P14 review of the hub critique). */
+export function wasAway(lastSeen: number | null, now: number): boolean {
+  return lastSeen !== null && Number.isFinite(lastSeen) && now - lastSeen >= AWAY_MIN_MS;
+}
+
 export function digestWindowStart(lastSeen: number | null, now: number): number {
+  if (lastSeen !== null && !wasAway(lastSeen, now)) return now - DAY_MS;
   if (lastSeen !== null && Number.isFinite(lastSeen) && lastSeen >= now - DAY_MS && lastSeen <= now) return lastSeen;
   return now - DAY_MS;
 }
