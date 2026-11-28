@@ -7,6 +7,8 @@ import { connectFirestoreEmulator, doc, getDoc, getFirestore, terminate } from "
 import { ensureHousehold } from "../src/household/household";
 import { listRules } from "../src/rules/rulesRepo";
 import { listSources } from "../src/rules/sourcesRepo";
+import { loadPresence } from "../src/rules/presenceRepo";
+import { PresenceTracker } from "../src/rules/presence";
 import { DEMO_CAT_RULE_ID, DEMO_COOLDOWN_SEC, DEMO_UNATTENDED_SEC, seedDemo } from "../src/demo/seed";
 import { authHost, firestoreHost } from "./emulatorHosts";
 
@@ -48,6 +50,20 @@ describe("seedDemo (emulators, real rules)", () => {
 
     const h = await getDoc(doc(db, `households/${user.uid}`));
     expect(h.data()?.settings?.unattendedWindowSec).toBe(DEMO_UNATTENDED_SEC);
+  });
+
+  it("records nobody in the fire's room for a while, so the first fire is unattended, not 'people present'", async () => {
+    const { user } = await signInAnonymously(auth);
+    await ensureHousehold(db, user);
+    const before = Date.now();
+    await seedDemo(db, user.uid);
+    const docs = await loadPresence(db, user.uid);
+    const living = docs.find((d) => d.room === "Living room");
+    expect(living?.lastPersonSeenAt).toBeLessThanOrEqual(before - 5 * 60_000);
+    // A hub that starts right now restores it, and the room is unattended from its first frame.
+    const t = new PresenceTracker(Date.now());
+    t.restore(docs);
+    expect(t.isUnattended("Living room", Date.now(), DEMO_UNATTENDED_SEC)).toBe(true);
   });
 
   it("can run twice at once and again later without errors or duplicates", async () => {

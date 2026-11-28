@@ -4,6 +4,7 @@ import { doc, getDoc, type Firestore } from "firebase/firestore";
 import { updateSettings } from "../household/household";
 import { createCustomRule, setBuiltinOverride } from "../rules/rulesRepo";
 import { saveSource } from "../rules/sourcesRepo";
+import { savePresence } from "../rules/presenceRepo";
 import { DEMO_SOURCES } from "./catalog";
 
 export const DEMO_CAT_RULE_ID = "demo-cat-counter";
@@ -14,6 +15,12 @@ export const DEMO_UNATTENDED_SEC = 30;
 const DEMO_BUILTINS = ["unattended-fire", "person-fallen", "baby-crying"] as const;
 /** Written last: its presence means the seed finished. */
 const MARKER = "demo-living";
+/**
+ * Nobody is in the fire clip. Without a sighting on record, a room counts as attended for the
+ * first unattended window after the hub starts (P05 start floor), so the first fire would be
+ * "people present". Recording "last seen 10 min ago" makes the first fire "Unattended fire".
+ */
+export const DEMO_EMPTY_FOR_MS = 10 * 60_000;
 
 const inFlight = new Map<string, Promise<void>>();
 
@@ -48,6 +55,8 @@ async function run(db: Firestore, hid: string): Promise<void> {
       },
       DEMO_CAT_RULE_ID,
     );
+  const fireRoom = DEMO_SOURCES.find((d) => d.id === MARKER)!.room;
+  await savePresence(db, hid, [{ room: fireRoom, lastPersonSeenAt: Date.now() - DEMO_EMPTY_FOR_MS, lastSourceId: null }]);
   const ordered = [...DEMO_SOURCES.filter((s) => s.id !== MARKER), ...DEMO_SOURCES.filter((s) => s.id === MARKER)];
   for (const { clip: _clip, ...source } of ordered) await saveSource(db, hid, source);
 }
