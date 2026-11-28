@@ -4,6 +4,21 @@
 .push-card p { margin: 0 0 var(--s2); }
 .push-card p:last-child { margin-bottom: 0; }
 .push-card button { min-height: 48px; }
+/* P78 (decision 9): "Enable alerts" is a slim strip, not a card that pushes the feed down. */
+.push-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s3); background: var(--soft); border-color: transparent; }
+.push-strip p { flex: 1 1 12rem; margin: 0; font-size: var(--t-sm); }
+.push-strip button { min-height: 44px; }
+/* "Needs you" first, then "Earlier". */
+.needs-you h2, .earlier h2 { margin: var(--s2) 0; font-family: var(--font-serif); font-size: var(--t-lg); }
+.needs-you li { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-md); background: var(--crit); color: var(--crit-fg); }
+.needs-you .alert-row { padding: 0; border: 0; background: transparent; color: var(--crit-fg); box-shadow: none; }
+.needs-you .alert-row.open .alert-row-title, .needs-you .alert-row .muted { color: var(--crit-fg); }
+.needs-you .alert-row-title { font-family: var(--font-serif); }
+.needs-you .badge { color: var(--crit-fg); border-color: var(--crit-fg); background: transparent; }
+.needs-you .seen-it { align-self: flex-start; min-height: 48px; padding: 0 var(--s5); font-weight: 700; background: transparent; color: var(--crit-fg); border: 2px solid var(--crit-fg); }
+.needs-you .field-error { color: var(--crit-fg); margin: 0; }
+.earlier .alert-row { padding: var(--s2) var(--s3); }
+.earlier .alert-row-title { font-size: var(--t-md); }
 /* Feed (P42): calm cards; only a critical alert nobody has answered carries red. */
 .alert-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .alert-row {

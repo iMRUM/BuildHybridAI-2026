@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { enablePush as enablePushFn, refreshPush as refreshPushFn, pushSupport as pushSupportFn, type PushSupport } from "../../alerts/push";
 import { useAuth } from "../../auth/AuthProvider";
-import { getMessagingIfSupported } from "../../firebase/app";
-import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
-import type { EventDoc } from "../../rules/model";
+import { db, getMessagingIfSupported } from "../../firebase/app";
+import { ackEvent, type watchEvents as watchEventsFn } from "../../rules/eventsRepo";
+import type { AckKind, EventDoc } from "../../rules/model";
+import { playUiSound } from "../uiSounds";
 import { HouseholdError } from "../../household/HouseholdError";
 import { useHousehold } from "../../household/useHousehold";
 import { ago } from "../hub/format";
@@ -31,6 +32,8 @@ export type AlertsDeps = {
   /** Subscribes to foreground pushes; resolves to an unsubscribe. */
   onForeground?: (cb: (title: string) => void) => Promise<() => void>;
   now?: () => number;
+  /** "Seen it" from the list (P78); defaults to ackEvent. */
+  ack?: (hid: string, eventId: string, kind: AckKind) => Promise<void>;
 };
 
 async function defaultOnForeground(cb: (title: string) => void): Promise<() => void> {
@@ -77,6 +80,7 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
     onForeground = defaultOnForeground,
     now: clock,
   } = deps;
+  const ack = deps.ack ?? ((h: string, id: string, kind: AckKind) => ackEvent(db, h, id, uid, kind));
   const events = useEvents(hid, watchEvents);
   const now = useNow(clock);
   const [support, setSupport] = useState<PushSupport | null>(null);
@@ -147,11 +151,7 @@ function AlertsBody({ hid, deps }: { hid: string; deps: AlertsDeps }) {
         <Empty title="No alerts yet." hint="When something needs your attention, it shows up here." art={<EmptyAlertsArt />} />
       )}
       {events.status === "ready" && events.events.length > 0 && (
-        <ul className="alert-list">
-          {events.events.map((e) => (
-            <AlertRow key={e.id} hid={hid} e={e} now={now} />
-          ))}
-        </ul>
+        <Feed hid={hid} events={events.events} now={now} ack={ack} />
       )}
       <footer className="alerts-foot">
         <UiSoundsSwitch />
@@ -167,7 +167,71 @@ export function whereLabel(e: EventDoc): { text: "On the laptop" | "Cloud confir
 }
 
 
-function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
+/** An alert that still needs someone (P78 "Needs you"): critical, confirmed or pending-free, unanswered. */
+const needsYou = (e: EventDoc) => e.severity === "critical" && !e.ack && e.status !== "pending" && e.status !== "dismissed";
+
+/**
+ * P78 (decision 9): unanswered critical alerts first, in a red "Needs you" block with "Seen it" right
+ * there; everything else in a short "Earlier" list.
+ */
+function Feed({ hid, events, now, ack }: { hid: string; events: EventDoc[]; now: number; ack: (h: string, id: string, k: AckKind) => Promise<void> }) {
+  const open = events.filter(needsYou);
+  const rest = events.filter((e) => !needsYou(e));
+  return (
+    <>
+      {open.length > 0 && (
+        <section className="needs-you" aria-labelledby="needs-you">
+          <h2 id="needs-you">Needs you</h2>
+          <ul className="alert-list">
+            {open.map((e) => (
+              <AlertRow key={e.id} hid={hid} e={e} now={now} onSeen={() => ack(hid, e.id, "seen")} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section className="earlier" aria-labelledby="earlier">
+          <h2 id="earlier">Earlier</h2>
+          <ul className="alert-list">
+            {rest.map((e) => (
+              <AlertRow key={e.id} hid={hid} e={e} now={now} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function SeenIt({ onSeen }: { onSeen: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="seen-it"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          setError(null);
+          onSeen().then(
+            () => playUiSound("seen-it"),
+            (e: unknown) => {
+              setBusy(false);
+              setError(`Couldn't save: ${e instanceof Error ? e.message : String(e)}`);
+            },
+          );
+        }}
+      >
+        Seen it
+      </button>
+      {error && <p className="field-error">{error}</p>}
+    </>
+  );
+}
+
+function AlertRow({ hid, e, now, onSeen }: { hid: string; e: EventDoc; now: number; onSeen?: () => Promise<void> }) {
   const muted = e.status === "pending" || e.status === "dismissed";
   const open = e.severity === "critical" && !e.ack;
   const where = whereLabel(e);
@@ -186,6 +250,7 @@ function AlertRow({ hid, e, now }: { hid: string; e: EventDoc; now: number }) {
           {e.ack && <span className="badge">{ackLabel[e.ack.kind]}</span>}
         </span>
       </Link>
+      {onSeen && <SeenIt onSeen={onSeen} />}
     </li>
   );
 }

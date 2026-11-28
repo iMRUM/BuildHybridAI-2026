@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { readFileSync } from "node:fs";
@@ -83,6 +83,12 @@ describe("push card", () => {
     fireEvent.click(btn);
     expect(deps.enablePush).toHaveBeenCalledWith("u1", "u1");
     expect(await screen.findByText("Alerts are on for this device.")).toBeTruthy();
+  });
+
+  it("is a slim strip above the feed, not a big card (P78)", async () => {
+    feed([]);
+    const btn = await screen.findByRole("button", { name: "Enable alerts" });
+    expect(btn.closest(".push-card")).toHaveClass("push-strip");
   });
 
   it("explains blocked and unsupported", async () => {
@@ -179,6 +185,39 @@ describe("feed", () => {
     expect(links[0].querySelector(".alert-meta")?.textContent).toMatch(/ · /);
     expect(links[1].querySelector(".alert-row-tags")?.textContent).toContain("False alarm");
     expect(links[0].className).not.toContain("muted");
+  });
+
+  it("puts open critical alerts under Needs you, with Seen it right there (P78)", async () => {
+    const ack = vi.fn(async () => {});
+    feed(
+      [
+        event({ id: "e3", ruleName: "Unattended fire", room: "Kitchen" }),
+        event({ id: "e2", ruleName: "Cat on the counter", severity: "warning" }),
+        event({ id: "e1", ruleName: "Fall", ack: { by: "u1", at: Timestamp.fromMillis(1_001_000), kind: "seen" } }),
+      ],
+      { ack },
+    );
+    const needs = await screen.findByRole("region", { name: "Needs you" });
+    expect(within(needs).getByText("Unattended fire")).toBeInTheDocument();
+    expect(within(needs).queryByText("Cat on the counter")).toBeNull();
+    const earlier = screen.getByRole("region", { name: "Earlier" });
+    expect(within(earlier).getByText("Cat on the counter")).toBeInTheDocument();
+    expect(within(earlier).getByText("Fall")).toBeInTheDocument();
+    fireEvent.click(within(needs).getByRole("button", { name: "Seen it" }));
+    await waitFor(() => expect(ack).toHaveBeenCalledWith("u1", "e3", "seen"));
+  });
+
+  it("no Needs you when nothing is open (P78)", async () => {
+    feed([event({ id: "a", severity: "warning" })]);
+    await screen.findAllByRole("link");
+    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Earlier" })).toBeInTheDocument();
+  });
+
+  it("a pending (unconfirmed) critical stays in Earlier (P78)", async () => {
+    feed([event({ id: "a", status: "pending" })]);
+    await screen.findAllByRole("link");
+    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
   });
 
   it("says when there are no alerts", async () => {
