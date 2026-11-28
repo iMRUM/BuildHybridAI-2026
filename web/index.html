@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      // The hub is always dark (P39): set it before the first paint so a light-system laptop never flashes parchment (P43).
-      if (location.pathname === "/hub" || location.pathname.indexOf("/hub/") === 0) {
+      // The hub, sign-in, mode picker and join are always dark (P39, P78): set it before the first paint
+      // so a light-system device never flashes parchment (P43). Keep in step with isAlwaysDark().
+      var p = location.pathname;
+      if (p === "/" || p === "/signin" || p === "/hub" || p.indexOf("/hub/") === 0 || p.indexOf("/join/") === 0) {
         document.documentElement.dataset.theme = "dark";
         document.documentElement.style.colorScheme = "dark";
       }

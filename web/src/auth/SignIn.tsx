@@ -9,6 +9,7 @@ import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter, type FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
 import { FirstScreenPicture } from "../ui/art/pictures";
+import { useHubTheme } from "../ui/shell/useHubTheme";
 
 type Props = {
   signInGoogle?: () => Promise<unknown>;
@@ -27,6 +28,7 @@ export function SignIn({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { hint, watch } = useSignInHint();
+  useHubTheme();
 
   if (!loading && user) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 

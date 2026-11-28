@@ -21,6 +21,11 @@ describe("SignIn", () => {
       "This sign-in code has expired. Show the pairing QR on your hub again.",
     );
   });
+  it("is always dark (P78)", () => {
+    delete document.documentElement.dataset.theme;
+    renderSignIn(null);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+  });
   it("shows no alert without one", () => {
     renderSignIn(null);
     expect(screen.queryByRole("alert")).toBeNull();

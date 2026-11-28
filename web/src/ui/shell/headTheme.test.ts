@@ -21,12 +21,12 @@ describe("hub theme before first paint", () => {
     expect(inline).not.toBe("");
     expect(head.indexOf("<script>")).toBeLessThan(head.indexOf('rel="preload"'));
   });
-  it.each(["/hub", "/hub/", "/hub/rules"])("%s starts dark", (p) => {
+  it.each(["/hub", "/hub/", "/hub/rules", "/signin", "/", "/join/a/b"])("%s starts dark", (p) => {
     const root = run(p);
     expect(root.dataset.theme).toBe("dark");
     expect(root.style.colorScheme).toBe("dark");
   });
-  it.each(["/", "/alerts", "/hubby", "/node"])("%s is left to the system", (p) => {
+  it.each(["/alerts", "/alerts/h/e", "/hubby", "/node", "/household", "/joinx"])("%s is left to the system", (p) => {
     const root = run(p);
     expect(root.dataset.theme).toBeUndefined();
     expect(root.style.colorScheme).toBeUndefined();

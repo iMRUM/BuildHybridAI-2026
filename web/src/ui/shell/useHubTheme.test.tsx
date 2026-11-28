@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter } from "react-router";
-import { useHubTheme } from "./useHubTheme";
+import { isAlwaysDark, useHubTheme } from "./useHubTheme";
 
 function Probe() {
   useHubTheme();
@@ -54,5 +54,12 @@ describe("useHubTheme: the hub is always dark", () => {
   it("does not treat /hubbub as the hub", () => {
     render(<MemoryRouter initialEntries={["/hubbub"]}><Probe /></MemoryRouter>);
     expect(html().dataset.theme).toBeUndefined();
+  });
+});
+
+describe("isAlwaysDark (P78)", () => {
+  it("keeps sign-in, the mode picker and join dark", () => {
+    for (const p of ["/hub", "/hub/x", "/signin", "/", "/join/h1/i1"]) expect(isAlwaysDark(p), p).toBe(true);
+    for (const p of ["/alerts", "/alerts/h/e", "/node", "/household", "/hubby"]) expect(isAlwaysDark(p), p).toBe(false);
   });
 });

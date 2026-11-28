@@ -36,6 +36,14 @@ Amended 2026-11-22 (owner, P43):
   or a camera node, never over an alarm, a sound action or a spoken alert, and off with the "UI sounds"
   switch on the alerts screen.
 
+Amended 2026-11-28 (owner, P78; `docs/design/p78/decisions.md`):
+- Sign-in, the mode picker and join are **always dark**, like the hub (they used to follow the system).
+  Alerts, alert detail, household and the phone camera before it goes live still follow the system.
+- The painting may fill the whole first screen (sign-in, join) and appear as a fading top band on the
+  mode picker. Text sits only where the painting has faded to `--bg`.
+- The live phone camera is dark and full-screen and dims itself to a "night light" (black, a faint lantern)
+  after 30 s untouched; a tap or any status change wakes it.
+
 ## 2. Palette
 
 Token names follow P15's `web/src/styles.css`. New tokens: `--soft`, `--accent-line`, `--flame`,
