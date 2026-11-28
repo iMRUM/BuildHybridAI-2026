@@ -1111,3 +1111,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **New work (deferred minors from the final review):** a deferred rule removal that fails after the drawer closes shows no error; Escape inside the rules drawer can also close an open ⓘ/menu; hand-written rgb() in the painted gradients; screen-reader gaps (guest hint on "A phone", rule-row summary hidden by its aria-label, ⓘ panel without aria-controls/role). Undecided: should the night light wake when the hub plays a sound or starts a check-in on the phone? Does the hub header wrap past 3.5 rem at 1024–1280 px?
 - **Next:** P14 can put "Try the demo" in the mode picker's footer slot; P19 films on this look (now frozen).
 
+
+## 2026-11-28: P14 Try-the-demo household (built; waiting for deploy approval)
+
+- **What changed:** guests now get their own temporary demo household (owner's approach A), not a shared one. "Try the demo" seeds four clip cameras (fire, cat, fall-hold, baby crying), the cat→bark rule, 120 s cooldowns and a 30 s unattended window, then opens the hub. A daily `sweepGuests` function deletes guest households older than 24 h. Clips are served from `assets/demo/` at `/demo/` by a Vite plugin (no copies in `web/public`).
+- **Verified:** all suites green (see the item Log). On the emulators without Nano, every rule fired within ~3 min after one consent click.
+- **Blockers:** deploy of hosting + functions needs the owner's approval. The first sweep run deletes the existing guest households.
+- **Owner owes:** deploy approval; then P38 runs the hosted fresh-profile check.
+- **For P38/P19:** start the demo, click "Check cameras in the cloud…" and wait about 3 min: unattended fire comes 30 s after the start, and the fall needs ~30 s of the person lying still (the hallway clip holds it). The first fire may be "people present". Restart the demo from the mode picker.
+- **New work:** a "demo expired" message when the sweep removes an open guest's household; a test for resuming a half-finished seed; Range support in the dev clip server.
