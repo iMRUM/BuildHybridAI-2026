@@ -11,7 +11,7 @@ describe("demoClips plugin", () => {
     const hook = plugin.generateBundle as unknown as (this: { emitFile(f: Emitted): string }) => void;
     hook.call({ emitFile: (f) => (emitted.push(f), f.fileName) });
     expect(emitted.map((e) => e.fileName).sort()).toEqual(
-      ["demo/baby-crying.mp3", "demo/cat-counter.mp4", "demo/fall.mp4", "demo/fire-unattended.mp4"],
+      ["demo/baby-crying.mp3", "demo/cat-counter.mp4", "demo/fall-hold.mp4", "demo/fire-unattended.mp4"],
     );
     for (const e of emitted) {
       expect(e.type).toBe("asset");
@@ -27,7 +27,7 @@ describe("demoClips plugin", () => {
     const res = new FakeRes();
     await new Promise<void>((done) => {
       res.onEnd = done;
-      mw!({ url: "/demo/fall.mp4", headers: {} }, res, () => done());
+      mw!({ url: "/demo/fall-hold.mp4", headers: {} }, res, () => done());
     });
     expect(res.headers["Content-Type"]).toBe("video/mp4");
     expect(res.body).toBeGreaterThan(10_000);
