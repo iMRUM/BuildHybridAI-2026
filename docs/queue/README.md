@@ -153,6 +153,7 @@ short label for grouping.
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78, P83 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | todo |  | web/src/demo, functions/ | D |
+| P84 | [Many long demo clips per scenario, with a shuffle button](items/P84-many-long-demo-clips-per-scenario-with.md) | todo |  | tools/clipgen, tools/drive-upload, web/src/demo, hosted:quota | D |
 
 ## Closing an item
 

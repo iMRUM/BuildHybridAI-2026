@@ -1,0 +1,43 @@
+# P84 — Many long demo clips per scenario, with a shuffle button
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+Judges should be able to try many different scenes per demo camera, not one bundled clip each. More varied, realistic footage shows the rules work beyond one staged clip.
+
+## Sources
+
+- `web/src/demo/catalog.ts` (demo cameras and their clips)
+- `tools/clipgen/` (Veo generator) and `tools/clipgen/pi/autogen.sh` (Pi background runner)
+- `tools/drive-upload/` (Pi rclone uploader, every 2 h)
+- `docs/firebase.md` "Quota project (Sprint 3, Vertex AI only)"
+- `assets/generated/README.md` (where generated media goes)
+
+## Decided
+
+- Owner request, 2026-11-29: as many clips as possible, each as long as possible, authentic and realistic.
+- Generated on the Pi (never the laptop) with Veo on the Sprint 3 lab quota (gcloud config `hearthguard-quota`, already signed in on the Pi). Free until 2026-11-30 14:00 PT. No credentials in the repo.
+- Each clip is extended to the longest length Veo allows (chained extend calls).
+- Scenarios: the current ones (fire, cat on the counter, fall, baby crying) plus new scientific, educational and environmental scenes.
+- Clips land in `assets/generated/P84/` with `LICENSES.md` entries (Synthetic (generated), model, date, prompt).
+- Each demo camera gets a shuffle button that picks another clip for its scenario.
+- A second Pi script uploads each video to the owner's Drive as it arrives (event-driven, next to the existing 2-hour timer).
+
+## Open question
+
+How long can a chained Veo clip get before it stops looking real? How many clips fit in the hosting bundle and the quota time left? Do new scenes map to existing built-in rules, or to seeded custom rules?
+
+## Done when
+
+- The Pi generator runs in the background and makes clips for every scenario.
+- Each new clip appears in the owner's Drive within minutes of finishing.
+- The hosted demo has a shuffle button on each camera, cycling at least 3 clips per scenario.
+- `LICENSES.md` is updated for every clip.
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.
+
+- 2026-11-29: added via /add, owner approved.
