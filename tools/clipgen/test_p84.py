@@ -311,6 +311,79 @@ class Runner(unittest.TestCase):
             self.touch("final", "lab", f"{n}-84.mp4")
         self.assertEqual(ag.pick_next(self.root, set())[0], "fall")
 
+    def held_result(self, realism=2, event=True):
+        return {"pass": False, "realism": realism, "event": event, "why": "slight morph", "error": ""}
+
+    def test_near_miss_fall_is_held_for_review(self):
+        # owner 2026-11-29: fall and cat pass at realism 2 with the event shown, after the owner keeps them
+        self.touch("staged", "fall", "rug-trip-90.mp4")
+        clip = self.root / "staged" / "fall" / "rug-trip-90.mp4"
+        dest = ag.settle(self.root, "fall", clip, self.held_result(), publish=lambda *a: self.fail("must not publish"))
+        self.assertEqual(dest, self.root / "review" / "clips" / "fall" / "rug-trip-90.mp4")
+        q = json.loads((self.root / "review" / "queue.json").read_text())["clips"]
+        self.assertEqual([(c["id"], c["file"], c["kind"], c["batch"]) for c in q],
+                         [("fall-rug-trip-90", "fall/rug-trip-90.mp4", "video", "fall")])
+
+    def test_near_miss_elsewhere_or_without_the_event_is_rejected(self):
+        for sc, res in (("fire", self.held_result()), ("fall", self.held_result(event=False)), ("cat", self.held_result(realism=1))):
+            self.touch("staged", sc, "x-90.mp4")
+            dest = ag.settle(self.root, sc, self.root / "staged" / sc / "x-90.mp4", res, publish=lambda *a: None)
+            self.assertEqual(dest.parent, self.root / "rejected" / sc)
+
+    def review(self, verdicts):
+        (self.root / "review" / "review.json").write_text(json.dumps(
+            {i: {"verdict": v, "note": "", "labels": {i.split("-")[0]: True}} for i, v in verdicts.items()}))
+
+    def test_kept_review_is_published_and_others_rejected(self):
+        for name in ("a-90.mp4", "b-90.mp4", "c-90.mp4"):
+            self.touch("staged", "fall", name)
+            ag.settle(self.root, "fall", self.root / "staged" / "fall" / name, self.held_result(), publish=lambda *a: None)
+        self.review({"fall-a-90": "keep", "fall-b-90": "unusable"})
+        seen = []
+        ag.apply_reviews(self.root, publish=lambda *a: seen.append(a))
+        self.assertEqual([a[1] for a in seen], ["fall"])
+        self.assertTrue((self.root / "final" / "fall" / "a-90.mp4").exists())
+        self.assertTrue((self.root / "rejected" / "fall" / "b-90.mp4").exists())
+        self.assertTrue((self.root / "final" / ".arrived").exists())
+        q = json.loads((self.root / "review" / "queue.json").read_text())["clips"]
+        self.assertEqual([c["id"] for c in q], ["fall-c-90"])
+
+    def test_failed_publish_keeps_the_clip_held(self):
+        self.touch("staged", "cat", "a-90.mp4")
+        ag.settle(self.root, "cat", self.root / "staged" / "cat" / "a-90.mp4", self.held_result(), publish=lambda *a: None)
+        self.review({"cat-a-90": "keep"})
+        def boom(*a):
+            raise SystemExit(3)
+        ag.apply_reviews(self.root, publish=boom)
+        self.assertTrue((self.root / "review" / "clips" / "cat" / "a-90.mp4").exists())
+
+    def test_held_counts_toward_the_goal_and_as_used(self):
+        for s in pr.SCENARIOS:
+            for n in "abc":
+                (self.touch("review", "clips/fall", f"{n}-84.mp4") if s == "fall" else self.touch("final", s, f"{n}-84.mp4"))
+        v0 = pr.SCENARIOS["fall"]["variants"][0]["id"]
+        self.touch("review", "clips/fall", f"{v0}-84.mp4")
+        sc, var, seed = ag.pick_next(self.root, set())
+        self.assertEqual(sc, "fire")  # every scenario is at the goal: first in order, fall is not preferred
+        for s in pr.SCENARIOS:
+            if s != "fall":
+                for n in "defg":
+                    self.touch("final", s, f"{n}-84.mp4")
+        sc, var, seed = ag.pick_next(self.root, set())
+        self.assertEqual(sc, "fall")
+        self.assertNotEqual((var["id"], seed), (v0, 84))
+
+    def test_hold_from_rejected_moves_the_newest_near_misses(self):
+        for i, (r, e) in enumerate(((2, True), (2, True), (1, True), (2, False), (2, True))):
+            self.touch("rejected", "fall", f"x-{i}.mp4")
+            p = self.root / "rejected" / "fall" / f"x-{i}.mp4"
+            (p.parent / f"{p.name}.json").write_text(json.dumps(self.held_result(r, e)))
+            os.utime(p, (1000 + i, 1000 + i))
+        moved = ag.hold_from_rejected(self.root, "fall", 2)
+        self.assertEqual(sorted(p.name for p in moved), ["x-1.mp4", "x-4.mp4"])
+        self.assertTrue((self.root / "review" / "clips" / "fall" / "x-4.mp4.json").exists())
+        self.assertFalse((self.root / "rejected" / "fall" / "x-4.mp4").exists())
+
     def test_failed_builds_count_as_attempts(self):
         for i in range(20):
             self.touch("rejected", "baby", f"x-{i}.failed")

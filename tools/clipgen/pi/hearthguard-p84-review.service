@@ -1,0 +1,11 @@
+[Unit]
+Description=Hearthguard P84 held demo clips review page (tailnet/LAN only)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/hearthguard-p84/tools/clipgen/review/server.py --dir %h/hearthguard-p84/review --host 0.0.0.0 --port 8792
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
