@@ -82,6 +82,12 @@
 .rule-card h4 { margin: 0; font-family: var(--font-serif); font-size: 1.125rem; }
 .rule-card p { margin: 0; line-height: 1.5; }
 .rule-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+/* P88: while Gemini drafts, a quiet placeholder where the card will land; a card the box has moved on from says so. */
+.rule-card.drafting { color: var(--muted); border-style: dashed; opacity: 0.85; }
+.rule-card.stale { border-color: var(--line); }
+.rule-card-stale { color: var(--muted); font-size: var(--t-sm); }
+.rule-card h4:focus { outline: none; }
+.rule-card h4:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 .rule-details { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .rule-details > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--muted); }
 .rule-details[open] > summary { margin-bottom: var(--s3); }

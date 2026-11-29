@@ -89,7 +89,7 @@ describe("RulesDrawer list (P78: one list, the rules collection)", () => {
     fireEvent.click(within(picker).getByRole("button", { name: "Add Stove left on" }));
     await waitFor(() => expect(r.setBuiltinOverride).toHaveBeenCalledWith("stove-left-on", { enabled: true }));
     fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
-    expect(screen.getByLabelText("What should Hearthguard watch for?")).toBeInTheDocument();
+    expect(document.getElementById("rule-describe")).toBeInTheDocument();
   });
 
   it("with the whole collection in use, + New rule opens on Custom", () => {
@@ -103,7 +103,7 @@ describe("RulesDrawer list (P78: one list, the rules collection)", () => {
     const liveExample = vi.fn(async () => ({ sourceName: "Kitchen cam", scene: "A mug" }));
     render(<RulesDrawer state={ready(allOn)} repo={repo()} sources={[cam]} liveSources={[]} uploads={[]} nano={{ state: "available" }} liveExample={liveExample} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
-    await waitFor(() => expect(screen.getByLabelText("What should Hearthguard watch for?")).toHaveAttribute("placeholder", "A mug"));
+    await waitFor(() => expect(document.getElementById("rule-describe")).toHaveAttribute("placeholder", "A mug"));
   });
 
   it("with no rules at all, the list offers New rule", () => {
@@ -239,13 +239,15 @@ describe("RulesDrawer states", () => {
 });
 
 describe("RulesDrawer test panel", () => {
-  it("a visual custom rule offers Test on a camera with the hub's live sources", () => {
+  it("a visual custom rule offers Test on a camera with the hub's live sources, once it has a sentence (P88)", () => {
     const live = { ...cam, status: () => "live" as const, start: vi.fn(), stop: vi.fn(), onStatus: () => () => {} };
     render(
       <RulesDrawer state={ready([...BUILTINS])} repo={repo()} sources={[cam]} liveSources={[live]} uploads={[]} nano={{ state: "available" }} onClose={() => {}} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
     fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
+    expect(screen.queryByRole("region", { name: "Test on a camera" })).toBeNull();
+    fireEvent.change(document.getElementById("rule-detect")!, { target: { value: "A cat on the counter" } });
     expect(screen.getByRole("region", { name: "Test on a camera" })).toBeInTheDocument();
     expect(screen.getByLabelText("Camera to test")).toHaveValue("s1");
   });
