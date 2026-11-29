@@ -114,6 +114,20 @@ describe("RulesDrawer list (P78: one list, the rules collection)", () => {
     expect(screen.getByRole("button", { name: "Surprise me" })).toBeDisabled();
   });
 
+  it("a slow Add does not pull the user out of what they moved on to (review I3)", async () => {
+    let done!: () => void;
+    const r = repo({ setBuiltinOverride: vi.fn(() => new Promise<void>((res) => (done = res))) });
+    render(<RulesDrawer state={ready([...off("stove-left-on"), cat])} repo={r} sources={[cam]} liveSources={[]} uploads={[]} nano={{ state: "available" }} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    fireEvent.click(screen.getByRole("radio", { name: "From the rules collection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Stove left on" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
+    fireEvent.change(document.getElementById("rule-describe")!, { target: { value: "a dog on the sofa" } });
+    await act(async () => done());
+    expect(document.getElementById("rule-describe")).toHaveValue("a dog on the sofa");
+    expect(screen.queryByText("Added Stove left on.")).toBeNull();
+  });
+
   it("with the whole collection in use, the Custom tab says so once, by Surprise me", () => {
     renderDrawer(ready(allOn));
     fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));

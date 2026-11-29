@@ -113,8 +113,18 @@ export function RulesDrawer({
     setNewTab("custom");
     setV({ view: "new" });
   };
+  // Review I3: a slow write must not pull the user out of whatever they moved on to meanwhile.
+  const navSeq = useRef(0);
+  useEffect(() => {
+    navSeq.current++;
+  }, [v, newTab]);
+  const dirtyNow = useRef(dirty);
+  dirtyNow.current = dirty;
   const addCollection = async (id: string) => {
+    const at = navSeq.current;
+    const wasDirty = dirtyNow.current;
     await repo.setBuiltinOverride(id, { enabled: true });
+    if (navSeq.current !== at || dirtyNow.current !== wasDirty) return;
     go("list");
     setAdded(`Added ${builtins.find((b) => b.id === id)?.name ?? "the rule"}.`);
   };

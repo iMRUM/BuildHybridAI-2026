@@ -148,13 +148,17 @@ export function CustomEditor({
       r = { ok: false, message: UNREACHABLE_MESSAGE, cause: "unreachable" };
     }
     if (r.ok) {
-      const keep: Partial<CustomRuleInput> = {};
-      for (const k of touched.current) (keep as Record<string, unknown>)[k] = d[k];
-      const next = { ...r.draft, ...keep };
-      setD(next);
-      if (!touched.current.has("cooldownSec")) setCooldown(String(next.cooldownSec));
-      setNameTouched(touched.current.has("name"));
+      // Read the hand edits at landing time (the user may have changed fields while Gemini drafted).
+      const kept = touched.current;
       touched.current = new Set();
+      const draftIn = r.draft;
+      setD((x) => {
+        const keep: Partial<CustomRuleInput> = {};
+        for (const k of kept) (keep as Record<string, unknown>)[k] = x[k];
+        return { ...draftIn, ...keep };
+      });
+      if (!kept.has("cooldownSec")) setCooldown(String(draftIn.cooldownSec));
+      setNameTouched(kept.has("name"));
       setWritten({ text: `${DRAFTED[r.source]} Check it, then save.`, notes: r.notes, from: sentence });
     } else {
       setFailure(r.message);
@@ -409,7 +413,7 @@ export function CustomEditor({
       )}
       <div className="rule-form-buttons">
         {showBottomSave && (
-        <button className="primary" disabled={!canSave} onClick={() => void save()}>
+        <button className="primary" disabled={!canSave || stale} onClick={() => void save()}>
           Save rule
         </button>
         )}

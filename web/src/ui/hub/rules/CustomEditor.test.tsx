@@ -345,6 +345,31 @@ describe("CustomEditor: Describe it", () => {
     expect(screen.getAllByRole("button", { name: "Save rule" })).toHaveLength(1);
   });
 
+  it("a field changed while Gemini drafts is kept when the draft lands (review I1)", async () => {
+    let done!: (r: WriteResult) => void;
+    setupW(vi.fn(() => new Promise<WriteResult>((res) => (done = res))));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "critical" } });
+    await act(async () => done(ok()));
+    expect(sentenceW()).toHaveValue("A dog on the sofa");
+    expect(screen.getByLabelText("Severity")).toHaveValue("critical");
+  });
+
+  it("with Advanced open, a stale card's bottom Save is disabled too (review I2)", async () => {
+    setupW(vi.fn(async () => ok()));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    fireEvent.click(screen.getByText("Advanced"));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "A dog on the sofa" })).not.toContainElement(screen.getByRole("button", { name: "Save rule" })),
+    );
+    expect(screen.getByRole("button", { name: "Save rule" })).toBeEnabled();
+    type("dog on the bed");
+    expect(screen.getByRole("button", { name: "Save rule" })).toBeDisabled();
+  });
+
   it("a new rule has no Enabled switch; editing one does", () => {
     setupW(vi.fn());
     expect(screen.queryByRole("switch", { name: "Enabled" })).toBeNull();
