@@ -1767,6 +1767,21 @@ describe("createRouter: describeScene (P85)", () => {
     expect(t.scene.mock.calls[0][0].jpeg).toBe(c.jpeg);
   });
 
+  it("with grab: never grabs (reopens) a camera that is not live", async () => {
+    const grab = vi.fn(async () => jpeg("g"));
+    const t = setup({ rules: [], grab });
+    await t.router.start();
+    const ended = { ...fakeSource("cam9"), status: () => "ended" as const };
+    const pipe9 = fakePipeline();
+    t.router.attach({ source: ended, pipeline: pipe9.p });
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    const c = candidate("cam9", t.getNow());
+    pipe9.emit("frame-candidate", c);
+    await expect(t.router.describeScene()).resolves.toMatchObject({ sourceId: "cam9" });
+    expect(grab).not.toHaveBeenCalled();
+    expect(t.scene.mock.calls[0][0].jpeg).toBe(c.jpeg);
+  });
+
   it("with grab: skips sources without video", async () => {
     const grab = vi.fn(async () => jpeg("g"));
     const t = setup({ rules: [], grab });

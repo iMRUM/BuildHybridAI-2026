@@ -406,6 +406,8 @@ export function createRouter(deps: RouterDeps): Router {
     const a = cams[sceneTurn % cams.length];
     sceneTurn = (sceneTurn + 1) % cams.length;
     try {
+      // Only grab a live camera: grabbing calls start(), which would reopen an ended one behind its pipeline's back.
+      if (a.source.status() !== "live") throw new Error("not live");
       return { a, jpeg: await withDeadline(deps.grab!(a.source), SCENE_GRAB_MS) };
     } catch {
       const jpeg = fresh(a.source.id);
