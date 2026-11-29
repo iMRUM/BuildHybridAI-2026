@@ -7,11 +7,24 @@ WebSocket check passes), and carries exactly one checked request per connection.
 
     python3 -I guard.py [--listen 127.0.0.1:1984] [--upstream 127.0.0.1:11984]
     GO2RTC_ALLOWED_ORIGINS=https://my.example,http://localhost:3000  (optional extra origins)
+
+Hosted mode (P86, the stream relay VM behind Caddy): GUARD_HOSTED=1 GUARD_PUBLIC_HOST=<name>.
+Only the hub's hosted origins, only the /api/ws WebSocket, a Firebase ID token in `token`, a public
+stream URL in `src`, one socket per user and a total cap (hosted.py). Refusals are sent as one
+go2rtc-style WebSocket message {"type":"error","value":"hg:<code>"}, since a browser cannot read
+the status of a refused WebSocket. Nothing about the stream or the token is logged.
 """
 import argparse
 import asyncio
+import base64
+import hashlib
 import os
 import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Awaitable, Callable
+from urllib.parse import parse_qs, quote, urlsplit
 
 HEAD_LIMIT = 64 * 1024
 HEAD_TIMEOUT_S = 10
@@ -57,9 +70,46 @@ async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> N
             pass
 
 
+WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+def ws_accept(key: str) -> str:
+    return base64.b64encode(hashlib.sha1((key + WS_GUID).encode("latin-1")).digest()).decode()
+
+
+def ws_error_frame(code: str) -> bytes:
+    """One unmasked text frame carrying go2rtc's error message shape, with an hg: code."""
+    body = ('{"type":"error","value":"hg:%s"}' % code).encode()
+    if len(body) < 126:
+        return bytes([0x81, len(body)]) + body
+    return bytes([0x81, 126]) + len(body).to_bytes(2, "big") + body
+
+
+WS_CLOSE = bytes([0x88, 0x00])
+
+
+def _hosted_module():
+    """hosted.py sits next to this file; `python3 -I` leaves this directory off sys.path."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import hosted
+
+    return hosted
+
+
+@dataclass
+class HostedPolicy:
+    verify: Callable[[Any], Awaitable[str]]  # token -> uid, or raises hosted.Refused
+    resolve: Callable[[str], Awaitable[list[str]]]
+    limits: Any  # hosted.Limits
+    public_host: str
+
+
 class Guard:
-    def __init__(self, up_host: str, up_port: int, allowed: set[str]):
+    def __init__(self, up_host: str, up_port: int, allowed: set[str], hosted: HostedPolicy | None = None):
         self.up_host, self.up_port, self.allowed = up_host, up_port, allowed
+        self.hosted = hosted
         # Filled in once the listening port is known. Any other Host (a DNS-rebinding name that
         # resolves to 127.0.0.1, or 0.0.0.0) is refused: such pages send no Origin and no Sec-Fetch-*.
         self.hosts: set[str] = set()
@@ -92,6 +142,9 @@ class Guard:
         for h in headers:
             name, _, value = h.partition(":")
             fields[name.strip().lower()] = value.strip()
+        if self.hosted is not None:
+            await _hosted_handle(self, method, path, headers, fields, reader, writer)
+            return
         host = fields.get("host", "").lower()
         if host not in self.hosts:
             print(f"refused host={host or '(none)'} path={path}", file=sys.stderr, flush=True)
@@ -188,12 +241,118 @@ class Guard:
             up_w.close()
 
 
-async def serve(listen_host: str, listen_port: int, up_host: str, up_port: int, allowed: set[str]):
-    g = Guard(up_host, up_port, allowed)
+async def _hosted_handle(g: "Guard", method, path, headers, fields, reader, writer) -> None:
+    pol = g.hosted
+    hosted = _hosted_module()
+
+    async def reply(status: str, body: bytes = b"") -> None:
+        writer.write(_response(status, body))
+        await writer.drain()
+
+    if fields.get("host", "").lower() != pol.public_host:
+        return await reply("421 Misdirected Request")
+    if (fields.get("origin") or "").lower() not in g.allowed:
+        print("refused hosted: origin", file=sys.stderr, flush=True)
+        return await reply("403 Forbidden", FORBIDDEN_BODY)
+    url = urlsplit(path)
+    upgrade = "websocket" in fields.get("upgrade", "").lower()
+    if method != "GET" or url.path != "/api/ws" or not upgrade or "content-length" in fields or "transfer-encoding" in fields:
+        return await reply("404 Not Found")
+    key = fields.get("sec-websocket-key", "")
+    if not key:
+        return await reply("400 Bad Request")
+    q = parse_qs(url.query)
+    token = (q.get("token") or [None])[0]
+    src = (q.get("src") or [""])[0]
+
+    conn: dict = {}
+
+    def close_this() -> None:
+        writer.close()
+        if "up_w" in conn:
+            conn["up_w"].close()
+
+    try:
+        uid = await pol.verify(token)
+        await hosted.check_src(src, pol.resolve)
+        n = pol.limits.admit(uid, close_this)
+    except hosted.Refused as e:
+        print(f"refused hosted: {e.code}", file=sys.stderr, flush=True)
+        writer.write(
+            (
+                "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                f"Sec-WebSocket-Accept: {ws_accept(key)}\r\n\r\n"
+            ).encode("latin-1")
+            + ws_error_frame(e.code)
+            + WS_CLOSE
+        )
+        await writer.drain()
+        return
+
+    name = f"u-{uid}-{n}"
+    try:
+        request_line = f"GET /api/ws?src={quote(src, safe='')}&name={quote(name, safe='')} HTTP/1.1"
+        keep = [h for h in headers if h.partition(":")[0].strip().lower() != "origin"]
+        try:
+            up_r, up_w = await asyncio.open_connection(g.up_host, g.up_port, limit=HEAD_LIMIT)
+        except OSError:
+            return await reply("502 Bad Gateway", DOWN_BODY)
+        conn["up_w"] = up_w
+        try:
+            up_w.write(("\r\n".join([request_line, *keep]) + "\r\n\r\n").encode("latin-1"))
+            await up_w.drain()
+            resp = await up_r.readuntil(b"\r\n\r\n")
+            writer.write(resp)
+            await writer.drain()
+            if resp.startswith(b"HTTP/1.1 101"):
+                await asyncio.gather(_pipe(reader, up_w), _pipe(up_r, writer))
+        finally:
+            up_w.close()
+    finally:
+        pol.limits.release(uid, n)
+        await _delete_stream(g.up_host, g.up_port, name)
+
+
+async def _delete_stream(host: str, port: int, name: str) -> None:
+    """Drop the per-connection stream from go2rtc, so the camera connection does not linger."""
+    try:
+        r, w = await asyncio.open_connection(host, port)
+        w.write(
+            f"DELETE /api/streams?src={quote(name, safe='')} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+            "Content-Length: 0\r\nConnection: close\r\n\r\n".encode("latin-1")
+        )
+        await w.drain()
+        await asyncio.wait_for(r.read(), HEAD_TIMEOUT_S)
+        w.close()
+    except (OSError, asyncio.TimeoutError):
+        pass
+
+
+async def serve(
+    listen_host: str, listen_port: int, up_host: str, up_port: int, allowed: set[str], hosted: HostedPolicy | None = None
+):
+    g = Guard(up_host, up_port, allowed, hosted)
     server = await asyncio.start_server(g.handle, listen_host, listen_port, limit=HEAD_LIMIT)
     port = server.sockets[0].getsockname()[1]
     g.hosts = {f"localhost:{port}", f"127.0.0.1:{port}"}
     return server
+
+
+def hosted_policy_from_env() -> HostedPolicy:
+    hosted = _hosted_module()
+    cache = hosted.KeyCache()
+
+    async def verify(token):
+        try:
+            keys = await cache.get()
+        except Exception:
+            raise hosted.Refused("unauthenticated")
+        return hosted.verify_token(token, keys, time.time())
+
+    public_host = os.environ.get("GUARD_PUBLIC_HOST", "").strip().lower()
+    if not public_host:
+        raise SystemExit("GUARD_PUBLIC_HOST is required in hosted mode")
+    return HostedPolicy(verify=verify, resolve=hosted.system_resolve, limits=hosted.Limits(), public_host=public_host)
 
 
 def _hostport(s: str) -> tuple[str, int]:
@@ -208,10 +367,15 @@ def main(argv=None) -> None:
     args = ap.parse_args(argv)
     lh, lp = _hostport(args.listen)
     uh, up = _hostport(args.upstream)
-    allowed = allowed_origins(lp, os.environ.get("GO2RTC_ALLOWED_ORIGINS"))
+    policy = None
+    if os.environ.get("GUARD_HOSTED") == "1":
+        policy = hosted_policy_from_env()
+        allowed = set(_hosted_module().HOSTED_ORIGINS)
+    else:
+        allowed = allowed_origins(lp, os.environ.get("GO2RTC_ALLOWED_ORIGINS"))
 
     async def run():
-        server = await serve(lh, lp, uh, up, allowed)
+        server = await serve(lh, lp, uh, up, allowed, hosted=policy)
         print(f"guard listening on {lh}:{lp} -> go2rtc {uh}:{up}; allowed origins: {', '.join(sorted(allowed))}", flush=True)
         async with server:
             await server.serve_forever()
