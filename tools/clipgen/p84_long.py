@@ -77,20 +77,29 @@ def veo_retry(vx, body: dict) -> bytes | None:
     return veo(vx, body) or veo(vx, body)
 
 
-def window(cur: Path, dest: Path) -> None:
-    """The last WINDOW_SEC of `cur`, re-encoded at 24 fps (Veo's extend input)."""
-    ff("-sseof", f"-{WINDOW_SEC}", "-i", cur, "-r", "24", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", dest)
+HQ = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "14", "-preset", "veryfast", "-r", "24"]
 
 
-def append_tail(cur: Path, ext: Path, input_sec: float, dest: Path, work: Path) -> None:
-    """cur + (ext minus its first input_sec seconds), re-encoded once into dest."""
-    new = work / "new_tail.mp4"
-    ff("-ss", f"{input_sec:.3f}", "-i", ext, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-r", "24", new)
-    has_a = all(_has_audio(p) for p in (cur, new))
-    fc = "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]" if has_a else "[0:v][1:v]concat=n=2:v=1:a=0[v]"
+def window(latest: Path, dest: Path) -> None:
+    """The last WINDOW_SEC of Veo's latest raw output, encoded once at high quality (the extend input).
+    Cut from the raw output, never from the joined clip, so no encode loss accumulates across extends."""
+    ff("-sseof", f"-{WINDOW_SEC}", "-i", latest, *HQ, "-c:a", "aac", dest)
+
+
+def new_tail(ext: Path, input_sec: float, dest: Path) -> None:
+    """The seconds Veo added: its output minus the input it was given."""
+    ff("-ss", f"{input_sec:.3f}", "-i", ext, *HQ, "-c:a", "aac", dest)
+
+
+def join(parts: list, dest: Path, work: Path) -> None:
+    """All parts in order, encoded once."""
+    n = len(parts)
+    has_a = all(_has_audio(p) for p in parts)
+    ins = [a for p in parts for a in ("-i", p)]
+    streams = "".join(f"[{i}:v]" + (f"[{i}:a]" if has_a else "") for i in range(n))
+    fc = f"{streams}concat=n={n}:v=1:a={1 if has_a else 0}[v]" + ("[a]" if has_a else "")
     maps = ["-map", "[v]"] + (["-map", "[a]"] if has_a else [])
-    ff("-i", cur, "-i", new, "-filter_complex", fc, *maps, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
-       "-preset", "veryfast", *(["-c:a", "aac"] if has_a else []), dest)
+    ff(*ins, "-filter_complex", fc, *maps, *HQ, *(["-c:a", "aac"] if has_a else []), dest)
 
 
 def _has_audio(p: Path) -> bool:
@@ -108,11 +117,12 @@ def build(scenario: str, variant: dict, target_sec: int, out_root: Path, vx, see
         data = veo_retry(vx, {"instances": [{"prompt": segs[0]}], "parameters": params(seed, True, True)})
         if not data:
             return None
-        cur = work / "cur0.mp4"
-        cur.write_bytes(data)
+        latest = work / "part0.mp4"
+        latest.write_bytes(data)
+        parts, total = [latest], duration(latest)
         for i in range(1, extends_for(target_sec) + 1):
             win = work / "win.mp4"
-            window(cur, win)
+            window(latest, win)
             body = {"instances": [{"prompt": segs[min(i, len(segs) - 1)],
                                    "video": {"bytesBase64Encoded": base64.b64encode(win.read_bytes()).decode(), "mimeType": "video/mp4"}}],
                     "parameters": params(seed, True, False)}
@@ -120,12 +130,15 @@ def build(scenario: str, variant: dict, target_sec: int, out_root: Path, vx, see
             if not data:
                 log(f"{scenario}/{variant['id']}: extend {i} failed; clip abandoned")
                 return None
-            ext = work / "ext.mp4"
-            ext.write_bytes(data)
-            nxt = work / f"cur{i}.mp4"
-            append_tail(cur, ext, duration(win), nxt, work)
-            cur = nxt
-            log(f"{scenario}/{variant['id']}: {duration(cur):.1f}s")
+            latest = work / f"ext{i}.mp4"
+            latest.write_bytes(data)
+            tail = work / f"part{i}.mp4"
+            new_tail(latest, duration(win), tail)
+            parts.append(tail)
+            total += duration(tail)
+            log(f"{scenario}/{variant['id']}: {total:.1f}s")
+        cur = work / "joined.mp4"
+        join(parts, cur, work)
         name = f"{variant['id']}-{seed}"
         if audio:
             fin = work / f"{name}.m4a"

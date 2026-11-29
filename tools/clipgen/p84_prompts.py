@@ -5,13 +5,15 @@ sets the normal scene from a fixed security-camera angle, the event starts by se
 Extend calls past the last segment repeat the last one (the event keeps going).
 """
 
-# "Security camera" makes Veo draw fake timestamps and static (gate, 2026-11-29): ask for a clean picture.
-STYLE = ("Real, unedited video from a fixed wide-angle camera mounted high on the wall, clean image with no on-screen "
-         "overlay, no date or time display, natural light, no camera movement, photorealistic.")
-SAME = "The same fixed wide-angle view, clean image with no on-screen overlay, no camera movement, photorealistic."
-NEGATIVE = ("text, captions, subtitles, watermark, logo, timestamp, date stamp, on-screen display, REC indicator, "
-            "static noise, scan lines, glitch, cartoon, CGI, animation, morphing, distorted faces, extra limbs, "
-            "camera movement, cuts, children")
+# Gate findings 2026-11-29: "security camera" alone draws fake timestamps, and "clean image / photorealistic" with
+# "noise" in the negative prompt gives an over-sharpened HDR look that every extend amplifies. P33's plain wording
+# ("fixed home camera footage ... realistic, ordinary") plus an overlay-only negative prompt looks real.
+STYLE = ("Fixed home camera footage from a high corner, wide angle, static camera, no camera movement, ordinary "
+         "consumer camera image quality, slightly soft, muted natural colours.")
+SAME = "The same fixed home camera view, static camera, ordinary slightly soft image, muted natural colours."
+NEGATIVE = ("text, captions, subtitles, on-screen display, HUD, recording indicator, timestamp, viewfinder overlay, "
+            "logos, brand names, watermark, signage, screens, children, blood, gore, oversharpened, HDR, "
+            "high contrast, saturated colours, cartoon, illustration")
 
 
 def _segments(setting: str, calm: str, start: str, grow: str, persist: str, always: str = "") -> list:

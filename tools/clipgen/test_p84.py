@@ -96,12 +96,17 @@ class Long(unittest.TestCase):
         self.assertEqual(lg.extends_for(8), 0)
         self.assertEqual(lg.extends_for(20), 2)
 
-    def test_append_only_new_tail(self):
-        cur = testsrc(self.tmp / "cur.mp4", 20)
+    def test_new_tail_is_only_the_added_seconds(self):
         ext = testsrc(self.tmp / "ext.mp4", 15)  # an 8 s input plus 7 s
+        dest = self.tmp / "tail.mp4"
+        lg.new_tail(ext, 8.0, dest)
+        self.assertAlmostEqual(lg.duration(dest), 7.0, delta=0.2)
+
+    def test_join_once(self):
+        parts = [testsrc(self.tmp / f"p{i}.mp4", s) for i, s in enumerate((8, 7, 7))]
         dest = self.tmp / "joined.mp4"
-        lg.append_tail(cur, ext, 8.0, dest, self.tmp)
-        self.assertAlmostEqual(lg.duration(dest), 27.0, delta=0.3)
+        lg.join(parts, dest, self.tmp)
+        self.assertAlmostEqual(lg.duration(dest), 22.0, delta=0.3)
 
     def test_build_reaches_target(self):
         vx = FakeVx(self.tmp)
