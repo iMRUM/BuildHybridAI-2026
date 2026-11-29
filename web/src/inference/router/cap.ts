@@ -120,6 +120,11 @@ export class CloudCaps {
     return true;
   }
 
+  /** P79: when this camera last sent a cloud-vision frame (this session); undefined if never. */
+  lastVisionAt(sourceId: string): number | undefined {
+    return this.lastVision.get(sourceId);
+  }
+
   /**
    * Why cloud vision is refused today (P58): paused, or a daily frame/call limit reached.
    * Null when only the per-camera interval held a frame back, which is not a stop.

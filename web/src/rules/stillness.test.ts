@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import { StillnessTracker } from "./stillness";
 
 describe("StillnessTracker", () => {
+  it("runStart is the first match of the run and clears on a no-match (P79)", () => {
+    const t = new StillnessTracker();
+    expect(t.runStart("camA")).toBeUndefined();
+    t.observe("camA", true, 5_000);
+    t.observe("camA", true, 15_000);
+    expect(t.runStart("camA")).toBe(5_000);
+    t.observe("camA", false, 20_000);
+    expect(t.runStart("camA")).toBeUndefined();
+  });
+
   it("is still once matches have run unbroken for the window", () => {
     const t = new StillnessTracker();
     for (const at of [0, 10_000, 20_000, 30_000]) t.observe("camA", true, at);

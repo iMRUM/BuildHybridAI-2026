@@ -25,7 +25,7 @@ import { cloudFramesFor, decide, toCloudVerdict, type Box, type CloudVerifier } 
 import { encodeBoxes } from "../../rules/boxCodec";
 import { AudioCoordinator } from "./audio";
 import { blobToBase64 as defaultBlobToBase64, framesFromBlobs } from "./blob";
-import { CloudCaps, cloudStop, STOP_REASON, VisionConsent, type CloudStop, type Consent, type KV } from "./cap";
+import { CloudCaps, cloudStop, STOP_REASON, VISION_INTERVAL_MS, VisionConsent, type CloudStop, type Consent, type KV } from "./cap";
 import type { ClipRecorder } from "./clipRecorder";
 import { VisualDecider, type VisualCandidate } from "./decisions";
 import { DEVICE_TIMEOUT_MS, TimeoutError, type FrameRunner, type NanoAvailability } from "./deviceModel";
@@ -138,7 +138,8 @@ export function createRouter(deps: RouterDeps): Router {
   const stats = new RouterStats(now, (fn, ms) => setTimer(fn, ms));
   const presence = new PresenceTracker(now());
   const cooldown = new CooldownGate();
-  const decider = new VisualDecider({ presence, stillness: new StillnessTracker(), cooldown });
+  const stillness = new StillnessTracker();
+  const decider = new VisualDecider({ presence, stillness, cooldown });
   const caps = new CloudCaps(deps.kv);
   const consentStore = new VisionConsent(deps.kv);
   const queue = new CheckQueue<Payload>(now);
@@ -166,6 +167,8 @@ export function createRouter(deps: RouterDeps): Router {
   let busy = false;
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let cloudRunning = 0;
+  /** P79: per camera, the forced check that lands when an open still run reaches its stillForSec. */
+  const stillTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** P79: cameras with a cloud-vision check in flight. */
   const visionInFlight = new Set<string>();
   const cloudWaiting: (() => Promise<void>)[] = [];
@@ -562,6 +565,7 @@ export function createRouter(deps: RouterDeps): Router {
     lastFrames.set(source.id, { personPresent: parsed.value.personPresent, answers: [...parsed.value.answers.values()], at: c.at });
 
     savePresence();
+    scheduleStillCheck(a, source, c.at, vision);
     if (out.anyMatch) {
       a.pipeline.boost();
       // P79: a match held only by its cooldown (an event already open) earns no queue priority.
@@ -579,6 +583,34 @@ export function createRouter(deps: RouterDeps): Router {
       return (parsed.value.boxes ?? []).filter((b) => b.kind === "person" || (b.ruleId !== undefined && ids.includes(b.ruleId)));
     };
     for (const cand of out.candidates) void write(cand, source, c, recent, vision, boxesFor(cand.rule.id));
+  }
+
+  function clearStillTimer(id: string): void {
+    const t = stillTimers.get(id);
+    if (t !== undefined) clearTimer(t);
+    stillTimers.delete(id);
+  }
+
+  /**
+   * P79: while a still run is open, ask the camera for a frame when stillForSec is up instead of
+   * waiting for the next heartbeat (20-30 s later), so a fall fires inside a short hold. In cloud
+   * vision it also waits out the camera's spacing, so the frame is never refused.
+   */
+  function scheduleStillCheck(a: Attached, source: Source, at: number, vision: boolean): void {
+    clearStillTimer(source.id);
+    const start = stillness.runStart(source.id);
+    let stillSec: number | undefined;
+    for (const r of rulesForSource(rules, source))
+      if (r.enabled && r.modality === "visual" && r.kind === "builtin" && r.stillForSec !== undefined) stillSec = r.stillForSec;
+    if (stillSec === undefined || start === undefined || stillness.isStill(source.id, at, stillSec)) return;
+    const spacing = vision ? (caps.lastVisionAt(source.id) ?? 0) + VISION_INTERVAL_MS : 0;
+    const due = Math.max(start + stillSec * 1000, spacing);
+    const timer = setTimer(() => {
+      stillTimers.delete(source.id);
+      if (stopped || attached.get(source.id)?.a !== a) return;
+      void a.pipeline.forceHeartbeat?.().catch(() => {});
+    }, Math.max(0, due - now()));
+    stillTimers.set(source.id, timer);
   }
 
   function savePresence(): void {
@@ -714,6 +746,7 @@ export function createRouter(deps: RouterDeps): Router {
       deps.clips?.stop();
       for (const { offs } of attached.values()) offs.forEach((o) => o());
       attached.clear();
+      for (const id of [...stillTimers.keys()]) clearStillTimer(id);
       queue.clear();
       sceneWaiting?.go(false);
       sceneWaiting = null;
@@ -742,6 +775,7 @@ export function createRouter(deps: RouterDeps): Router {
         offs.forEach((o) => o());
         if (attached.get(id)?.offs === offs) {
           attached.delete(id);
+          clearStillTimer(id);
           newest.delete(id);
           scenes.delete(id);
           boxSources.delete(id);

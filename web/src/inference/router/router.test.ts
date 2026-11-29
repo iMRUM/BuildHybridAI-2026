@@ -24,6 +24,7 @@ type Handlers = { [K in "frame-candidate" | "audio-event"]?: ((e: never) => void
 function fakePipeline() {
   const handlers: Handlers = {};
   const boost = vi.fn();
+  const force = vi.fn(async () => {});
   const p = {
     on(type: "frame-candidate" | "audio-event", cb: (e: never) => void) {
       (handlers[type] ??= []).push(cb);
@@ -32,10 +33,11 @@ function fakePipeline() {
       };
     },
     boost,
+    forceHeartbeat: force,
   } as unknown as Pipeline;
   const emit = (type: "frame-candidate" | "audio-event", e: unknown) =>
     handlers[type]?.forEach((cb) => cb(e as never));
-  return { p, boost, emit };
+  return { p, boost, force, emit };
 }
 
 function fakeSource(id: string, room = "Kitchen", modalities: ("video" | "audio")[] = ["video"]): LiveSource {
@@ -822,6 +824,95 @@ describe("createRouter: fair queue (P79)", () => {
     expect(t.events.map((e) => e.ruleId)).toEqual(["unattended-fire"]);
     // Hall was never served, but fire's new event outranks the least-recently-served tie-break.
     expect(order).toEqual(["fire", "hall"]);
+  });
+});
+
+describe("createRouter: timed still check (P79)", () => {
+  const fall = (match: boolean) =>
+    JSON.stringify({
+      peopleVisible: 1,
+      answers: [
+        { q: 1, match: false, confidence: 0.02, note: "" },
+        { q: 2, match, confidence: match ? 0.9 : 0.02, note: match ? "person on the floor" : "" },
+        { q: 3, match: false, confidence: 0.01, note: "" },
+      ],
+    });
+
+  async function started(avail: NanoAvailability = "available") {
+    const t = setup({ avail });
+    await t.router.start();
+    if (avail !== "available") t.router.consent.give();
+    t.attach();
+    t.setReply(fall(true));
+    return t;
+  }
+
+  it("an open still run gets a forced check when its 30 s are up, and the fall fires then", async () => {
+    const t = await started();
+    const T = t.getNow();
+    t.pipe.emit("frame-candidate", candidate("cam1", T));
+    await t.flush();
+    await t.advance(T + 29_999);
+    expect(t.pipe.force).not.toHaveBeenCalled();
+    await t.advance(T + 30_000);
+    expect(t.pipe.force).toHaveBeenCalledTimes(1);
+    t.pipe.emit("frame-candidate", candidate("cam1", T + 30_000));
+    await t.flush();
+    expect(t.events.map((e) => e.ruleId)).toEqual(["person-fallen"]);
+    await t.advance(T + 120_000);
+    expect(t.pipe.force).toHaveBeenCalledTimes(1); // the run fired: no more forced checks
+  });
+
+  it("no forced check after the run resets", async () => {
+    const t = await started();
+    const T = t.getNow();
+    t.pipe.emit("frame-candidate", candidate("cam1", T));
+    await t.flush();
+    t.setReply(fall(false));
+    t.setNow(T + 10_000);
+    t.pipe.emit("frame-candidate", candidate("cam1", T + 10_000));
+    await t.flush();
+    await t.advance(T + 60_000);
+    expect(t.pipe.force).not.toHaveBeenCalled();
+  });
+
+  it("no forced check after detach", async () => {
+    const t = await started();
+    const T = t.getNow();
+    const off = t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", T));
+    await t.flush();
+    off();
+    await t.advance(T + 60_000);
+    expect(t.pipe.force).not.toHaveBeenCalled();
+  });
+
+  it("no forced check after stop", async () => {
+    const t = await started();
+    const T = t.getNow();
+    t.pipe.emit("frame-candidate", candidate("cam1", T));
+    await t.flush();
+    t.router.stop();
+    await t.advance(T + 60_000);
+    expect(t.pipe.force).not.toHaveBeenCalled();
+  });
+
+  it("in cloud vision the forced check waits for the camera's spacing", async () => {
+    const t = await started("unavailable");
+    const T = t.getNow();
+    t.pipe.emit("frame-candidate", candidate("cam1", T));
+    await t.flush();
+    t.setNow(T + 25_000);
+    t.pipe.emit("frame-candidate", candidate("cam1", T + 25_000));
+    await t.flush();
+    await t.advance(T + 34_999);
+    expect(t.pipe.force).not.toHaveBeenCalled();
+    await t.advance(T + 35_000);
+    expect(t.pipe.force).toHaveBeenCalledTimes(1);
+    t.pipe.emit("frame-candidate", candidate("cam1", T + 35_000));
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(3);
+    expect(t.events.map((e) => e.ruleId)).toEqual(["person-fallen"]);
   });
 });
 

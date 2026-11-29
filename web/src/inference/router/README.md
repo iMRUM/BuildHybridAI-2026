@@ -26,8 +26,8 @@ for (const s of sources) router.attach({ source: s, pipeline: await startPipelin
 ## How a frame is handled
 
 1. Every enabled visual rule on the camera becomes one numbered question; both fire rules share one (`FIRE_DETECT`). `personPresent` is asked once. Prompt and schema: `devicePrompt.ts` (`DEVICE_PROMPT_VERSION`).
-2. Queue (`queue.ts`): one pending frame per camera (the newest), motion before heartbeat, cameras with a match in the last 2 min first, frames older than 12 s dropped. One Nano check at a time, 30 s timeout. Cloud calls run 2 at a time.
-3. Decisions (`decisions.ts`): presence first (this frame counts), fire → unattended / attended by room presence, person-fallen needs 30 s of unbroken matches (reset after a 60 s gap), then the cooldown. A match boosts the camera's heartbeat.
+2. Queue (`queue.ts`): one pending frame per camera (the newest), motion before heartbeat, cameras with a match in the last 2 min first, then the camera served longest ago (P79), frames older than 12 s dropped. A match held only by its rule's cooldown (an event already open) earns no priority, so a busy fire camera cannot starve the others. One Nano check at a time, 30 s timeout. Cloud calls run 2 at a time.
+3. Decisions (`decisions.ts`): presence first (this frame counts), fire → unattended / attended by room presence, person-fallen needs 30 s of unbroken matches (reset after a 60 s gap), then the cooldown. A match boosts the camera's heartbeat. While a still run is open, the router asks the camera for a frame (`forceHeartbeat`) when its 30 s are up, so the fall fires without waiting for the next heartbeat (P79).
 4. `confirmInCloud` rules: event `pending` → P06 `verifyVisual` with the camera's recent frames → `confirmed` / `dismissed` (false alarm avoided). If the cloud can't answer, or the daily cap is reached, the event is confirmed on the device result (fail open). Other rules: event `confirmed` at once.
 
 ## Audio
@@ -36,7 +36,7 @@ One `classifyAudio` call per sound with every active audio rule on that mic. A s
 
 ## Without Nano
 
-Visual checks pause and the banner says so. Cloud vision runs only after the user allows it (stored per hub browser, `hearthguard.cloudVision`), at most 1 frame per 10 s per camera and 300 frames a day. All cloud calls are capped at 500 a day per hub (`hearthguard.cloudCaps`). Cloud vision matches are written `confirmed` with `device: null`, without a second confirmation. When Nano becomes available, consent is cleared and checks go back on-device. Test it with `?nano=off` in the URL.
+Visual checks pause and the banner says so. Cloud vision runs only after the user allows it (stored per hub browser, `hearthguard.cloudVision`), at most 1 frame per 10 s per camera and 300 frames a day. Cloud-vision checks do not wait for the Nano slot: one per camera at a time, up to `VISION_CONCURRENCY` (4) at once (P79). All cloud calls are capped at 500 a day per hub (`hearthguard.cloudCaps`). Cloud vision matches are written `confirmed` with `device: null`, without a second confirmation. When Nano becomes available, consent is cleared and checks go back on-device. Test it with `?nano=off` in the URL.
 
 ## Limits
 
