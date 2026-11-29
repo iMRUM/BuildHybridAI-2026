@@ -1,4 +1,5 @@
-// Gemini TTS returns raw PCM (24 kHz, mono, 16-bit LE). Web Audio decodes WAV, so wrap it.
+// Gemini 3.8 TTS returns a WAV file; older TTS models (and audio/l16 replies) return raw PCM
+// (24 kHz, mono, 16-bit LE). Web Audio decodes WAV, so raw PCM gets wrapped.
 
 export const TTS_SAMPLE_RATE = 24_000;
 
