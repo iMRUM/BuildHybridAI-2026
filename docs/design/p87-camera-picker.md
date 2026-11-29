@@ -18,6 +18,21 @@ Spec: `docs/superpowers/specs/2026-11-29-p87-demo-camera-picker-design.md`. Code
 - Motion: transform and opacity only (brief §5, enforced by `hubCss.test.ts`), 150–200 ms, none under reduced motion.
 - The empty demo hub's action is now a "Pick demo cameras" link, and "Restart the demo" opens the picker for the fresh guest.
 
-## Critique
+## Critique (Impeccable, 2026-11-29)
 
-Recorded after the Impeccable critique pass (Task 6).
+Method: dual-agent (A: design review, B: detector + browser measurements), on the local build (emulators) at 1440x900 and 390x844.
+
+- **Heuristics (A): 27/40** (status 3, real world 3, control 2, consistency 2, error prevention 3, recognition 3, efficiency 3, aesthetic 2, recovery 3, help 3). Specificity: authored for Hearthguard (Literata, lamplight selection, meaning-coloured tags, drawn sound art, the contrast pairs); the 4-column grid with a sticky bar is the stock part.
+- **Detector (B):** 0 findings in `DemoCameraPicker.tsx`, `HubScreen.tsx` and `demo.css`. The URL scans could not reach the picker without a guest session (they scanned sign-in instead). Browser measurements: text contrast 7.1:1 or better on every card text; all targets at least 44 px; focus ring on all 14 cards; off-screen card videos do not play.
+
+Fixed in this pass:
+- **P1: the phone scrolled sideways 4 px.** The sticky bar's negative margin was dropped (scroll width now 375 in a 390 viewport).
+- **P1: the sticky bar took about 25% of a phone screen and let card text show through.** The bar is now solid `--bg`, and on the phone the links and Start share one row with the note above (120 px).
+- **P2: the tags did not lead with where the check runs.** Every tag now starts with "Cloud-checked" (blue) or "On-device" (teal): audio cards read "Cloud-checked · audio"; the den "Cloud-checked · softer alert"; lab, classroom and hillside "On-device · custom rule"; calm cards "Should stay quiet · cloud-checked".
+- **P2: "Change cameras" had no way out.** It now offers "Back to the hub" without applying anything.
+- **Minor: the pair caption was repeated word for word, and the unselected check ring was faint over bright clips.** Each caption now names its rule ("Creek flooding: one rule, two scenes…"), and the ring has a darker backing.
+
+Kept, with reasons:
+- **All cards play,** not only the selected ones (the critique's P2). The owner asked for running cards, and Chrome pauses off-screen muted videos, as B measured.
+- **The default stays the four home cameras.** The owner approved it. The critique suggests adding one contrast pair; that is an owner question.
+- **Not changed:** the burned-in "CAM 01 · SHORELINE" text in one waves clip (it is in the source clip), the 14 Tab stops before the bar, and the "Science & outdoors" name.

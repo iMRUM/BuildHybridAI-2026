@@ -122,6 +122,25 @@ describe("DemoCameraPicker (P87)", () => {
     }
   });
 
+  it("critique: changing cameras offers a way back to the hub without applying", async () => {
+    const apply = vi.fn();
+    show({ current: async () => ["demo-living"], apply, go: vi.fn(), fetchFn: noFetch });
+    expect(await screen.findByRole("link", { name: "Back to the hub" })).toHaveAttribute("href", "/hub");
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("critique: a new demo has no back link", async () => {
+    show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
+    await screen.findByRole("button", { name: "Start with 4 cameras" });
+    expect(screen.queryByRole("link", { name: "Back to the hub" })).toBeNull();
+  });
+
+  it("critique: each contrast pair's caption names its own rule", async () => {
+    show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
+    expect(await screen.findByText(/^Creek flooding: one rule, two scenes/)).toBeInTheDocument();
+    expect(screen.getByText(/^Dangerous waves: one rule, two scenes/)).toBeInTheDocument();
+  });
+
   it("sends a signed-in (non-guest) user back to the start", async () => {
     show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch }, { uid: "u1", isAnonymous: false });
     expect(screen.queryByRole("button", { name: /cameras/ })).toBeNull();

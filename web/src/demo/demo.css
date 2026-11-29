@@ -13,6 +13,7 @@
 .demo-picker-head { display: flex; flex-direction: column; gap: var(--s2); max-width: 46rem; }
 .demo-picker-head h1 { margin: var(--s2) 0 0; font-family: var(--font-serif); font-size: var(--t-xl); line-height: 1.15; text-wrap: balance; }
 .demo-picker-head p { margin: 0; max-width: 60ch; }
+.demo-picker-back { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; color: var(--fg); text-underline-offset: 0.2em; }
 
 .demo-group { display: flex; flex-direction: column; gap: var(--s3); }
 .demo-group h2 { margin: 0; font-family: var(--font-serif); font-size: var(--t-lg); font-weight: 600; }
@@ -42,7 +43,7 @@
 .demo-card-pending { color: var(--muted); font-size: var(--t-sm); padding: var(--s3); text-align: center; }
 .demo-card-check {
   position: absolute; top: var(--s2); right: var(--s2); width: 1.6rem; height: 1.6rem; border-radius: var(--r-pill);
-  display: grid; place-items: center; border: 1.5px solid rgb(243 231 211 / 0.7); background: rgb(27 21 16 / 0.55); color: transparent;
+  display: grid; place-items: center; border: 1.5px solid rgb(243 231 211 / 0.9); background: rgb(27 21 16 / 0.78); color: transparent;
 }
 .demo-card[aria-pressed="true"] .demo-card-check { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 
@@ -55,8 +56,8 @@
 
 /* The action bar stays in reach while the judge scrolls the groups. */
 .demo-picker-bar {
-  position: sticky; bottom: 0; z-index: 2; margin-inline: calc(-1 * var(--s4)); padding: var(--s3) var(--s4) var(--s4);
-  background: color-mix(in srgb, var(--bg) 94%, transparent); border-top: 1px solid var(--line);
+  position: sticky; bottom: 0; z-index: 2; padding: var(--s3) 0 var(--s4);
+  background: var(--bg); border-top: 1px solid var(--line);
   box-shadow: 0 -10px 24px rgb(0 0 0 / 0.28);
 }
 .demo-picker-bar-inner { display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
@@ -73,8 +74,12 @@
 @media (max-width: 30rem) {
   .demo-picker { gap: var(--s5); }
   .demo-grid, .demo-pair { gap: var(--s3); }
-  .demo-picker-start { width: 100%; margin-left: 0; }
-  .demo-picker-note { flex-basis: 100%; order: 3; }
+  /* One row on a phone: the quick links left, Start right; the note (when shown) sits above them. */
+  .demo-picker-bar { padding: var(--s2) 0 var(--s3); }
+  .demo-picker-bar-inner { gap: var(--s2) var(--s3); }
+  .demo-picker-note { flex-basis: 100%; order: -1; font-size: 0.8125rem; }
+  .demo-picker-note:empty { display: none; }
+  .demo-picker-start { padding-inline: var(--s4); }
 }
 @media (prefers-reduced-motion: reduce) {
   .demo-card, .demo-card-poster video { transition: none; }

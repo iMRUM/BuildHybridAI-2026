@@ -2,7 +2,7 @@
 // cameras and their rules are seeded (seed.ts), so nothing they did not pick runs hidden. "Change cameras" in
 // a demo hub comes back here with the current selection. Design: docs/design/p87-camera-picker.md.
 import { useEffect, useRef, useState } from "react";
-import { Navigate } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { db } from "../firebase/app";
 import { Loading } from "../ui/shell/states";
@@ -89,6 +89,11 @@ function Picker({
         <p className="muted">
           Each camera plays generated clips with its rule already set up. Pick a few to start; you can change them from the hub.
         </p>
+        {changing && (
+          <Link to="/hub" className="demo-picker-back">
+            Back to the hub
+          </Link>
+        )}
       </header>
 
       {DEMO_GROUPS.map((g) => {
@@ -102,7 +107,9 @@ function Picker({
               {pairs.map((item) =>
                 Array.isArray(item) ? (
                   <div key={item[0].id} className="demo-pair">
-                    <p className="demo-pair-caption muted small">Same rule, two scenes: one should alert, one should stay quiet.</p>
+                    <p className="demo-pair-caption muted small">
+                      {item[0].title}: one rule, two scenes. One should alert, one should stay quiet.
+                    </p>
                     {item.map((s) => (
                       <CameraCard key={s.id} source={s} on={selected.has(s.id)} toggle={toggle} />
                     ))}
@@ -192,6 +199,7 @@ function CameraCard({ source: s, on, toggle }: { source: DemoSource; on: boolean
 
 /** Teal = decided on this laptop, blue = cloud (brief §1); everything else stays muted. */
 function tagTone(part: string): string {
+  if (/stay quiet/i.test(part)) return "tone-muted";
   if (/on-device/i.test(part)) return "tone-device";
   if (/cloud/i.test(part)) return "tone-cloud";
   return "tone-muted";

@@ -75,6 +75,13 @@ describe("demo catalogue (P87)", () => {
     expect(DEMO_RULE_GROUPS.chainsaw.input).toMatchObject({ detect: "A chainsaw is running in the forest", modality: "audio" });
   });
 
+  it("critique: every tag leads with where the check runs (teal on-device, blue cloud)", () => {
+    for (const id of ["demo-nursery", "demo-smoke", "demo-chainsaw"]) expect(byId(id).tag).toMatch(/^Cloud-checked · audio/);
+    for (const id of ["demo-lab", "demo-classroom", "demo-hillside", "demo-counter"]) expect(byId(id).tag).toBe("On-device · custom rule");
+    expect(byId("demo-den").tag).toMatch(/^Cloud-checked/);
+    for (const id of ["demo-creek-calm", "demo-waves-calm"]) expect(byId(id).tag).toBe("Should stay quiet · cloud-checked");
+  });
+
   it("puts every camera in its own room, so presence in one clip never makes another room attended", () => {
     const rooms = DEMO_SOURCES.map((s) => s.room);
     expect(new Set(rooms).size).toBe(rooms.length);
