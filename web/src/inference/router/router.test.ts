@@ -536,7 +536,8 @@ describe("createRouter: without Nano", () => {
     const s = t.router.stats.snapshot();
     expect(s.device.checks).toBe(0);
     expect(s.cloud.vision).toBe(2);
-    expect(s.cloud.capped).toBe(1);
+    expect(s.cloud.capped).toBe(0);
+    expect(s.cloud.spaced).toBe(1);
     expect(s.framesUploaded.vision).toBe(1);
     // P58: waiting out the 10 s interval is not a stop, so it carries no stop reason.
     expect(s.log.find((d) => d.outcome === "capped")?.reason).toBeUndefined();
