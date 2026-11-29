@@ -1154,3 +1154,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:** redeploy hosting from master after P88 (and P83) merge; `f84cbc8` (Generate clears the Surprise card) is not live yet.
 - **Deferred minors (final review):** a failure after a card rewrites the card's "When …" with the new sentence; Add on the Surprise card discards a typed sentence without asking; Generate can lose focus if the box is cleared while drafting; a Surprise card keeps an old Add error when the same single rule is shown again.
 - **For P19:** Rules → + New rule: type or press Surprise me, then Generate (Ctrl+Enter works); the draft card shows where it runs and what happens.
+
+## 2026-11-29: P79 Fall is not starved by a busy fire camera (done)
+
+- **What changed:** the router's check queue is fair (a camera whose matches only hit its cooldown gets no priority and its motion ranks as a heartbeat; least recently served first), cloud vision runs in its own lane (one per camera, 4 at once), and an open fall still run gets a forced check when its 30 s are up. Cost unchanged (10 s per camera, daily caps).
+- **Verified:** web suite 2284 passed + 1 expected fail; hosted preview channel, fresh profile without Nano: Person fallen 38 s after consent with both fire cameras matching (was about 5 min). `docs/evidence/p79/`.
+- **Blockers:** none. P79 is not live until master is redeployed after it merges.
+- **For P38/P19:** with the default home cameras, after "Allow cloud checks": fires at ~4 s, cat ~10 s, fall ~40 s; they repeat every ~2 min (120 s cooldowns).
+- **Hosting previews:** a preview channel needs its domain on the App Check reCAPTCHA key (`hearthguard`) for anything to work, and Storage CORS blocks P84's manifest from a preview origin.
+- **Deferred minors (final review, not queued):** a mode that flips and back within one vision call lets the old answer decide; a check that ends after detach leaves a guarded still timer up to 30 s; a refused forced heartbeat delays the next normal one ~20 s; a timed-out cloud call is not cancelled (briefly more than 4 open); several still rules on one camera use the last one's stillForSec.
+- **Owner owes:** redeploy hosting from master after P79 merges.

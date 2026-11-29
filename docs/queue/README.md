@@ -141,7 +141,7 @@ short label for grouping.
 | P54 | [Phone sign-in when Chrome holds another Google account](items/P54-phone-sign-in-when-chrome-holds-another.md) | done |  | web/src/auth, web/src/ui/hub, functions/, hosted:firebase | D |
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | done | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P78 | [UX/UI review, one screen at a time (close all issues before the demo)](items/P78-ux-ui-review-one-screen-at-a-time.md) | done |  | web/src/ui, web/src/styles.css | D |
-| P79 | [Fall is not starved by a busy fire camera](items/P79-fall-is-not-starved-by-a-busy-fire-came.md) | todo |  | web/src/inference/router, hosted:firebase | D |
+| P79 | [Fall is not starved by a busy fire camera](items/P79-fall-is-not-starved-by-a-busy-fire-came.md) | done |  | web/src/inference/router, hosted:firebase | D |
 | P80 | [Details panel does not call spacing a cloud limit](items/P80-details-panel-does-not-call-spacing-a-cl.md) | todo |  | web/src/ui/hub, web/src/inference/router | D |
 | P81 | [Guest hub skips phone-pairing servers](items/P81-guest-hub-skips-phone-pairing-servers.md) | todo |  | web/src/sources/webrtc, web/src/ui/hub | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
