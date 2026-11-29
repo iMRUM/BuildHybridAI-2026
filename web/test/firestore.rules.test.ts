@@ -340,6 +340,14 @@ describe("rules", () => {
     await assertFails(getDocs(collection(mallory(), "households/alice/rules")));
   });
 
+  it("accepts an optional short label of at most 24 characters (P91)", async () => {
+    const ref = doc(alice(), "households/alice/rules/cat1");
+    await assertSucceeds(setDoc(ref, customRule({ label: "Cat on counter" })));
+    await assertSucceeds(updateDoc(ref, { label: "Cat on the counter", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { label: "x".repeat(25), updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(alice(), "households/alice/rules/cat2"), customRule({ label: "" })));
+  });
+
   it("accepts a speak action", async () => {
     const ref = doc(alice(), "households/alice/rules/cat1");
     await assertSucceeds(setDoc(ref, customRule({ actions: [{ type: "speak", text: "Off the counter!", on: "detecting" }] })));

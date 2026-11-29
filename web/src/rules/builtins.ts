@@ -22,6 +22,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "unattended-fire",
     name: "Unattended fire",
+    label: "Unattended fire",
     modality: "visual",
     detect: FIRE_DETECT,
     detectGroup: "fire",
@@ -35,6 +36,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "fire-attended",
     name: "Fire or smoke (people present)",
+    label: "Fire, people present",
     modality: "visual",
     detect: FIRE_DETECT,
     detectGroup: "fire",
@@ -48,6 +50,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "person-fallen",
     name: "Person fallen",
+    label: "Person fallen",
     modality: "visual",
     detect:
       "A person lying on the floor or ground, or collapsed or slumped in an unusual position. " +
@@ -62,6 +65,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "stove-left-on",
     name: "Stove left on",
+    label: "Stove left on",
     modality: "visual",
     detect:
       "A cooking hob that is visibly switched on right now. Say yes only if you can see at least one of these: " +
@@ -82,6 +86,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "smoke-alarm",
     name: "Smoke alarm beeping",
+    label: "Smoke alarm",
     modality: "audio",
     detect:
       "A smoke or carbon-monoxide alarm sounding: a loud, repeating, high-pitched beep or chirp pattern " +
@@ -95,6 +100,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "baby-crying",
     name: "Baby crying",
+    label: "Baby crying",
     modality: "audio",
     detect: "A baby or young child crying, wailing or screaming.",
     severity: "warning",
@@ -106,6 +112,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "glass-breaking",
     name: "Glass breaking or loud crash",
+    label: "Glass breaking",
     modality: "audio",
     detect: "Glass shattering, or a sudden loud crash of something heavy falling or breaking.",
     severity: "warning",
@@ -117,6 +124,7 @@ export const BUILTINS: readonly BuiltinRule[] = [
     ...base,
     id: "call-for-help",
     name: "Someone calling for help",
+    label: "Call for help",
     modality: "audio",
     detect:
       "A person calling for help: shouting 'help', screaming in distress, or calling out urgently as if hurt or in danger.",

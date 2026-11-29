@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -31,6 +32,7 @@ const ruleRef = (db: Firestore, hid: string, id: string) => doc(db, `households/
 
 const CUSTOM_FIELDS = [
   "name",
+  "label",
   "modality",
   "detect",
   "sources",
@@ -44,6 +46,8 @@ const CUSTOM_FIELDS = [
 function pickCustom(d: Record<string, unknown>): CustomRuleInput {
   const out: Record<string, unknown> = {};
   for (const k of CUSTOM_FIELDS) out[k] = d[k];
+  // P91: the short label is optional; a blank or absent one is no key at all (old docs, old clients).
+  if (typeof out.label !== "string" || !out.label.trim()) delete out.label;
   return out as CustomRuleInput;
 }
 
@@ -98,11 +102,12 @@ export async function setBuiltinOverride(
 
 /** Creates a custom rule; with `id` (the demo's fixed rule) at that id, else at a new one. */
 export async function createCustomRule(db: Firestore, hid: string, input: CustomRuleInput, id?: string): Promise<string> {
-  const errs = validateCustomRule(input);
+  const picked = pickCustom(input as unknown as Record<string, unknown>);
+  const errs = validateCustomRule(picked);
   if (errs.length) throw new Error(errs.join("; "));
   const data = {
     kind: "custom",
-    ...pickCustom(input as unknown as Record<string, unknown>),
+    ...picked,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -126,9 +131,12 @@ export async function updateCustomRule(
   if (!snap.exists() || snap.data().kind !== "custom") throw new Error(`no custom rule ${id}`);
   const fields: Record<string, unknown> = {};
   for (const k of CUSTOM_FIELDS) if (patch[k] !== undefined) fields[k] = patch[k];
-  const errs = validateCustomRule({ ...pickCustom(snap.data()), ...fields });
+  // P91: a blank label clears it, so the card falls back to the name.
+  const clearLabel = typeof fields.label === "string" && !fields.label.trim();
+  if (clearLabel) delete fields.label;
+  const errs = validateCustomRule(pickCustom({ ...snap.data(), ...fields, ...(clearLabel && { label: undefined }) }));
   if (errs.length) throw new Error(errs.join("; "));
-  await updateDoc(ruleRef(db, hid, id), { ...fields, updatedAt: serverTimestamp() });
+  await updateDoc(ruleRef(db, hid, id), { ...fields, ...(clearLabel && { label: deleteField() }), updatedAt: serverTimestamp() });
 }
 
 export async function deleteCustomRule(db: Firestore, hid: string, id: string): Promise<void> {

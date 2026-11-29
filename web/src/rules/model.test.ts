@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roomKey, validateActions, validateCustomRule } from "./model";
+import { MAX_LABEL, roomKey, ruleLabel, validateActions, validateCustomRule } from "./model";
 
 describe("roomKey", () => {
   it("trims, lowercases and joins words with dashes", () => {
@@ -89,5 +89,25 @@ describe("validateCustomRule", () => {
 
   it("rejects a non-object", () => {
     expect(validateCustomRule(null).length).toBeGreaterThan(0);
+  });
+});
+
+describe("short label (P91)", () => {
+  it("is optional and at most MAX_LABEL characters", () => {
+    expect(MAX_LABEL).toBe(24);
+    expect(validateCustomRule({ ...cat, label: "Cat on counter" })).toEqual([]);
+    expect(validateCustomRule(cat)).toEqual([]);
+    const long = validateCustomRule({ ...cat, label: "x".repeat(25) });
+    expect(long).toHaveLength(1);
+    expect(long[0].startsWith("label")).toBe(true);
+    expect(validateCustomRule({ ...cat, label: "  " })[0]?.startsWith("label")).toBe(true);
+  });
+
+  it("ruleLabel prefers the label, else the name cut to 24 with an ellipsis", () => {
+    expect(ruleLabel({ name: "X", label: "Cat on counter" })).toBe("Cat on counter");
+    expect(ruleLabel({ name: "Baby crying" })).toBe("Baby crying");
+    expect(ruleLabel({ name: "Cat on the kitchen counter" })).toBe("Cat on the kitchen coun…");
+    expect(ruleLabel({ name: "Cat on the kitchen counter" })).toHaveLength(24);
+    expect(ruleLabel({ name: "X", label: "  " })).toBe("X");
   });
 });

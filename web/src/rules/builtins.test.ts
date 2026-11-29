@@ -8,6 +8,21 @@ const byId = (id: string) => {
   return r;
 };
 
+describe("built-in short labels (P91)", () => {
+  it("each built-in has its hand-written label", () => {
+    expect(Object.fromEntries(BUILTINS.map((b) => [b.id, b.label]))).toEqual({
+      "unattended-fire": "Unattended fire",
+      "fire-attended": "Fire, people present",
+      "person-fallen": "Person fallen",
+      "stove-left-on": "Stove left on",
+      "smoke-alarm": "Smoke alarm",
+      "baby-crying": "Baby crying",
+      "glass-breaking": "Glass breaking",
+      "call-for-help": "Call for help",
+    });
+  });
+});
+
 describe("built-in rules", () => {
   it("are the 8 rules from the spec, in order", () => {
     expect(BUILTIN_IDS).toEqual([

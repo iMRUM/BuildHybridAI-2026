@@ -85,6 +85,18 @@ describe("rules repository (emulators)", () => {
     ).rejects.toThrow(/actions/);
   });
 
+  it("stores, changes and clears a custom rule's short label (P91)", async () => {
+    const plain = await createCustomRule(db, hid, cat);
+    expect((await listRules(db, hid)).find((x) => x.id === plain)?.label).toBeUndefined();
+
+    const id = await createCustomRule(db, hid, { ...cat, label: "Cat on counter" });
+    expect((await listRules(db, hid)).find((x) => x.id === id)?.label).toBe("Cat on counter");
+    await updateCustomRule(db, hid, id, { label: "Counter cat" });
+    expect((await listRules(db, hid)).find((x) => x.id === id)?.label).toBe("Counter cat");
+    await updateCustomRule(db, hid, id, { label: "" });
+    expect((await listRules(db, hid)).find((x) => x.id === id)?.label).toBeUndefined();
+  });
+
   it("creates, edits and deletes a custom rule", async () => {
     const id = await createCustomRule(db, hid, cat);
     let r = (await listRules(db, hid)).find((x) => x.id === id);

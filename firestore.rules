@@ -254,9 +254,10 @@ service cloud.firestore {
       let fields = ["kind", "name", "modality", "detect", "sources", "severity", "actions",
                     "cooldownSec", "confirmInCloud", "enabled", "createdAt", "updatedAt"];
       return !(ruleId in builtinIds())
-        && d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && d.keys().hasAll(fields) && d.keys().hasOnly(fields.concat(["label"]))
         && d.kind == "custom"
         && isLabel(d.name, 60)
+        && (!("label" in d) || isLabel(d.label, 24))
         && d.modality in ["visual", "audio"]
         && isLabel(d.detect, 300)
         && isValidSourceSelector(d.sources)
