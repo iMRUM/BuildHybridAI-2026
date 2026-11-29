@@ -239,7 +239,7 @@ WEB = "https://hearthguard-2026.web.app"
 
 
 async def fake_verify(token):
-    users = {"good": "uid1", "good2": "uid2"}
+    users = {"good": "uid1", "good2": "uid2", "good3": "uid3", "good4": "uid4"}
     if token not in users:
         raise hosted.Refused("unauthenticated")
     return users[token]
@@ -355,6 +355,23 @@ class HostedGuardTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.limits.open_count(), 1)
         w2.close()
         w1.close()
+
+    async def test_per_ip_cap_uses_caddys_client_address(self):
+        def head(token, ip):
+            return ws_head(f"src={SRC}&token={token}").replace(b"\r\n\r\n", f"\r\nX-Forwarded-For: {ip}\r\n\r\n".encode(), 1)
+
+        conns = []
+        for t in ["good", "good2", "good3"]:
+            r, w = await self.send(head(t, "203.0.113.7"), until_close=False)
+            self.assertTrue((await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 5)).startswith(b"HTTP/1.1 101"))
+            conns.append(w)
+        res = await self.send(head("good4", "203.0.113.7"))
+        self.assertIn(b"hg:busy", res)
+        r, w = await self.send(head("good4", "198.51.100.1"), until_close=False)
+        self.assertTrue((await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 5)).startswith(b"HTTP/1.1 101"))
+        conns.append(w)
+        for w in conns:
+            w.close()
 
     def test_ws_error_frame(self):
         f = guard.ws_error_frame("busy")

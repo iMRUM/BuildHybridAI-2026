@@ -85,8 +85,14 @@ PrivateTmp=true
 WantedBy=multi-user.target
 EOF
 
-# No `log` directive: Caddy writes no access log, so stream URLs and tokens are not recorded.
+# No `log` directive: Caddy writes no access log. Its HTTP error log is excluded too, since an
+# error entry (say, a 502 while the guard restarts) carries the request URI: token and camera URL.
 cat > /etc/caddy/Caddyfile <<EOF
+{
+	log default {
+		exclude http.log.error
+	}
+}
 $HOST {
 	reverse_proxy 127.0.0.1:1984
 }

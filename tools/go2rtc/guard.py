@@ -275,7 +275,10 @@ async def _hosted_handle(g: "Guard", method, path, headers, fields, reader, writ
     try:
         uid = await pol.verify(token)
         await hosted.check_src(src, pol.resolve)
-        n = pol.limits.admit(uid, close_this)
+        # Only Caddy reaches this port, and it sets X-Forwarded-For to the client's address
+        # (the last entry is the one Caddy added).
+        ip = (fields.get("x-forwarded-for") or "").split(",")[-1].strip() or None
+        n = pol.limits.admit(uid, close_this, ip=ip)
     except hosted.Refused as e:
         print(f"refused hosted: {e.code}", file=sys.stderr, flush=True)
         writer.write(

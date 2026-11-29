@@ -155,6 +155,18 @@ class LimitsTest(unittest.TestCase):
         lim.release("u1", ns[1])
         lim.admit("extra", lambda: None)
 
+    def test_per_ip_cap(self):
+        # Free anonymous sign-ins give new uids; one address must not hold the whole relay.
+        lim = Limits()
+        ns = [lim.admit(f"anon{i}", lambda: None, ip="203.0.113.7") for i in range(hosted.MAX_PER_IP)]
+        with self.assertRaises(Refused) as cm:
+            lim.admit("anon-extra", lambda: None, ip="203.0.113.7")
+        self.assertEqual(cm.exception.code, "busy")
+        lim.admit("someone", lambda: None, ip="198.51.100.1")  # other addresses unaffected
+        lim.admit("anon0", lambda: None, ip="203.0.113.7")  # replacing your own socket is fine at the cap
+        lim.release("anon1", ns[1])
+        lim.admit("anon-extra", lambda: None, ip="203.0.113.7")
+
     def test_release_frees(self):
         lim = Limits()
         n = lim.admit("u", lambda: None)

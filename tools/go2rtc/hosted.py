@@ -18,6 +18,7 @@ PROJECT = "hearthguard-2026"
 ISSUER = f"https://securetoken.google.com/{PROJECT}"
 HOSTED_ORIGINS = {"https://hearthguard-2026.web.app", "https://hearthguard-2026.firebaseapp.com"}
 MAX_TOTAL = 20
+MAX_PER_IP = 3
 SCHEMES = {"rtsp", "rtsps", "rtmp", "rtmps", "http", "https"}
 KEYS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
 METADATA_NAMES = {"metadata.google.internal", "metadata", "metadata.google.internal."}
@@ -136,22 +137,27 @@ class KeyCache:
 
 
 class Limits:
-    """One open relay socket per user (a new one replaces the old) and MAX_TOTAL in all."""
+    """One open relay socket per user (a new one replaces the old), MAX_PER_IP per client
+    address (anonymous sign-ins are free, so uids alone do not stop one client filling the
+    relay), and MAX_TOTAL in all."""
 
-    def __init__(self, total: int = MAX_TOTAL):
-        self.total = total
+    def __init__(self, total: int = MAX_TOTAL, per_ip: int = MAX_PER_IP):
+        self.total, self.per_ip = total, per_ip
         self.counter = 0
-        self.open: dict[str, tuple[int, Callable[[], None]]] = {}
+        self.open: dict[str, tuple[int, Callable[[], None], str | None]] = {}
 
     def open_count(self) -> int:
         return len(self.open)
 
-    def admit(self, uid: str, close_old: Callable[[], None]) -> int:
+    def admit(self, uid: str, close_old: Callable[[], None], ip: str | None = None) -> int:
         old = self.open.get(uid)
-        if old is None and len(self.open) >= self.total:
-            raise Refused("busy")
+        if old is None:
+            if len(self.open) >= self.total:
+                raise Refused("busy")
+            if ip is not None and sum(1 for o in self.open.values() if o[2] == ip) >= self.per_ip:
+                raise Refused("busy")
         self.counter += 1
-        self.open[uid] = (self.counter, close_old)
+        self.open[uid] = (self.counter, close_old, ip)
         if old is not None:
             old[1]()
         return self.counter

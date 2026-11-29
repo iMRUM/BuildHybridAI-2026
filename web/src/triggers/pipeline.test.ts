@@ -68,6 +68,18 @@ describe("a source that promised audio but delivered none (P86: AAC camera over 
     expect(src.stop).not.toHaveBeenCalled();
     p.stop();
   });
+
+  it("an audio-only source with no audio track fails plainly instead of running with no checks", async () => {
+    const { src } = fakeSource();
+    (src as { modalities: string[] }).modalities = ["audio"];
+    (src.start as ReturnType<typeof vi.fn>).mockResolvedValue({ getAudioTracks: () => [], getVideoTracks: () => [] } as unknown as MediaStream);
+    const audio = vi.fn();
+    await expect(startPipeline(src, { samplers: { audio }, now: () => 0 })).rejects.toThrow(
+      "No sound came through from this stream, so it can't be checked.",
+    );
+    expect(audio).not.toHaveBeenCalled();
+    expect(src.stop).toHaveBeenCalled();
+  });
 });
 
 async function setup() {
