@@ -916,6 +916,106 @@ describe("createRouter: timed still check (P79)", () => {
   });
 });
 
+describe("createRouter: busy fire camera next to a still hallway (P79)", () => {
+  const CHECK_MS = 4_000;
+  const both = (fire: boolean, fall: boolean) =>
+    JSON.stringify({
+      peopleVisible: 0,
+      answers: [
+        { q: 1, match: fire, confidence: fire ? 0.96 : 0.02, note: "" },
+        { q: 2, match: fall, confidence: fall ? 0.9 : 0.02, note: "" },
+        { q: 3, match: false, confidence: 0.01, note: "" },
+      ],
+    });
+
+  /**
+   * The spec's scenario: the fire camera sends a motion frame every second and keeps matching (its rule in
+   * cooldown after the first event); the hallway sends a heartbeat every 20 s. Every check takes CHECK_MS.
+   * Returns how long each hallway frame waited before its check started.
+   */
+  async function run(vision: boolean) {
+    const t = setup({ avail: vision ? "unavailable" : "available" });
+    const pending: { r: () => void; at: number }[] = [];
+    const waits: number[] = [];
+    const runner = async ({ jpeg }: { jpeg: Blob }) => {
+      const [src, at] = (await jpeg.text()).split("@");
+      if (src === "hall") waits.push(t.getNow() - Number(at));
+      await new Promise<void>((r) => pending.push({ r, at: t.getNow() }));
+      return { text: both(src === "fire", false), tokens: null };
+    };
+    t.device.mockImplementation(runner);
+    t.cloudVision.mockImplementation(runner);
+    await t.router.start();
+    if (vision) t.router.consent.give();
+    const fire = fakePipeline();
+    const hall = fakePipeline();
+    t.router.attach({ source: fakeSource("fire", "Living room"), pipeline: fire.p });
+    t.router.attach({ source: fakeSource("hall", "Hallway"), pipeline: hall.p });
+    const start = t.getNow() + WINDOW_MS;
+    for (let s = 0; s <= 90; s++) {
+      const now = start + s * 1000;
+      t.setNow(now);
+      for (const p of [...pending]) {
+        if (now - p.at >= CHECK_MS) {
+          pending.splice(pending.indexOf(p), 1);
+          p.r();
+        }
+      }
+      await t.flush();
+      fire.emit("frame-candidate", candidate("fire", now, "motion", "Living room"));
+      if (s % 20 === 5) hall.emit("frame-candidate", candidate("hall", now, "heartbeat", "Hallway"));
+      await t.flush();
+    }
+    return { t, waits };
+  }
+
+  it("on Nano, each hallway frame is checked within one check duration", async () => {
+    const { t, waits } = await run(false);
+    expect(t.events.filter((e) => e.ruleId === "unattended-fire")).toHaveLength(1);
+    expect(waits).toHaveLength(5);
+    for (const w of waits) expect(w).toBeLessThanOrEqual(CHECK_MS);
+    expect(t.router.stats.snapshot().log.some((d) => d.sourceId === "hall" && d.outcome === "dropped")).toBe(false);
+  });
+
+  it("in cloud vision, each hallway frame is checked at once", async () => {
+    const { waits } = await run(true);
+    expect(waits).toHaveLength(5);
+    for (const w of waits) expect(w).toBe(0);
+  });
+
+  it("a camera building toward a fall keeps its priority while its fire rule is held by cooldown", async () => {
+    const t = setup();
+    const order: string[] = [];
+    let release: (() => void) | null = null;
+    let fireCalls = 0;
+    t.device.mockImplementation(async ({ jpeg }) => {
+      const src = (await jpeg.text()).split("@")[0];
+      order.push(src);
+      if (src !== "fire") return { text: both(false, false), tokens: null };
+      fireCalls++;
+      if (fireCalls === 2) await new Promise<void>((r) => (release = r));
+      return { text: both(true, fireCalls >= 2), tokens: null }; // 2nd check: fire held, fall run starts
+    });
+    await t.router.start();
+    const fire = fakePipeline();
+    const hall = fakePipeline();
+    t.router.attach({ source: fakeSource("fire", "Living room"), pipeline: fire.p });
+    t.router.attach({ source: fakeSource("hall", "Hallway"), pipeline: hall.p });
+    t.setNow(t.getNow() + WINDOW_MS);
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room")); // writes the event
+    await t.flush();
+    t.setNow(t.getNow() + 10_000);
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room")); // blocks
+    await t.flush();
+    hall.emit("frame-candidate", candidate("hall", t.getNow(), "heartbeat", "Hallway"));
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room"));
+    order.length = 0;
+    release!();
+    await t.flush();
+    expect(order).toEqual(["fire", "hall"]);
+  });
+});
+
 describe("createRouter: decided rule on the decision", () => {
   type T = ReturnType<typeof setup>;
   // The check itself, not the cooldown / no-rule records that follow it.

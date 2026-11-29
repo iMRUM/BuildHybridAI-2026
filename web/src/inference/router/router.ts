@@ -568,8 +568,11 @@ export function createRouter(deps: RouterDeps): Router {
     scheduleStillCheck(a, source, c.at, vision);
     if (out.anyMatch) {
       a.pipeline.boost();
-      // P79: a match held only by its cooldown (an event already open) earns no queue priority.
-      if (out.candidates.length > 0 || heldRuleIds.length === 0) queue.markMatch(source.id, now());
+      // P79: a camera whose every matched question is held by its cooldown (an event already open)
+      // earns no queue priority; a match that wrote an event or is building (a fall's still run) does.
+      const held = new Set(heldRuleIds);
+      const live = questions.some((q) => isDeviceMatch(parsed.value.answers.get(q.q)) && !q.ruleIds.some((id) => held.has(id)));
+      if (out.candidates.length > 0 || live) queue.markMatch(source.id, now());
       else queue.forgetMatch(source.id);
     }
     for (const s of out.skipped)
