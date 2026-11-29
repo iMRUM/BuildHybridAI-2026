@@ -40,3 +40,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-28: added by `/add`, owner approved the draft, with P19 depending on it. Deadline note: submission closes 2026-11-30 14:00 PT.
+- 2026-11-29: deferred by the owner: parked, to return only if time remains before the deadline. Claim released; worktree `.worktrees/P83` and branch kept (13 commits, unmerged). P19 no longer depends on it.
