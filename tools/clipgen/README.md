@@ -89,3 +89,29 @@ bash tools/clipgen/review/sync.sh auto-status   # unit state, free disk, last lo
 - `pi/autogen.sh` runs two lanes in parallel (stills; Veo audio then video), round 1 before round 2 in each, and repeats them (a rerun retries only what failed), with `CLIPGEN_STOP_AT=2026-11-23T23:59:00-08:00` and `CLIPGEN_MIN_FREE_GB=5`, which `generate.py` also enforces per request (exit 3 and 4).
 - At the stop time the loop runs `gcloud auth revoke` for the lab account on the Pi and disables its unit; if the revoke fails it exits 1 and systemd retries. At the disk floor it stops generating but stays up until the stop time, so the revoke still happens. The unit needs systemd lingering on the Pi (`loginctl enable-linger`), which `sync.sh auto` checks. Afterwards, remove the Pi's access in the lab account's Google security settings as a backstop.
 - `bash tools/clipgen/pi/test_autogen.sh` tests the loop offline.
+
+## P84: long demo clips
+
+Many clips per demo camera, each one 15 s by default (`P84_TARGET_SEC`): an 8 s Veo base, then extend calls of +7 s each. Longer chains were tested on 2026-11-29: every extend sharpens the picture further, and by 22–29 s they look artificial and fail the gate. Every extend sends only the last 8 s; Veo returns that input plus 7 s, and only the new 7 s get appended. The design is in `docs/superpowers/specs/2026-11-29-p84-many-long-demo-clips-design.md`. Everything runs on the Pi, never on the laptop.
+
+- `p84_prompts.py`: the 8 scenarios (camera, rule text, preconditions), and 3–4 variants of segment scripts for each.
+- `p84_long.py <scenario> <variant>`: builds one clip, finishing it with an atomic move.
+- `p84_gate.py <scenario> <clip>`: Gemini scores the clip's realism (pass is 3 or more, the level of the approved P33 cat clip) and checks that the rule's event is visible.
+- `p84_publish.py add|remove`: uploads to `gs://hearthguard-2026.firebasestorage.app/demo-clips/` and merges `manifest.json`. It refuses after the freeze, 2026-11-30 14:00 PT.
+- `pi/p84_autogen.py`, the unit `pi/hearthguard-p84-autogen.service`: round-robin, fewest clips first, with workers running in parallel. Each clip goes `staged/`, then the gate, then `final/` (published) or `rejected/` (with a `.json` reason). The runner stops at `P84_STOP_AT` (2026-11-30 13:30 PT), revokes the lab login on the Pi and disables itself.
+- Drive: `tools/drive-upload/install.sh p84` installs a path watcher that uploads `final/` and `rejected/` to the owner's Drive as each clip arrives.
+- `p84_licenses.py`: writes `assets/generated/P84/LICENSES.md` from the manifest.
+
+Setup (done 2026-11-29):
+
+1. Pi: `gcloud auth login --no-launch-browser --configuration hearthguard-quota` (the lab account).
+2. Laptop, as the owner: `gcloud storage buckets add-iam-policy-binding gs://hearthguard-2026.firebasestorage.app --member=user:<lab account> --role=roles/storage.objectAdmin`. This puts no key file and no owner account on the Pi.
+3. Copy `tools/clipgen`, `tools/mediagen` and `tools/drive-upload` to `~/hearthguard-p84/tools/` on the Pi. Then copy the unit to `~/.config/systemd/user/`, run `systemctl --user enable --now hearthguard-p84-autogen`, and run `bash ~/hearthguard-p84/tools/drive-upload/install.sh p84`.
+
+Cleanup after the freeze:
+
+1. On the laptop: `gcloud storage buckets remove-iam-policy-binding gs://hearthguard-2026.firebasestorage.app --member=user:<lab account> --role=roles/storage.objectAdmin`.
+2. Check that the runner revoked the lab login on the Pi: `gcloud auth list` there should show no lab credential.
+3. Run `python3 tools/clipgen/p84_licenses.py` and commit the result.
+
+Tests: `python3 -m unittest tools/clipgen/test_p84.py` and `bash tools/drive-upload/test.sh`.

@@ -1,5 +1,5 @@
 import { Menu, MenuItem } from "../shell/Menu";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AckKind, Severity } from "../../rules/model";
 import { isWebRtcSource, type WebRtcSource } from "../../sources/webrtc";
 import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
@@ -36,6 +36,8 @@ type Props = {
   onToggleBoxes?(on: boolean): void;
   /** P72: checks run on Nano now, which never draws boxes. */
   nanoPath?: boolean;
+  /** P84: an extra control in the title row (the demo cameras' "Shuffle clip"). */
+  extra?: ReactNode;
   /**
    * The unanswered alarm on this tile (critique 2026-11-28): its time for the band, and the answers
    * the phone's alert detail gives ("Seen it" / "False alarm"), plus Stop siren while it sounds.
@@ -171,7 +173,7 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode, boxes = null, boxesOn = false, onToggleBoxes, nanoPath = false, alarm = null }: Props) {
+export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode, boxes = null, boxesOn = false, onToggleBoxes, nanoPath = false, alarm = null, extra }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
@@ -237,6 +239,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
               {badge.label}
             </span>
           )}
+          {extra}
           {options}
         </div>
         {critical && alarm && (

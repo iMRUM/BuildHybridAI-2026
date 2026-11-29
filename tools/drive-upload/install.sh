@@ -1,10 +1,41 @@
 #!/usr/bin/env bash
 # Installs, ON THE PI ONLY, a systemd user timer that pulls master and runs upload.sh every two hours.
 #   install.sh            install and start      install.sh --remove   stop and uninstall
+#   install.sh p84        P84: upload each long demo clip as it lands (works from a plain copy, no clone needed)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-main="$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)"
 units="$HOME/.config/systemd/user"
+if [ "${1:-}" = "p84" ]; then
+  # P84: upload each long demo clip as soon as it lands (hearthguard-p84-watch.path), not every two hours.
+  mkdir -p "$units"
+  cat > "$units/hearthguard-p84-watch.service" <<UNIT
+[Unit]
+Description=Upload new P84 demo clips to Google Drive
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash $here/p84-watch.sh
+UNIT
+  cat > "$units/hearthguard-p84-watch.path" <<UNIT
+[Unit]
+Description=Watch for new P84 demo clips
+
+[Path]
+PathChanged=%h/hearthguard-p84/final
+PathChanged=%h/hearthguard-p84/rejected
+MakeDirectory=yes
+Unit=hearthguard-p84-watch.service
+
+[Install]
+WantedBy=default.target
+UNIT
+  systemctl --user daemon-reload
+  systemctl --user enable --now hearthguard-p84-watch.path
+  systemctl --user status hearthguard-p84-watch.path --no-pager | head -3
+  exit 0
+fi
+main="$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)"
 if [ "${1:-}" = "--remove" ]; then
   systemctl --user disable --now hearthguard-drive-upload.timer 2>/dev/null || true
   rm -f "$units/hearthguard-drive-upload.service" "$units/hearthguard-drive-upload.timer"

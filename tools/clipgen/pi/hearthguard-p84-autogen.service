@@ -1,0 +1,18 @@
+[Unit]
+Description=Hearthguard P84 long demo clips (quota, stops Mon 2026-11-30 13:30 PT)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/hearthguard-p84
+Environment=PATH=%h/google-cloud-sdk/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=P84_GCLOUD=%h/google-cloud-sdk/bin/gcloud
+Environment=PYTHONUNBUFFERED=1
+Environment=CLIPGEN_MODEL=veo-3.1-generate-001
+ExecStart=/usr/bin/python3 %h/hearthguard-p84/tools/clipgen/pi/p84_autogen.py
+Restart=on-failure
+RestartSec=60
+StandardOutput=append:%h/hearthguard-p84/autogen.log
+StandardError=append:%h/hearthguard-p84/autogen.log
+
+[Install]
+WantedBy=default.target

@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { useHousehold } from "../../household/useHousehold";
 import { DemoEmptyHubAction } from "../../demo/DemoEmptyHubAction";
+import { demoTileExtra } from "../../demo/DemoShuffle";
 import { HouseholdError } from "../../household/HouseholdError";
 import type { watchEvents as watchEventsFn } from "../../rules/eventsRepo";
 import type { AckKind, EventDoc, HouseholdSettings } from "../../rules/model";
@@ -83,6 +84,8 @@ type Deps = {
   ack?: (eventId: string, kind: AckKind) => Promise<void>;
   /** Slot for a first-run action under the empty hub's "Add a camera" (P14's "Try the demo"). */
   emptyExtra?: ReactNode;
+  /** P84: a guest (demo) household: its demo cameras get "Shuffle clip". */
+  demo?: boolean;
 };
 
 /** The laptop hub: status strip (with the path of light), source tiles, live event timeline. */
@@ -111,6 +114,7 @@ function WithHousehold() {
       canPairPhone={canPairPhone(household.household)}
       // P14: every guest household is a demo one; an empty one can get its demo cameras back.
       emptyExtra={household.household.anonymous ? <DemoEmptyHubAction hid={uid} /> : undefined}
+      demo={!!household.household.anonymous}
     />
   );
 }
@@ -121,11 +125,14 @@ function OwnerHub({
   settings,
   canPairPhone: canPair,
   emptyExtra,
+  demo = false,
 }: {
   uid: string;
   settings?: HouseholdSettings;
   canPairPhone: boolean;
   emptyExtra?: ReactNode;
+  /** P84: a guest (demo) household: its demo cameras get "Shuffle clip". */
+  demo?: boolean;
 }) {
   const routerState = useRef("");
   const manager = useMemo(() => {
@@ -145,6 +152,7 @@ function OwnerHub({
       routerState={routerState}
       digest={{ assistant: defaultTextAssistant() }}
       emptyExtra={emptyExtra}
+      demo={demo}
     />
   );
 }
@@ -205,6 +213,7 @@ function HubBody({
   digest,
   ack: ackDep,
   emptyExtra,
+  demo = false,
 }: Deps) {
   const snap = useHubRouter(router);
   useEffect(() => {
@@ -449,6 +458,7 @@ function HubBody({
                 now={now}
                 hid={hid}
                 onRetry={() => hub.retry(v.source.id)}
+                extra={demo ? demoTileExtra(v.source.id, () => hub.retry(v.source.id)) : undefined}
                 onPickFile={(f) => hub.provideFile(v.source.id, f)}
                 onRemove={() =>
                   void hub.remove(v.source.id).catch((e: unknown) => {

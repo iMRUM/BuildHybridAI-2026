@@ -25,13 +25,15 @@ afterAll(async () => {
 });
 
 describe("seedDemo (emulators, real rules)", () => {
-  it("gives a guest four clip cameras, the cat rule, short cooldowns and a 30 s unattended window", async () => {
+  it("gives a guest eight clip cameras, the cat rule, short cooldowns and a 30 s unattended window", async () => {
     const { user } = await signInAnonymously(auth);
     await ensureHousehold(db, user);
     await seedDemo(db, user.uid);
 
     const sources = await listSources(db, user.uid);
-    expect(sources.map((s) => s.id).sort()).toEqual(["demo-counter", "demo-hallway", "demo-living", "demo-nursery"]);
+    expect(sources.map((s) => s.id).sort()).toEqual([
+      "demo-classroom", "demo-counter", "demo-creek", "demo-hallway", "demo-hillside", "demo-lab", "demo-living", "demo-nursery",
+    ]);
     expect(sources.every((s) => s.kind === "file")).toBe(true);
 
     const rules = await listRules(db, user.uid);
@@ -71,7 +73,7 @@ describe("seedDemo (emulators, real rules)", () => {
     await ensureHousehold(db, user);
     await Promise.all([seedDemo(db, user.uid), seedDemo(db, user.uid)]);
     await seedDemo(db, user.uid);
-    expect((await listSources(db, user.uid)).length).toBe(4);
-    expect((await listRules(db, user.uid)).filter((r) => r.kind === "custom").length).toBe(1);
+    expect((await listSources(db, user.uid)).length).toBe(8);
+    expect((await listRules(db, user.uid)).filter((r) => r.kind === "custom").length).toBe(5);
   });
 });

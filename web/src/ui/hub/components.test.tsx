@@ -214,6 +214,10 @@ const tile = (v: HubSourceView, h: Partial<Parameters<typeof SourceTile>[0]> = {
   render(<SourceTile view={v} verdict={verdict} alert={null} onRetry={noop} onPickFile={noop} onRemove={noop} {...h} />);
 
 describe("SourceTile", () => {
+  it("renders a tile extra (P84 demo shuffle) in the title row", () => {
+    tile(view("live"), { extra: <button>Shuffle clip</button> });
+    expect(screen.getByRole("button", { name: "Shuffle clip" }).closest(".tile-title")).not.toBeNull();
+  });
   it("badge tooltip is a readable sentence, not the raw code (P66)", () => {
     tile(view("live"));
     expect(screen.getByText("On this laptop")).toHaveAttribute("title", "Checked by Gemini Nano on this laptop.");

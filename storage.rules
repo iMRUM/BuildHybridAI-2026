@@ -51,6 +51,13 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    // P84: long generated demo clips and their manifest, read by anyone trying the demo. Written only
+    // by the generator on the Pi with a server credential (IAM), which these rules do not govern.
+    match /demo-clips/{path=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /households/{hid}/sounds/{soundId} {
       allow read: if isMember(hid);
       allow create: if isPrimary(hid)
