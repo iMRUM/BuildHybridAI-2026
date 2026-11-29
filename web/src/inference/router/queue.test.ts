@@ -73,6 +73,28 @@ describe("CheckQueue", () => {
     expect(served).toContain("cook");
   });
 
+  it("least recently served goes first among equal rank (P79)", () => {
+    const { q, set } = setup(1000);
+    q.push(item("A", "heartbeat", 1000));
+    q.push(item("B", "heartbeat", 1000));
+    expect(q.next()?.sourceId).toBe("A");
+    set(2000);
+    expect(q.next()?.sourceId).toBe("B");
+    set(3000);
+    q.push(item("B", "heartbeat", 3000)); // B now has the lower seq
+    q.push(item("A", "heartbeat", 3000));
+    expect(q.next()?.sourceId).toBe("A"); // A was served longer ago
+  });
+
+  it("next skips sources the caller excludes and keeps their slot (P79)", () => {
+    const { q } = setup();
+    q.push(item("A", "motion", 0));
+    q.push(item("B", "heartbeat", 0));
+    expect(q.next((id) => id === "A")?.sourceId).toBe("B");
+    expect(q.size()).toBe(1);
+    expect(q.next()?.sourceId).toBe("A");
+  });
+
   it("stale items are dropped and reported", () => {
     const { q, set } = setup();
     const onDrop = vi.fn();

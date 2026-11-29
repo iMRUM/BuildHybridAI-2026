@@ -537,7 +537,9 @@ export function createRouter(deps: RouterDeps): Router {
     savePresence();
     if (out.anyMatch) {
       a.pipeline.boost();
-      queue.markMatch(source.id, now());
+      // P79: a match held only by its cooldown (an event already open) earns no queue priority.
+      if (out.candidates.length > 0 || heldRuleIds.length === 0) queue.markMatch(source.id, now());
+      else queue.forgetMatch(source.id);
     }
     for (const s of out.skipped)
       record({ ...base(c), where, kind, ruleIds: s.ruleIds, outcome: s.outcome, latencyMs: null, framesSent: 0 });

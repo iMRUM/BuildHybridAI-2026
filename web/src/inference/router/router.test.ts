@@ -680,6 +680,65 @@ describe("createRouter: lifecycle", () => {
   });
 });
 
+describe("createRouter: fair queue (P79)", () => {
+  /** Fire cam "fire" (Living room) always sees fire; "hall" (Hallway) sees nothing. Blocks the n-th fire check. */
+  function twoCams(blockFireCall: number) {
+    const t = setup();
+    const order: string[] = [];
+    let fireCalls = 0;
+    let release!: () => void;
+    t.device.mockImplementation(async ({ jpeg }) => {
+      const tag = await jpeg.text();
+      order.push(tag.split("@")[0]);
+      const fire = tag.startsWith("fire");
+      if (fire && ++fireCalls === blockFireCall) await new Promise<void>((r) => (release = r));
+      return { text: reply(fire, false), tokens: null };
+    });
+    const fire = fakePipeline();
+    const hall = fakePipeline();
+    t.router.attach({ source: fakeSource("fire", "Living room"), pipeline: fire.p });
+    t.router.attach({ source: fakeSource("hall", "Hallway"), pipeline: hall.p });
+    return { t, order, fire, hall, release: () => release() };
+  }
+
+  it("a camera whose matches are all held by cooldown gets no recent-match priority", async () => {
+    const { t, order, fire, hall, release } = twoCams(3);
+    await t.router.start();
+    t.setNow(t.getNow() + WINDOW_MS);
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room"));
+    await t.flush();
+    expect(t.events.map((e) => e.ruleId)).toEqual(["unattended-fire"]);
+    t.setNow(t.getNow() + 10_000);
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room")); // held by cooldown
+    await t.flush();
+    t.setNow(t.getNow() + 10_000);
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room")); // blocks
+    await t.flush();
+    hall.emit("frame-candidate", candidate("hall", t.getNow(), "heartbeat", "Hallway"));
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room"));
+    order.length = 0;
+    release();
+    await t.flush();
+    expect(order).toEqual(["hall", "fire"]);
+  });
+
+  it("a check that writes a new event keeps recent-match priority", async () => {
+    const { t, order, fire, hall, release } = twoCams(1);
+    await t.router.start();
+    t.setNow(t.getNow() + WINDOW_MS);
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room")); // blocks; will write the event
+    await t.flush();
+    hall.emit("frame-candidate", candidate("hall", t.getNow(), "heartbeat", "Hallway"));
+    fire.emit("frame-candidate", candidate("fire", t.getNow(), "heartbeat", "Living room"));
+    order.length = 0;
+    release();
+    await t.flush();
+    expect(t.events.map((e) => e.ruleId)).toEqual(["unattended-fire"]);
+    // Hall was never served, but fire's new event outranks the least-recently-served tie-break.
+    expect(order).toEqual(["fire", "hall"]);
+  });
+});
+
 describe("createRouter: decided rule on the decision", () => {
   type T = ReturnType<typeof setup>;
   // The check itself, not the cooldown / no-rule records that follow it.
