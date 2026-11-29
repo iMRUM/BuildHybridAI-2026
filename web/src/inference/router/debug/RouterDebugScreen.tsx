@@ -131,7 +131,7 @@ function RouterPanel({ router, sources, pipes, onFile }: Required<Pick<BodyProps
         <HybridCounter router={router} />
         <p className="muted">
           State <strong>{stats.state}</strong> · Nano {avail} · queue {stats.queueDepth} · {stats.device.failures} failed
-          checks · {stats.cloud.capped} capped · {stats.cloud.tokens} cloud tokens
+          checks · {stats.cloud.capped} capped · {stats.cloud.spaced} held back · {stats.cloud.tokens} cloud tokens
         </p>
       </section>
       {sources.map((s) => (
