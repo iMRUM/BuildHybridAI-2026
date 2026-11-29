@@ -103,7 +103,7 @@ describe("RulesDrawer list (P78: one list, the rules collection)", () => {
     const liveExample = vi.fn(async () => ({ sourceName: "Kitchen cam", scene: "A mug" }));
     render(<RulesDrawer state={ready(allOn)} repo={repo()} sources={[cam]} liveSources={[]} uploads={[]} nano={{ state: "available" }} liveExample={liveExample} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
-    await waitFor(() => expect(screen.getByLabelText("What should Hearthguard watch for?")).toHaveAttribute("placeholder", "Kitchen cam: a mug"));
+    await waitFor(() => expect(screen.getByLabelText("What should Hearthguard watch for?")).toHaveAttribute("placeholder", "A mug"));
   });
 
   it("with no rules at all, the list offers New rule", () => {

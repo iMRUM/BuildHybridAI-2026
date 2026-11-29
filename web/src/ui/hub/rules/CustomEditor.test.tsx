@@ -255,7 +255,7 @@ describe("CustomEditor: live example (P85)", () => {
       const liveExample = live();
       render(<CustomEditor rule={null} repo={repo()} sources={[cam]} uploads={[]} writer={writer} liveExample={liveExample} onDone={vi.fn()} />);
       await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
-      expect(box()).toHaveAttribute("placeholder", "Kitchen cam: a mug on the kitchen counter");
+      expect(box()).toHaveAttribute("placeholder", "A mug on the kitchen counter");
       fireEvent.change(box(), { target: { value: "a cat" } });
       const calls = liveExample.mock.calls.length;
       await act(async () => void (await vi.advanceTimersByTimeAsync(12_000)));

@@ -10,16 +10,15 @@ describe("useLiveExample (P85)", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("formats the scene with the camera's name", () => {
+  it("shows the scene alone, without the camera's name", () => {
     expect(LIVE_EXAMPLE_MS).toBe(6000);
     expect(FIXED_EXAMPLE).toBe("Tell me if the dog gets on the sofa…");
-    expect(formatExample(kitchen)).toBe("Kitchen cam: a mug on the kitchen counter");
+    expect(formatExample(kitchen)).toBe("A mug on the kitchen counter");
   });
 
-  it("keeps acronyms and 'I' as Nano wrote them", () => {
-    expect(formatExample({ sourceName: "Hall cam", scene: "TV on the wall" })).toBe("Hall cam: TV on the wall");
-    expect(formatExample({ sourceName: "Hall cam", scene: "I see a coat rack" })).toBe("Hall cam: I see a coat rack");
-    expect(formatExample({ sourceName: "Hall cam", scene: "Person by the door" })).toBe("Hall cam: person by the door");
+  it("starts with a capital and keeps acronyms as Nano wrote them", () => {
+    expect(formatExample({ sourceName: "Hall cam", scene: "a man wearing a light blue sweatshirt is sitting." })).toBe("A man wearing a light blue sweatshirt is sitting.");
+    expect(formatExample({ sourceName: "Hall cam", scene: "TV on the wall" })).toBe("TV on the wall");
   });
 
   it("is the fixed example without a source", () => {
@@ -32,13 +31,13 @@ describe("useLiveExample (P85)", () => {
     const { result } = renderHook(() => useLiveExample(fetch, true));
     await tick(0);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(result.current).toBe("Kitchen cam: a mug on the kitchen counter");
+    expect(result.current).toBe("A mug on the kitchen counter");
     fetch.mockResolvedValueOnce({ sourceName: "Hall cam", scene: "Shoes by the door" });
     await tick(LIVE_EXAMPLE_MS - 1);
     expect(fetch).toHaveBeenCalledTimes(1);
     await tick(1);
     expect(fetch).toHaveBeenCalledTimes(2);
-    expect(result.current).toBe("Hall cam: shoes by the door");
+    expect(result.current).toBe("Shoes by the door");
   });
 
   it("never has two calls in flight when one is slow", async () => {
@@ -60,7 +59,7 @@ describe("useLiveExample (P85)", () => {
     fetch.mockResolvedValueOnce(kitchen);
     await tick(LIVE_EXAMPLE_MS);
     await tick(LIVE_EXAMPLE_MS);
-    expect(result.current).toBe("Kitchen cam: a mug on the kitchen counter");
+    expect(result.current).toBe("A mug on the kitchen counter");
   });
 
   it("stops when inactive and ignores a late answer", async () => {
