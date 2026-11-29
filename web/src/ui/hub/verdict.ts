@@ -90,7 +90,8 @@ export function decisionWords(
   d: HubDecision,
   rules?: Map<string, Rule>,
 ): { where: RowWhere; whereLabel: "This laptop" | "Cloud" | "Not sent"; what: string; result: string } {
-  const what = WHAT[d.kind] ?? "Checked";
+  // P80: a vision frame that never left (spacing, cap or pause) was not checked in the cloud.
+  const what = d.kind === "vision" && d.outcome === "capped" ? "Frame for a cloud check" : (WHAT[d.kind] ?? "Checked");
   const stop = stopOf(d);
   const row = (where: RowWhere, result: string) => ({ where, whereLabel: WHERE_LABEL[where], what, result });
   if (stop && d.kind === "confirm" && d.outcome === "undecided") return row("device", STOP_LEAD[stop]);
