@@ -112,6 +112,7 @@ function setup(
     clips?: ClipRecorder;
     uploadClip?: (id: string, actions: Rule["actions"], blob: Blob) => Promise<string | null>;
     noScene?: boolean;
+    grab?: (source: LiveSource) => Promise<Blob>;
   } = {},
 ) {
   let now = 200_000;
@@ -152,6 +153,7 @@ function setup(
     device,
     cloudVision,
     ...(opts.noScene ? {} : { scene }),
+    ...(opts.grab ? { grab: opts.grab } : {}),
     availability: async () => avail,
     kv: opts.kv ?? memKV(),
     now: () => now,
@@ -1683,6 +1685,63 @@ describe("createRouter: describeScene (P85)", () => {
     await t.flush();
     await expect(t.router.describeScene()).resolves.toMatchObject({ scene: "A mug on the counter" });
     expect(t.scene).toHaveBeenCalledTimes(2);
+  });
+
+  it("with grab: describes a fresh frame every time, even with no recent pipeline frame", async () => {
+    let n = 0;
+    const grab = vi.fn(async (s: LiveSource) => jpeg(`grab-${s.id}-${++n}`));
+    const t = setup({ rules: [], grab });
+    await t.router.start();
+    t.attach();
+    t.setSceneReply(JSON.stringify({ scene: "A man at a desk" }));
+    await expect(t.router.describeScene()).resolves.toMatchObject({ sourceId: "cam1", scene: "A man at a desk" });
+    await expect(t.router.describeScene()).resolves.toMatchObject({ sourceId: "cam1" });
+    expect(grab).toHaveBeenCalledTimes(2);
+    expect(t.scene).toHaveBeenCalledTimes(2);
+    expect((t.scene.mock.calls[1][0].jpeg as Blob)).not.toBe(t.scene.mock.calls[0][0].jpeg);
+  });
+
+  it("with grab: a safety check that starts during the grab goes first", async () => {
+    let releaseGrab!: (b: Blob) => void;
+    const grab = vi.fn(() => new Promise<Blob>((r) => (releaseGrab = r)));
+    const t = setup({ rules: [], grab });
+    await t.router.start();
+    t.attach();
+    const r = t.router.describeScene();
+    await t.flush();
+    t.router.setRules(BUILTINS.filter((x) => x.modality === "visual"));
+    const h = { release: (_: unknown) => {} };
+    t.device.mockImplementationOnce(() => new Promise((res) => (h.release = res as (v: unknown) => void)));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    expect(t.device).toHaveBeenCalledTimes(1);
+    releaseGrab(jpeg("g"));
+    await expect(r).resolves.toBeNull();
+    expect(t.scene).not.toHaveBeenCalled();
+    h.release({ text: reply(false, false), tokens: null });
+    await t.flush();
+  });
+
+  it("with grab: a failed grab falls back to the newest pipeline frame", async () => {
+    const grab = vi.fn(async () => {
+      throw new Error("This camera has no picture yet.");
+    });
+    const t = setup({ rules: [], grab });
+    await t.router.start();
+    t.attach();
+    const c = candidate("cam1", t.getNow());
+    t.pipe.emit("frame-candidate", c);
+    await expect(t.router.describeScene()).resolves.toMatchObject({ scene: "A mug on the counter" });
+    expect(t.scene.mock.calls[0][0].jpeg).toBe(c.jpeg);
+  });
+
+  it("with grab: skips sources without video", async () => {
+    const grab = vi.fn(async () => jpeg("g"));
+    const t = setup({ rules: [], grab });
+    await t.router.start();
+    t.router.attach({ source: fakeSource("mic1", "Nursery", ["audio"]), pipeline: fakePipeline().p });
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    expect(grab).not.toHaveBeenCalled();
   });
 
   it("is null without a scene runner", async () => {

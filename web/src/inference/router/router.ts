@@ -39,6 +39,8 @@ export const CLOUD_CONCURRENCY = 2;
 export const SCENE_TIMEOUT_MS = 10_000;
 /** P85: frames older than this are not described. */
 export const SCENE_FRESH_MS = 30_000;
+/** P85: a frame grab for the scene gives up after this long. */
+export const SCENE_GRAB_MS = 3_000;
 export const AVAILABILITY_POLL_MS = 60_000;
 
 export type RouterRepos = {
@@ -57,6 +59,8 @@ export type RouterDeps = {
   cloudVision: FrameRunner;
   /** P85: on-device runner with the scene schema. Without it, describeScene is always null. */
   scene?: FrameRunner;
+  /** P85: one JPEG from a live camera now, so the scene follows the room every few seconds. Without it, the newest pipeline frame. */
+  grab?: (source: LiveSource) => Promise<Blob>;
   availability: () => Promise<NanoAvailability>;
   kv: KV;
   now?: () => number;
@@ -369,23 +373,50 @@ export function createRouter(deps: RouterDeps): Router {
     return Promise.race([p, t]).finally(() => clearTimer(timer));
   }
 
+  /** P85: the next camera (round robin) with a fresh pipeline frame. */
+  function pickNewest(fresh: (id: string) => Blob | null): { a: Attached; jpeg: Blob } | null {
+    const ids = [...attached.keys()];
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[(sceneTurn + i) % ids.length];
+      const jpeg = fresh(id);
+      if (jpeg) {
+        sceneTurn = (sceneTurn + i + 1) % ids.length;
+        return { a: attached.get(id)!.a, jpeg };
+      }
+    }
+    return null;
+  }
+
+  /** P85: the next video camera (round robin), with a frame grabbed now; its newest pipeline frame if the grab fails. */
+  async function grabbed(fresh: (id: string) => Blob | null): Promise<{ a: Attached; jpeg: Blob } | null> {
+    const cams = [...attached.values()].map((x) => x.a).filter((a) => a.source.modalities.includes("video"));
+    if (cams.length === 0) return null;
+    const a = cams[sceneTurn % cams.length];
+    sceneTurn = (sceneTurn + 1) % cams.length;
+    sceneRunning = true; // one describeScene at a time, grab included
+    try {
+      return { a, jpeg: await withDeadline(deps.grab!(a.source), SCENE_GRAB_MS) };
+    } catch {
+      const jpeg = fresh(a.source.id);
+      return jpeg ? { a, jpeg } : null;
+    } finally {
+      sceneRunning = false;
+    }
+  }
+
   /** P85: takes the Nano slot only when it is free; `pump()` runs after, so a waiting frame goes next. */
   async function describeScene(): Promise<{ sourceId: string; sourceName: string; scene: string } | null> {
     const run = deps.scene;
     // sceneRunning outlives the deadline: a timed-out Nano call is not cancelled, so no new one starts on top of it.
-    if (!run || stopped || mode() !== "running" || busy || sceneRunning || queue.size() > 0) return null;
-    const ids = [...attached.keys()];
-    const t = now();
-    let pick: { a: Attached; jpeg: Blob } | null = null;
-    for (let i = 0; i < ids.length && !pick; i++) {
-      const id = ids[(sceneTurn + i) % ids.length];
+    const free = () => !!run && !stopped && mode() === "running" && !busy && !sceneRunning && queue.size() === 0;
+    if (!run || !free()) return null;
+    const fresh = (id: string) => {
       const f = newest.get(id);
-      if (f && t - f.at <= SCENE_FRESH_MS) {
-        pick = { a: attached.get(id)!.a, jpeg: f.jpeg };
-        sceneTurn = (sceneTurn + i + 1) % ids.length;
-      }
-    }
-    if (!pick) return null;
+      return f && now() - f.at <= SCENE_FRESH_MS ? f.jpeg : null;
+    };
+    const pick = deps.grab ? await grabbed(fresh) : pickNewest(fresh);
+    // A safety check may have taken the slot while the frame was grabbed: it goes first.
+    if (!pick || !free()) return null;
     const { a, jpeg } = pick;
     const out = (scene: string) => ({ sourceId: a.source.id, sourceName: a.source.name, scene });
     const cached = scenes.get(a.source.id);
