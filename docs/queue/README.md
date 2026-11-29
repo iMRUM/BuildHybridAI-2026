@@ -149,7 +149,7 @@ short label for grouping.
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
-| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14, P32 | README.md, docs/architecture | D |
+| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | done | P14, P32 | README.md, docs/architecture | D |
 | P83 | [Hub as a conversation (variant D)](items/P83-hub-as-a-conversation-variant-d.md) | deferred |  | web/src/ui/hub, web/src/ui/shell, web/src/styles.css | D |
 | P85 | [Live example in the rule box](items/P85-live-example-in-the-rule-box.md) | done |  | web/src/ui/hub/rules, web/src/inference/router | D |
 | P86 | [Stream URLs play for every user (hosted relay)](items/P86-stream-urls-play-for-every-user-hosted.md) | done |  | web/src/sources, tools/go2rtc, hosted:firebase | D |

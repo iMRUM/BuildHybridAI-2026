@@ -1206,3 +1206,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** the hosted check (fresh guest demo, a Chrome with Nano, no "No output language was specified") after deploying from master. For P19/P38: the guest console should be clean of that warning.
 - **Owner owes:** nothing.
+
+## 2026-11-29: P18 README, licence and architecture (done)
+
+- **What changed:** `LICENSE` (Apache-2.0), root `README.md` and `docs/architecture.md`. The README tells the fire story, then "Try the demo", the hybrid diagram, a table of every Firebase AI Logic use with code pointers, features, accuracy tables (P46/P55, the 2026-11-27 re-score, P53, P69, P48/P49/P56 claims), the smoke-detector note, setup and the disclosure (no pre-existing code; Claude Code used). `tools/check-doc-links.sh` checks that every repo path a doc names exists.
+- **Facts the docs now state (keep them true):** cloud caps are per browser, not per household; the rule tester runs on Nano only; a mic with a custom audio rule sends its loudest 5 s every 10 min (P77); escalation clips upload for every confirmed escalate-rule event; glass breaking and call for help ship off; the fall check-in is `generateContent`, not the Live API.
+- **Secret scan:** clean of secrets (88 scanner hits, all session ids, public service-account names or fixtures). The owner's email is only in commit authorship.
+- **Next:** P20 (go public: author-email rewrite, then make the repo public; check the About section shows Apache-2.0) and P19 (video). The Devpost text can reuse the README's sections.
+- **Owner owes:** nothing new for P18. Deferred doc minors are in P18's Log.
