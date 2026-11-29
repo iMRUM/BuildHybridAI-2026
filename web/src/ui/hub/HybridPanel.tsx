@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ms } from "./format";
 import { decisionWords } from "./verdict";
 import type { Rule } from "../../rules/model";
@@ -86,6 +86,10 @@ function medians(snap: HubRouterSnapshot): string | null {
  * for the eye; screen readers get the same counts as one sentence. `text`: P36 text answers by
  * where they ran. `rules` names matches in the decisions table.
  */
+/** P38: dispatched on `window` to open the "How it decided" details; the panel then announces the opening. */
+export const OPEN_HYBRID_DETAILS = "hearthguard:open-hybrid-details";
+export const HYBRID_DETAILS_OPENED = "hearthguard:hybrid-details-opened";
+
 export function HybridPanel({
   snap,
   text,
@@ -99,6 +103,22 @@ export function HybridPanel({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  // P38: the demo checklist hears when the details open, however they were opened.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current) window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED));
+    wasOpen.current = open;
+  }, [open]);
+  // P38: and can open them from its last row.
+  useEffect(() => {
+    const onOpen = () => {
+      setOpen(true);
+      panel.current?.scrollIntoView?.({ block: "nearest" });
+    };
+    window.addEventListener(OPEN_HYBRID_DETAILS, onOpen);
+    return () => window.removeEventListener(OPEN_HYBRID_DETAILS, onOpen);
+  }, []);
   // The dropdown closes on Escape, like the menus.
   useEffect(() => {
     if (!compact || !open) return;
@@ -128,7 +148,7 @@ export function HybridPanel({
   if (on && mode === "paused" && snap.audioClipsUploaded === 0 && !tally) return null;
 
   return (
-    <section className={`hybrid-panel path path-${mode}${open && !compact ? " wide" : ""}${compact ? " path-compact" : ""}`} aria-labelledby="hybrid-panel-title">
+    <section ref={panel} className={`hybrid-panel path path-${mode}${open && !compact ? " wide" : ""}${compact ? " path-compact" : ""}`} aria-labelledby="hybrid-panel-title">
       <h3 id="hybrid-panel-title" className="sr-only">
         Where it was decided
       </h3>
