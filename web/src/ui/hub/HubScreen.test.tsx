@@ -277,6 +277,27 @@ describe("HubScreen", () => {
     router.stop();
   });
 
+  it("P87: a demo hub offers Change cameras; an owner's hub does not", async () => {
+    for (const demo of [true, false]) {
+      const live = src("demo-living", "Living room camera", "idle");
+      const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
+      const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+      const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+      const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
+      const { unmount } = render(
+        <MemoryRouter>
+          <HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: none as never, watchRules: none as never, demo }} />
+        </MemoryRouter>,
+      );
+      await screen.findByRole("article", { name: /Living room camera/ });
+      const link = screen.queryByRole("link", { name: "Change cameras" });
+      if (demo) expect(link).toHaveAttribute("href", "/demo/cameras");
+      else expect(link).toBeNull();
+      router.stop();
+      unmount();
+    }
+  });
+
   it("a guest household cannot pair a phone", async () => {
     const manager: HubSourceManager = {
       load: vi.fn(async () => []),

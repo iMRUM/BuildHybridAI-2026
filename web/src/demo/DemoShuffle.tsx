@@ -1,9 +1,9 @@
 // P84: "Shuffle clip" on a demo camera tile. Picks another clip for that camera (clips.ts) and restarts the
 // camera, which reads its clip again at start (sources/file.ts). A camera that had no clip yet (one of the new
 // generated-only ones) is restarted once the manifest arrives.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isDemoSource } from "./catalog";
-import { clipsFor, demoClipUrl, loadManifest, shuffle } from "./clips";
+import { clipsFor, demoClipUrl, loadManifest, onDemoClipChange, shuffle } from "./clips";
 import "./demo.css";
 
 const ShuffleIcon = () => (
@@ -19,6 +19,11 @@ type Props = { sourceId: string; onShuffled(): void; fetchFn?: typeof fetch };
 export function DemoShuffle({ sourceId, onShuffled, fetchFn }: Props) {
   const [count, setCount] = useState(() => clipsFor(sourceId).length);
   const [said, setSaid] = useState<string | null>(null);
+  const restart = useRef(onShuffled);
+  restart.current = onShuffled;
+
+  // P87: a shuffle here or an auto-advance (sources/file.ts) changes the clip; either way the camera restarts.
+  useEffect(() => onDemoClipChange(sourceId, () => restart.current()), [sourceId]);
 
   useEffect(() => {
     let live = true;
@@ -46,7 +51,6 @@ export function DemoShuffle({ sourceId, onShuffled, fetchFn }: Props) {
     if (!next) return;
     const all = clipsFor(sourceId);
     setSaid(`${next.title} · ${all.findIndex((c) => c.url === next.url) + 1} of ${all.length}`);
-    onShuffled();
   };
 
   return (

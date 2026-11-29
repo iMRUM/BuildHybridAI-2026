@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { demoClipUrl, loadManifest, resetDemoClips } from "./clips";
+import { advance, demoClipUrl, loadManifest, resetDemoClips } from "./clips";
 import { DemoShuffle, demoTileExtra } from "./DemoShuffle";
 
 const MANIFEST = {
@@ -61,5 +61,22 @@ describe("DemoShuffle (P84)", () => {
       await loadManifest(fetchOk);
     });
     expect(restart).not.toHaveBeenCalled();
+  });
+
+  it("P87: restarts its camera when the clip advances on its own", async () => {
+    await loadManifest(fetchOk);
+    const restart = vi.fn();
+    render(<DemoShuffle sourceId="demo-living" onShuffled={restart} fetchFn={fetchOk} />);
+    await screen.findByRole("button", { name: "Shuffle clip" });
+    act(() => void advance("demo-living"));
+    expect(restart).toHaveBeenCalledTimes(1);
+  });
+
+  it("P87: a shuffle click restarts the camera once, not twice", async () => {
+    await loadManifest(fetchOk);
+    const restart = vi.fn();
+    render(<DemoShuffle sourceId="demo-living" onShuffled={restart} fetchFn={fetchOk} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Shuffle clip" }));
+    expect(restart).toHaveBeenCalledTimes(1);
   });
 });

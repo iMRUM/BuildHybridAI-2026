@@ -61,20 +61,40 @@ export function currentClip(sourceId: string): DemoClip | undefined {
   return all.find((c) => c.url === want) ?? all[0];
 }
 
+const listeners = new Map<string, Set<(url: string) => void>>();
+
+/** P87: called with the new URL whenever shuffle or advance changes this camera's clip (DemoShuffle restarts it). */
+export function onDemoClipChange(sourceId: string, cb: (url: string) => void): () => void {
+  const set = listeners.get(sourceId) ?? new Set();
+  listeners.set(sourceId, set.add(cb));
+  return () => void set.delete(cb);
+}
+
+function choose(sourceId: string, next: DemoClip | undefined): DemoClip | undefined {
+  if (!next) return next;
+  try {
+    sessionStorage.setItem(KEY(sourceId), next.url);
+  } catch {
+    // private mode: the choice lasts until reload
+  }
+  for (const cb of [...(listeners.get(sourceId) ?? [])]) cb(next.url);
+  return next;
+}
+
+/** P87: the next clip in order (wrapping around), for a camera whose clip has played long enough. */
+export function advance(sourceId: string): DemoClip | undefined {
+  const all = clipsFor(sourceId);
+  if (all.length < 2) return currentClip(sourceId);
+  const i = all.findIndex((c) => c.url === currentClip(sourceId)?.url);
+  return choose(sourceId, all[(i + 1) % all.length]);
+}
+
 /** Another clip for this camera, never the current one when there are two or more. */
 export function shuffle(sourceId: string, rand: () => number = Math.random): DemoClip | undefined {
   const all = clipsFor(sourceId);
   const cur = currentClip(sourceId);
   const others = all.filter((c) => c.url !== cur?.url);
-  const next = others.length ? others[Math.floor(rand() * others.length) % others.length] : cur;
-  if (next) {
-    try {
-      sessionStorage.setItem(KEY(sourceId), next.url);
-    } catch {
-      // private mode: the choice lasts until reload
-    }
-  }
-  return next;
+  return choose(sourceId, others.length ? others[Math.floor(rand() * others.length) % others.length] : cur);
 }
 
 /** The URL a demo camera plays now, or undefined (not a demo camera, or no clip published yet). */
@@ -86,4 +106,5 @@ export function demoClipUrl(sourceId: string): string | undefined {
 export function resetDemoClips(): void {
   manifest = {};
   loading = null;
+  listeners.clear();
 }

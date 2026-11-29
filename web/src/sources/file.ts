@@ -2,7 +2,10 @@ import type { Source } from "../rules/model";
 import { StreamSource, UnavailableSource } from "./base";
 import type { LiveSource, SourceBinding } from "./types";
 import { isDemoSource } from "../demo/catalog";
-import { demoClipUrl } from "../demo/clips";
+import { advance, clipsFor, demoClipUrl } from "../demo/clips";
+
+/** P87: a demo clip plays at least this long (short ones loop) before the camera moves on to its next clip. */
+export const MIN_CLIP_MS = 20_000;
 
 /** P84: a demo camera whose generated clips are not published (or not loaded) yet. */
 export const NO_DEMO_CLIP = "Clips are still being generated";
@@ -36,6 +39,7 @@ class FileSource extends StreamSource {
     if (!src) throw new Error(NO_DEMO_CLIP);
     const v = document.createElement("video");
     Object.assign(v, { src, loop: true, muted: true, playsInline: true, crossOrigin: "anonymous" });
+    if (typeof this.url === "function" && clipsFor(this.id).length > 1) this.advanceWhenDone(v);
     v.style.display = "none";
     document.body.appendChild(v);
     this.video = v;
@@ -53,6 +57,21 @@ class FileSource extends StreamSource {
       tracks.push(...dest.stream.getAudioTracks());
     }
     return new MediaStream(tracks);
+  }
+
+  /**
+   * P87: a demo camera with several clips plays each for at least MIN_CLIP_MS, then picks the next one; the
+   * camera's DemoShuffle hears the change and restarts it (a src swap would freeze the captured track).
+   */
+  private advanceWhenDone(v: HTMLVideoElement): void {
+    v.loop = false;
+    const startedAt = Date.now();
+    v.addEventListener("ended", () => {
+      if (Date.now() - startedAt >= MIN_CLIP_MS) advance(this.id);
+      // Keep frames coming until the restart (or for good, when nothing restarts this camera).
+      v.currentTime = 0;
+      void v.play().catch(() => {});
+    });
   }
 
   protected override close(): void {

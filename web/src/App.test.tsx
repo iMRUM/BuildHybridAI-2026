@@ -12,7 +12,7 @@ vi.mock("firebase/auth", () => ({
   signOut: vi.fn(async () => undefined),
   onAuthStateChanged: vi.fn(() => () => undefined),
 }));
-vi.mock("./demo/seed", () => ({ seedDemo: vi.fn(async () => {}) }));
+vi.mock("./demo/seed", () => ({ seedDemo: vi.fn(async () => {}), applyDemoSelection: vi.fn(async () => {}), currentDemoSelection: vi.fn(async () => null) }));
 vi.mock("./household/household", async (orig) => ({ ...(await orig<object>()), ensureHousehold: vi.fn(async () => ({})) }));
 vi.mock("./household/useHousehold", () => ({ useHousehold: vi.fn(), retryHousehold: vi.fn() }));
 // The hub's own behaviour is covered in ui/hub; here it only needs to be a routable page.
@@ -22,7 +22,7 @@ vi.mock("./ui/alerts/AlertsScreen", () => ({ AlertsScreen: () => <h1>Alerts</h1>
 vi.mock("./ui/alerts/AlertDetail", () => ({ AlertDetail: () => <h1>Alert</h1> }));
 
 import { signInAnonymously, signInWithPopup, signOut } from "firebase/auth";
-import { seedDemo } from "./demo/seed";
+import { applyDemoSelection, seedDemo } from "./demo/seed";
 import { retryHousehold, useHousehold, type HouseholdState } from "./household/useHousehold";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
@@ -144,15 +144,16 @@ describe("sign-in return", () => {
     expect(screen.getByTestId("loc")).toHaveTextContent("/node?x=1");
   });
 
-  it("Try the demo signs in a guest, seeds their household and opens the hub (P14)", async () => {
+  it("Try the demo signs in a guest and opens the camera picker, which seeds nothing yet (P14, P87)", async () => {
     vi.mocked(signInAnonymously).mockResolvedValue({ user: { uid: "g1", isAnonymous: true } } as never);
     const { rerender } = render(tree("/alerts/h1/e1", { user: null, loading: false }));
     await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
     expect(signInAnonymously).toHaveBeenCalled();
-    expect(seedDemo).toHaveBeenCalledWith({}, "g1");
     rerender(tree("/alerts/h1/e1", { user: user("g1", true), loading: false }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Hub" })).toBeInTheDocument();
-    expect(screen.getByTestId("loc")).toHaveTextContent("/hub");
+    expect(await screen.findByRole("heading", { level: 1, name: "Pick what the demo watches" })).toBeInTheDocument();
+    expect(screen.getByTestId("loc")).toHaveTextContent("/demo/cameras");
+    expect(seedDemo).not.toHaveBeenCalled();
+    expect(applyDemoSelection).not.toHaveBeenCalled();
   });
 
   it("ignores an external return target", () => {

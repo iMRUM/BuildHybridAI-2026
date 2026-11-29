@@ -1,18 +1,21 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { demoClips } from "./demoClips";
+import { DEMO_CLIPS } from "../src/demo/catalog";
 
 type Emitted = { type: string; fileName: string; source: Uint8Array };
 
 describe("demoClips plugin", () => {
-  it("emits the four bundled clips under demo/", () => {
+  it("emits every bundled clip under demo/, the curated P53 ones under demo/p53/ (P87)", () => {
     const emitted: Emitted[] = [];
     const plugin = demoClips();
     const hook = plugin.generateBundle as unknown as (this: { emitFile(f: Emitted): string }) => void;
     hook.call({ emitFile: (f) => (emitted.push(f), f.fileName) });
-    expect(emitted.map((e) => e.fileName).sort()).toEqual(
-      ["demo/baby-crying.mp3", "demo/cat-counter-hold.mp4", "demo/fall-hold.mp4", "demo/fire-unattended.mp4"],
-    );
+    const names = emitted.map((e) => e.fileName);
+    expect(names).toEqual(DEMO_CLIPS.map((c) => `demo/${c}`));
+    for (const n of ["demo/baby-crying.mp3", "demo/cat-counter-hold.mp4", "demo/fall-hold.mp4", "demo/fire-unattended.mp4", "demo/fire-attended.mp4", "demo/smoke-alarm.mp3"])
+      expect(names).toContain(n);
+    expect(names.some((n) => n.startsWith("demo/p53/gen-p53-dangerous-waves-"))).toBe(true);
     for (const e of emitted) {
       expect(e.type).toBe("asset");
       expect(e.source.byteLength).toBeGreaterThan(10_000);
@@ -31,6 +34,13 @@ describe("demoClips plugin", () => {
     });
     expect(res.headers["Content-Type"]).toBe("video/mp4");
     expect(res.body).toBeGreaterThan(10_000);
+    const p53 = new FakeRes();
+    await new Promise<void>((done) => {
+      p53.onEnd = done;
+      mw!({ url: `/demo/${DEMO_CLIPS.find((c) => c.startsWith("p53/") && c.endsWith(".mp4"))}`, headers: {} }, p53, () => done());
+    });
+    expect(p53.headers["Content-Type"]).toBe("video/mp4");
+    expect(p53.body).toBeGreaterThan(10_000);
     let passed = false;
     mw!({ url: "/demo/../package.json", headers: {} }, new FakeRes(), () => (passed = true));
     expect(passed).toBe(true);

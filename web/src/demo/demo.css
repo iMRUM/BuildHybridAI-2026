@@ -80,3 +80,7 @@
   .demo-card, .demo-card-poster video { transition: none; }
   .demo-card:hover:not(:disabled) { transform: none; }
 }
+
+/* P87: "Change cameras" above a demo hub's tiles, quiet and out of the way of the cameras. */
+.demo-hub-bar { display: flex; justify-content: flex-end; margin-bottom: calc(-1 * var(--s2)); }
+.demo-hub-bar .button { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }

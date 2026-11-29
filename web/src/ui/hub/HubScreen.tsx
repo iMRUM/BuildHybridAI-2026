@@ -444,6 +444,14 @@ function HubBody({
               extra={emptyExtra}
             />
           )}
+          {demo && !empty && (
+            // P87: back to the demo camera picker with the current selection.
+            <div className="demo-hub-bar">
+              <Link to="/demo/cameras" className="button">
+                Change cameras
+              </Link>
+            </div>
+          )}
           <div className="tiles" hidden={empty}>
             {hub.sources.map((v) => (
               <BoxedSourceTile

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { clipsFor, currentClip, demoClipUrl, loadManifest, manifestUrl, resetDemoClips, shuffle } from "./clips";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { advance, clipsFor, currentClip, demoClipUrl, loadManifest, manifestUrl, onDemoClipChange, resetDemoClips, shuffle } from "./clips";
 
 const MANIFEST = {
   version: 1,
@@ -110,5 +110,30 @@ describe("demo clips (P84)", () => {
     await Promise.all([loadManifest(f), loadManifest(f)]);
     await loadManifest(f);
     expect(n).toBe(1);
+  });
+
+  it("P87: advance walks a camera's clips in order and wraps around", async () => {
+    await loadManifest(ok(MANIFEST));
+    const all = clipsFor("demo-living").map((c) => c.url);
+    expect(advance("demo-living")!.url).toBe(all[1]);
+    expect(advance("demo-living")!.url).toBe(all[2]);
+    expect(advance("demo-living")!.url).toBe(all[0]);
+    expect(demoClipUrl("demo-living")).toBe(all[0]);
+  });
+
+  it("P87: tells subscribers when advance or shuffle changes a camera's clip, until they unsubscribe", async () => {
+    await loadManifest(ok(MANIFEST));
+    const seen: string[] = [];
+    const off = onDemoClipChange("demo-living", (url) => seen.push(url));
+    const other = vi.fn();
+    onDemoClipChange("demo-hallway", other);
+    advance("demo-living");
+    shuffle("demo-living");
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toBe(demoClipUrl("demo-living"));
+    off();
+    advance("demo-living");
+    expect(seen).toHaveLength(2);
+    expect(other).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MIN_CLIP_MS } from "./file";
+import { onDemoClipChange, resetDemoClips } from "../demo/clips";
 import type { Source } from "../rules/model";
 import { createFileSource } from "./file";
 
@@ -35,5 +37,68 @@ describe("createFileSource", () => {
     } finally {
       HTMLMediaElement.prototype.play = orig;
     }
+  });
+
+  describe("P87 auto-advance", () => {
+    const videos: HTMLVideoElement[] = [];
+    let origPlay: typeof HTMLMediaElement.prototype.play;
+    const stubMedia = () => {
+      origPlay = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+        if (!videos.includes(this as HTMLVideoElement)) videos.push(this as HTMLVideoElement);
+        return Promise.resolve();
+      };
+      (HTMLMediaElement.prototype as unknown as { captureStream: () => MediaStream }).captureStream = () => ({ getVideoTracks: () => [] }) as unknown as MediaStream;
+      vi.stubGlobal("MediaStream", class { getTracks() { return []; } });
+    };
+    afterEach(() => {
+      HTMLMediaElement.prototype.play = origPlay;
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+      videos.length = 0;
+      resetDemoClips();
+      sessionStorage.clear();
+    });
+
+    it("loops a camera with one clip", async () => {
+      stubMedia();
+      await createFileSource(doc("demo-hallway"), undefined).start();
+      expect(videos[0].loop).toBe(true);
+    });
+
+    it("replays a clip that ends before 20 s, then moves on once it has played 20 s", async () => {
+      expect(MIN_CLIP_MS).toBe(20_000);
+      vi.useFakeTimers();
+      stubMedia();
+      const changed: string[] = [];
+      onDemoClipChange("demo-creek", (u) => changed.push(u));
+      await createFileSource(doc("demo-creek"), undefined).start();
+      const v = videos[0];
+      expect(v.loop).toBe(false);
+      const firstSrc = v.src;
+      vi.advanceTimersByTime(8_000);
+      v.dispatchEvent(new Event("ended"));
+      expect(changed).toEqual([]);
+      expect(videos[0].src).toBe(firstSrc);
+      vi.advanceTimersByTime(12_500);
+      v.dispatchEvent(new Event("ended"));
+      expect(changed).toHaveLength(1);
+      expect(changed[0]).not.toBe(firstSrc.replace(location.origin, ""));
+    });
+
+    it("counts the 20 s from the clip a restart opened (after a shuffle)", async () => {
+      vi.useFakeTimers();
+      stubMedia();
+      const changed: string[] = [];
+      onDemoClipChange("demo-creek", (u) => changed.push(u));
+      const s = createFileSource(doc("demo-creek"), undefined);
+      await s.start();
+      vi.advanceTimersByTime(15_000);
+      s.stop();
+      await s.start(); // the shuffle restart
+      vi.advanceTimersByTime(8_000);
+      videos.at(-1)!.dispatchEvent(new Event("ended"));
+      expect(changed).toEqual([]);
+    });
   });
 });
