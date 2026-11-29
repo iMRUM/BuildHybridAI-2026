@@ -13,7 +13,8 @@ STYLE = ("Fixed home camera footage from a high corner, wide angle, static camer
 SAME = "The same fixed home camera view, static camera, ordinary slightly soft image, muted natural colours."
 NEGATIVE = ("text, captions, subtitles, on-screen display, HUD, recording indicator, timestamp, viewfinder overlay, "
             "logos, brand names, watermark, signage, screens, children, blood, gore, oversharpened, HDR, "
-            "high contrast, saturated colours, cartoon, illustration")
+            "high contrast, saturated colours, cartoon, illustration, camera movement, panning, tracking shot, zoom, "
+            "handheld, camera shake")
 
 
 def _segments(setting: str, calm: str, start: str, grow: str, persist: str, always: str = "") -> list:
@@ -29,6 +30,9 @@ def _v(vid: str, *parts, always: str = "") -> dict:
 
 
 NOBODY = "Nobody is in the room."
+# Owner, 2026-11-29: in the fall clips the camera followed the person. Keep the person small in a wide fixed view.
+WIDE = "The whole hallway is in view from a high corner, the person small in the frame."
+PINNED = "The camera does not move or follow the person; the whole hallway stays in view the whole time."
 
 SCENARIOS = {
     "fire": {
@@ -73,15 +77,18 @@ SCENARIOS = {
         "event": r"trips|slips|falls|collaps", "rule": "a person has fallen and is lying on the floor",
         "precondition": "The person stays on the floor for at least the last 10 seconds.",
         "variants": [
-            _v("rug-trip", "A home hallway with a runner rug and framed pictures, an older adult man walks toward the camera.",
-               "The man walks slowly down the hallway.", "The man trips on the rug edge and falls to the floor.",
-               "The man lies on his side on the floor, moving weakly.", "The man stays lying on the floor, not getting up."),
-            _v("stairs-bottom", "A hallway at the bottom of a staircase, warm evening light, an adult woman carrying a laundry basket.",
+            _v("rug-trip", f"{WIDE} A home hallway with a runner rug and framed pictures, an older adult man walks across the frame.",
+               "The man walks slowly along the hallway.", "The man trips on the rug edge and falls to the floor.",
+               "The man lies on his side on the floor, moving weakly.", "The man stays lying on the floor, not getting up.",
+               always=PINNED),
+            _v("stairs-bottom", f"{WIDE} A hallway at the bottom of a staircase, warm evening light, an adult woman carrying a laundry basket.",
                "The woman steps off the last stair with the basket.", "The woman slips and falls onto the hallway floor, the basket spilling.",
-               "The woman lies on the floor among the clothes, holding her hip.", "The woman stays lying on the floor."),
-            _v("night-hall", "A dim hallway at night lit by a small night light, an older adult woman in a dressing gown.",
+               "The woman lies on the floor among the clothes, holding her hip.", "The woman stays lying on the floor.",
+               always=PINNED),
+            _v("night-hall", f"{WIDE} A dim hallway at night lit by a small night light, an older adult woman in a dressing gown.",
                "The woman shuffles along the hallway holding the wall.", "The woman loses her balance and falls to the floor.",
-               "The woman lies on the floor, trying weakly to lift her head.", "The woman stays lying on the floor."),
+               "The woman lies on the floor, trying weakly to lift her head.", "The woman stays lying on the floor.",
+               always=PINNED),
         ],
     },
     "baby": {

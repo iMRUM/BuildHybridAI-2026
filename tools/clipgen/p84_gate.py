@@ -20,17 +20,21 @@ ASK = """You are checking synthetic test footage for a home and site safety moni
    impossible physics, objects appearing or vanishing, distorted people or animals, visible seams or jumps, on-screen
    text, logos or timestamps, cartoon or CGI look. 5 = indistinguishable from real footage; 3 = noticeably artificial.
 2. event (true/false): is this clearly present for at least the last third of the clip: "{rule}"? {pre}
-Return JSON only: {{"realism": <1-5>, "event": <true|false>, "why": "<one short sentence>"}}"""
+{static_q}Return JSON only: {{"realism": <1-5>, "event": <true|false>,{static_key} "why": "<one short sentence>"}}"""
+# Owner, 2026-11-29: the fall clips' camera followed the person. A fixed home camera never moves.
+STATIC_Q = ("3. static (true/false): does the camera stay completely fixed for the whole clip? false if it pans, tilts,\n"
+            "   zooms, shakes or follows a person or animal.\n")
 
 
 def prompt_for(scenario: str, audio: bool) -> str:
     s = pr.SCENARIOS[scenario]
     return ASK.format(what="audio recording" if audio else "video", source="baby-monitor audio" if audio else "security-camera footage",
-                      rule=s["rule"], pre=s.get("precondition", ""))
+                      rule=s["rule"], pre=s.get("precondition", ""), static_q="" if audio else STATIC_Q,
+                      static_key="" if audio else ' "static": <true|false>,')
 
 
 def _fail(why: str) -> dict:
-    return {"pass": False, "realism": 0, "event": False, "why": why, "error": why}
+    return {"pass": False, "realism": 0, "event": False, "static": False, "why": why, "error": why}
 
 
 def gate(path: Path, scenario: str, vx) -> dict:
@@ -48,9 +52,10 @@ def gate(path: Path, scenario: str, vx) -> dict:
         if isinstance(data, list) and len(data) == 1:  # Gemini sometimes wraps the object in a list
             data = data[0]
         realism, event = int(data["realism"]), bool(data["event"])
+        static = audio or bool(data.get("static", False))  # video: a missing answer fails closed
     except (KeyError, IndexError, ValueError, TypeError) as e:
         return _fail(f"gate bad reply: {e}")
-    return {"pass": realism >= MIN_REALISM and event, "realism": realism, "event": event, "why": str(data.get("why", ""))[:300], "error": ""}
+    return {"pass": realism >= MIN_REALISM and event and static, "realism": realism, "event": event, "static": static, "why": str(data.get("why", ""))[:300], "error": ""}
 
 
 def main() -> int:

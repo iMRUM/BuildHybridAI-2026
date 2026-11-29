@@ -113,7 +113,8 @@ def settle(root: Path, scenario: str, clip: Path, result: dict, publish) -> Path
 
 
 def held_ok(scenario: str, result: dict) -> bool:
-    return scenario in HOLD and bool(result.get("event")) and result.get("realism", 0) >= HOLD[scenario]
+    return (scenario in HOLD and bool(result.get("event")) and result.get("static", True) is not False
+            and result.get("realism", 0) >= HOLD[scenario])
 
 
 def _move(clip: Path, dest_dir: Path, result: dict, arrived: bool = True) -> Path:
@@ -153,9 +154,21 @@ def write_queue(root: Path) -> None:
     os.replace(tmp, out)
 
 
+REVIEW_LOCK = threading.Lock()  # every worker calls apply_reviews; only one applies at a time, the others skip
+
+
 def apply_reviews(root: Path, publish) -> None:
     """Applies the owner's verdicts from review/review.json: keep publishes the clip (final/), wrong or unusable
     rejects it. A clip whose publish fails stays held and is tried again next time."""
+    if not REVIEW_LOCK.acquire(blocking=False):
+        return
+    try:
+        _apply_reviews(root, publish)
+    finally:
+        REVIEW_LOCK.release()
+
+
+def _apply_reviews(root: Path, publish) -> None:
     try:
         reviews = json.loads((root / "review" / "review.json").read_text())
     except (OSError, ValueError):

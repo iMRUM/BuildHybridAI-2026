@@ -161,7 +161,7 @@ class Gate(unittest.TestCase):
         self.clip = testsrc(Path(tempfile.mkdtemp()) / "c.mp4", 2)
 
     def test_gate_parses_pass(self):
-        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 4, "event": True, "why": "ok"})))
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 4, "event": True, "static": True, "why": "ok"})))
         self.assertEqual((r["pass"], r["realism"], r["event"]), (True, 4, True))
 
     def test_gate_low_realism_fails(self):
@@ -170,8 +170,17 @@ class Gate(unittest.TestCase):
 
     def test_gate_bar_is_the_approved_cat_clip(self):
         # owner, 2026-11-29: realism 3 or more (the approved Veo cat clip scored 3; real footage 5)
-        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 3, "event": True, "why": "slight morph"})))
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 3, "event": True, "static": True, "why": "slight morph"})))
         self.assertTrue(r["pass"])
+
+    def test_gate_moving_camera_fails(self):
+        # owner, 2026-11-29: the fall clips' camera followed the person; a fixed home camera never moves
+        r = gt.gate(self.clip, "fall", FakeGemini(json.dumps({"realism": 4, "event": True, "static": False, "why": "pans"})))
+        self.assertEqual((r["pass"], r["static"]), (False, False))
+
+    def test_gate_prompt_asks_about_camera_motion(self):
+        self.assertIn("static", gt.prompt_for("fall", False))
+        self.assertIn("follows", gt.prompt_for("fall", False))
 
     def test_gate_no_event_fails(self):
         r = gt.gate(self.clip, "creek", FakeGemini(json.dumps({"realism": 5, "event": False, "why": "no flood"})))
@@ -179,7 +188,7 @@ class Gate(unittest.TestCase):
 
     def test_gate_accepts_a_one_item_list(self):
         # seen on the Pi 2026-11-29: Gemini sometimes wraps the object in a list
-        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps([{"realism": 5, "event": True, "why": "ok"}])))
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps([{"realism": 5, "event": True, "static": True, "why": "ok"}])))
         self.assertTrue(r["pass"])
         self.assertEqual(r["error"], "")
 
@@ -324,6 +333,19 @@ class Runner(unittest.TestCase):
         self.assertEqual([(c["id"], c["file"], c["kind"], c["batch"]) for c in q],
                          [("fall-rug-trip-90", "fall/rug-trip-90.mp4", "video", "fall")])
 
+    def test_moving_camera_near_miss_is_rejected(self):
+        self.touch("staged", "fall", "x-90.mp4")
+        res = {**self.held_result(), "static": False}
+        dest = ag.settle(self.root, "fall", self.root / "staged" / "fall" / "x-90.mp4", res, publish=lambda *a: None)
+        self.assertEqual(dest.parent, self.root / "rejected" / "fall")
+
+    def test_fall_prompts_pin_the_camera(self):
+        for v in pr.SCENARIOS["fall"]["variants"]:
+            for seg in v["segments"]:
+                self.assertIn("does not move or follow", seg)
+                self.assertNotIn("toward the camera", seg)
+        self.assertIn("tracking shot", pr.NEGATIVE)
+
     def test_near_miss_elsewhere_or_without_the_event_is_rejected(self):
         for sc, res in (("fire", self.held_result()), ("fall", self.held_result(event=False)), ("cat", self.held_result(realism=1))):
             self.touch("staged", sc, "x-90.mp4")
@@ -347,6 +369,15 @@ class Runner(unittest.TestCase):
         self.assertTrue((self.root / "final" / ".arrived").exists())
         q = json.loads((self.root / "review" / "queue.json").read_text())["clips"]
         self.assertEqual([c["id"] for c in q], ["fall-c-90"])
+
+    def test_reviews_apply_in_one_worker_at_a_time(self):
+        # 2026-11-29 on the Pi: two workers applied the same verdicts and the second failed on moved files
+        self.touch("staged", "cat", "a-90.mp4")
+        ag.settle(self.root, "cat", self.root / "staged" / "cat" / "a-90.mp4", self.held_result(), publish=lambda *a: None)
+        self.review({"cat-a-90": "keep"})
+        with ag.REVIEW_LOCK:
+            ag.apply_reviews(self.root, publish=lambda *a: self.fail("another worker is applying"))
+        self.assertTrue((self.root / "review" / "clips" / "cat" / "a-90.mp4").exists())
 
     def test_failed_publish_keeps_the_clip_held(self):
         self.touch("staged", "cat", "a-90.mp4")
