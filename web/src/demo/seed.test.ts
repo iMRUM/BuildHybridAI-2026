@@ -1,74 +1,130 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// A fake household: the set of doc paths that exist. The repo mocks add and remove paths as they write.
 const existing = new Set<string>();
+const H = "households/g1";
 vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, path: string) => path,
   getDoc: async (path: string) => ({ exists: () => existing.has(path) }),
 }));
 vi.mock("../household/household", () => ({ updateSettings: vi.fn(async () => {}) }));
-vi.mock("../rules/rulesRepo", () => ({ createCustomRule: vi.fn(async () => "id"), setBuiltinOverride: vi.fn(async () => {}) }));
-vi.mock("../rules/sourcesRepo", () => ({ saveSource: vi.fn(async () => "id") }));
+vi.mock("../rules/rulesRepo", () => ({
+  createCustomRule: vi.fn(async (_db: unknown, _hid: string, _input: unknown, id: string) => (existing.add(`households/g1/rules/${id}`), id)),
+  updateCustomRule: vi.fn(async () => {}),
+  deleteCustomRule: vi.fn(async (_db: unknown, _hid: string, id: string) => void existing.delete(`households/g1/rules/${id}`)),
+  setBuiltinOverride: vi.fn(async (_db: unknown, _hid: string, id: string) => void existing.add(`households/g1/rules/${id}`)),
+}));
+vi.mock("../rules/sourcesRepo", () => ({
+  saveSource: vi.fn(async (_db: unknown, _hid: string, s: { id: string }) => (existing.add(`households/g1/sources/${s.id}`), s.id)),
+  deleteSource: vi.fn(async (_db: unknown, _hid: string, id: string) => void existing.delete(`households/g1/sources/${id}`)),
+  listSources: vi.fn(async () =>
+    [...existing].filter((p) => p.startsWith("households/g1/sources/")).map((p) => ({ id: p.split("/").at(-1)!, name: "x", room: "x", kind: "file", modalities: ["video"] })),
+  ),
+}));
 vi.mock("../rules/presenceRepo", () => ({ savePresence: vi.fn(async () => {}) }));
 
 import type { Firestore } from "firebase/firestore";
 import { updateSettings } from "../household/household";
-import { createCustomRule, setBuiltinOverride } from "../rules/rulesRepo";
-import { saveSource } from "../rules/sourcesRepo";
-import { validateCustomRule } from "../rules/model";
-import { DEMO_NEW_RULES, seedDemo } from "./seed";
+import { createCustomRule, deleteCustomRule, setBuiltinOverride, updateCustomRule } from "../rules/rulesRepo";
+import { deleteSource, saveSource } from "../rules/sourcesRepo";
+import { savePresence } from "../rules/presenceRepo";
+import { DEFAULT_DEMO_SELECTION } from "./catalog";
+import { applyDemoSelection, currentDemoSelection, seedDemo } from "./seed";
 
 const db = {} as Firestore;
-const H = "households/g1";
 const savedIds = () => vi.mocked(saveSource).mock.calls.map((c) => (c[2] as { id: string }).id);
 const ruleIds = () => vi.mocked(createCustomRule).mock.calls.map((c) => c[3]);
+const sourcesOf = (call: unknown[]) => (call[2] as { sources: string[] }).sources;
+const EIGHT = ["demo-living", "demo-counter", "demo-hallway", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"];
+const has = (p: string) => existing.has(`${H}/${p}`);
+const add = (p: string) => existing.add(`${H}/${p}`);
 
-describe("seedDemo (P84 cameras)", () => {
+/** A household seeded by P14/P84: the built-in overrides, all eight cameras and their five rules. */
+function oldSeed() {
+  for (const id of ["unattended-fire", "person-fallen", "baby-crying", "demo-cat-counter", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]) add(`rules/${id}`);
+  for (const id of EIGHT) add(`sources/${id}`);
+}
+
+describe("applyDemoSelection (P87)", () => {
   beforeEach(() => {
     existing.clear();
     vi.clearAllMocks();
   });
 
-  it("seeds 8 cameras, the marker last, and 5 custom rules", async () => {
-    await seedDemo(db, "g1");
-    const ids = savedIds();
-    expect(ids).toHaveLength(8);
-    expect(ids.at(-1)).toBe("demo-living");
-    expect(ids).toEqual(expect.arrayContaining(["demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]));
-    expect(ruleIds()).toEqual(["demo-cat-counter", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
+  it("first run with the default selection: settings and presence once, the baby-crying override last, the four home cameras, the cat rule", async () => {
+    await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
+    expect(updateSettings).toHaveBeenCalledTimes(1);
+    expect(savePresence).toHaveBeenCalledTimes(1);
+    const overrides = vi.mocked(setBuiltinOverride).mock.calls.map((c) => c[2]);
+    expect(overrides.at(-1)).toBe("baby-crying");
+    expect(overrides).toEqual(expect.arrayContaining(["unattended-fire", "person-fallen", "fire-attended", "smoke-alarm"]));
+    expect(savedIds().sort()).toEqual(["demo-counter", "demo-den", "demo-hallway", "demo-living"]);
+    expect(ruleIds()).toEqual(["demo-cat-counter"]);
+    expect(sourcesOf(vi.mocked(createCustomRule).mock.calls[0])).toEqual(["demo-counter"]);
   });
 
-  it("writes only Source fields (no clip, scenario or title)", async () => {
-    await seedDemo(db, "g1");
-    for (const c of vi.mocked(saveSource).mock.calls) {
-      expect(Object.keys(c[2] as object).sort()).toEqual(["id", "kind", "modalities", "name", "room"]);
-    }
+  it("writes only Source fields for each camera", async () => {
+    await applyDemoSelection(db, "g1", ["demo-waves", "demo-smoke"]);
+    for (const c of vi.mocked(saveSource).mock.calls) expect(Object.keys(c[2] as object).sort()).toEqual(["id", "kind", "modalities", "name", "room"]);
   });
 
-  it("each new rule is valid, watches only its own camera and pushes", () => {
-    for (const r of DEMO_NEW_RULES) {
-      expect(validateCustomRule(r.input)).toEqual([]);
-      expect(r.input.sources).toEqual([r.id]);
-      expect(r.input.actions).toContainEqual({ type: "push" });
-    }
-    expect(DEMO_NEW_RULES.find((r) => r.id === "demo-lab")!.input.actions).toContainEqual({ type: "siren" });
+  it("a contrast pair gets one shared rule watching both cameras", async () => {
+    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm"]);
+    expect(ruleIds()).toEqual(["demo-creek"]);
+    expect(sourcesOf(vi.mocked(createCustomRule).mock.calls[0])).toEqual(["demo-creek", "demo-creek-calm"]);
   });
 
-  it("upgrades an old seed with only the new cameras and rules", async () => {
-    for (const id of ["demo-living", "demo-counter", "demo-hallway", "demo-nursery"]) existing.add(`${H}/sources/${id}`);
-    existing.add(`${H}/rules/demo-cat-counter`);
-    await seedDemo(db, "g1");
-    expect(savedIds().sort()).toEqual(["demo-classroom", "demo-creek", "demo-hillside", "demo-lab"]);
-    expect(ruleIds()).toEqual(["demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
+  it("dropping one camera of a pair keeps the rule on the other", async () => {
+    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm"]);
+    vi.clearAllMocks();
+    await applyDemoSelection(db, "g1", ["demo-creek"]);
+    expect(deleteSource).toHaveBeenCalledWith(db, "g1", "demo-creek-calm");
+    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-creek", { sources: ["demo-creek"] });
+    expect(deleteCustomRule).not.toHaveBeenCalled();
+    expect(has("rules/demo-creek")).toBe(true);
+  });
+
+  it("dropping both cameras of a pair deletes them and the rule", async () => {
+    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm", "demo-living"]);
+    await applyDemoSelection(db, "g1", ["demo-living"]);
+    expect(has("sources/demo-creek")).toBe(false);
+    expect(has("sources/demo-creek-calm")).toBe(false);
+    expect(deleteCustomRule).toHaveBeenCalledWith(db, "g1", "demo-creek");
+  });
+
+  it("a pre-P87 household shows its eight cameras, and trimming it writes no settings or overrides it already has", async () => {
+    oldSeed();
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-living", "demo-hallway", "demo-counter", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
+    await applyDemoSelection(db, "g1", ["demo-living", "demo-hallway", "demo-counter", "demo-nursery"]);
     expect(updateSettings).not.toHaveBeenCalled();
-    expect(setBuiltinOverride).not.toHaveBeenCalled();
+    expect(savePresence).not.toHaveBeenCalled();
+    expect(vi.mocked(setBuiltinOverride).mock.calls.map((c) => c[2]).sort()).toEqual(["fire-attended", "smoke-alarm"]);
+    expect(vi.mocked(deleteSource).mock.calls.map((c) => c[2]).sort()).toEqual(["demo-classroom", "demo-creek", "demo-hillside", "demo-lab"]);
+    expect(vi.mocked(deleteCustomRule).mock.calls.map((c) => c[2]).sort()).toEqual(["demo-classroom", "demo-creek", "demo-hillside", "demo-lab"]);
+    expect(saveSource).not.toHaveBeenCalled();
   });
 
-  it("a finished P84 seed writes nothing", async () => {
-    for (const id of ["demo-living", "demo-counter", "demo-hallway", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"])
-      existing.add(`${H}/sources/${id}`);
-    for (const id of ["demo-cat-counter", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]) existing.add(`${H}/rules/${id}`);
+  it("never touches a camera the guest added themselves", async () => {
+    oldSeed();
+    add("sources/cam-1");
+    await applyDemoSelection(db, "g1", []);
+    expect(vi.mocked(deleteSource).mock.calls.map((c) => c[2])).not.toContain("cam-1");
+    expect(has("sources/cam-1")).toBe(true);
+    expect(await currentDemoSelection(db, "g1")).toEqual([]);
+  });
+
+  it("has no selection before any demo was seeded", async () => {
+    expect(await currentDemoSelection(db, "g1")).toBeNull();
+  });
+
+  it("joins a call already running for the same household", async () => {
+    await Promise.all([applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION), applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION)]);
+    expect(updateSettings).toHaveBeenCalledTimes(1);
+    expect(savedIds()).toHaveLength(4);
+  });
+
+  it("seedDemo seeds the default selection", async () => {
     await seedDemo(db, "g1");
-    expect(saveSource).not.toHaveBeenCalled();
-    expect(createCustomRule).not.toHaveBeenCalled();
+    expect(savedIds().sort()).toEqual([...DEFAULT_DEMO_SELECTION].sort());
   });
 });
