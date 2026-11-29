@@ -30,10 +30,10 @@ Per kind (one call):
 | visual confirmation (1 frame, fire) | 2 calls | – | $0.00055 |
 | cloud vision frame | – | 18 calls | $0.00068 |
 | audio check (all audio rules, 5 s clip) | 25 calls | 10 calls | $0.00050 |
-| spoken alert (TTS) | 1 call | 1 call | $0.0018–0.0025 † |
+| spoken alert (TTS) | 1 call | 1 call | $0.0005–0.0008 † |
 | Ask / digest / rule writer | 3 calls on device, $0 | 3 calls, $0.00026–0.00038 each | |
 
-† TTS price read from a summary of the pricing page ($1.00 in, $20.00 out per 1M tokens; 25 audio tokens per second), not its table text; check before quoting it as exact. One spoken alert costs about as much as four audio checks. Phrases are cached per text in IndexedDB, so repeats are free.
+† TTS model `gemini-3.8-flash-lite-tts` since P95 (2026-11-29; the earlier `gemini-3.1-flash-tts-preview` shut down on 2026-11-17). Price from aistudio.google.com/docs/models/gemini-3.8-flash-lite-tts: $0.50 in, $6.00 audio out per 1M tokens (Standard, through 2026-12-31; $1.00 / $12.00 from 2027-01-01), 25 audio tokens per second; a 4-5 s alert is about 12 tokens in and 90-125 out. One spoken alert costs about as much as one audio check. The measured session totals above were taken with the old model's price ($0.0018-0.0025 per alert), so they are slightly high. Phrases are cached per text in IndexedDB, so repeats are free.
 
 What drives cost:
 
@@ -44,7 +44,7 @@ What drives cost:
 ## Per household per day
 
 - **With Nano, a real home and no events:** zero cloud calls. Frames go to the cloud only after a device match, audio only after a trigger.
-- **A demo tab left open:** clips loop, so spend runs at the rates above until the browser's daily cap stops it. Ceiling per browser per day at the proposed caps (below): 300 vision frames ($0.20) + 100 spoken alerts (the speech cache's own daily cap, $0.25) + 400 audio checks ($0.20) = **about $0.65**. At today's caps (500 calls) it is about $0.55.
+- **A demo tab left open:** clips loop, so spend runs at the rates above until the browser's daily cap stops it. Ceiling per browser per day at the proposed caps (below): 300 vision frames ($0.20) + 100 spoken alerts (the speech cache's own daily cap, $0.08) + 400 audio checks ($0.20) = **about $0.48**. At today's caps (500 calls) it is about $0.55.
 - The cap is per browser (localStorage). A new profile resets it, so the project-level limits below are what bound everyone together.
 
 ## The cap stops a forgotten tab
@@ -78,7 +78,7 @@ Each value was read back after it was set:
 Notes:
 
 - The daily row changed is the tier-1 one (other rows are labelled free tier, tier 2 and tier 3). If the project moves to a higher tier, set that tier's row too.
-- TTS (`gemini-3.1-flash-tts-preview`) has its own per-model daily row, left unchanged; it is bounded by the per-user rate limit, the browser call cap and the speech cache's 100 a day.
+- TTS (`gemini-3.8-flash-lite-tts` since P95; `gemini-3.1-flash-tts-preview` when this was written) has its own per-model daily row, left unchanged; it is bounded by the per-user rate limit, the browser call cap and the speech cache's 100 a day.
 - The new Remote Config keys take effect once this branch is deployed to `hearthguard-2026`; the app there today ignores them. The cap check above ran on the quota build of the same code.
 - Billing now offers spend caps that pause services when a budget is exceeded. Not set: pausing would take the judged app down (spec anti-goal), and the limits above already bound spend.
 

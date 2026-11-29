@@ -142,27 +142,34 @@ short label for grouping.
 | P43 | [Design audit and polish pass](items/P43-design-audit-and-polish-pass.md) | done | P41, P42 | web/src/ui, web/src/styles.css, hosted:firebase | D |
 | P78 | [UX/UI review, one screen at a time (close all issues before the demo)](items/P78-ux-ui-review-one-screen-at-a-time.md) | done |  | web/src/ui, web/src/styles.css | D |
 | P79 | [Fall is not starved by a busy fire camera](items/P79-fall-is-not-starved-by-a-busy-fire-came.md) | done |  | web/src/inference/router, hosted:firebase | D |
-| P80 | [Details panel does not call spacing a cloud limit](items/P80-details-panel-does-not-call-spacing-a-cl.md) | todo |  | web/src/ui/hub, web/src/inference/router | D |
-| P81 | [Guest hub skips phone-pairing servers](items/P81-guest-hub-skips-phone-pairing-servers.md) | todo |  | web/src/sources/webrtc, web/src/ui/hub | D |
+| P80 | [Details panel does not call spacing a cloud limit](items/P80-details-panel-does-not-call-spacing-a-cl.md) | done |  | web/src/ui/hub, web/src/inference/router | D |
+| P81 | [Guest hub skips phone-pairing servers](items/P81-guest-hub-skips-phone-pairing-servers.md) | done |  | web/src/sources/webrtc, web/src/ui/hub | D |
+| P94 | [On-device requests say English](items/P94-on-device-requests-say-english.md) | done |  | web/src/inference/text, web/src/inference/router, hosted:firebase | D |
+| P95 | [Guest hub spoken alerts fail (TTS 403)](items/P95-guest-hub-spoken-alerts-fail-tts-403.md) | done |  | web/src/voice, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |
-| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | todo | P14, P32 | README.md, docs/architecture | D |
+| P18 | [README, license and architecture](items/P18-readme-license-and-architecture.md) | done | P14, P32 | README.md, docs/architecture | D |
 | P83 | [Hub as a conversation (variant D)](items/P83-hub-as-a-conversation-variant-d.md) | deferred |  | web/src/ui/hub, web/src/ui/shell, web/src/styles.css | D |
 | P85 | [Live example in the rule box](items/P85-live-example-in-the-rule-box.md) | done |  | web/src/ui/hub/rules, web/src/inference/router | D |
 | P86 | [Stream URLs play for every user (hosted relay)](items/P86-stream-urls-play-for-every-user-hosted.md) | done |  | web/src/sources, tools/go2rtc, hosted:firebase | D |
 | P88 | [Critique and redesign of the new-rule flow (Impeccable)](items/P88-critique-and-redesign-of-the-new-rule-fl.md) | done |  | web/src/ui/hub/rules | D |
-| P89 | [Logo goes to this device's home screen](items/P89-logo-goes-to-this-device-s-home-screen.md) | todo |  | web/src/ui/shell, web/src/modes.ts | D |
+| P89 | [Logo goes to this device's home screen](items/P89-logo-goes-to-this-device-s-home-screen.md) | done |  | web/src/ui/shell, web/src/modes.ts | D |
 | P90 | [Dark mode and light mode themes, app-wide (Impeccable)](items/P90-dark-mode-and-light-mode-themes-impecca.md) | todo |  | web/src/styles.css, web/src/ui, web/src/ui/shell | D |
-| P91 | [Camera card: ready badge and rule chips (Impeccable)](items/P91-camera-card-ready-badge-and-rule-chips.md) | todo |  | web/src/ui/hub | D |
+| P91 | [Camera card: ready badge and rule chips (Impeccable)](items/P91-camera-card-ready-badge-and-rule-chips.md) | done |  | web/src/ui/hub | D |
+| P97 | [Hub header fits a phone (no sideways scroll)](items/P97-hub-header-fits-a-phone-no-sideways-scr.md) | todo |  | web/src/ui/hub | D |
+| P99 | [Verdict line keeps a match while its rule cools](items/P99-verdict-line-keeps-a-match-while-its-r.md) | todo |  | web/src/ui/hub, web/src/inference/router | D |
+| P100 | [Keyboard path to answer an alarm](items/P100-keyboard-path-to-answer-an-alarm.md) | todo |  | web/src/ui/hub | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | todo |  | web/src/demo, tools/clipgen, hosted:firebase | D |
+| P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | todo |  | web/src/demo, functions/ | D |
 | P84 | [Many long demo clips per scenario, with a shuffle button](items/P84-many-long-demo-clips-per-scenario-with.md) | todo |  | tools/clipgen, tools/drive-upload, web/src/demo, hosted:quota | D |
 | P87 | [Demo camera picker (3×3 scenario grid) and autoplaying shuffle cards](items/P87-demo-camera-picker-3x3-scenario-grid-an.md) | done | P84 | web/src/demo, web/src/ui/shell, web/src/ui/hub | D |
 | P93 | [P87 review minors](items/P93-p87-review-minors.md) | todo |  | web/src/demo, web/src/ui/hub | D |
+| P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | todo |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
 

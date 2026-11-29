@@ -448,5 +448,65 @@
     "fg": "#b8a690",
     "bg": "#2f251c",
     "min": 4.5
+  },
+  {
+    "name": "light: ok on ok-bg (P91 Ready badge)",
+    "fg": "#11703a",
+    "bg": "#dcefe1",
+    "min": 4.5
+  },
+  {
+    "name": "dark: ok on ok-bg (P91 Ready badge)",
+    "fg": "#4ade80",
+    "bg": "#12301f",
+    "min": 4.5
+  },
+  {
+    "name": "light: warn on warn-bg (P91 badge)",
+    "fg": "#9a4a07",
+    "bg": "#f6e2c2",
+    "min": 4.5
+  },
+  {
+    "name": "dark: warn on warn-bg (P91 badge)",
+    "fg": "#fbbf24",
+    "bg": "#33270f",
+    "min": 4.5
+  },
+  {
+    "name": "light: muted on card (P91 grayed chip)",
+    "fg": "#6b5845",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "dark: muted on card (P91 grayed chip)",
+    "fg": "#b8a690",
+    "bg": "#241c15",
+    "min": 4.5
+  },
+  {
+    "name": "light: muted on soft (P91 Not watching)",
+    "fg": "#6b5845",
+    "bg": "#efe2cb",
+    "min": 4.5
+  },
+  {
+    "name": "dark: muted on soft (P91 Not watching)",
+    "fg": "#b8a690",
+    "bg": "#2f251c",
+    "min": 4.5
+  },
+  {
+    "name": "light: crit-text on card (P91 critical badge)",
+    "fg": "#a52a17",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "dark: crit-text on card (P91 critical badge)",
+    "fg": "#ff8a6b",
+    "bg": "#241c15",
+    "min": 4.5
   }
 ]

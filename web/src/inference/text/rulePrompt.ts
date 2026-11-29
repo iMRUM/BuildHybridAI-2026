@@ -17,6 +17,7 @@ export function ruleWriterPrompt(sentence: string, rooms: string[]): string {
       "Fill these fields:",
       "- understood: true if the sentence describes something a camera could see or a microphone could hear in a home; false for anything else: random letters, questions, greetings and chit-chat, reminders ('remind me to…'), and things no camera or microphone in the home can sense (the weather forecast, the stock market, emails, the news).",
       '- detect: what to watch or listen for, as a short phrase, e.g. "A cat on the table" or "A smoke alarm beeping". Leave out "tell me if" and similar.',
+      '- label: 2 or 3 words naming what is watched for, e.g. "Cat on counter" or "Smoke alarm".',
       '- modality: "visual" for something a camera would see, "audio" for something a microphone would hear (barking, crying, alarms, glass breaking).',
       "- rooms: rooms from the list above that the sentence names or clearly implies (a sofa is usually in the living room, a stove in the kitchen). Use the exact names from the list. If the sentence names no place, use an empty list: the rule then covers the whole home.",
       `- severity: one of ${SEVERITIES.join(", ")}. Use info unless the sentence implies danger.`,
@@ -36,6 +37,7 @@ export const RULE_DRAFT_JSON_SCHEMA = {
   properties: {
     understood: { type: "boolean" },
     detect: { type: "string" },
+    label: { type: "string" },
     modality: { type: "string", enum: ["visual", "audio"] },
     rooms: { type: "array", items: { type: "string" } },
     severity: { type: "string", enum: [...SEVERITIES] },
@@ -76,6 +78,8 @@ export function ruleDraftCloudSchema(): ObjectSchema {
         }),
       }),
       cooldownSec: Schema.integer(),
+      label: Schema.string(),
     },
+    optionalProperties: ["label"],
   });
 }

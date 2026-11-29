@@ -1185,3 +1185,62 @@ Dated entries, newest last. Grep, do not read whole.
   - There is no scroll-padding for the picker's sticky bar.
   - The first apply of all 13 cameras takes about 10 s ("Setting up the cameras…").
 - **For P19/P38:** Try the demo → pick cards → Start. The waves pair shows "Dangerous waves" alerting and "Calm waves" staying quiet under one rule.
+
+## 2026-11-29: P80 Details panel does not call spacing a cloud limit (done)
+
+- **What changed:** the hub's details now count frames held back by the 10 s per-camera spacing ("Frames held back: one per camera every 10 s") separately from frames refused by the daily cap or pause ("Frames not sent: daily cloud limit reached or cloud paused"). Decision rows for a held-back frame read "Not sent" / "Held back (one frame per 10 s)". The split uses the router's existing `reason`: `RouterStats` has `cloud.spaced`, and `cloud.capped` is cap or pause only.
+- **Blockers:** none.
+- **Next:** the "Last 10 decisions" table can fill up with held-back rows (one per incoming frame), which can push real checks out of view. This happened before P80 too; a follow-up could collapse them or leave them out of the table. For P19/P38: the details panel no longer says "cloud limit" unless the cap is really hit.
+- **Owner owes:** whether to queue that table follow-up.
+
+## 2026-11-29: P81 Guest hub skips phone-pairing servers (done)
+
+- **What changed:** a guest (demo) hub no longer calls `getIceServers`, so the judge-visible 403 "Guest accounts cannot pair a phone" is gone. `OwnerHub` hands `cloudIceServers` to the phone sources only when `canPairPhone` is true. Hosting was deployed from master `41a43e4`; a fresh guest demo on the hosted site showed no callable request and 0 console errors.
+- **Blockers:** none.
+- **Next:** new work: on-device LanguageModel requests set no output language, so Chrome warns "No output language was specified in a LanguageModel API request" (supported: en). Setting `en` would clear the last guest-path warning a judge with Nano might see. For P19/P38: the guest hub console is clean apart from Chrome's own Nano warnings.
+- **Owner owes:** whether to queue the output-language follow-up.
+
+## 2026-11-29: P94 On-device requests say English (done)
+
+- **What changed:** every on-device `LanguageModel` request now sets English output. The SDK already defaulted to English; the warning came from our direct `availability()`/`create()` calls (`nanoAvailability`, `downloadNano`, the hub's `probeNano`). They and all `onDeviceParams.createOptions` now use `web/src/inference/nanoOptions.ts` (`NANO_VISION_OPTIONS`, `NANO_TEXT_OPTIONS`). The hub probe asks with the vision options, so it agrees with the router.
+- **Blockers:** none.
+- **Next:** the hosted check (fresh guest demo, a Chrome with Nano, no "No output language was specified") after deploying from master. For P19/P38: the guest console should be clean of that warning.
+- **Owner owes:** nothing.
+
+## 2026-11-29: P18 README, licence and architecture (done)
+
+- **What changed:** `LICENSE` (Apache-2.0), root `README.md` and `docs/architecture.md`. The README tells the fire story, then "Try the demo", the hybrid diagram, a table of every Firebase AI Logic use with code pointers, features, accuracy tables (P46/P55, the 2026-11-27 re-score, P53, P69, P48/P49/P56 claims), the smoke-detector note, setup and the disclosure (no pre-existing code; Claude Code used). `tools/check-doc-links.sh` checks that every repo path a doc names exists.
+- **Facts the docs now state (keep them true):** cloud caps are per browser, not per household; the rule tester runs on Nano only; a mic with a custom audio rule sends its loudest 5 s every 10 min (P77); escalation clips upload for every confirmed escalate-rule event; glass breaking and call for help ship off; the fall check-in is `generateContent`, not the Live API.
+- **Secret scan:** clean of secrets (88 scanner hits, all session ids, public service-account names or fixtures). The owner's email is only in commit authorship.
+- **Next:** P20 (go public: author-email rewrite, then make the repo public; check the About section shows Apache-2.0) and P19 (video). The Devpost text can reuse the README's sections.
+- **Owner owes:** nothing new for P18. Deferred doc minors are in P18's Log.
+
+## 2026-11-29: P89 Logo goes to this device's home screen (done)
+
+- **What changed:** the header logo goes to the device's home: `/hub`, `/node` or `/alerts` by the current screen, then the saved role, else the picker. A fresh device saves the role of the first role screen it opens. A saved role changes only through the picker (and the camera screen and demo), so following a push on the hub laptop no longer turns it into an alerts device.
+  - Impeccable pass on the header: the menu is "Account" plus "This device" (names the role; "Change what this device is", which warns "Stops watching on this laptop" on the hub). "Switch mode" is gone. Groups are announced by screen readers. A tapped menu opens with focus on the list, not on its first item. This applies to every `Menu`.
+- **Blockers:** none.
+- **Next:** the hosted check of the logo and the new menu after deploying from master.
+  - New work: the hub header scrolls sideways on a 390px phone, because the `.status-sound` chip is `nowrap; flex: none` (`web/src/ui/hub/hub.css:37-38`). Found by the P89 critique.
+
+## 2026-11-29 — P95 guest hub spoken alerts fail (TTS 403)
+
+- **Changed:** spoken alerts and the `speak` action use `gemini-3.8-flash-lite-tts`. The old `gemini-3.1-flash-tts-preview` shut down on 2026-11-17 and answers a misleading 403 ("you must enforce Firebase App Check"); App Check settings are fine. 3.8 TTS reads text verbatim (style goes in `speechMetadata.style`) and returns a WAV file on unary calls.
+- **Gotcha for later items:** a 403 "must enforce App Check" on one model while others work can mean the model is retired. Check the model's docs page before touching App Check.
+- **Next:** `tools/clipgen` (`generate.py`, `apply_review.py`) and `tools/voiceeval` still default to the retired TTS model and would 403 (new work; clipgen waits on P84).
+- **Owner owes:** nothing.
+
+## 2026-11-29: P91 Camera card: ready badge and rule chips (done)
+
+- **What changed:** every hub camera card now has a status badge (green Ready, Checking…, the alert's short label in its severity colour, or gray "Not watching · reason") and one chip per rule on that camera, each with a "rule" caption; on a match the matched chip lights and the rest gray. Rules gained an optional stored `label` (≤ 24; `firestore.rules` accepts it; built-ins and demo rules have hand-written labels; the rule writer drafts one). An Impeccable critique (25/40) was recorded in `docs/design/p91-camera-card-critique.md` and all five fixes applied: fixed card anatomy, alarming cards first, info alerts visible, band says what and when, quiet Shuffle.
+- **Facts to keep true:** the badge picks the same decision as the verdict line (`verdictDecision` in `verdict.ts`), except that a match stays lit while its rule cools down (unless answered), because the router does not ask about a cooling rule. "Ready" means at least one of the camera's rules can be checked now (Nano for visual rules or cloud vision under its limit; the cloud for audio rules).
+- **Blockers:** none. Deploy order: `firestore:rules` before or with hosting (the seed survives old rules by dropping the label, but labels only stick once the rules are deployed).
+- **Next / new work:** the verdict line still says "Nothing to report" while a vision rule cools (the badge holds the match; the verdict line does not, a vision analogue of P57). No keyboard path focuses the alarm answers when an alarm arrives (critique persona). At 390 px the hub header crowds and the page scrolls sideways (shell). Deferred minors are in P91's Log. For P19/P38: the cards now read "Ready" with chips, and alarms lead the grid.
+- **Owner owes:** whether to queue the three follow-ups above.
+
+## 2026-11-29: P96 README and architecture wording minors (done)
+
+- **What changed:** `README.md` and `docs/architecture.md` now match the code on frames per cloud check (1 for fire and stove, up to 5 for falls and custom rules), `confirmInCloud` (every built-in), boxes (only for tiles with boxes on), per-minute cost ($0.004 vs $0.013), and why P53's and P69's chainsaw/frogs numbers differ (1 vs 2 repeats, one frog clip dropped). "Java 21 or later" is confirmed against firebase-tools.
+- **Blockers:** none. Docs only, nothing to deploy.
+- **Next:** P20 (submission) can quote the README as it is now. Two optional minors are in P96's Log (the mermaid label and a note on audio built-ins in architecture step 6).
+- **Owner owes:** nothing.

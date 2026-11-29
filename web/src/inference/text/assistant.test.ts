@@ -8,6 +8,7 @@ vi.mock("firebase/ai", async (orig) => ({
 
 const { createTextAssistant, sourceOf } = await import("./assistant");
 const { createTextTally } = await import("./tally");
+const { NANO_TEXT_OPTIONS } = await import("../nanoOptions");
 
 const reply = (text: string, inferenceSource?: string) => async () => ({ response: { text: () => text, inferenceSource } });
 
@@ -50,7 +51,9 @@ describe("createTextAssistant", () => {
       inCloudParams: { model: string };
     };
     expect(params.mode).toBe("prefer_on_device");
-    expect(params.onDeviceParams.createOptions.expectedInputs).toEqual([{ type: "text" }]);
+    // P94: English text in and out, as a copy (the SDK may fill fields in on its own object).
+    expect(params.onDeviceParams.createOptions).toEqual(NANO_TEXT_OPTIONS);
+    expect(params.onDeviceParams.createOptions).not.toBe(NANO_TEXT_OPTIONS);
     expect(params.inCloudParams.model).toBe("cloud-x");
     const raw = params as unknown as { onDeviceParams: { promptOptions?: unknown }; inCloudParams: { generationConfig: { responseMimeType?: string } } };
     expect(raw.onDeviceParams.promptOptions).toBeUndefined();

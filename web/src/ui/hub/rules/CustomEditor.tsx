@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import {
   MAX_DETECT,
+  MAX_LABEL,
+  ruleLabel,
   SEVERITIES,
   type BuiltinRule,
   type CustomRule,
@@ -25,7 +27,7 @@ import { MAX_SENTENCE_CHARS } from "../../../inference/text/rulePrompt";
 // The rule writer always asks a model; "log" (digest only) is listed for completeness.
 const DRAFTED = { device: "Drafted on this laptop.", cloud: "Drafted in the cloud.", unknown: "Drafted.", log: "Drafted." } as const;
 
-const KEYS = ["name", "detect", "modality", "sources", "severity", "actions", "cooldownSec", "confirmInCloud", "enabled"] as const;
+const KEYS = ["name", "label", "detect", "modality", "sources", "severity", "actions", "cooldownSec", "confirmInCloud", "enabled"] as const;
 type Key = (typeof KEYS)[number];
 const SENTENCE_LABEL = "What should Hearthguard watch for?";
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -341,6 +343,19 @@ export function CustomEditor({
           }}
         />
         {show("name") && <p className="field-error">{show("name")}</p>}
+      </div>
+
+      <div className="field">
+        <label htmlFor="rule-label">Short label</label>
+        <input name="ruleLabel" autoComplete="off"
+          id="rule-label"
+          maxLength={MAX_LABEL}
+          placeholder={ruleLabel({ name: d.name || "Cat on counter" })}
+          value={d.label ?? ""}
+          aria-describedby="rule-label-hint"
+          onChange={(e) => set({ label: e.target.value })}
+        />
+        <p id="rule-label-hint" className="field-hint">Shown on camera cards</p>
       </div>
 
       <fieldset className="field">

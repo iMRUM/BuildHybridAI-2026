@@ -13,6 +13,8 @@ import { FilmIcon, MicIcon, NetCamIcon, PhoneIcon, WebcamIcon } from "./icons";
 import type { Box } from "../../inference/cloud/boxes";
 import { BoxOverlay } from "./BoxOverlay";
 import { boxLabels } from "./boxes";
+import type { CardBadges } from "./badges";
+import { RuleBadges } from "./RuleBadges";
 
 type Props = {
   view: HubSourceView;
@@ -43,7 +45,16 @@ type Props = {
    * the phone's alert detail gives ("Seen it" / "False alarm"), plus Stop siren while it sounds.
    */
   alarm?: { at: number | null; answering: boolean; siren: boolean; onAnswer(kind: AckKind): void; onStopSiren(): void } | null;
+  /** P91: the status badge and rule chips (badges.ts cardBadges); absent: no badge row. */
+  badges?: CardBadges;
 };
+
+/** P91 critique (minor): a name that only repeats the room ("Kitchen camera" in the Kitchen) adds nothing. */
+export function nameAddsSomething(name: string, room: string): boolean {
+  const n = name.trim().toLowerCase();
+  const r = room.trim().toLowerCase();
+  return n !== "" && !n.startsWith(r);
+}
 
 /** The hub's one alarm mark, the same drawn triangle as the event list (not a text glyph). */
 export function SevMark({ severity }: { severity: Severity }) {
@@ -173,7 +184,7 @@ function PingButton({ source }: { source: WebRtcSource }) {
   );
 }
 
-export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode, boxes = null, boxesOn = false, onToggleBoxes, nanoPath = false, alarm = null, extra }: Props) {
+export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPickFile, onRemove, now = Date.now(), hid, origin, toDataUrl, mintCode, boxes = null, boxesOn = false, onToggleBoxes, nanoPath = false, alarm = null, extra, badges }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const s = view.source;
@@ -209,12 +220,14 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
             <SevMark severity="critical" />
             {/* Each part keeps its words together when the band wraps ("just now", never "7 s / ago"). */}
             <span className="band-text">
-              {[plain(verdict.text), badge?.label, atTime(alarm ? alarm.at : verdict.at, now)]
+              {/* P91 critique #4: what and when only (the where-badge sits just below); each separator
+                  travels with the part after it, so a wrap never leaves "·" hanging at a line end. */}
+              {[plain(verdict.text), atTime(alarm ? alarm.at : verdict.at, now)]
                 .filter(Boolean)
                 .map((part, i) => (
                   <Fragment key={i}>
-                    {i > 0 && " · "}
-                    <span className="band-part">{part}</span>
+                    {i > 0 && " "}
+                    <span className="band-part">{i > 0 ? `· ${part}` : part}</span>
                   </Fragment>
                 ))}
             </span>
@@ -222,24 +235,13 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
         )}
       </div>
       <div className="tile-info">
+        {/* P91 critique #1: a fixed anatomy. Identity (never wraps), the badge row, then the verdict line. */}
         <div className="tile-title">
           <Icon className="tile-kind" />
           <span className="tile-room">{s.room}</span>
-          <span className="tile-name muted">{s.name}</span>
-          {!critical && (
-            <span className={`tile-verdict tone-${verdict.tone}`}>
-              {verdict.tone === "warning" && verdict.text.startsWith("⚠") && <SevMark severity="warning" />}
-              <span>{plain(verdict.text)}</span>
-              {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
-            </span>
-          )}
+          {nameAddsSomething(s.name, s.room) && <span className="tile-name muted">{s.name}</span>}
           <span className="spacer" />
-          {badge && (
-            <span className={`badge where-badge where-${badge.where}`} title={badge.title}>
-              {badge.label}
-            </span>
-          )}
-          {extra}
+          {extra && <span className="tile-extra">{extra}</span>}
           {options}
         </div>
         {critical && alarm && (
@@ -257,6 +259,28 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
             )}
           </div>
         )}
+        {badges && <RuleBadges badges={badges} critical={critical} />}
+        {/* P91 polish: a "Not watching" badge already says it; a timeless verdict ("Paused") would repeat it. */}
+        {(() => {
+          const showVerdict = !critical && !(badges?.badge.kind === "off" && verdict.at === null);
+          return (showVerdict || badge) && (
+          <div className="tile-verdict-line">
+            {showVerdict && (
+              <span className={`tile-verdict tone-${verdict.tone}`}>
+                {verdict.tone === "warning" && verdict.text.startsWith("⚠") && <SevMark severity="warning" />}
+                <span>{plain(verdict.text)}</span>
+                {verdict.at !== null && <span className="muted"> · {ago(verdict.at, now)}</span>}
+              </span>
+            )}
+            <span className="spacer" />
+            {badge && (
+              <span className={`badge where-badge where-${badge.where}`} title={badge.title}>
+                {badge.label}
+              </span>
+            )}
+          </div>
+          );
+        })()}
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
         {canBox && boxesOn && view.status === "live" && (
           <div className="tile-boxes-caption muted small">

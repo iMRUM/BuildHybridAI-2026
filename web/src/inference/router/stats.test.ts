@@ -77,8 +77,20 @@ describe("RouterStats", () => {
     const snap = s.snapshot();
     expect(snap.device.checks).toBe(0);
     expect(snap.cloud.vision).toBe(2);
-    expect(snap.cloud.capped).toBe(1);
+    expect(snap.cloud.capped).toBe(0);
+    expect(snap.cloud.spaced).toBe(1);
     expect(snap.framesUploaded.vision).toBe(1);
+  });
+
+  it("vision frames held back by spacing count apart from the cap (P80)", () => {
+    const { s } = setup();
+    s.record(d({ where: "cloud", kind: "vision", outcome: "capped", latencyMs: null }));
+    s.record(d({ where: "cloud", kind: "vision", outcome: "capped", latencyMs: null, reason: "daily cloud cap" }));
+    s.record(d({ where: "cloud", kind: "vision", outcome: "capped", latencyMs: null, reason: "cloud paused" }));
+    const snap = s.snapshot();
+    expect(snap.cloud.spaced).toBe(1);
+    expect(snap.cloud.capped).toBe(2);
+    expect(snap.cloud.vision).toBe(3);
   });
 
   it("counts audio checks and tokens", () => {

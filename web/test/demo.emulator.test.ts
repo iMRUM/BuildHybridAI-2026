@@ -3,7 +3,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInAnonymously, signOut } from "firebase/auth";
-import { connectFirestoreEmulator, doc, getDoc, getFirestore, terminate } from "firebase/firestore";
+import { connectFirestoreEmulator, deleteField, doc, getDoc, getFirestore, serverTimestamp, terminate, updateDoc } from "firebase/firestore";
 import { ensureHousehold } from "../src/household/household";
 import { listRules } from "../src/rules/rulesRepo";
 import { listSources } from "../src/rules/sourcesRepo";
@@ -64,6 +64,16 @@ describe("seedDemo (emulators, real rules)", () => {
     const t = new PresenceTracker(Date.now());
     t.restore(docs);
     expect(t.isUnattended("Living room", Date.now(), DEMO_UNATTENDED_SEC)).toBe(true);
+  });
+
+  it("P91: a demo rule seeded before short labels gets its label on the next seed", async () => {
+    const { user } = await signInAnonymously(auth);
+    await ensureHousehold(db, user);
+    await seedDemo(db, user.uid);
+    await updateDoc(doc(db, `households/${user.uid}/rules/${DEMO_CAT_RULE_ID}`), { label: deleteField(), updatedAt: serverTimestamp() });
+    expect((await listRules(db, user.uid)).find((r) => r.id === DEMO_CAT_RULE_ID)?.label).toBeUndefined();
+    await seedDemo(db, user.uid);
+    expect((await listRules(db, user.uid)).find((r) => r.id === DEMO_CAT_RULE_ID)?.label).toBe("Cat on counter");
   });
 
   it("can run twice at once and again later without errors or duplicates", async () => {

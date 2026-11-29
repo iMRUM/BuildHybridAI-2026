@@ -17,6 +17,8 @@ import { firebaseSoundResolver } from "../../actions/soundsRepo";
 import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { CloudStopBanner } from "./CloudStopBanner";
+import { cardBadges } from "./badges";
+import { browserKV, CloudCaps, cloudStop } from "../../inference/router/cap";
 import { SirenNotice, SoundSettings, SoundOffChip } from "./SoundBanners";
 import { HeaderPortal, HeaderSettings } from "../shell/HeaderSlot";
 import { PlusIcon } from "../shell/icons";
@@ -137,9 +139,10 @@ function OwnerHub({
   const routerState = useRef("");
   const manager = useMemo(() => {
     const m = new SourceManager(firestoreSourcesRepo(db, uid));
-    registerPhoneSources(m, { db, uid, routerState, iceServers: cloudIceServers });
+    // P81: a guest household cannot pair a phone, so it never asks getIceServers (which answers 403).
+    registerPhoneSources(m, { db, uid, routerState, iceServers: canPair ? cloudIceServers : undefined });
     return m;
-  }, [uid]);
+  }, [uid, canPair]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
   if (!router) return <Loading label="Starting the hub…" />;
   return (
@@ -225,6 +228,7 @@ function HubBody({
   const hub = useHubSources(manager, router, start);
   const events = useEvents(hid, watchEvents);
   const rulesState = useRules(hid, watchRules);
+  const [caps] = useState(() => new CloudCaps(browserKV()));
   const rules = useMemo(
     () => new Map((rulesState.status === "ready" ? rulesState.rules : []).map((r) => [r.id, r])),
     [rulesState],
@@ -320,6 +324,14 @@ function HubBody({
   const siren = runner?.siren() ?? null;
   const sirenOnTile = !!siren && hub.sources.some((v) => alarming.has(v.source.id));
   const status = hubStatus({ snap, sources: hub.sources, events: evs, now });
+  // P91: the card badges read the same cloud stop as the banner, and the rules as a list.
+  const stop = cloudStop(caps, now);
+  // In cloud-vision mode the cameras' frames go to the cloud, so its stop (or the daily frame limit) stops them.
+  const visionStop = snap.state === "cloud-vision" ? (stop ?? caps.visionStop(now)) : null;
+  const badgeHub = { videoPaused: paused, connected: snap.connected, cloudStop: stop, visionStop };
+  const ruleList = [...rules.values()];
+  // P91 critique #2: an alarming camera comes first, so its card is never below the fold.
+  const tiles = [...hub.sources].sort((a, b) => Number(alarming.has(b.source.id)) - Number(alarming.has(a.source.id)));
   const empty = hub.sources.length === 0;
 
   return (
@@ -453,7 +465,7 @@ function HubBody({
             </div>
           )}
           <div className="tiles" hidden={empty}>
-            {hub.sources.map((v) => (
+            {tiles.map((v) => (
               <BoxedSourceTile
                 key={v.source.id}
                 router={router}
@@ -462,6 +474,7 @@ function HubBody({
                 view={v}
                 verdict={pausedVerdict(tileVerdict(v.source, decisions, evs, rules), paused && v.source.modalities.includes("video"))}
                 alert={alerts.get(v.source.id) ?? null}
+                badges={cardBadges({ view: v, rules: ruleList, decisions, events: evs, hub: badgeHub, now })}
                 awake={v.source.id === awake}
                 now={now}
                 hid={hid}

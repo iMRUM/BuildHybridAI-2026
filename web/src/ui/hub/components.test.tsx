@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import { HybridPanel, ModelStatus } from "./HybridPanel";
@@ -192,6 +192,19 @@ describe("HybridPanel", () => {
     expect(heads).toEqual(["Time", "Where", "What", "Camera", "Result", "Took"]);
     for (const row of screen.getAllByTestId("decision-row")) expect(row.textContent).not.toMatch(/frame-check|no-match|on-device/);
   });
+  it("details label spacing and the cloud limit apart (P80)", () => {
+    const s = connected();
+    const spaced: HubDecision = { at: 2000, where: "cloud", kind: "vision", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: [], outcome: "capped", latencyMs: null, framesSent: 0 };
+    render(<HybridPanel snap={{ ...s, cloud: { ...s.cloud, spaced: 7, capped: 2 }, recent: [spaced, ...s.recent] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "How it decided" }));
+    expect(screen.getByText("Frames held back: one per camera every 10 s").nextElementSibling).toHaveTextContent(/^7$/);
+    expect(screen.getByText("Frames not sent: daily cloud limit reached or cloud paused").nextElementSibling).toHaveTextContent(/^2$/);
+    expect(screen.queryByText(/over the cloud limit/i)).toBeNull();
+    const row = screen.getAllByTestId("decision-row")[0];
+    expect(row).toHaveTextContent("Held back (one frame per 10 s)");
+    expect(row).toHaveTextContent("Not sent");
+    expect(row).not.toHaveTextContent(/over the cloud limit/i);
+  });
   it("a capped confirm row names the limit and says on-device (P66)", () => {
     const s = connected();
     const capped: HubDecision = { at: 2000, where: "cloud", kind: "confirm", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: ["r1"], outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 };
@@ -223,8 +236,8 @@ describe("SourceTile", () => {
     expect(screen.getByText("On this laptop")).toHaveAttribute("title", "Checked by Gemini Nano on this laptop.");
   });
   it("live: name, room, verdict, badge", () => {
-    tile(view("live"));
-    expect(screen.getByText("Kitchen cam")).toBeInTheDocument();
+    tile(view("live", {}, { name: "Sofa cam" }));
+    expect(screen.getByText("Sofa cam")).toBeInTheDocument();
     expect(screen.getByText("Kitchen")).toBeInTheDocument();
     expect(screen.getByText("✓ Nothing to report")).toBeInTheDocument();
     expect(screen.getByText("On this laptop")).toHaveClass("where-device");
@@ -248,24 +261,54 @@ describe("SourceTile", () => {
     tile(view("live"), { awake: true });
     expect(screen.getByRole("article")).toHaveClass("awake");
   });
-  it("calm: one footer line with room, name, verdict, where and ⋯ (P78)", () => {
-    tile(view("live"));
+  it("calm: identity row (room, name, ⋯), then a verdict line with the where-badge (P91 critique #1)", () => {
+    tile(view("live", {}, { name: "Sofa cam" }));
     const title = screen.getByRole("article").querySelector(".tile-title")!;
     expect(title).toHaveTextContent("Kitchen");
-    expect(title).toHaveTextContent("Kitchen cam");
-    expect(title).toHaveTextContent("✓ Nothing to report");
-    expect(title).toHaveTextContent("On this laptop");
+    expect(title).toHaveTextContent("Sofa cam");
     expect(title.querySelector('[aria-label="Camera options"]')).not.toBeNull();
+    expect(title).not.toHaveTextContent("Nothing to report");
+    const line = screen.getByRole("article").querySelector(".tile-verdict-line")!;
+    expect(line).toHaveTextContent("✓ Nothing to report");
+    expect(line).toHaveTextContent("On this laptop");
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(document.querySelector(".tile-alarm-band")).toBeNull();
   });
-  it("critical: a red band across the video says what, where decided and when (P78)", () => {
+  it("polish: a Not watching badge is not repeated by a timeless verdict ('Paused') below it (P91)", () => {
+    const off = { badge: { kind: "off" as const, reason: "Checks paused" as const }, chips: [] };
+    tile(view("live"), { badges: off, verdict: { text: "Paused", tone: "muted", badge: null, at: null, lastCheckFailed: false } });
+    expect(screen.getByRole("article").querySelector(".tile-verdict")).toBeNull();
+    cleanup();
+    // A verdict with a time is news (what the last check said), so it stays.
+    tile(view("live"), { badges: off, verdict: { ...verdict, at: Date.now() - 4000 } });
+    expect(screen.getByRole("article").querySelector(".tile-verdict")).toHaveTextContent("Nothing to report");
+  });
+  it("a name that only repeats the room is left out (P91 critique, minor)", () => {
+    tile(view("live"));
+    expect(screen.getByRole("article").querySelector(".tile-title")).not.toHaveTextContent("Kitchen cam");
+    expect(screen.getByRole("article")).toHaveAttribute("aria-label", "Kitchen cam, Kitchen");
+  });
+  it("the badge row sits under the identity row; on an alarm, under the answers (P91)", () => {
+    const badges = { badge: { kind: "ready" as const }, chips: [{ ruleId: "cat", label: "Cat on counter", name: "Cat", severity: "info" as const, state: "idle" as const }] };
+    tile(view("live"), { badges });
+    expect(screen.getByRole("list", { name: "Rules on this camera" })).toBeInTheDocument();
+    cleanup();
+    const alarm = { at: null, answering: false, siren: false, onAnswer: noop, onStopSiren: noop };
+    const crit = { badge: { kind: "alert" as const, severity: "critical" as const, label: "Unattended fire" }, chips: [] };
+    tile(view("live"), { alert: "critical", alarm, badges: crit, verdict: { ...verdict, text: "⚠ Unattended fire", tone: "critical" } });
+    const seen = screen.getByRole("button", { name: "Seen it" });
+    const status = document.querySelector(".card-status")!;
+    expect(seen.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("critical: a red band across the video says what and when; the where-badge stays below (P78, P91 critique #4)", () => {
     const v: TileVerdict = { text: "⚠ Unattended fire", tone: "critical", badge: "cloud ✓", at: Date.now() - 2000, lastCheckFailed: false };
     render(<SourceTile view={view("live")} verdict={v} alert="critical" onRetry={noop} onPickFile={noop} onRemove={noop} />);
     const band = document.querySelector(".tile-alarm-band");
     expect(band).not.toBeNull();
     // One clock for band and event row ("just now", then HH:MM), and the same drawn triangle as the events.
-    expect(band!.textContent).toBe("Unattended fire · Cloud confirmed · just now");
+    expect(band!.textContent).toBe("Unattended fire · just now");
+    // The separator wraps with the part after it, never left hanging at a line end.
+    expect([...band!.querySelectorAll(".band-part")].map((p) => p.textContent)).toEqual(["Unattended fire", "· just now"]);
     expect(band!.querySelector(".sev-mark")).not.toBeNull();
     expect(band).toHaveAttribute("role", "alert");
     expect(screen.getByRole("article").querySelector(".tile-title")).not.toHaveTextContent("Unattended fire");

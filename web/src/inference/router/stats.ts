@@ -1,6 +1,7 @@
 // Attribution (spec §5.3): every decision is recorded with where it ran, its latency and
 // its outcome, and counted so the dashboard can show the hybrid split.
 import type { Box } from "../cloud/boxes";
+import { STOP_REASON } from "./cap";
 
 export type Where = "device" | "cloud";
 /** "snapshot": an alert frame uploaded to Storage after its event was written (P24). */
@@ -70,7 +71,10 @@ export type StatsSnapshot = {
     undecided: number;
     audio: number;
     vision: number;
+    /** Vision frames refused by the daily cap or the owner's pause. */
     capped: number;
+    /** P80: vision frames held back by the 10 s per-camera spacing (not a limit). */
+    spaced: number;
     tokens: number;
     latency: Latency;
   };
@@ -106,7 +110,7 @@ export class RouterStats {
   private queueDepth = 0;
   private readonly since: number;
   private device = { checks: 0, matches: 0, failures: 0, dropped: 0, paused: 0 };
-  private cloud = { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audio: 0, vision: 0, capped: 0, tokens: 0 };
+  private cloud = { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audio: 0, vision: 0, capped: 0, spaced: 0, tokens: 0 };
   private frames = { confirm: 0, vision: 0, snapshot: 0 };
   private videoClips = 0;
   private deviceLat: number[] = [];
@@ -148,7 +152,10 @@ export class RouterStats {
       if (d.kind === "audio" && !["cooldown", "rejected", "error", "skipped"].includes(d.outcome)) this.cloud.audio++;
       if (d.kind === "vision") {
         this.cloud.vision++;
-        if (d.outcome === "capped") this.cloud.capped++;
+        if (d.outcome === "capped") {
+          if (d.reason === STOP_REASON.limit || d.reason === STOP_REASON.paused) this.cloud.capped++;
+          else this.cloud.spaced++;
+        }
       }
       if (d.latencyMs !== null) push(this.cloudLat, d.latencyMs);
     }

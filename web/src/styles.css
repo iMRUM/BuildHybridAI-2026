@@ -42,6 +42,7 @@
   --warn: #9a4a07;
   --ok: #11703a;
   --warn-bg: #f6e2c2;
+  --ok-bg: #dcefe1;
   --error-bg: #f8dcd4;
   --info-bg: #efe2cb;
   --tile-bg: #2a2019;
@@ -69,7 +70,7 @@
     --device: #5fd4c0; --device-bg: #12332e; --cloud: #93b8ff; --cloud-bg: #1b2944;
     --crit: #b8321f; --crit-fg: #fff6ee; --crit-line: #e0533a; --crit-text: #ff8a6b;
     --error: #f87171; --warn: #fbbf24; --ok: #4ade80;
-    --warn-bg: #33270f; --error-bg: #3a1a14; --info-bg: #2f251c;
+    --warn-bg: #33270f; --ok-bg: #12301f; --error-bg: #3a1a14; --info-bg: #2f251c;
     --tile-bg: #120d0a; --glow: rgba(242, 165, 74, 0.2); --glow-line: rgba(242, 165, 74, 0.45);
     --shadow-panel: -12px 0 32px rgba(0, 0, 0, 0.55);
     color-scheme: dark;
@@ -82,7 +83,7 @@
   --device: #5fd4c0; --device-bg: #12332e; --cloud: #93b8ff; --cloud-bg: #1b2944;
   --crit: #b8321f; --crit-fg: #fff6ee; --crit-line: #e0533a; --crit-text: #ff8a6b;
   --error: #f87171; --warn: #fbbf24; --ok: #4ade80;
-  --warn-bg: #33270f; --error-bg: #3a1a14; --info-bg: #2f251c;
+  --warn-bg: #33270f; --ok-bg: #12301f; --error-bg: #3a1a14; --info-bg: #2f251c;
   --tile-bg: #120d0a; --glow: rgba(242, 165, 74, 0.2); --glow-line: rgba(242, 165, 74, 0.45);
   --shadow-panel: -12px 0 32px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
@@ -359,8 +360,12 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
 .menu-item.danger { color: var(--crit-text); }
 .menu-row { padding: var(--s2) var(--s3); }
 .menu-heading { margin: 0; padding: var(--s3) var(--s3) var(--s1); color: var(--muted); font-size: var(--t-sm); font-weight: 700; }
-.menu-heading:first-child { padding-top: var(--s2); }
-.menu-heading ~ .menu-heading { margin-top: var(--s1); border-top: 1px solid var(--line); }
+.menu-group:first-child > .menu-heading { padding-top: var(--s2); }
+.menu-group + .menu-group { margin-top: var(--s1); border-top: 1px solid var(--line); }
+/* Opened by a tap, focus rests on the list itself (P89): no ring around the whole popover. */
+.menu-list:focus { outline: none; }
+.header-menu .device-role { display: flex; flex-direction: column; gap: 2px; }
+.header-menu .device-hint { padding-top: 0; }
 .header-menu .menu-list { min-width: 15rem; }
 .header-menu .menu-button { min-width: 44px; min-height: 44px; padding: 0 var(--s2); display: inline-flex; align-items: center; justify-content: center; }
 .header-menu .header-who { max-width: 14rem; font-weight: 600; }

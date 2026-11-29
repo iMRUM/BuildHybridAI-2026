@@ -65,14 +65,29 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
   const have = new Set((await listSources(db, hid)).map((s) => s.id).filter((id) => isDemoSource(id) || RETIRED_DEMO_IDS.includes(id)));
   const selected = DEMO_SOURCES.filter((s) => picked.has(s.id));
 
+  /**
+   * P91 final review: a short label is a nicety. If the deployed Firestore rules predate it (hosting can
+   * reach master before the rules deploy), write the rest without it rather than stop the demo.
+   */
+  const labelOptional = async <T extends { label?: string }>(data: T, write: (d: T) => Promise<unknown>) => {
+    try {
+      await write(data);
+    } catch (e) {
+      if (data.label === undefined) throw e;
+      console.warn("demo seed: label rejected, writing without it:", e);
+      const { label: _label, ...rest } = data;
+      await write(rest as T);
+    }
+  };
   // Rules for the picked groups first, so a camera never runs a moment without its rule.
   for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
     const sources = selected.filter((s) => s.ruleGroup === group).map((s) => s.id);
     const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
     if (!sources.length) continue;
-    if (!snap.exists()) await createCustomRule(db, hid, { ...spec.input, sources }, spec.id);
-    else if (snap.data()?.detect === P84_CREEK_DETECT) await updateCustomRule(db, hid, spec.id, { ...spec.input, sources });
-    else await updateCustomRule(db, hid, spec.id, { sources });
+    if (!snap.exists()) await labelOptional({ ...spec.input, sources }, (input) => createCustomRule(db, hid, input, spec.id));
+    else if (snap.data()?.detect === P84_CREEK_DETECT) await labelOptional({ ...spec.input, sources }, (patch) => updateCustomRule(db, hid, spec.id, patch));
+    // P91: rules seeded before short labels pick theirs up here.
+    else await labelOptional({ sources, label: spec.input.label }, (patch) => updateCustomRule(db, hid, spec.id, patch));
   }
   for (const s of selected) if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
   for (const id of have) if (!picked.has(id)) await deleteSource(db, hid, id);

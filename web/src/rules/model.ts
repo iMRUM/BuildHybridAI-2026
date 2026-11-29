@@ -26,6 +26,16 @@ export const MAX_SPEAK = 120;
 export const MAX_ACTIONS = 6;
 export const MAX_NAME = 60;
 export const MAX_DETECT = 300;
+/** P91: longest short label a camera card's rule chip shows. */
+export const MAX_LABEL = 24;
+
+/** P91: a rule's 2-3 word chip text: its stored label, else its name cut to MAX_LABEL with "…". */
+export function ruleLabel(rule: { name: string; label?: string }): string {
+  const label = rule.label?.trim();
+  if (label) return label;
+  const name = rule.name.trim();
+  return name.length <= MAX_LABEL ? name : `${name.slice(0, MAX_LABEL - 1).trimEnd()}…`;
+}
 export const MAX_COOLDOWN_SEC = 86_400;
 
 export type SourceSelector = string[] | "all";
@@ -33,6 +43,8 @@ export type SourceSelector = string[] | "all";
 export type RuleBase = {
   id: string;
   name: string;
+  /** P91: 2-3 words for the camera card's rule chip (at most MAX_LABEL). Absent: ruleLabel falls back to the name. */
+  label?: string;
   modality: Modality;
   /** Plain-English description of what to look or listen for. */
   detect: string;
@@ -241,6 +253,7 @@ export function validateCustomRule(input: unknown): string[] {
   const errs = [
     ...textErrors(input.name, "name", MAX_NAME),
     ...textErrors(input.detect, "detect", MAX_DETECT),
+    ...(input.label === undefined ? [] : textErrors(input.label, "label", MAX_LABEL)),
     ...validateSources(input.sources),
     ...validateActions(input.actions),
     ...validateCooldown(input.cooldownSec),

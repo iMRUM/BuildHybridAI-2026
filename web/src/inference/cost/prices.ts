@@ -11,7 +11,11 @@ export const PRICES: Record<string, { inPerM: number; outPerM: number }> = {
   "gemini-3.8-flash": { inPerM: 0.75, outPerM: 3.75 },
   // P50, 2026-11-22: text in, audio out (25 audio tokens per second). Read from a summary of the
   // pricing page, not its table text: check before quoting it as exact.
+  // Retired 2026-11-17 (P95); kept so ledger entries stored in a browser still price.
   "gemini-3.1-flash-tts-preview": { inPerM: 1.0, outPerM: 20.0 },
+  // P95, 2026-11-29: aistudio.google.com/docs/models/gemini-3.8-flash-lite-tts, Standard, text in,
+  // audio out (25 audio tokens per second). Through 2026-12-31; $1.00 / $12.00 from 2027-01-01.
+  "gemini-3.8-flash-lite-tts": { inPerM: 0.5, outPerM: 6.0 },
 };
 
 /** Price of one call; null for a model with no price. */

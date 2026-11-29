@@ -81,7 +81,7 @@ describe("applyDemoSelection (P87)", () => {
     vi.clearAllMocks();
     await applyDemoSelection(db, "g1", ["demo-waves"]);
     expect(deleteSource).toHaveBeenCalledWith(db, "g1", "demo-waves-calm");
-    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-waves", { sources: ["demo-waves"] });
+    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-waves", { sources: ["demo-waves"], label: "Dangerous waves" });
     expect(deleteCustomRule).not.toHaveBeenCalled();
     expect(has("rules/demo-waves")).toBe(true);
   });
@@ -118,11 +118,28 @@ describe("applyDemoSelection (P87)", () => {
     });
   });
 
-  it("final review: a P87 creek rule only gets its sources updated", async () => {
+  it("P91 final review: Firestore rules that predate short labels never stop the demo (label dropped, rest written)", async () => {
+    const noLabel = (input: object) => {
+      if ("label" in input) throw new Error("Missing or insufficient permissions.");
+    };
+    vi.mocked(createCustomRule).mockImplementationOnce(async (_db, _hid, input) => (noLabel(input), "x"));
+    await applyDemoSelection(db, "g1", ["demo-waves", "demo-counter"]);
+    const created = vi.mocked(createCustomRule).mock.calls.filter((c) => c[3] === "demo-cat-counter" || c[3] === "demo-waves");
+    expect(created.some((c) => !("label" in (c[2] as object)))).toBe(true);
+    expect(has("sources/demo-waves")).toBe(true);
+    expect(has("sources/demo-counter")).toBe(true);
+
+    vi.mocked(updateCustomRule).mockImplementation(async (_db, _hid, _id, patch) => noLabel(patch));
+    await applyDemoSelection(db, "g1", ["demo-waves"]);
+    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-waves", { sources: ["demo-waves"] });
+    vi.mocked(updateCustomRule).mockImplementation(async () => {});
+  });
+
+  it("final review: a P87 creek rule only gets its sources (and P91 label) updated", async () => {
     oldSeed();
     docData.set(`${H}/rules/demo-creek`, { kind: "custom", detect: "Water has flooded the road, or the river has burst its banks", confirmInCloud: true });
     await applyDemoSelection(db, "g1", ["demo-creek"]);
-    expect(vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-creek")![3]).toEqual({ sources: ["demo-creek"] });
+    expect(vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-creek")![3]).toEqual({ sources: ["demo-creek"], label: "Creek flooding" });
   });
 
   it("retires the calm creek camera from a household that has it (dropped from the picker)", async () => {

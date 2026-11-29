@@ -1,0 +1,262 @@
+import { describe, expect, it } from "vitest";
+import type { Timestamp } from "firebase/firestore";
+import { BUILTINS } from "../../rules/builtins";
+import type { CustomRule, EventDoc, Rule, Source } from "../../rules/model";
+import { cardBadges, rulesForSource, type HubBadgeState } from "./badges";
+import type { HubDecision } from "./routerPort";
+import type { HubSourceView } from "./useHubSources";
+
+const builtin = (id: string) => BUILTINS.find((b) => b.id === id)!;
+const fire = builtin("unattended-fire"); // critical, visual
+const fall = builtin("person-fallen"); // critical, visual
+const baby = builtin("baby-crying"); // audio
+const cat: CustomRule = {
+  id: "cat",
+  kind: "custom",
+  name: "Cat on the kitchen counter",
+  label: "Cat on counter",
+  modality: "visual",
+  detect: "a cat on the kitchen counter",
+  sources: ["cam"],
+  severity: "info",
+  actions: [{ type: "push" }],
+  cooldownSec: 30,
+  confirmInCloud: false,
+  enabled: true,
+};
+const off = (r: Rule): Rule => ({ ...r, enabled: false });
+
+const camSrc: Source = { id: "cam", name: "Kitchen camera", room: "Kitchen", kind: "file", modalities: ["video"] };
+const micSrc: Source = { id: "mic", name: "Nursery mic", room: "Nursery", kind: "local", modalities: ["audio"] };
+
+type View = Pick<HubSourceView, "source" | "status" | "error">;
+const view = (source: Source, over: Partial<View> = {}): View => ({ source: source as HubSourceView["source"], status: "live", error: null, ...over });
+
+const hub = (over: Partial<HubBadgeState> = {}): HubBadgeState => ({ videoPaused: false, connected: true, cloudStop: null, visionStop: null, ...over });
+
+let t = 1_000;
+const dec = (over: Partial<HubDecision>): HubDecision => ({
+  at: (t += 1000),
+  where: "device",
+  kind: "frame-check",
+  sourceId: "cam",
+  sourceName: "Kitchen camera",
+  room: "Kitchen",
+  ruleIds: ["unattended-fire", "cat"],
+  outcome: "no-match",
+  latencyMs: 10,
+  framesSent: 0,
+  ...over,
+});
+const ev = (over: Partial<EventDoc>): EventDoc =>
+  ({
+    id: "e1",
+    ruleId: "cat",
+    ruleName: "Cat on the kitchen counter",
+    ruleKind: "custom",
+    severity: "warning",
+    modality: "visual",
+    sourceId: "cam",
+    sourceName: "Kitchen camera",
+    room: "Kitchen",
+    device: null,
+    cloud: null,
+    status: "confirmed",
+    alertText: null,
+    actions: [],
+    unattended: null,
+    snapshotPath: null,
+    clipPath: null,
+    createdAt: { toMillis: () => 5_000 } as Timestamp,
+    ack: null,
+    notifiedAt: null,
+    escalatedAt: null,
+    ...over,
+  }) as EventDoc;
+
+const RULES: Rule[] = [cat, fire, baby, fall];
+// Newest first, as the router lists them.
+const run = (o: { v?: View; rules?: Rule[]; decisions?: HubDecision[] | null; events?: EventDoc[]; h?: HubBadgeState; now?: number }) =>
+  cardBadges({
+    view: o.v ?? view(camSrc),
+    rules: o.rules ?? RULES,
+    decisions: o.decisions === undefined ? [] : o.decisions,
+    events: o.events ?? [],
+    hub: o.h ?? hub(),
+    now: o.now ?? 10_000_000,
+  });
+const states = (r: ReturnType<typeof cardBadges>) => Object.fromEntries(r.chips.map((c) => [c.ruleId, c.state]));
+
+describe("rulesForSource", () => {
+  it("keeps enabled rules that name this camera or all, and fit what it can sense", () => {
+    expect(rulesForSource(camSrc, [cat, fire, baby, fall]).map((r) => r.id)).toEqual(["person-fallen", "unattended-fire", "cat"]);
+    expect(rulesForSource(micSrc, [cat, fire, baby, fall]).map((r) => r.id)).toEqual(["baby-crying"]);
+  });
+
+  it("drops disabled rules and rules for other cameras", () => {
+    expect(rulesForSource(camSrc, [off(fire), { ...cat, sources: ["other"] }])).toEqual([]);
+  });
+
+  it("orders by severity, then built-ins before custom rules, then label", () => {
+    const zed: CustomRule = { ...cat, id: "zed", label: "Zebra", severity: "critical", sources: "all" };
+    const ant: CustomRule = { ...cat, id: "ant", label: "Ant", severity: "critical", sources: "all" };
+    expect(rulesForSource(camSrc, [zed, cat, fire, ant, fall]).map((r) => r.id)).toEqual(["person-fallen", "unattended-fire", "ant", "zed", "cat"]);
+  });
+});
+
+describe("cardBadges", () => {
+  it("ready: live, with rules, the last check found nothing; chips idle with labels", () => {
+    const r = run({ decisions: [dec({})] });
+    expect(r.badge).toEqual({ kind: "ready" });
+    expect(r.chips.map((c) => c.label)).toEqual(["Person fallen", "Unattended fire", "Cat on counter"]);
+    expect(Object.values(states(r))).toEqual(["idle", "idle", "idle"]);
+    expect(r.chips[2]).toMatchObject({ name: "Cat on the kitchen counter", severity: "info" });
+  });
+
+  it("ready with no decisions yet", () => {
+    expect(run({ decisions: [] }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("checking: a pending event outranks the open alert it would be; only its chip checks", () => {
+    const r = run({ events: [ev({ status: "pending", severity: "warning" })] });
+    expect(r.badge).toEqual({ kind: "checking" });
+    expect(states(r)).toEqual({ "unattended-fire": "idle", "person-fallen": "idle", cat: "checking" });
+  });
+
+  it("matched: the decided rule lights up, the others gray", () => {
+    const r = run({ decisions: [dec({ outcome: "match", decidedRuleIds: ["cat"] })] });
+    expect(r.badge).toEqual({ kind: "alert", severity: "info", label: "Cat on counter" });
+    expect(states(r)).toEqual({ "unattended-fire": "grayed", "person-fallen": "grayed", cat: "matched" });
+  });
+
+  it("matched first in the chip order", () => {
+    const r = run({ decisions: [dec({ outcome: "match", decidedRuleIds: ["cat"] })] });
+    expect(r.chips[0].ruleId).toBe("cat");
+  });
+
+  it("a rule asked about but not decided stays gray", () => {
+    const r = run({ decisions: [dec({ outcome: "match", ruleIds: ["unattended-fire", "cat"], decidedRuleIds: ["cat"] })] });
+    expect(states(r)["unattended-fire"]).toBe("grayed");
+  });
+
+  it("two matched rules: both light up, the badge takes the worst severity", () => {
+    const r = run({ decisions: [dec({ outcome: "confirmed", decidedRuleIds: ["cat", "unattended-fire"] })] });
+    expect(r.badge).toEqual({ kind: "alert", severity: "critical", label: "Unattended fire" });
+    expect(states(r)).toMatchObject({ cat: "matched", "unattended-fire": "matched", "person-fallen": "grayed" });
+  });
+
+  it("an older router without decidedRuleIds falls back to the first asked rule", () => {
+    const r = run({ decisions: [dec({ outcome: "confirmed", ruleIds: ["cat"] })] });
+    expect(r.badge).toMatchObject({ kind: "alert", label: "Cat on counter" });
+  });
+
+  it("an open critical alert keeps the badge red over a later no-match", () => {
+    const r = run({ decisions: [dec({})], events: [ev({ ruleId: "unattended-fire", ruleName: "Unattended fire", severity: "critical" })] });
+    expect(r.badge).toEqual({ kind: "alert", severity: "critical", label: "Unattended fire" });
+    expect(states(r)).toMatchObject({ "unattended-fire": "matched", cat: "grayed" });
+  });
+
+  it("an answered or dismissed alert no longer holds the badge", () => {
+    const acked = ev({ severity: "critical", ack: { by: "u", at: {} as Timestamp, kind: "seen" } });
+    expect(run({ decisions: [dec({})], events: [acked] }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("the alert lasts until a newer verdict decision; housekeeping never ends it", () => {
+    const match = dec({ outcome: "match", decidedRuleIds: ["cat"] });
+    const snap = dec({ kind: "snapshot", outcome: "match" });
+    const cool = dec({ outcome: "cooldown" });
+    expect(run({ decisions: [cool, snap, match] }).badge).toMatchObject({ kind: "alert" });
+    const later = dec({});
+    expect(run({ decisions: [later, match] }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("a match stays lit while its rule cools down: the router does not ask about it then (seen live: the cat)", () => {
+    const e = ev({ severity: "info", status: "confirmed", createdAt: { toMillis: () => 100_000 } as Timestamp });
+    const later = dec({ at: 110_000 }); // a no-match that never asked about the cooling cat rule
+    expect(run({ decisions: [later], events: [e], now: 120_000 }).badge).toEqual({ kind: "alert", severity: "info", label: "Cat on counter" });
+    expect(run({ decisions: [later], events: [e], now: 120_000 }).chips[0]).toMatchObject({ ruleId: "cat", state: "matched" });
+    // Past its 30 s cooldown the rule is asked again, so a later no-match counts.
+    expect(run({ decisions: [later], events: [e], now: 131_000 }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("an answered alarm does not hold the badge while its rule cools (final review I2)", () => {
+    const e = ev({ severity: "critical", ruleId: "unattended-fire", createdAt: { toMillis: () => 100_000 } as Timestamp, ack: { by: "u", at: {} as Timestamp, kind: "seen" } });
+    expect(run({ decisions: [dec({ at: 110_000 })], events: [e], now: 120_000 }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("a newer open alarm wins over an older stuck pending event (final review)", () => {
+    const open = ev({ id: "new", ruleId: "unattended-fire", severity: "critical" });
+    const stuck = ev({ id: "old", status: "pending", severity: "warning" });
+    expect(run({ events: [open, stuck] }).badge).toMatchObject({ kind: "alert", severity: "critical" });
+  });
+
+  it("cloud-vision mode: a camera whose frames cannot reach the cloud is not Ready (final review I4)", () => {
+    expect(run({ h: hub({ visionStop: "limit" }) }).badge).toEqual({ kind: "off", reason: "Cloud limit" });
+    expect(run({ h: hub({ visionStop: "paused" }) }).badge).toEqual({ kind: "off", reason: "Cloud paused" });
+  });
+
+  it("a dismissed event does not hold the badge while cooling", () => {
+    const e = ev({ severity: "info", status: "dismissed", createdAt: { toMillis: () => 100_000 } as Timestamp });
+    expect(run({ decisions: [dec({ at: 110_000 })], events: [e], now: 120_000 }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("a matched rule since deleted still shows an alert, never a crash", () => {
+    const r = run({ decisions: [dec({ outcome: "match", decidedRuleIds: ["gone"] })] });
+    expect(r.badge).toEqual({ kind: "alert", severity: "warning", label: "Rule matched" });
+    expect(Object.values(states(r)).every((s) => s === "grayed")).toBe(true);
+  });
+
+  it("an event for a deleted rule falls back to the event's rule name", () => {
+    const r = run({ events: [ev({ ruleId: "gone", ruleName: "Old rule", severity: "warning" })] });
+    expect(r.badge).toEqual({ kind: "alert", severity: "warning", label: "Old rule" });
+  });
+
+  it.each([
+    ["ended", "Offline"],
+    ["error", "Offline"],
+    ["needs-input", "Offline"],
+    ["idle", "Connecting"],
+    ["starting", "Connecting"],
+  ] as const)("off: a %s camera is %s, chips idle", (status, reason) => {
+    const r = run({ v: view(camSrc, { status }), decisions: [dec({ outcome: "match", decidedRuleIds: ["cat"] })] });
+    expect(r.badge).toEqual({ kind: "off", reason });
+    expect(Object.values(states(r)).every((s) => s === "idle")).toBe(true);
+  });
+
+  it("off: checks stopped when the pipeline failed", () => {
+    expect(run({ v: view(camSrc, { error: "boom" }) }).badge).toEqual({ kind: "off", reason: "Checks stopped" });
+  });
+
+  it("off: Connecting while the hub's router has not connected yet (start-up, seen live)", () => {
+    expect(run({ decisions: null, h: hub({ connected: false }) }).badge).toEqual({ kind: "off", reason: "Connecting" });
+  });
+
+  it("off: no rules for this camera", () => {
+    const r = run({ rules: [baby] });
+    expect(r).toEqual({ badge: { kind: "off", reason: "No rules" }, chips: [] });
+  });
+
+  it("off: a video camera with on-device checks paused", () => {
+    expect(run({ h: hub({ videoPaused: true }) }).badge).toEqual({ kind: "off", reason: "Checks paused" });
+  });
+
+  it("off: a mic while the cloud is paused or at its limit", () => {
+    const mic = view(micSrc);
+    expect(run({ v: mic, h: hub({ cloudStop: "paused" }) }).badge).toEqual({ kind: "off", reason: "Cloud paused" });
+    expect(run({ v: mic, h: hub({ cloudStop: "limit" }) }).badge).toEqual({ kind: "off", reason: "Cloud limit" });
+  });
+
+  it("a video camera stays ready while only the cloud is stopped (on-device checks keep running)", () => {
+    expect(run({ h: hub({ cloudStop: "paused" }) }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("an open alert still shows on a camera that went offline (the red band does too)", () => {
+    const r = run({ v: view(camSrc, { status: "ended" }), events: [ev({ severity: "critical", ruleId: "unattended-fire" })] });
+    expect(r.badge).toMatchObject({ kind: "alert", severity: "critical" });
+  });
+
+  it("an open alert still shows while checks are paused (it wants an answer)", () => {
+    const r = run({ events: [ev({ severity: "critical", ruleId: "unattended-fire" })], h: hub({ videoPaused: true }) });
+    expect(r.badge).toMatchObject({ kind: "alert", severity: "critical" });
+  });
+});
