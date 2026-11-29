@@ -6,6 +6,7 @@ import { recordCost } from "../cost/ledger";
 import { withThinkingFallback } from "../cloud/verifier";
 import { blobToBase64 } from "./blob";
 import { DEVICE_JSON_SCHEMA, deviceCloudSchema } from "./devicePrompt";
+import { SCENE_JSON_SCHEMA } from "./scenePrompt";
 
 export type NanoAvailability = "available" | "downloadable" | "downloading" | "unavailable";
 /** `boxes` (P72): the cloud-vision runner asks for the box schema; the on-device runner ignores it. */
@@ -72,6 +73,25 @@ export function onDeviceRunner(ai: AI): FrameRunner {
     onDeviceParams: {
       createOptions: { expectedInputs: [{ type: "image" }, { type: "text" }] },
       promptOptions: { responseConstraint: DEVICE_JSON_SCHEMA },
+    },
+  });
+  return async ({ prompt, jpeg, timeoutMs }) => {
+    const data = await blobToBase64(jpeg);
+    const res = await withTimeout(
+      model.generateContent([prompt, { type: "inlineData", inlineData: { mimeType: "image/jpeg", data } }]),
+      timeoutMs,
+    );
+    return { text: res.response.text(), tokens: null };
+  };
+}
+
+/** P85: the rule box's live scene, on-device only (its own model: the JSON constraint is fixed per model). */
+export function onDeviceSceneRunner(ai: AI): FrameRunner {
+  const model = getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: {
+      createOptions: { expectedInputs: [{ type: "image" }, { type: "text" }] },
+      promptOptions: { responseConstraint: SCENE_JSON_SCHEMA },
     },
   });
   return async ({ prompt, jpeg, timeoutMs }) => {
