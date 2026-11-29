@@ -4,7 +4,7 @@ Browsers cannot open `rtsp://` or `rtmp://`. On the hosted site, the hub sends a
 
 - **What:** a Compute Engine e2-micro `hearthguard-relay` (`us-central1-a`, project `hearthguard-2026`) with the static IP `hearthguard-relay-ip` and the firewall rule `allow-stream-relay` (TCP 80, 443, 8555; UDP 8555) for VMs tagged `stream-relay`. It has no service account.
 - **Inside:** Caddy (automatic HTTPS for `<ip-with-dashes>.sslip.io`, no access log) → `tools/go2rtc/guard.py` in hosted mode on `127.0.0.1:1984` → go2rtc 1.9.15 on `127.0.0.1:11984`, WebRTC media on `:8555`.
-- **Who may use it:** only the hub's hosted pages (`hearthguard-2026.web.app`, `.firebaseapp.com`) with a Firebase ID token, which includes demo guests. One live stream per user (a new one replaces the old, so a reload just works) and 20 in total. The policy is in `tools/go2rtc/hosted.py`.
+- **Who may use it:** only the hub's hosted pages (`hearthguard-2026.web.app`, `.firebaseapp.com`) with a Firebase ID token, which includes demo guests. One live stream per camera (a new one replaces that camera's old one, so a reload just works), up to 3 cameras per user and 3 streams per client address, and 20 in total. The policy is in `tools/go2rtc/hosted.py`.
 - **Safety:**
   - The guard opens only `/api/ws`. Everything else (stream lists, config, snapshots) gets 404, so no one sees another user's streams. It names each stream `u-<uid>-<n>` itself and deletes it when the socket closes.
   - Only `rtsp`, `rtsps`, `rtmp`, `rtmps`, `http` and `https` sources whose host resolves to public addresses are allowed. go2rtc's own source kinds such as `exec:` and `ffmpeg:` are refused.

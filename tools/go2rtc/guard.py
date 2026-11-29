@@ -278,7 +278,10 @@ async def _hosted_handle(g: "Guard", method, path, headers, fields, reader, writ
         # Only Caddy reaches this port, and it sets X-Forwarded-For to the client's address
         # (the last entry is the one Caddy added).
         ip = (fields.get("x-forwarded-for") or "").split(",")[-1].strip() or None
-        n = pol.limits.admit(uid, close_this, ip=ip)
+        # The hub names each camera hg-<doc id>; it only keys the per-camera limit, never go2rtc.
+        cam = (q.get("name") or [""])[0]
+        cam = cam if len(cam) <= 64 and cam.replace("-", "").replace("_", "").isalnum() else ""
+        n = pol.limits.admit(uid, close_this, ip=ip, cam=cam)
     except hosted.Refused as e:
         print(f"refused hosted: {e.code}", file=sys.stderr, flush=True)
         writer.write(
@@ -312,7 +315,7 @@ async def _hosted_handle(g: "Guard", method, path, headers, fields, reader, writ
         finally:
             up_w.close()
     finally:
-        pol.limits.release(uid, n)
+        pol.limits.release(uid, n, cam)
         await _delete_stream(g.up_host, g.up_port, name)
 
 

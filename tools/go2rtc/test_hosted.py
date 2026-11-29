@@ -155,6 +155,20 @@ class LimitsTest(unittest.TestCase):
         lim.release("u1", ns[1])
         lim.admit("extra", lambda: None)
 
+    def test_cameras_of_one_user_play_side_by_side(self):
+        lim = Limits()
+        closed = []
+        lim.admit("u", lambda: closed.append("a"), cam="hg-a")
+        lim.admit("u", lambda: closed.append("b"), cam="hg-b")
+        self.assertEqual(closed, [])  # two cameras: both stay open
+        lim.admit("u", lambda: closed.append("a2"), cam="hg-a")
+        self.assertEqual(closed, ["a"])  # the same camera again (a reload) replaces its old socket
+        lim.admit("u", lambda: None, cam="hg-c")
+        with self.assertRaises(Refused) as cm:
+            lim.admit("u", lambda: None, cam="hg-d")
+        self.assertEqual(cm.exception.code, "busy")
+        self.assertEqual(hosted.MAX_PER_USER, 3)
+
     def test_per_ip_cap(self):
         # Free anonymous sign-ins give new uids; one address must not hold the whole relay.
         lim = Limits()

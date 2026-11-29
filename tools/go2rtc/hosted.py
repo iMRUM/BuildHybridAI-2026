@@ -19,6 +19,7 @@ ISSUER = f"https://securetoken.google.com/{PROJECT}"
 HOSTED_ORIGINS = {"https://hearthguard-2026.web.app", "https://hearthguard-2026.firebaseapp.com"}
 MAX_TOTAL = 20
 MAX_PER_IP = 3
+MAX_PER_USER = 3  # owner, 2026-11-29: one stream per camera, up to 3 cameras per user
 SCHEMES = {"rtsp", "rtsps", "rtmp", "rtmps", "http", "https"}
 KEYS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
 METADATA_NAMES = {"metadata.google.internal", "metadata", "metadata.google.internal."}
@@ -137,32 +138,36 @@ class KeyCache:
 
 
 class Limits:
-    """One open relay socket per user (a new one replaces the old), MAX_PER_IP per client
-    address (anonymous sign-ins are free, so uids alone do not stop one client filling the
-    relay), and MAX_TOTAL in all."""
+    """One open relay socket per camera (a new one for the same camera, a reload, replaces the
+    old), MAX_PER_USER cameras per user, MAX_PER_IP per client address (anonymous sign-ins are
+    free, so uids alone do not stop one client filling the relay), and MAX_TOTAL in all."""
 
-    def __init__(self, total: int = MAX_TOTAL, per_ip: int = MAX_PER_IP):
-        self.total, self.per_ip = total, per_ip
+    def __init__(self, total: int = MAX_TOTAL, per_ip: int = MAX_PER_IP, per_user: int = MAX_PER_USER):
+        self.total, self.per_ip, self.per_user = total, per_ip, per_user
         self.counter = 0
-        self.open: dict[str, tuple[int, Callable[[], None], str | None]] = {}
+        # (uid, camera) -> (connection number, close, client address)
+        self.open: dict[tuple[str, str], tuple[int, Callable[[], None], str | None]] = {}
 
     def open_count(self) -> int:
         return len(self.open)
 
-    def admit(self, uid: str, close_old: Callable[[], None], ip: str | None = None) -> int:
-        old = self.open.get(uid)
+    def admit(self, uid: str, close_old: Callable[[], None], ip: str | None = None, cam: str = "") -> int:
+        key = (uid, cam)
+        old = self.open.get(key)
         if old is None:
             if len(self.open) >= self.total:
+                raise Refused("busy")
+            if sum(1 for k in self.open if k[0] == uid) >= self.per_user:
                 raise Refused("busy")
             if ip is not None and sum(1 for o in self.open.values() if o[2] == ip) >= self.per_ip:
                 raise Refused("busy")
         self.counter += 1
-        self.open[uid] = (self.counter, close_old, ip)
+        self.open[key] = (self.counter, close_old, ip)
         if old is not None:
             old[1]()
         return self.counter
 
-    def release(self, uid: str, n: int) -> None:
-        cur = self.open.get(uid)
+    def release(self, uid: str, n: int, cam: str = "") -> None:
+        cur = self.open.get((uid, cam))
         if cur is not None and cur[0] == n:
-            del self.open[uid]
+            del self.open[(uid, cam)]

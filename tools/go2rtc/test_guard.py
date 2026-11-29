@@ -356,6 +356,20 @@ class HostedGuardTest(unittest.IsolatedAsyncioTestCase):
         w2.close()
         w1.close()
 
+    async def test_two_cameras_of_one_user_both_stay_open(self):
+        r1, w1 = await self.send(ws_head(f"src={SRC}&name=hg-a&token=good"), until_close=False)
+        await asyncio.wait_for(r1.readuntil(b"\r\n\r\n"), 5)
+        await self.upstream_head()
+        r2, w2 = await self.send(ws_head(f"src={SRC}&name=hg-b&token=good"), until_close=False)
+        await asyncio.wait_for(r2.readuntil(b"\r\n\r\n"), 5)
+        await self.upstream_head(2)
+        w1.write(b"ping")
+        await w1.drain()
+        self.assertEqual(await asyncio.wait_for(r1.readexactly(4), 5), b"ping")  # the first is still up
+        self.assertEqual(self.limits.open_count(), 2)
+        w1.close()
+        w2.close()
+
     async def test_per_ip_cap_uses_caddys_client_address(self):
         def head(token, ip):
             return ws_head(f"src={SRC}&token={token}").replace(b"\r\n\r\n", f"\r\nX-Forwarded-For: {ip}\r\n\r\n".encode(), 1)
