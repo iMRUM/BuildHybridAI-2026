@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { Menu, MenuItem, MenuLink } from "./Menu";
+import { Menu, MenuGroup, MenuItem, MenuLink } from "./Menu";
 
 function setup(onSelect = vi.fn()) {
   render(
@@ -52,9 +52,34 @@ describe("Menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("opening moves focus to the first item; arrows move between items (final review I4)", async () => {
-    const { button } = setup();
+  it("a tap or click opens with focus on the menu, not an item, so a stray Enter runs nothing (P89)", async () => {
+    const { button, onSelect } = setup();
     await userEvent.click(button);
+    expect(screen.getByRole("menu")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onSelect).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+  });
+
+  it("a group is named by its heading (P89)", async () => {
+    render(
+      <MemoryRouter>
+        <Menu label="Menu" buttonLabel="☰">
+          <MenuGroup label="This device">
+            <MenuLink to="/">Change</MenuLink>
+          </MenuGroup>
+        </Menu>
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("group", { name: "This device" })).toContainElement(screen.getByRole("menuitem", { name: "Change" }));
+  });
+
+  it("opening from the keyboard moves focus to the first item; arrows move between items (final review I4)", async () => {
+    const { button } = setup();
+    button.focus();
+    await userEvent.keyboard("{Enter}");
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(screen.getByRole("menuitem", { name: "Switch mode" })).toHaveFocus();

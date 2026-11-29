@@ -13,8 +13,9 @@ describe("critique fixes (P43)", () => {
     expect(phone).toMatch(/\.menu-button,\s*\.menu-item\s*\{[^}]*min-height:\s*44px/);
   });
 
-  it("the mode picker hides its own Switch mode link", () => {
-    expect(read("ui/shell/Layout.tsx")).toMatch(/pathname !== "\/" && <MenuLink to="\/">Switch mode<\/MenuLink>/);
+  it("the mode picker hides its own change-role link (P89 renamed it)", () => {
+    expect(read("ui/shell/Layout.tsx")).toMatch(/pathname !== "\/" && \(/);
+    expect(read("ui/shell/Layout.tsx")).toMatch(/Change what this device is/);
   });
 
   it("empty states are a quiet solid card, not a dashed drop zone", () => {

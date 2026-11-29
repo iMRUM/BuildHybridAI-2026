@@ -36,7 +36,18 @@ Run `impeccable:impeccable` (critique/clarify) on the header navigation: logo, m
 
 ## Impeccable findings
 
-(filled in during implementation)
+Critique run 2026-11-29, two independent reviewers (design review of the source plus the hosted demo at 1280x800 and 390x844, and the detector). Score 21/36 (Acceptable); snapshot `.impeccable/critique/2026-11-29T15-32-27Z__web-src-ui-shell-layout-tsx.md` (local, not committed). The detector found nothing in the header code; its 3 borderline low-contrast advisories are on sign-in body copy, outside this item. The owner said to go with the recommendation: apply 1, 2, 3 and 5; send 4 to the queue.
+
+1. **[P1] The device's role is not shown in the header or menu.** **Applied:** a "This device" group names the role (label and blurb from `MODES`), or says "Not chosen yet".
+2. **[P1] "Switch mode" was unguarded on the hub, first-focused and next to Sign out.** **Applied:**
+   - It is now "Change what this device is", in the "This device" group, apart from Sign out.
+   - On the hub it is described by "Stops watching on this laptop".
+   - A menu opened by a tap or click now focuses the list, not the first item. Items are out of the Tab order (the standard menu pattern), so a stray Enter or tap runs nothing. Keyboard opening still focuses the first item.
+3. **[P2] A push link opened on the hub laptop re-saved its role as alerts.** **Applied:** the role is saved only on the exact `/hub`, `/node` and `/alerts` screens (`roleScreenMode`). Alert details still send the logo to `/alerts`.
+4. **[P2] The hub header scrolls sideways at 390px** (the `.status-sound` chip, `web/src/ui/hub/hub.css`). **Turned down here:** it is in `ui/hub`, outside this item, and changes the hub screen. Sent to the queue as new work.
+5. **[P3] Labels and screen readers.** **Applied:** "Personal" became "Account", the who row reads "Signed in as …", and menu sections are `role="group"` named by their heading (`MenuGroup`).
+
+Minor observations, turned down for the deadline: the household Retry button is 36px on desktop (fine on phones); the picker's painting is cropped under the header at 1280x800 (picker art, not navigation); no visible "Back to Hub" label on the picker (the logo and the This device group now cover it).
 
 ## Left to the builder
 

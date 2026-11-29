@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { signOut } from "firebase/auth";
 import { auth } from "../../firebase/app";
@@ -7,10 +7,10 @@ import { retryHousehold, useHousehold, type HouseholdState } from "../../househo
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 import { Mark } from "./Mark";
 import { useHubTheme } from "./useHubTheme";
-import { Menu, MenuItem, MenuLink, MenuRow } from "./Menu";
+import { Menu, MenuGroup, MenuItem, MenuLink, MenuRow } from "./Menu";
 import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "./HeaderSlot";
 import { MenuIcon } from "./icons";
-import { homePath, modeForPath, setLastMode } from "../../modes";
+import { MODES, getLastMode, homePath, modeForPath, roleScreenMode, setLastMode } from "../../modes";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
@@ -32,9 +32,10 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
     }
   };
   const { pathname } = useLocation();
-  // A role screen opened any way (picker, bookmark, push-alert link) makes this device that role (P89).
+  // A role screen opened any way (picker, bookmark) makes this device that role; an alert's detail page,
+  // which a push can open on any device, does not (P89).
   useEffect(() => {
-    const mode = modeForPath(pathname);
+    const mode = roleScreenMode(pathname);
     if (mode) setLastMode(mode);
   }, [pathname]);
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
@@ -86,21 +87,43 @@ function HeaderMenu({
   onSignOut: () => void;
 }) {
   const settings = useHeaderSettings();
+  const hintId = useId();
+  const role = MODES.find((m) => m.mode === (modeForPath(pathname) ?? getLastMode()));
+  const onHub = modeForPath(pathname) === "hub";
   return (
     <Menu label="Menu" className="header-menu" align="start" buttonLabel={<MenuIcon />}>
-      <p className="menu-heading" role="none">Personal</p>
-      <MenuRow>
-        <span className="header-who">{who}</span>
-      </MenuRow>
-      {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
-      {pathname !== "/" && <MenuLink to="/">Switch mode</MenuLink>}
-      <MenuItem onSelect={onSignOut}>Sign out</MenuItem>
-      {settings && (
-        <>
-          <p className="menu-heading" role="none">Settings</p>
-          {settings}
-        </>
-      )}
+      <MenuGroup label="Account">
+        <MenuRow>
+          <span className="muted">Signed in as </span>
+          <span className="header-who">{who}</span>
+        </MenuRow>
+        {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
+        <MenuItem onSelect={onSignOut}>Sign out</MenuItem>
+      </MenuGroup>
+      {/* What this device is (P89): the logo's destination, named; changing it is its own choice. */}
+      <MenuGroup label="This device">
+        <MenuRow className="device-role">
+          {role ? (
+            <>
+              <strong>{role.label}</strong>
+              <span className="muted small">{role.blurb}</span>
+            </>
+          ) : (
+            <span className="muted">Not chosen yet</span>
+          )}
+        </MenuRow>
+        {pathname !== "/" && (
+          <MenuLink to="/" describedBy={onHub ? hintId : undefined}>
+            Change what this device is
+          </MenuLink>
+        )}
+        {pathname !== "/" && onHub && (
+          <MenuRow id={hintId} className="muted small device-hint">
+            Stops watching on this laptop
+          </MenuRow>
+        )}
+      </MenuGroup>
+      {settings && <MenuGroup label="Settings">{settings}</MenuGroup>}
     </Menu>
   );
 }
