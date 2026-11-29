@@ -1251,3 +1251,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Landed at `27222c9`, hosting deployed, both themes checked on the hosted app.
 - **Next / new work:** none required. Deferred minors are in P90's Log. For P19/P38: a judge on a light-OS laptop now sees Light mode first, hub included.
 - **Owner owes:** nothing.
+
+## 2026-11-29: P84 Many long demo clips per scenario (done)
+
+- **What changed:** the hosted demo shuffles 24 generated Veo clips from `demo-clips/manifest.json` in the judged bucket: cat 7, fire 4, lab 3, classroom 3, hillside 3, baby 2, creek 1, fall 1. `assets/generated/P84/LICENSES.md` lists each one; all are also in the owner's Drive (`raw/hearthguard-p84/`).
+- **Blockers:** the Sprint 3 lab project `fb-ailogic26vrt-3323` went `DELETE_REQUESTED` about 17:28Z on 2026-11-29, about 20 h before its stated end; every Veo call 403s. No more generated clips from it. The Pi runner is disabled, and the lab account's `objectAdmin` on the judged bucket is removed (owner approved).
+- **Facts to keep true:** `tools/clipgen/p84_publish.py` now publishes only with the owner's login (`P84_GCLOUD_CONFIG=default`), and refuses after the 2026-11-30 14:00 PT freeze. Realism gate kept about 1 in 10 clips; falls and cat jumps morph most.
+- **Next:** P98 (clipgen TTS model) no longer waits on P84. Baby, creek and fall stay under 3 clips unless another Veo quota appears.
+- **Owner owes:** nothing.
