@@ -1,0 +1,20 @@
+# go2rtc on the hosted stream relay (P86). Only guard.py talks to its API; streams are added per
+# connection through /api/ws and deleted when the socket closes. Nothing is stored here.
+# startup.sh fills @PUBLIC_IP@.
+
+api:
+  listen: "127.0.0.1:11984"
+
+rtsp:
+  listen: ""   # no RTSP server: the relay only pulls public streams
+
+rtmp:
+  listen: ""
+
+webrtc:
+  listen: ":8555"
+  candidates:
+    - "@PUBLIC_IP@:8555"
+
+log:
+  level: warn   # info would log stream URLs

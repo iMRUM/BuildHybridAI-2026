@@ -1135,3 +1135,13 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:** sign the lab Chrome profile (Browser 1) back in to Hearthguard; it was signed out to test the guest demo.
 - **New work:** none. Seen once and not reproduced: Nano stopped answering tab-wide right after two hub tabs were closed, until a reload. (The demo rules being all off was the owner, by hand.)
 - **For P19:** open Rules → + New rule → Custom in the demo, and wait a few seconds; the example follows the clips.
+
+## 2026-11-29: P86 Stream URLs play for every user (done)
+
+- **What changed:** stream cameras now work on the hosted site with nothing to install. Public `rtsp://`/`rtmp://` URLs go through a hosted go2rtc relay VM (`hearthguard-relay`, `https://35-226-141-37.sslip.io`, `tools/stream-relay/`); home-network URLs use a local go2rtc or show "only reachable inside your home network… use a phone". Spec §11 (VM, not Cloud Run).
+- **Verified:** live on hosted `hearthguard-2026` as a demo guest (details in the item Log); `npm test` 2170 passed; relay tests 37 OK; selftest PASS.
+- **Cost:** the VM bills ~$7/month plus egress (~$0.11/h per stream; 20 streams max). Stop it with the command in `tools/stream-relay/README.md` when no longer needed.
+- **Blockers:** none.
+- **Owner owes:** nothing. The old rtsplink `live/people` token has expired; `live/traffic` worked on 2026-11-29.
+- **New work:** the Add-camera panel's "Relay settings" text still says the relay runs "on this laptop" (`web/src/ui/hub/AddSourcePanel.tsx`, P83's area); deferred minors in P86's Log (hub `::ffff:` IPv6 check, preview-channel origins, egress list tidy).
+- **For P19/P38:** a network camera can be shown in the hosted demo by pasting a public RTSP URL.

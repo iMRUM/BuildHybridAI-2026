@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Source } from "../rules/model";
 import type { SourceBinding } from "./types";
-import { createRtspSource, GO2RTC_HINT, webrtcUrl, wsUrl } from "./rtsp";
+import { createRtspSource, GO2RTC_HINT, RELAY_MESSAGES, webrtcUrl, wsUrl } from "./rtsp";
 
 class FakeTrack extends EventTarget {
   stopped = false;
@@ -256,9 +256,9 @@ describe("RtspSource", () => {
       expect(s.status()).toBe("live");
     });
 
-    it("a refused socket gives the start hint", async () => {
+    it("a refused socket for a home-network URL gives the home message (P86)", async () => {
       const { s, peer } = wsSetup("refuse");
-      await expect(s.start()).rejects.toThrow("go2rtc is not running at http://localhost:1984/. Start it with tools/go2rtc/run.sh");
+      await expect(s.start()).rejects.toThrow(RELAY_MESSAGES.home);
       expect(peer.closed).toBe(true);
     });
 
@@ -267,9 +267,9 @@ describe("RtspSource", () => {
       await expect(s.start()).rejects.toThrow("go2rtc: streams: unsupported scheme");
     });
 
-    it("an open socket that never answers says go2rtc did not answer for this stream URL", async () => {
+    it("an open socket that never answers says the camera did not answer (P86)", async () => {
       const { s, sockets } = wsSetup("silent", 30);
-      await expect(s.start()).rejects.toThrow("go2rtc did not answer for this stream URL (check it on the go2rtc page)");
+      await expect(s.start()).rejects.toThrow(RELAY_MESSAGES.noanswer);
       expect(sockets[0].closed).toBe(true);
     });
 
@@ -473,5 +473,121 @@ describe("RtspSource", () => {
       expect(s.status()).toBe("needs-input");
       await expect(s.start()).rejects.toThrow(/set up this RTSP camera on this hub/);
     }
+  });
+});
+
+describe("relay routing for stream URLs (P86)", () => {
+  const PUBLIC = "rtsp://rtsp.rtsplink.com/live/people";
+  const PRIVATE = "rtsp://192.168.1.50/stream1";
+
+  /** A socket that answers, or sends one message then closes, as the hosted guard does. */
+  function setup(
+    streamUrl: string,
+    deps: { relayUrl?: string; idToken?: () => Promise<string | null> } = {},
+    behaviour: ConstructorParameters<typeof FakeSocket>[1] | { refuseWith: string } = "answer",
+    fetchTimeoutMs = 30,
+  ) {
+    const sockets: FakeSocket[] = [];
+    const peer = new FakePeer();
+    Object.assign(peer, { addIceCandidate: async () => {} });
+    const s = createRtspSource(AV, { go2rtcUrl: "http://localhost:1984", streamUrl }, {
+      relayUrl: "https://relay.example",
+      idToken: async () => "T",
+      ...deps,
+      fetch: vi.fn() as unknown as typeof fetch,
+      createSocket: (url) => {
+        const ws =
+          typeof behaviour === "object"
+            ? new FakeSocket(url, "manual")
+            : new FakeSocket(url, behaviour);
+        if (typeof behaviour === "object")
+          queueMicrotask(() =>
+            queueMicrotask(() => {
+              ws.emit({ type: "error", value: behaviour.refuseWith });
+              ws.close();
+            }),
+          );
+        sockets.push(ws);
+        return ws as unknown as WebSocket;
+      },
+      createPeer: () => {
+        const orig = peer.setRemoteDescription.bind(peer);
+        peer.setRemoteDescription = async (d) => {
+          await orig(d);
+          queueMicrotask(() => ["video", "audio"].forEach((k) => peer.emitTrack(k as "video" | "audio")));
+        };
+        return peer as unknown as RTCPeerConnection;
+      },
+      timeoutMs: 50,
+      stallCheckMs: 10,
+      staleMs: 60_000,
+      fetchTimeoutMs,
+    });
+    return { s, sockets };
+  }
+
+  it("a public URL goes to the hosted relay with a fresh token", async () => {
+    const { s, sockets } = setup(PUBLIC);
+    await s.start();
+    expect(sockets[0].url).toBe(
+      "wss://relay.example/api/ws?src=rtsp%3A%2F%2Frtsp.rtsplink.com%2Flive%2Fpeople&name=hg-r1&token=T",
+    );
+    expect(s.status()).toBe("live");
+    s.stop();
+  });
+
+  it("a home-network URL uses the local go2rtc, without a token", async () => {
+    const { s, sockets } = setup(PRIVATE);
+    await s.start();
+    expect(sockets[0].url).toBe("ws://localhost:1984/api/ws?src=rtsp%3A%2F%2F192.168.1.50%2Fstream1&name=hg-r1");
+    s.stop();
+  });
+
+  it("with no hosted relay configured, a public URL uses the local go2rtc", async () => {
+    const { s, sockets } = setup(PUBLIC, { relayUrl: "" });
+    await s.start();
+    expect(sockets[0].url.startsWith("ws://localhost:1984/api/ws?")).toBe(true);
+    s.stop();
+  });
+
+  it("signed out: asks to sign in and opens no socket", async () => {
+    const { s, sockets } = setup(PUBLIC, { idToken: async () => null });
+    await expect(s.start()).rejects.toThrow(RELAY_MESSAGES.signin);
+    expect(sockets).toHaveLength(0);
+  });
+
+  it.each([
+    ["hg:busy", RELAY_MESSAGES.busy],
+    ["hg:private", RELAY_MESSAGES.home],
+    ["hg:unauthenticated", RELAY_MESSAGES.signin],
+    ["hg:bad-src", RELAY_MESSAGES.noanswer],
+  ])("the relay's %s refusal reads as a plain message", async (code, message) => {
+    const { s } = setup(PUBLIC, {}, { refuseWith: code });
+    await expect(s.start()).rejects.toThrow(message);
+  });
+
+  it("an unreachable hosted relay says so", async () => {
+    const { s } = setup(PUBLIC, {}, "refuse");
+    await expect(s.start()).rejects.toThrow(RELAY_MESSAGES.unreachable);
+  });
+
+  it("a hosted relay that opens but never answers blames the camera URL", async () => {
+    const { s } = setup(PUBLIC, {}, "silent");
+    await expect(s.start()).rejects.toThrow(RELAY_MESSAGES.noanswer);
+  });
+
+  it("a home-network URL with no local go2rtc gives the home message", async () => {
+    const { s } = setup(PRIVATE, {}, "refuse");
+    await expect(s.start()).rejects.toThrow(RELAY_MESSAGES.home);
+  });
+
+  it("the messages are the spec's copy", () => {
+    expect(RELAY_MESSAGES).toEqual({
+      home: "This camera is only reachable inside your home network, so the website can't open it. Use a phone as a camera instead.",
+      signin: "Sign in to add stream cameras.",
+      busy: "The stream relay is busy right now. Try again in a few minutes.",
+      unreachable: "Couldn't reach the stream relay. Try again in a minute.",
+      noanswer: "The camera didn't answer at this URL. Check it and try again.",
+    });
   });
 });

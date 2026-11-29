@@ -86,7 +86,11 @@ export async function startPipeline(source: LiveSource, opts: PipelineOptions = 
   let audio: AudioSampler | null = null;
   try {
     if (source.modalities.includes("video")) video = (opts.samplers?.video ?? ((s) => startVideoSampler(s, cfg)))(stream);
-    if (source.modalities.includes("audio")) audio = await (opts.samplers?.audio ?? startAudioSampler)(stream);
+    // A source can promise audio and deliver none (an AAC camera relayed over WebRTC): run video alone.
+    const noAudioTrack = typeof stream.getAudioTracks === "function" && stream.getAudioTracks().length === 0;
+    // With nothing else to check, running on would look live while checking nothing.
+    if (noAudioTrack && !video && source.modalities.includes("audio")) throw new Error("No sound came through from this stream, so it can't be checked.");
+    if (source.modalities.includes("audio") && !noAudioTrack) audio = await (opts.samplers?.audio ?? startAudioSampler)(stream);
   } catch (e) {
     video?.stop();
     source.stop();
