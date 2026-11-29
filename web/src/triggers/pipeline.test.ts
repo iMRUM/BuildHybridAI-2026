@@ -55,6 +55,21 @@ const block = () => {
 };
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
+describe("a source that promised audio but delivered none (P86: AAC camera over WebRTC)", () => {
+  it("starts with video only instead of failing on the audio sampler", async () => {
+    const { src } = fakeSource();
+    (src.start as ReturnType<typeof vi.fn>).mockResolvedValue({ getAudioTracks: () => [], getVideoTracks: () => [{}] } as unknown as MediaStream);
+    const fx = fakeSamplers();
+    const audio = vi.fn(async () => {
+      throw new Error("Failed to execute 'createMediaStreamSource' on 'AudioContext': MediaStream has no audio track");
+    });
+    const p = await startPipeline(src, { samplers: { video: () => fx.video, audio }, now: () => 0 });
+    expect(audio).not.toHaveBeenCalled();
+    expect(src.stop).not.toHaveBeenCalled();
+    p.stop();
+  });
+});
+
 async function setup() {
   const { src, setStatus } = fakeSource();
   const fx = fakeSamplers();
