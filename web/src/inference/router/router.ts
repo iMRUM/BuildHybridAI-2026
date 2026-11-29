@@ -625,6 +625,8 @@ export function createRouter(deps: RouterDeps): Router {
     const r = wantBoxes ? await verifier.verifyVisual(input, { boxes: true }) : await verifier.verifyVisual(input);
     if (r.usage) stats.addTokens(r.usage.inputTokens + r.usage.outputTokens);
     const outcome = decide(r);
+    // The hub's table shows only "Cloud couldn't decide"; the console keeps why (hosted fail-open diagnosis, P87).
+    if (!r.ok) console.warn("[cloud-confirm] failed", rule.id, r.reason, r.message, `${r.latencyMs} ms`, `${frames.length} frames`);
     // P76: the tile's latest boxes only while the source is still attached with boxes on.
     const boxes = wantBoxes && r.ok && boxSources.has(source.id) ? { boxes: r.boxes ?? [], boxesAt: Math.max(...frames.map((f) => f.atMs)) } : {};
     record({ ...d, outcome, latencyMs: r.latencyMs, framesSent: frames.length, ...(r.ok ? {} : { reason: r.reason }), ...boxes });
