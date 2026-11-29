@@ -3,6 +3,7 @@ import type { SoundDoc } from "../../../actions/soundsRepo";
 import {
   MAX_DETECT,
   SEVERITIES,
+  type BuiltinRule,
   type CustomRule,
   type CustomRuleInput,
   type Modality,
@@ -18,6 +19,7 @@ import { describeActions, describeSources } from "./describe";
 import { SEVERITY_LABEL } from "./severity";
 import { UNREACHABLE_MESSAGE, type WriteResult } from "./writeRule";
 import { useLiveExample, type LiveExampleSource } from "./useLiveExample";
+import { ShuffleIcon, SurpriseCard, useSurprise } from "./SurpriseMe";
 import { MAX_SENTENCE_CHARS } from "../../../inference/text/rulePrompt";
 
 // The rule writer always asks a model; "log" (digest only) is listed for completeness.
@@ -51,7 +53,12 @@ export function CustomEditor({
   onCancel,
   onDirty,
   liveExample,
+  collection,
+  onAddCollection,
 }: {
+  /** P88 Surprise me: the rules collection's rules this home doesn't use yet, and how to add one. */
+  collection?: BuiltinRule[];
+  onAddCollection?: (id: string) => Promise<void>;
   rule: CustomRule | null;
   repo: RulesRepo;
   sources: Source[];
@@ -88,6 +95,8 @@ export function CustomEditor({
   // Fields the user changed by hand since the last draft: Generate again keeps them (P88).
   const touched = useRef(new Set<Key>());
   const cardHeading = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const surprise = useSurprise(collection ?? []);
   const example = useLiveExample(rule === null && writer ? liveExample : undefined, describe === "");
 
   const cdError = cooldownError(cooldown);
@@ -183,6 +192,7 @@ export function CustomEditor({
           <label htmlFor="rule-describe">{SENTENCE_LABEL}</label>
           <textarea name="describe" autoComplete="off"
             id="rule-describe"
+            ref={box}
             maxLength={MAX_SENTENCE_CHARS}
             placeholder={example}
             value={describe}
@@ -204,7 +214,35 @@ export function CustomEditor({
             >
               {writing ? "Generating…" : card ? "Generate again" : "Generate"}
             </button>
+            {collection && (
+              <button
+                type="button"
+                className="surprise-btn"
+                disabled={collection.length === 0}
+                aria-describedby={collection.length === 0 ? "surprise-none" : undefined}
+                onClick={surprise.next}
+              >
+                <ShuffleIcon /> Surprise me
+              </button>
+            )}
           </div>
+          {collection && collection.length === 0 && (
+            <p id="surprise-none" className="field-hint">
+              Every rule in the collection is already in use.
+            </p>
+          )}
+          {surprise.current && onAddCollection && (
+            <SurpriseCard
+              key={surprise.current.id}
+              rule={surprise.current}
+              onAdd={onAddCollection}
+              onOwn={(text) => {
+                setDescribe(text);
+                surprise.clear();
+                box.current?.focus();
+              }}
+            />
+          )}
           {writing && (
             <p role="status" className="rule-card drafting">
               Gemini is drafting your rule…

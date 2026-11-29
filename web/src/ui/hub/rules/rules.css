@@ -47,7 +47,10 @@
 .rule-form-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 /* P88: .field (padding: 0) beat the single class, leaving the label flush to the tint. */
 .field.rule-describe { padding: var(--s3); border-radius: var(--r-sm); background: var(--info-bg); }
-.rule-describe-row { display: flex; justify-content: flex-end; }
+.rule-describe-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); }
+/* P88: Surprise me sits after Generate; its card names where it came from. */
+.surprise-btn { display: inline-flex; align-items: center; gap: var(--s1); }
+.rule-card-kicker { color: var(--muted); font-size: var(--t-sm); }
 .rule-describe [role="status"] p { margin: 0; }
 .confirm-delete { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 
