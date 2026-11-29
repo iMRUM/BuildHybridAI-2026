@@ -336,7 +336,7 @@ describe("HubScreen", () => {
       const tile = await screen.findByRole("article", { name: /Living room camera/ });
       expect(tile).toHaveAttribute("data-source-id", "demo-living");
       const card = screen.queryByRole("region", { name: "What to watch" });
-      if (demo) expect(card).toHaveTextContent("Unattended fire · Living room");
+      if (demo) expect(card).toHaveTextContent(/Unattended fire\s*Living room/);
       else expect(card).toBeNull();
       router.stop();
       unmount();

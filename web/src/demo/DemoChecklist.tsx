@@ -65,10 +65,12 @@ export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision
           </button>
         )}
       </header>
-      {complete && (
+      {complete ? (
         <p className="demo-checklist-done" role="status">
           All rules fired
         </p>
+      ) : (
+        <p className="demo-checklist-intro">Each camera's rule fires within a few minutes. Click a row to find its camera.</p>
       )}
       <ol className="demo-checklist-rows">
         {rows.map((r) => (
@@ -79,13 +81,52 @@ export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision
   );
 }
 
+/** A drawn mark per row state, in the hub's line-icon style (24×24, currentColor stroke). */
+function Mark({ state }: { state: RowState }) {
+  return (
+    <svg className="demo-checklist-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {state === "done" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12.5 2.8 2.8L16.2 9.6" />
+        </>
+      ) : state === "alerted" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7.5v5.5M12 16.5v.01" />
+        </>
+      ) : state === "quiet" || state === "no-clip" ? (
+        <path d="M8 12h8" />
+      ) : (
+        <circle cx="12" cy="12" r="9" strokeDasharray="3 3.2" />
+      )}
+    </svg>
+  );
+}
+
+function Text({ label, sub }: { label: string; sub: string }) {
+  return (
+    <span className="demo-checklist-text">
+      <span className="demo-checklist-label">{label}</span>
+      <span className="demo-checklist-sub">{sub}</span>
+    </span>
+  );
+}
+
 function Row({ row, consent }: { row: ChecklistRow; consent: ReactNode }) {
   if (row.kind === "checks") {
-    const label =
-      row.state === "waiting" ? "Start the cloud checks" : row.nano ? "Checks run on this laptop (Gemini Nano)" : "Cloud checks are on";
+    const [label, sub] =
+      row.state === "waiting"
+        ? ["Start the cloud checks", "No Gemini Nano in this Chrome"]
+        : row.nano
+          ? ["Checks run on this laptop (Gemini Nano)", "The cloud only double-checks a match"]
+          : ["Cloud checks are on", "At most 1 frame every 10 s per camera"];
     return (
       <li className={`demo-checklist-row is-${row.state}`}>
-        <span className="demo-checklist-label">{label}</span>
+        <div className="demo-checklist-line">
+          <Mark state={row.state} />
+          <Text label={label} sub={sub} />
+        </div>
         {row.state === "waiting" && <div className="demo-checklist-action">{consent}</div>}
       </li>
     );
@@ -93,16 +134,18 @@ function Row({ row, consent }: { row: ChecklistRow; consent: ReactNode }) {
   if (row.kind === "details")
     return (
       <li className={`demo-checklist-row is-${row.state}`}>
-        <button type="button" className="demo-checklist-hit" onClick={() => window.dispatchEvent(new Event(OPEN_HYBRID_DETAILS))}>
-          <span className="demo-checklist-label">See what stayed on this laptop</span>
+        <button type="button" className="demo-checklist-line demo-checklist-hit" onClick={() => window.dispatchEvent(new Event(OPEN_HYBRID_DETAILS))}>
+          <Mark state={row.state} />
+          <Text label="See how it decided" sub="This laptop or the cloud, check by check" />
           <span className="demo-checklist-state">{row.state === "done" ? "Seen" : "Open"}</span>
         </button>
       </li>
     );
   return (
     <li className={`demo-checklist-row is-${row.state}`}>
-      <button type="button" className="demo-checklist-hit" onClick={() => spotlight(row.sourceId)}>
-        <span className="demo-checklist-label">{`${row.title} · ${row.room}`}</span>
+      <button type="button" className="demo-checklist-line demo-checklist-hit" onClick={() => spotlight(row.sourceId)}>
+        <Mark state={row.state} />
+        <Text label={row.title} sub={row.room} />
         <span className="demo-checklist-state">{CAMERA_STATE[row.state]}</span>
       </button>
     </li>

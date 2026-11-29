@@ -39,9 +39,9 @@ describe("DemoChecklist", () => {
 
   it("camera row ticks", () => {
     show({ cloudVision: true, events: [event({ sourceId: "demo-living" })] });
-    const row = within(card()).getByRole("button", { name: /Unattended fire · Living room/ });
+    const row = within(card()).getByRole("button", { name: /Unattended fire.*Living room/ });
     expect(row).toHaveTextContent("Fired");
-    expect(within(card()).getByRole("button", { name: /Cat on the counter · Kitchen/ })).toHaveTextContent("Waiting");
+    expect(within(card()).getByRole("button", { name: /Cat on the counter.*Kitchen/ })).toHaveTextContent("Waiting");
   });
 
   it("row click highlights the camera", () => {
@@ -51,7 +51,7 @@ describe("DemoChecklist", () => {
     tile.scrollIntoView = vi.fn();
     document.body.append(tile);
     show({ cloudVision: true });
-    fireEvent.click(within(card()).getByRole("button", { name: /Unattended fire · Living room/ }));
+    fireEvent.click(within(card()).getByRole("button", { name: /Unattended fire.*Living room/ }));
     expect(tile.classList.contains("tile-spotlight")).toBe(true);
     expect(tile.scrollIntoView).toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(2000));
@@ -64,12 +64,12 @@ describe("DemoChecklist", () => {
     const heard = vi.fn();
     window.addEventListener(OPEN_HYBRID_DETAILS, heard);
     show({ nano: true });
-    const row = within(card()).getByRole("button", { name: /See what stayed on this laptop/ });
+    const row = within(card()).getByRole("button", { name: /See how it decided/ });
     fireEvent.click(row);
     expect(heard).toHaveBeenCalledTimes(1);
     window.removeEventListener(OPEN_HYBRID_DETAILS, heard);
     act(() => void window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED)));
-    expect(within(card()).getByRole("button", { name: /See what stayed on this laptop/ })).toHaveTextContent("Seen");
+    expect(within(card()).getByRole("button", { name: /See how it decided/ })).toHaveTextContent("Seen");
   });
 
   it("skip hides it", () => {
