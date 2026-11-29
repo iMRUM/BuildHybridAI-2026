@@ -41,6 +41,8 @@ export const SCENE_TIMEOUT_MS = 10_000;
 export const SCENE_FRESH_MS = 30_000;
 /** P85: a frame grab for the scene gives up after this long. */
 export const SCENE_GRAB_MS = 3_000;
+/** P85: a scene waiting for its turn on a busy hub gives up after this long; the box asks again later. */
+export const SCENE_WAIT_MS = 15_000;
 export const AVAILABILITY_POLL_MS = 60_000;
 
 export type RouterRepos = {
@@ -151,6 +153,8 @@ export function createRouter(deps: RouterDeps): Router {
   const scenes = new Map<string, { jpeg: Blob; scene: string }>();
   let sceneTurn = 0;
   let sceneRunning = false;
+  /** P85: a scene waiting for its fair turn at the Nano slot. */
+  let sceneWaiting: { go(ok: boolean): void } | null = null;
 
   let rules: Rule[] = [];
   let settings: HouseholdSettings = DEFAULT_SETTINGS;
@@ -355,6 +359,14 @@ export function createRouter(deps: RouterDeps): Router {
 
   function pump(): void {
     if (busy || stopped) return;
+    if (sceneWaiting) {
+      // P85 fair turn: the waiting scene goes after the check that just ended; queued frames go after it.
+      const w = sceneWaiting;
+      sceneWaiting = null;
+      busy = true;
+      w.go(true);
+      return;
+    }
     const item = queue.next();
     stats.setQueueDepth(queue.size());
     if (!item) return;
@@ -393,52 +405,81 @@ export function createRouter(deps: RouterDeps): Router {
     if (cams.length === 0) return null;
     const a = cams[sceneTurn % cams.length];
     sceneTurn = (sceneTurn + 1) % cams.length;
-    sceneRunning = true; // one describeScene at a time, grab included
     try {
       return { a, jpeg: await withDeadline(deps.grab!(a.source), SCENE_GRAB_MS) };
     } catch {
       const jpeg = fresh(a.source.id);
       return jpeg ? { a, jpeg } : null;
-    } finally {
-      sceneRunning = false;
     }
   }
 
-  /** P85: takes the Nano slot only when it is free; `pump()` runs after, so a waiting frame goes next. */
+  /**
+   * P85 fair turn (owner, 2026-11-29): the Nano slot now if it is free; otherwise the scene waits and
+   * `pump()` gives it the slot after the running check, before queued frames. False after SCENE_WAIT_MS or on stop.
+   */
+  function takeSlot(): Promise<boolean> {
+    if (!busy) {
+      busy = true;
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      const w = {
+        go: (ok: boolean) => {
+          clearTimer(timer);
+          resolve(ok);
+        },
+      };
+      const timer = setTimer(() => {
+        if (sceneWaiting !== w) return;
+        sceneWaiting = null;
+        resolve(false);
+      }, SCENE_WAIT_MS);
+      sceneWaiting = w;
+    });
+  }
+
+  /** P85: one describeScene at a time; a safety frame waits at most this one Nano call. */
   async function describeScene(): Promise<{ sourceId: string; sourceName: string; scene: string } | null> {
     const run = deps.scene;
+    const ok = () => !stopped && mode() === "running";
     // sceneRunning outlives the deadline: a timed-out Nano call is not cancelled, so no new one starts on top of it.
-    const free = () => !!run && !stopped && mode() === "running" && !busy && !sceneRunning && queue.size() === 0;
-    if (!run || !free()) return null;
-    const fresh = (id: string) => {
-      const f = newest.get(id);
-      return f && now() - f.at <= SCENE_FRESH_MS ? f.jpeg : null;
-    };
-    const pick = deps.grab ? await grabbed(fresh) : pickNewest(fresh);
-    // A safety check may have taken the slot while the frame was grabbed: it goes first.
-    if (!pick || !free()) return null;
-    const { a, jpeg } = pick;
-    const out = (scene: string) => ({ sourceId: a.source.id, sourceName: a.source.name, scene });
-    const cached = scenes.get(a.source.id);
-    if (cached && cached.jpeg === jpeg) return out(cached.scene);
-    busy = true;
+    if (!run || !ok() || sceneRunning) return null;
     sceneRunning = true;
-    const call = run({ prompt: SCENE_PROMPT, jpeg, timeoutMs: SCENE_TIMEOUT_MS });
-    void call.then(
-      () => (sceneRunning = false),
-      () => (sceneRunning = false),
-    );
+    let handedOff = false;
     try {
-      const res = await withDeadline(call, SCENE_TIMEOUT_MS);
-      const scene = parseScene(res.text);
-      if (!scene || !attached.has(a.source.id)) return null;
-      scenes.set(a.source.id, { jpeg, scene });
-      return out(scene);
-    } catch {
-      return null;
+      const fresh = (id: string) => {
+        const f = newest.get(id);
+        return f && now() - f.at <= SCENE_FRESH_MS ? f.jpeg : null;
+      };
+      // The grab happens before the scene takes its turn, so it never holds the slot.
+      const pick = deps.grab ? await grabbed(fresh) : pickNewest(fresh);
+      if (!pick || !ok()) return null;
+      const { a, jpeg } = pick;
+      const out = (scene: string) => ({ sourceId: a.source.id, sourceName: a.source.name, scene });
+      const cached = scenes.get(a.source.id);
+      if (cached && cached.jpeg === jpeg) return out(cached.scene);
+      if (!(await takeSlot())) return null;
+      try {
+        if (!ok()) return null;
+        const call = run({ prompt: SCENE_PROMPT, jpeg, timeoutMs: SCENE_TIMEOUT_MS });
+        handedOff = true;
+        void call.then(
+          () => (sceneRunning = false),
+          () => (sceneRunning = false),
+        );
+        const res = await withDeadline(call, SCENE_TIMEOUT_MS);
+        const scene = parseScene(res.text);
+        if (!scene || !attached.has(a.source.id)) return null;
+        scenes.set(a.source.id, { jpeg, scene });
+        return out(scene);
+      } catch {
+        return null;
+      } finally {
+        busy = false;
+        pump();
+      }
     } finally {
-      busy = false;
-      pump();
+      if (!handedOff) sceneRunning = false;
     }
   }
 
@@ -643,6 +684,8 @@ export function createRouter(deps: RouterDeps): Router {
       for (const { offs } of attached.values()) offs.forEach((o) => o());
       attached.clear();
       queue.clear();
+      sceneWaiting?.go(false);
+      sceneWaiting = null;
       updateState();
     },
     attach(a) {
