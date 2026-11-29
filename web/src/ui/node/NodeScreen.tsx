@@ -1,5 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
-import { applyThemeChoice, readThemeChoice } from "../shell/theme";
+import { applyThemeChoice, forceLiveDark, readThemeChoice } from "../shell/theme";
 import { ErrorState, Loading } from "../shell/states";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
@@ -244,8 +244,7 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin, d
   useLayoutEffect(() => {
     if (!running) return;
     const html = document.documentElement;
-    html.dataset.fullscreen = "node";
-    html.dataset.theme = "dark";
+    forceLiveDark();
     return () => {
       delete html.dataset.fullscreen;
       // The device's newest choice (P90): it may have changed in another tab while live.

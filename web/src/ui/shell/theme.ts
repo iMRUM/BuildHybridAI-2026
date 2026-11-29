@@ -33,11 +33,11 @@ export function saveThemeChoice(c: ThemeChoice): void {
 
 export function applyThemeChoice(c: ThemeChoice, doc: Document = document): void {
   const html = doc.documentElement;
+  if (html.dataset.fullscreen === "node") return; // the live camera owns the theme until Stop
   for (const m of doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     const scheme = c !== "system" ? c : (m.getAttribute("media") ?? "").includes("dark") ? "dark" : "light";
     m.setAttribute("content", THEME_COLORS[scheme]);
   }
-  if (html.dataset.fullscreen === "node") return; // the live camera owns the theme until Stop
   if (c === "system") {
     delete html.dataset.theme;
     html.style.colorScheme = "";
@@ -47,7 +47,21 @@ export function applyThemeChoice(c: ThemeChoice, doc: Document = document): void
   }
 }
 
-export function useThemeChoice(): [ThemeChoice, (c: ThemeChoice) => void] {
+/** On load (main.tsx): the head script set data-theme before the first paint; this colours the browser bar. */
+export function startTheme(doc: Document = document): void {
+  applyThemeChoice(readThemeChoice(), doc);
+}
+
+/** The live camera (NodeScreen): dark whatever the choice, native controls and browser bar included. */
+export function forceLiveDark(doc: Document = document): void {
+  const html = doc.documentElement;
+  html.dataset.fullscreen = "node";
+  html.dataset.theme = "dark";
+  html.style.colorScheme = "dark";
+  for (const m of doc.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.setAttribute("content", THEME_COLORS.dark);
+}
+
+export function useThemeChoice():[ThemeChoice, (c: ThemeChoice) => void] {
   const [choice, setChoiceState] = useState<ThemeChoice>(readThemeChoice);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {

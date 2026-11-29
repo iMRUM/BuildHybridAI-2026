@@ -6,9 +6,11 @@ import { BrowserRouter } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider";
 import { AppRoutes } from "./App";
 import { installCostConsole } from "./inference/cost/ledger";
+import { startTheme } from "./ui/shell/theme";
 import "./styles.css";
 
 installCostConsole();
+startTheme(); // P90: the browser bar follows the saved theme from load
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -168,16 +168,25 @@ describe("NodeScreen", () => {
 
   it("Stop brings back a saved Light choice (P90)", async () => {
     localStorage.setItem(THEME_KEY, "light");
-    document.documentElement.dataset.theme = "light";
+    document.head.innerHTML = '<meta name="theme-color" content="#f6ecd9">';
+    applyThemeChoice("light");
+    const html = document.documentElement;
+    const bar = () => document.querySelector('meta[name="theme-color"]')?.getAttribute("content");
     const f = fakeSession();
     setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
     await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     act(() => f.emit("live"));
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    // Dark all through while live (final review): native controls and the browser bar too.
+    expect(html.dataset.theme).toBe("dark");
+    expect(html.style.colorScheme).toBe("dark");
+    expect(bar()).toBe("#1b1510");
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
-    await waitFor(() => expect(document.documentElement.dataset.fullscreen).toBeUndefined());
-    expect(document.documentElement.dataset.theme).toBe("light");
+    await waitFor(() => expect(html.dataset.fullscreen).toBeUndefined());
+    expect(html.dataset.theme).toBe("light");
+    expect(html.style.colorScheme).toBe("light");
+    expect(bar()).toBe("#f6ecd9");
+    document.head.innerHTML = "";
   });
 
   it("a theme chosen in another tab waits until Stop (P90)", async () => {
