@@ -45,3 +45,10 @@ amendments, "premise wrong" corrections.
   - **Final whole-branch review** (fresh reviewer): I1 (the role re-saved after following a push to `/alerts`) and M1 (case) were fixed with RED→GREEN tests. Deferred minors: M2 (a screen-reader tap may focus the list rather than item 1) and M5 (text rows inside `role="menu"`).
   - **Tests:** `cd web && npm test` gives 175 files, 2329 passed plus 1 expected fail; `npx tsc --noEmit` is clean.
   - **Hosted Chrome check:** pending until after landing on master (Hosting deploys only from master).
+- 2026-11-29: Landed on master (fast-forward to `3b5de5f`).
+  - **Deploy:** Hosting deployed from master; hosted check in a fresh Chrome profile (Playwright) on https://hearthguard-2026.web.app.
+  - **`/demo/cameras`:** the guest demo saved hub, and the logo went to `/hub`.
+  - **`/alerts`:** the logo went to `/alerts`, the saved role stayed hub, and the menu's This device row said Hub.
+  - **`/hub`:** the logo went to `/hub`. A click opened the menu with focus on the list; "Change what this device is" was described by "Stops watching on this laptop".
+  - **Menu render:** Account, then This device, then Settings, with even spacing between the groups. The console showed 0 errors.
+  - **Done when** is met.
