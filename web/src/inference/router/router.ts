@@ -31,9 +31,14 @@ import { VisualDecider, type VisualCandidate } from "./decisions";
 import { DEVICE_TIMEOUT_MS, TimeoutError, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import { buildDevicePrompt, buildQuestions, isDeviceMatch, parseDeviceReply, type DeviceAnswer } from "./devicePrompt";
 import { CheckQueue, type QueueItem } from "./queue";
+import { parseScene, SCENE_PROMPT } from "./scenePrompt";
 import { RouterStats, type Decision, type Outcome } from "./stats";
 
 export const CLOUD_CONCURRENCY = 2;
+/** P85: a scene call holds the Nano slot at most this long. */
+export const SCENE_TIMEOUT_MS = 10_000;
+/** P85: frames older than this are not described. */
+export const SCENE_FRESH_MS = 30_000;
 export const AVAILABILITY_POLL_MS = 60_000;
 
 export type RouterRepos = {
@@ -50,6 +55,8 @@ export type RouterDeps = {
   verifier: CloudVerifier;
   device: FrameRunner;
   cloudVision: FrameRunner;
+  /** P85: on-device runner with the scene schema. Without it, describeScene is always null. */
+  scene?: FrameRunner;
   availability: () => Promise<NanoAvailability>;
   kv: KV;
   now?: () => number;
@@ -92,6 +99,12 @@ export type Router = {
   /** P72: ask this source's cloud checks (confirm, cloud vision) for boxes too. Forgotten on detach. */
   setBoxes(sourceId: string, on: boolean): void;
   lastFrame(sourceId: string): { personPresent: boolean; answers: DeviceAnswer[]; at: number } | null;
+  /**
+   * P85: a short on-device description of a camera's newest frame, for the rule box's example.
+   * Runs only in the router's free moments (no check running or waiting), never in the cloud,
+   * and records nothing. Null when it can't run now; the caller asks again later.
+   */
+  describeScene(): Promise<{ sourceId: string; sourceName: string; scene: string } | null>;
 };
 
 type Mode = "running" | "cloud-vision" | "paused";
@@ -129,6 +142,10 @@ export function createRouter(deps: RouterDeps): Router {
   const muteUntil = new Map<string, number>();
   /** P72: sources whose hub tile shows boxes; forgotten on detach. */
   const boxSources = new Set<string>();
+  /** P85: each camera's newest frame, and the scene last described for it. */
+  const newest = new Map<string, { jpeg: Blob; at: number }>();
+  const scenes = new Map<string, { jpeg: Blob; scene: string }>();
+  let sceneTurn = 0;
 
   let rules: Rule[] = [];
   let settings: HouseholdSettings = DEFAULT_SETTINGS;
@@ -313,6 +330,7 @@ export function createRouter(deps: RouterDeps): Router {
   }
 
   function onCandidate(a: Attached, c: FrameCandidate): void {
+    if (!stopped) newest.set(a.source.id, { jpeg: c.jpeg, at: c.at });
     if (stopped || !anyVisual()) return;
     const m = mode();
     const vision = m === "cloud-vision";
@@ -348,6 +366,41 @@ export function createRouter(deps: RouterDeps): Router {
       timer = setTimer(() => reject(new TimeoutError(ms)), ms);
     });
     return Promise.race([p, t]).finally(() => clearTimer(timer));
+  }
+
+  /** P85: takes the Nano slot only when it is free; `pump()` runs after, so a waiting frame goes next. */
+  async function describeScene(): Promise<{ sourceId: string; sourceName: string; scene: string } | null> {
+    const run = deps.scene;
+    if (!run || stopped || mode() !== "running" || busy || queue.size() > 0) return null;
+    const ids = [...attached.keys()];
+    const t = now();
+    let pick: { a: Attached; jpeg: Blob } | null = null;
+    for (let i = 0; i < ids.length && !pick; i++) {
+      const id = ids[(sceneTurn + i) % ids.length];
+      const f = newest.get(id);
+      if (f && t - f.at <= SCENE_FRESH_MS) {
+        pick = { a: attached.get(id)!.a, jpeg: f.jpeg };
+        sceneTurn = (sceneTurn + i + 1) % ids.length;
+      }
+    }
+    if (!pick) return null;
+    const { a, jpeg } = pick;
+    const out = (scene: string) => ({ sourceId: a.source.id, sourceName: a.source.name, scene });
+    const cached = scenes.get(a.source.id);
+    if (cached && cached.jpeg === jpeg) return out(cached.scene);
+    busy = true;
+    try {
+      const res = await withDeadline(run({ prompt: SCENE_PROMPT, jpeg, timeoutMs: SCENE_TIMEOUT_MS }), SCENE_TIMEOUT_MS);
+      const scene = parseScene(res.text);
+      if (!scene || !attached.has(a.source.id)) return null;
+      scenes.set(a.source.id, { jpeg, scene });
+      return out(scene);
+    } catch {
+      return null;
+    } finally {
+      busy = false;
+      pump();
+    }
   }
 
   async function check(payload: Payload): Promise<void> {
@@ -576,6 +629,8 @@ export function createRouter(deps: RouterDeps): Router {
         offs.forEach((o) => o());
         if (attached.get(id)?.offs === offs) {
           attached.delete(id);
+          newest.delete(id);
+          scenes.delete(id);
           boxSources.delete(id);
           stats.forgetBoxes(id);
         }
@@ -624,5 +679,6 @@ export function createRouter(deps: RouterDeps): Router {
       else boxSources.delete(sourceId);
     },
     lastFrame: (id) => lastFrames.get(id) ?? null,
+    describeScene,
   };
 }

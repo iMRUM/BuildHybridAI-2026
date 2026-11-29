@@ -9,7 +9,7 @@ import { loadPresence, savePresence } from "../../rules/presenceRepo";
 import { createCloudVerifier, firebaseModelCall, loadCloudConfig } from "../cloud";
 import { browserKV } from "./cap";
 import { createClipRecorder } from "./clipRecorder";
-import { cloudVisionRunner, nanoAvailability, onDeviceRunner } from "./deviceModel";
+import { cloudVisionRunner, nanoAvailability, onDeviceRunner, onDeviceSceneRunner } from "./deviceModel";
 import { createRouter, type Router } from "./router";
 
 export async function createFirebaseRouter(hid: string): Promise<Router> {
@@ -25,6 +25,7 @@ export async function createFirebaseRouter(hid: string): Promise<Router> {
     },
     verifier: createCloudVerifier({ call: firebaseModelCall(ai), config }),
     device: onDeviceRunner(ai),
+    scene: onDeviceSceneRunner(ai),
     cloudVision: cloudVisionRunner(ai, () => config.modelName),
     availability: () => nanoAvailability(),
     kv: browserKV(),

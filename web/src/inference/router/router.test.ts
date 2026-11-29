@@ -7,7 +7,8 @@ import type { CloudResult, CloudVerifier, VisualInput } from "../cloud";
 import { DEFAULT_CAP_LIMITS, setCapLimits, type KV } from "./cap";
 import { DEVICE_TIMEOUT_MS, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import type { ClipRecorder } from "./clipRecorder";
-import { createRouter, type RouterRepos } from "./router";
+import { createRouter, SCENE_FRESH_MS, SCENE_TIMEOUT_MS, type RouterRepos } from "./router";
+import { SCENE_PROMPT } from "./scenePrompt";
 
 const WINDOW_MS = 120_000;
 
@@ -110,6 +111,7 @@ function setup(
     uploadSnapshot?: (id: string, actions: Rule["actions"], blob: Blob) => Promise<string | null>;
     clips?: ClipRecorder;
     uploadClip?: (id: string, actions: Rule["actions"], blob: Blob) => Promise<string | null>;
+    noScene?: boolean;
   } = {},
 ) {
   let now = 200_000;
@@ -133,6 +135,8 @@ function setup(
   let deviceReply = reply(false, false);
   const device = vi.fn<FrameRunner>(async () => ({ text: deviceReply, tokens: null }));
   const cloudVision = vi.fn<FrameRunner>(async () => ({ text: deviceReply, tokens: 500 }));
+  let sceneReply = JSON.stringify({ scene: "A mug on the counter" });
+  const scene = vi.fn<FrameRunner>(async () => ({ text: sceneReply, tokens: null }));
   const verifier = {
     verifyVisual: vi.fn(opts.visual ?? (async (i: VisualInput) => cloudOk(i.rule.id, true))),
     classifyAudio: vi.fn(async (i: { rules: Rule[] }) => i.rules.map((r) => cloudOk(r.id, r.id === "baby-crying"))),
@@ -147,6 +151,7 @@ function setup(
     verifier,
     device,
     cloudVision,
+    ...(opts.noScene ? {} : { scene }),
     availability: async () => avail,
     kv: opts.kv ?? memKV(),
     now: () => now,
@@ -181,6 +186,8 @@ function setup(
     uploadClip,
     device,
     cloudVision,
+    scene,
+    setSceneReply: (r: string) => (sceneReply = r),
     verifier,
     events,
     verdicts,
@@ -1521,5 +1528,147 @@ describe("createRouter: boxes (P72)", () => {
     t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
     await t.flush();
     expect(t.verifier.verifyVisual.mock.calls[0]).toHaveLength(1);
+  });
+});
+
+describe("createRouter: describeScene (P85)", () => {
+  const VISUAL = BUILTINS.filter((r) => r.modality === "visual");
+  const hang = () => {
+    let release!: (v: { text: string; tokens: null }) => void;
+    const p = new Promise<{ text: string; tokens: null }>((r) => (release = r));
+    return { p, release };
+  };
+
+  it("describes the newest frame on-device, recording nothing", async () => {
+    const t = setup({ rules: [] });
+    await t.router.start();
+    t.attach();
+    const c = candidate("cam1", t.getNow());
+    t.pipe.emit("frame-candidate", c);
+    await t.flush();
+    const before = t.router.stats.snapshot().log.length;
+    await expect(t.router.describeScene()).resolves.toEqual({ sourceId: "cam1", sourceName: "cam1 cam", scene: "A mug on the counter" });
+    expect(t.scene).toHaveBeenCalledTimes(1);
+    expect(t.scene.mock.calls[0][0]).toMatchObject({ prompt: SCENE_PROMPT, jpeg: c.jpeg, timeoutMs: SCENE_TIMEOUT_MS });
+    expect(t.device).not.toHaveBeenCalled();
+    expect(t.cloudVision).not.toHaveBeenCalled();
+    expect(t.router.stats.snapshot().log.length).toBe(before);
+  });
+
+  it("is null while a safety check is running or waiting", async () => {
+    const t = setup({ rules: VISUAL });
+    await t.router.start();
+    t.attach();
+    const pipe2 = fakePipeline();
+    t.router.attach({ source: fakeSource("cam2"), pipeline: pipe2.p });
+    const h = hang();
+    t.device.mockImplementationOnce(() => h.p);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    pipe2.emit("frame-candidate", candidate("cam2", t.getNow()));
+    await t.flush();
+    expect(t.device).toHaveBeenCalledTimes(1);
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    expect(t.scene).not.toHaveBeenCalled();
+    h.release({ text: reply(false, false), tokens: null });
+    await t.flush();
+    expect(t.device).toHaveBeenCalledTimes(2);
+  });
+
+  it("a safety frame that arrives during the scene call goes next", async () => {
+    const t = setup({ rules: [] });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    t.router.setRules(VISUAL);
+    const h = hang();
+    t.scene.mockImplementationOnce(() => h.p);
+    const r = t.router.describeScene();
+    await t.flush();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + 1000));
+    await t.flush();
+    expect(t.device).not.toHaveBeenCalled();
+    h.release({ text: JSON.stringify({ scene: "A cat" }), tokens: null });
+    await t.flush();
+    await expect(r).resolves.toMatchObject({ scene: "A cat" });
+    expect(t.device).toHaveBeenCalledTimes(1);
+  });
+
+  it("is null without Nano, with or without cloud vision consent", async () => {
+    const t = setup({ avail: "unavailable", rules: [] });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    t.router.consent.give();
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    expect(t.scene).not.toHaveBeenCalled();
+    expect(t.cloudVision).not.toHaveBeenCalled();
+  });
+
+  it("reuses the scene for the same frame and asks again for a new one", async () => {
+    const t = setup({ rules: [] });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.router.describeScene();
+    await expect(t.router.describeScene()).resolves.toMatchObject({ scene: "A mug on the counter" });
+    expect(t.scene).toHaveBeenCalledTimes(1);
+    t.setSceneReply(JSON.stringify({ scene: "A cat on the sofa" }));
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + 500));
+    await expect(t.router.describeScene()).resolves.toMatchObject({ scene: "A cat on the sofa" });
+    expect(t.scene).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips a frame older than SCENE_FRESH_MS and a detached camera", async () => {
+    const t = setup({ rules: [] });
+    await t.router.start();
+    const detach = t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    t.setNow(t.getNow() + SCENE_FRESH_MS + 1);
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    detach();
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    expect(t.scene).not.toHaveBeenCalled();
+  });
+
+  it("takes the cameras in turn", async () => {
+    const t = setup({ rules: [] });
+    await t.router.start();
+    t.attach();
+    const pipe2 = fakePipeline();
+    t.router.attach({ source: fakeSource("cam2", "Hall"), pipeline: pipe2.p });
+    const ids: (string | undefined)[] = [];
+    for (let i = 0; i < 3; i++) {
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + i));
+      pipe2.emit("frame-candidate", candidate("cam2", t.getNow() + i));
+      ids.push((await t.router.describeScene())?.sourceId);
+    }
+    expect(ids).toEqual(["cam1", "cam2", "cam1"]);
+  });
+
+  it("is null when the runner fails or answers junk, and checks still run after", async () => {
+    const t = setup({ rules: [] });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    t.scene.mockRejectedValueOnce(new Error("nano crashed"));
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    t.setSceneReply("junk");
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + 1));
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    t.router.setRules(VISUAL);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + 2));
+    await t.flush();
+    expect(t.device).toHaveBeenCalledTimes(1);
+  });
+
+  it("is null without a scene runner", async () => {
+    const t = setup({ rules: [], noScene: true });
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await expect(t.router.describeScene()).resolves.toBeNull();
   });
 });
