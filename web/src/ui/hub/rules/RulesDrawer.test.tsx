@@ -79,24 +79,60 @@ describe("RulesDrawer list (P78: one list, the rules collection)", () => {
     expect(within(row("Baby crying")).getByText("Cloud (sound)")).toHaveClass("where-cloud");
   });
 
-  it("+ New rule offers the rules collection (rules not in use, each with Add) or a custom rule", async () => {
-    const { r } = renderDrawer(ready([...off("stove-left-on"), cat]));
+  it("+ New rule opens on Custom, first, with the box focused, even with unused collection rules (P88)", () => {
+    renderDrawer(ready([...off("stove-left-on"), cat]));
     fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
-    expect(screen.getByRole("radio", { name: "From the rules collection" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Custom" })).not.toBeChecked();
-    const picker = screen.getByRole("list", { name: "Rules collection" });
-    expect(within(picker).getAllByRole("listitem")).toHaveLength(1);
-    fireEvent.click(within(picker).getByRole("button", { name: "Add Stove left on" }));
-    await waitFor(() => expect(r.setBuiltinOverride).toHaveBeenCalledWith("stove-left-on", { enabled: true }));
-    fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
-    expect(document.getElementById("rule-describe")).toBeInTheDocument();
+    const radios = screen.getAllByRole("radio").filter((r) => (r as HTMLInputElement).name === "newRuleKind");
+    expect(radios.map((r) => r.closest("label")!.textContent!.trim())).toEqual(["Custom", "From the rules collection"]);
+    expect(screen.getByRole("radio", { name: "Custom" })).toBeChecked();
+    expect(document.getElementById("rule-describe")).toHaveFocus();
   });
 
-  it("with the whole collection in use, + New rule opens on Custom", () => {
+  it("the collection tab lists unused rules with a summary; Add returns to the list with Added (P88)", async () => {
+    const { r } = renderDrawer(ready([...off("stove-left-on"), cat]));
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    fireEvent.click(screen.getByRole("radio", { name: "From the rules collection" }));
+    const picker = screen.getByRole("list", { name: "Rules collection" });
+    expect(within(picker).getAllByRole("listitem")).toHaveLength(1);
+    expect(picker).toHaveTextContent("A stove burner is on and nobody has been in the room for a while.");
+    fireEvent.click(within(picker).getByRole("button", { name: "Add Stove left on" }));
+    await waitFor(() => expect(r.setBuiltinOverride).toHaveBeenCalledWith("stove-left-on", { enabled: true }));
+    expect(await screen.findByText("Added Stove left on.")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Your rules" })).toBeInTheDocument();
+  });
+
+  it("Surprise me → Add returns with Added, and the added rule is never offered again (P88)", async () => {
+    const r = repo();
+    const props = { repo: r, sources: [cam], liveSources: [], uploads: [], nano: { state: "available" } as const, onClose: vi.fn() };
+    const { rerender } = render(<RulesDrawer state={ready([...off("stove-left-on"), cat])} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Surprise me" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    expect(await screen.findByText("Added Stove left on.")).toBeInTheDocument();
+    rerender(<RulesDrawer state={ready(allOn.concat(cat))} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    expect(screen.getByRole("button", { name: "Surprise me" })).toBeDisabled();
+  });
+
+  it("with the whole collection in use, the Custom tab says so once, by Surprise me", () => {
     renderDrawer(ready(allOn));
     fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
     expect(screen.getByRole("radio", { name: "Custom" })).toBeChecked();
-    expect(screen.getByText("Every rule in the collection is already in use.")).toBeInTheDocument();
+    expect(screen.getAllByText("Every rule in the collection is already in use.")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Surprise me" })).toBeDisabled();
+  });
+
+  it("Cancel with typed text asks first; an untouched Cancel leaves at once (P88)", () => {
+    renderDrawer(ready([...BUILTINS, cat]));
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("region", { name: "Your rules" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    fireEvent.change(document.getElementById("rule-describe")!, { target: { value: "a dog on the sofa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Discard your changes?");
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(screen.getByRole("region", { name: "Your rules" })).toBeInTheDocument();
   });
 
   it("a new custom rule's box shows the live example (P85)", async () => {
@@ -111,7 +147,7 @@ describe("RulesDrawer list (P78: one list, the rules collection)", () => {
     const mine = screen.getByRole("region", { name: "Your rules" });
     expect(within(mine).getByText("No rules yet")).toBeInTheDocument();
     fireEvent.click(within(mine).getByRole("button", { name: "New rule" }));
-    expect(screen.getByRole("radio", { name: "From the rules collection" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Custom" })).toBeChecked();
   });
 
   it("clicking a rule's row opens its editor", () => {

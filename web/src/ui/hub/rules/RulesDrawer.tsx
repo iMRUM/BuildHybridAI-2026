@@ -86,7 +86,21 @@ export function RulesDrawer({
     );
   };
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), [v.view]);
+  // P88: a new rule starts in the box; other views start at their heading.
+  useEffect(() => {
+    const box = v.view === "new" ? document.getElementById("rule-describe") : null;
+    (box ?? heading.current)?.focus();
+  }, [v.view]);
+  // P88: "Added Stove left on." after adding a collection rule, back on the list.
+  const [added, setAdded] = useState<string | null>(null);
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(null), 6000);
+    return () => clearTimeout(t);
+  }, [added]);
+  useEffect(() => {
+    if (v.view !== "list") setAdded(null);
+  }, [v.view]);
 
   const rules = state.status === "ready" ? state.rules : [];
   const builtins = rules.filter((r): r is BuiltinRule => r.kind === "builtin");
@@ -94,9 +108,15 @@ export function RulesDrawer({
   const editing = (v.view === "builtin" || v.view === "custom") && v.id !== null ? rules.find((r) => r.id === v.id) : undefined;
   const unused = builtins.filter((r) => !r.enabled);
   const mine: Rule[] = [...builtins.filter((r) => r.enabled && r.id !== undoable.pending?.id), ...customs];
+  // P88 (owner): "+ New rule" always opens on Custom.
   const openNew = () => {
-    setNewTab(unused.length > 0 ? "collection" : "custom");
+    setNewTab("custom");
     setV({ view: "new" });
+  };
+  const addCollection = async (id: string) => {
+    await repo.setBuiltinOverride(id, { enabled: true });
+    go("list");
+    setAdded(`Added ${builtins.find((b) => b.id === id)?.name ?? "the rule"}.`);
   };
   const toList = () => go("list");
   const asked = useRef(closeRequest);
@@ -156,19 +176,13 @@ export function RulesDrawer({
     body = (
       <>
         <NewRuleTabs tab={newTab} onTab={setNewTab} />
-        <CollectionPicker
-          rules={unused}
-          onAdd={async (id) => {
-            await repo.setBuiltinOverride(id, { enabled: true });
-          }}
-        />
+        <CollectionPicker rules={unused} onAdd={addCollection} />
       </>
     );
   else if ((v.view === "custom" && (v.id === null || editing?.kind === "custom")) || v.view === "new")
     body = (
       <>
       {v.view === "new" && <NewRuleTabs tab={newTab} onTab={setNewTab} />}
-      {v.view === "new" && unused.length === 0 && <p className="muted">Every rule in the collection is already in use.</p>}
       <CustomEditor
         key={v.view === "custom" ? (v.id ?? "new") : "new"}
         rule={(editing as CustomRule | undefined) ?? null}
@@ -179,6 +193,9 @@ export function RulesDrawer({
         onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} onUpload={onUpload} onRemoveSound={onRemoveSound}
         testSlot={(draft) => <RuleTestPanel draft={draft} liveSources={liveSources} nano={nano} />}
         liveExample={v.view === "new" ? liveExample : undefined}
+        collection={v.view === "new" ? unused : undefined}
+        onAddCollection={addCollection}
+        onCancel={() => leave("list")}
         onDone={toList}
         onDirty={setDirty}
       />
@@ -248,6 +265,11 @@ export function RulesDrawer({
           </button>
         </p>
       )}
+      {added && (
+        <p className="banner info undo-toast" role="status">
+          {added}
+        </p>
+      )}
       {removeError && (
         <p className="banner error" role="alert">
           {removeError}
@@ -258,15 +280,15 @@ export function RulesDrawer({
   );
 }
 
-/** "+ New rule": from the rules collection, or a custom rule (P78). */
+/** "+ New rule": a custom rule (first, P88) or one from the rules collection (P78). */
 function NewRuleTabs({ tab, onTab }: { tab: "collection" | "custom"; onTab: (t: "collection" | "custom") => void }) {
   return (
     <div className="segmented new-rule-tabs" role="radiogroup" aria-label="Kind of rule">
       <label>
-        <input type="radio" name="newRuleKind" checked={tab === "collection"} onChange={() => onTab("collection")} /> From the rules collection
+        <input type="radio" name="newRuleKind" checked={tab === "custom"} onChange={() => onTab("custom")} /> Custom
       </label>
       <label>
-        <input type="radio" name="newRuleKind" checked={tab === "custom"} onChange={() => onTab("custom")} /> Custom
+        <input type="radio" name="newRuleKind" checked={tab === "collection"} onChange={() => onTab("collection")} /> From the rules collection
       </label>
     </div>
   );
