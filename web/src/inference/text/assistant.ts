@@ -1,7 +1,8 @@
 // Text assistants (P36): the digest and Ask-your-home run on event text only, so they may use
 // the SDK's own hybrid mode, PREFER_ON_DEVICE (spec §10.3). Frames never come here (§5.3).
 // The device/cloud label is the SDK's `inferenceSource`, never guessed.
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type AI, type GenerativeModel, type ObjectSchema } from "firebase/ai";
+import { getGenerativeModel, InferenceMode, type AI, type GenerativeModel, type ObjectSchema } from "firebase/ai";
+import { appAI } from "../../firebase/ai";
 import { app } from "../../firebase/app";
 import { DEFAULT_MODEL, loadCloudConfig } from "../cloud/config";
 import { recordCost, type CostKind } from "../cost/ledger";
@@ -134,7 +135,7 @@ export function defaultTextAssistant(): TextAssistant {
   let modelName = DEFAULT_MODEL;
   void loadCloudConfig(app).then((c) => (modelName = c.modelName));
   shared = createTextAssistant({
-    ai: getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true }),
+    ai: appAI(app),
     cloudModel: () => modelName,
     forcedCloud: nanoForcedOff(),
   });

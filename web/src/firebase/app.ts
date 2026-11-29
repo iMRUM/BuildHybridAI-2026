@@ -1,5 +1,5 @@
 // Firebase bootstrap. Imported first by main.tsx so App Check is active before
-// any other Firebase call. Later items create getAI(app, ...) from this `app`.
+// any other Firebase call. AI Logic goes through appAI(app) in ./ai.ts.
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { connectAuthEmulator, getAuth } from "firebase/auth";

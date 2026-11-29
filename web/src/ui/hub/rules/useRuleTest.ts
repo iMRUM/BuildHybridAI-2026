@@ -1,7 +1,8 @@
 // "Test on a camera" (P15): one frame, the router's own one-question prompt, on-device Nano only.
 // Nothing is written or uploaded; the frame stays on this laptop.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getAI, GoogleAIBackend } from "firebase/ai";
+import { appAI } from "../../../firebase/ai";
+
 import { app } from "../../../firebase/app";
 import { DEVICE_TIMEOUT_MS, onDeviceRunner, type FrameRunner } from "../../../inference/router/deviceModel";
 import { buildDevicePrompt, buildQuestions, isDeviceMatch, parseDeviceReply } from "../../../inference/router/devicePrompt";
@@ -29,7 +30,7 @@ export { grabFrame, type GrabFrame } from "../../../triggers/grabFrame";
 let sharedRunner: FrameRunner | null = null;
 /** Same AI instance settings as the router (Firebase caches it per app and backend). */
 function defaultRunner(): FrameRunner {
-  sharedRunner ??= onDeviceRunner(getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true }));
+  sharedRunner ??= onDeviceRunner(appAI(app));
   return sharedRunner;
 }
 
