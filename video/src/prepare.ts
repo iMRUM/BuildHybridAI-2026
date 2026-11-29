@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { Marks } from "../capture/marks";
 import { loadScript, type BeatId } from "./script";
 import { buildTimeline } from "./timeline";
-import { captionChunks } from "./captions";
+import { captionChunks, toSrt } from "./captions";
 import { decodeVideo } from "../capture/decodeVideo";
 import { timeMap } from "../capture/stamp";
 
@@ -61,4 +61,6 @@ for (const s of shots) if (beatStart[s.beat] === undefined) beatStart[s.beat] = 
 const captions = beats.flatMap((b) => captionChunks(b.narration, beatStart[b.id] + 0.3, vo[b.id] ?? 0));
 const total = shots[shots.length - 1].fromSec + shots[shots.length - 1].durSec;
 writeFileSync(join(here, "src", "edit.generated.json"), JSON.stringify({ take, total, shots, beatStart, vo, captions, broll: BROLL }, null, 2));
+mkdirSync(join(here, "out"), { recursive: true });
+writeFileSync(join(here, "out", "hearthguard-demo.srt"), toSrt(captions));
 console.log(`edit: ${shots.length} shots, ${total.toFixed(1)} s`);

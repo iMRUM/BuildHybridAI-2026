@@ -50,6 +50,15 @@ describe("deriveMarks", () => {
     expect([m.hubReady, m.ruleTyped, m.ruleSaved, m.infoOpen, m.takeEnd]).toEqual([2, 336, 343, 600, 612]);
   });
 
+  it("accepts the writer's other rule names and the backup's detail-page wording", () => {
+    const alt: TraceRow[] = rows.map((r) =>
+      r.t === 362 ? { ...r, hub: "Cat on counter · 0 s ago" } : r.t === 509 ? { ...r, backup: "Nobody answered in time, so this came to you." } : r,
+    );
+    const m3 = deriveMarks(alt, actions, onsets);
+    expect(m3.catMatch).toBe(362);
+    expect(m3.backupFallAlert).toBe(509);
+  });
+
   it("leaves a mark out when its signal never shows", () => {
     const m2 = deriveMarks(rows.filter((r) => !/Stop siren/.test(r.hub)), actions, []);
     expect(validateMarks(m2)).toContain("missing bark");

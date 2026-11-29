@@ -19,9 +19,14 @@ const E = edit as unknown as Edit;
 const SPLIT: Shot["beat"][] = ["fire", "cat", "fall"];
 const HUB_SCALE = 0.68;
 
+const talkingAt = (atSec: number) => Object.entries(E.vo).some(([id, d]) => atSec >= E.beatStart[id] + 0.1 && atSec <= E.beatStart[id] + 0.3 + d + 0.4);
+
+/** The app's own sounds (siren, bark, "Are you OK?") are full when nobody narrates, low under the narrator. */
+const appVolume = (atSec: number, split: boolean) => (!split ? 0.2 : talkingAt(atSec) ? 0.22 : 0.85);
+
 /** Music is quieter under narration and under the app's own sounds. */
 function musicVolume(atSec: number): number {
-  const talking = Object.entries(E.vo).some(([id, d]) => atSec >= E.beatStart[id] + 0.1 && atSec <= E.beatStart[id] + 0.3 + d + 0.4);
+  const talking = talkingAt(atSec);
   const inTake = E.shots.some((s) => s.source.kind === "take" && SPLIT.includes(s.beat) && atSec >= s.fromSec && atSec < s.fromSec + s.durSec);
   return talking ? 0.07 : inTake ? 0.1 : 0.26;
 }
@@ -78,7 +83,7 @@ export const Demo: React.FC = () => {
         .map((s, i) => (
           <Sequence key={`take-${i}`} name={`${s.beat} take ${i}`} from={f(s.fromSec)} durationInFrames={f(s.durSec)}>
             <TakeShot s={s as TakeShotData} />
-            <Audio src={staticFile("media/app.m4a")} trimBefore={f(s.source.inSec ?? 0)} volume={SPLIT.includes(s.beat) ? 0.9 : 0.35} />
+            <Audio src={staticFile("media/app.m4a")} trimBefore={f(s.source.inSec ?? 0)} volume={(fr) => appVolume(s.fromSec + fr / fps, SPLIT.includes(s.beat))} />
             {s.cutCaption && <CutCaption text={s.cutCaption} />}
           </Sequence>
         ))}

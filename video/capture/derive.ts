@@ -42,7 +42,7 @@ export function deriveMarks(rows: TraceRow[], actions: Record<string, number>, o
 
   set("ruleTyped", actions.ruleTyped);
   set("ruleSaved", actions.ruleSaved);
-  const catMatch = first(actions.ruleSaved ?? Infinity, (r) => /Cat on (the )?kitchen counter( · \d+ s ago|\.)/i.test(r.hub));
+  const catMatch = first(actions.ruleSaved ?? Infinity, (r) => /Cat on (the )?(kitchen )?counter( · \d+ s ago|\.)/i.test(r.hub));
   set("catMatch", catMatch);
   if (catMatch !== undefined) {
     const bark = onsetIn(catMatch, catMatch + 10);
@@ -63,7 +63,7 @@ export function deriveMarks(rows: TraceRow[], actions: Record<string, number>, o
     const fallCloud = first(fallOnDevice + 0.01, (r) => cloudCount(r.hub) > before);
     set("fallCloud", fallCloud);
     if (fallCloud !== undefined) set("checkinAsk", onsetIn(fallCloud, fallCloud + 20));
-    set("backupFallAlert", first(fallOnDevice, (r) => /Backup alert: Person fallen/.test(r.backup)));
+    set("backupFallAlert", first(fallOnDevice, (r) => /Backup alert: Person fallen|Nobody answered in time, so this came to you/.test(r.backup)));
     set("checkinNoAnswer", first(fallOnDevice, (r) => /Check-in: no answer/.test(r.backup) || /Check-in: no answer/.test(r.main)));
   }
 
