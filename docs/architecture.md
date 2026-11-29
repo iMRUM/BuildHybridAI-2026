@@ -39,7 +39,7 @@ One web app (Vite + React, TypeScript) runs in several modes, chosen after sign-
 1. **Sources** (`web/src/sources/`). Each camera or mic has a name and a room. Phone nodes stream over WebRTC with a TURN fallback (`web/src/sources/webrtc/`). Stream URLs play directly when the browser can, go through the hosted relay when public, or through a local relay on the home network (§11). Demo clips are video-file sources.
 2. **Triggers** (`web/src/triggers/`). Pure signal processing on downscaled frames and the audio level: frame differencing for motion, plus a heartbeat check every 20 to 30 s, because smoke builds slowly and a fallen person does not move. Audio: loudness spikes and sustained sound, a rolling buffer, and the T3/T4 smoke-alarm beep pattern (`web/src/triggers/`). No model runs here.
 3. **Queue** (`web/src/inference/router/queue.ts`). One pending frame per camera (the newest). Motion goes before heartbeat, and cameras with a recent match go first. A busy fire camera cannot starve the others. Frames older than 12 s are dropped. One Nano check runs at a time.
-4. **On-device check** (`web/src/inference/router/deviceModel.ts`, `devicePrompt.ts`). Every enabled visual rule on the camera becomes one numbered question in a single `ONLY_ON_DEVICE` call, with the frame as a JPEG and a JSON `responseConstraint`. Nano answers each rule with match and confidence, and once with `personPresent`.
+4. **On-device check** (`web/src/inference/router/deviceModel.ts`, `web/src/inference/router/devicePrompt.ts`). Every enabled visual rule on the camera becomes one numbered question in a single `ONLY_ON_DEVICE` call, with the frame as a JPEG and a JSON `responseConstraint`. Nano answers each rule with match and confidence, and once with `personPresent`.
 5. **Decisions** (`web/src/inference/router/decisions.ts`).
    - Presence is updated first: this frame counts.
    - Fire becomes **unattended** when nobody has been seen in that room for the configured window (2 minutes by default), otherwise **attended**.
@@ -54,7 +54,7 @@ Every decision is recorded with where it ran (device or cloud), its latency, its
 ## After the event
 
 - **Push** (`functions/src/onEvent.ts`, `functions/src/notify.ts`). An event write triggers a function that sends FCM web push to the household's primary members' alert devices. If no phone has alerts on, the hub and the alert say so.
-- **Escalation** (`functions/src/escalate.ts`, scheduled `escalateSweep`). Critical events nobody acknowledged within 60 s are pushed to secondary members. The sweep runs in the cloud, so it still works if the hub loses power. The alert names who was reached and who wasn't.
+- **Escalation** (`functions/src/escalate.ts`, scheduled `escalateSweep`). Events whose rule has an escalate action and that no member acknowledged within 60 s are pushed to secondary members. The sweep runs in the cloud, so it still works if the hub loses power. The alert names who was reached and who wasn't.
 - **Fall check-in** (`web/src/checkin/`). After a confirmed fall, the device that saw it asks "Are you OK?", records about 10 s, and one cloud call classifies the reply as `ok`, `needs-help` or `no-answer`. `ok` stops escalation. The other two push the secondaries at once.
 - **Acknowledgement.** "Seen it" or "False alarm" in the alerts view stops escalation and is stored.
 
@@ -62,11 +62,11 @@ Every decision is recorded with where it ran (device or cloud), its latency, its
 
 | Data | Leaves the home when |
 |---|---|
-| Camera frames | Only after Nano matched a rule that confirms in the cloud, or with cloud vision switched on by the user (when Nano is missing), under a daily cap |
-| Audio | A 5 s clip, only after an audio trigger |
-| Event snapshot | Only for rules with a push action, or escalated events (`storage.rules`) |
-| Escalation clip | Only for escalated events |
-| Text sent to the digest, Ask and the rule writer | Only when Nano is unavailable (`PREFER_ON_DEVICE` falls back to the cloud) |
+| Camera frames | Only after Nano matched a rule that confirms in the cloud, or with cloud vision switched on by the user (when Nano is missing), under a daily cap per browser |
+| Audio | A 5 s clip after an audio trigger. A mic with a custom audio rule also sends its loudest 5 s every 10 min when no trigger fired, so a steady sound is not missed (P77) |
+| Event snapshot | Only for confirmed events whose rule has a push or escalate action (`storage.rules`) |
+| Escalation clip | About 5 s of video, only for confirmed events whose rule has an escalate action, uploaded even if someone acknowledges first (`web/src/alerts/clips.ts`) |
+| Text sent to the digest, Ask and the rule writer | When Nano is unavailable (`PREFER_ON_DEVICE` falls back to the cloud), and when Nano's reply cannot be read, the app retries once in the cloud |
 | Stream URLs | Never stored in Firestore. Only public streams pass through the relay, which records nothing |
 
 Snapshots and clips are deleted after 7 days (`storage.lifecycle.json`). Guest demo households are deleted after 24 h (`functions/src/guestSweep.ts`). The hub counts "frames that left the home", each with its reason.
@@ -92,7 +92,7 @@ Everything lives under one household and is readable and writable only by its me
 
 ## Cost and abuse limits
 
-- **Remote Config** (`remoteconfig.template.json`) holds the cloud model, prompt version, a kill switch and the daily caps on cloud calls and cloud frames per household (`web/src/inference/router/cap.ts`).
+- **Remote Config** (`remoteconfig.template.json`) holds the cloud model, prompt version, a kill switch and the daily caps on cloud calls and cloud frames, kept per hub browser (`web/src/inference/router/cap.ts`).
 - Per-camera spacing of cloud checks, one Nano check at a time, and cached speech (`web/src/voice/cache.ts`) keep calls sparse.
 - A budget alert sits on the project. Measured cost of a judge session is in `docs/evidence/cost.md`.
 - App Check (reCAPTCHA Enterprise) is enforced for AI Logic and Firestore. All AI calls share one setup (`web/src/firebase/ai.ts`).

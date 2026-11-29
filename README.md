@@ -45,11 +45,11 @@ The app escalates in steps, from free to paid:
 1. **Triggers (no AI).** Plain signal processing decides when to look: motion, a heartbeat frame, loudness, the T3/T4 smoke-alarm beep pattern. Nothing is sent anywhere. Code: `web/src/triggers/`.
 2. **On-device check (Gemini Nano).** Each sampled frame becomes one batched question to Nano, covering every visual rule on that camera ("is there an open flame?", "is a person lying on the floor?", "is a cat on the counter?") and whether a person is present. It is free, private and works offline. Code: `web/src/inference/router/`.
 3. **Cloud confirmation (Gemini).** Only when Nano matches a serious rule (fire, stove, fall, custom rules that ask for it) is the newest frame, or up to 5 frames for falls, sent to cloud Gemini to confirm. Audio always goes to the cloud, because Nano cannot hear. Code: `web/src/inference/cloud/`.
-4. **Act.** Confirmed events become alerts and run the rule's actions. A fire with nobody seen in the room for 2 minutes is "unattended". If no primary contact acknowledges in 60 s, the alert escalates to secondary contacts. Code: `web/src/actions/`, `functions/src/`.
+4. **Act.** Confirmed events become alerts and run the rule's actions. A fire with nobody seen in the room for 2 minutes is "unattended". For rules with an escalate action, if nobody acknowledges in 60 s, the alert goes to secondary contacts. Code: `web/src/actions/`, `functions/src/`.
 
 **Why hybrid is essential here, not decorative.** Nano is free, private and offline, but it takes only one image plus text, needs seconds per answer, and cannot hear. The cloud model takes audio, several frames and longer context, but it costs money and means media leaves the home. Using each where it is strong keeps the privacy promise true and the cost tiny. Measured cost of a whole judge session is about **$0.016** with Nano and $0.020 without it ([`docs/evidence/cost.md`](docs/evidence/cost.md)).
 
-**When Nano is missing,** visual checks pause instead of quietly streaming frames to the cloud. Cloud vision runs only after the user agrees, and under a daily cap per household. **When the cloud is unreachable or capped,** the app fails open and alerts on the device's verdict, so a fire is never dropped because of a network error.
+**When Nano is missing,** visual checks pause instead of quietly streaming frames to the cloud. Cloud vision runs only after the user agrees, and under a daily cap per browser. **When the cloud is unreachable or capped,** the app fails open and alerts on the device's verdict, so a fire is never dropped because of a network error.
 
 The deeper walk-through (router decisions, privacy, data model, app modes) is in [`docs/architecture.md`](docs/architecture.md).
 
@@ -66,8 +66,8 @@ Every model call goes through the Firebase AI Logic web SDK (`firebase/ai`), wit
 | "While you were away" digest and Ask-your-home | `PREFER_ON_DEVICE` (text only; the answer shows where it ran) | Nano, cloud fallback | `web/src/inference/text/assistant.ts`, `web/src/inference/text/answer.ts`, `web/src/ui/hub/digest/DigestCard.tsx` |
 | Plain-English rule writer: a sentence becomes a structured rule draft | `PREFER_ON_DEVICE`, JSON schema | Nano, cloud fallback | `web/src/inference/text/rulePrompt.ts`, `web/src/ui/hub/rules/writeRule.ts` |
 | Spoken alerts and the `speak` action (cached per phrase) | cloud, `responseModalities: [AUDIO]` | `gemini-3.1-flash-tts-preview` | `web/src/voice/tts.ts`, `web/src/voice/cache.ts` |
-| Voice check-in after a confirmed fall: asks "Are you OK?" and classifies the spoken reply | cloud, audio input, JSON | the verifier's cloud model | `web/src/checkin/cloudCheckin.ts`, `web/src/checkin/session.ts` |
-| Test a rule against the current camera frame | cloud | same | `web/src/ui/hub/rules/useRuleTest.ts` |
+| Voice check-in after a confirmed fall: asks "Are you OK?" and classifies the spoken reply | cloud, audio input, JSON | `gemini-3.5-flash-lite` (fixed in code) | `web/src/checkin/cloudCheckin.ts`, `web/src/checkin/session.ts` |
+| Test a rule against the current camera frame (the frame stays on the laptop) | `ONLY_ON_DEVICE` | Nano | `web/src/ui/hub/rules/useRuleTest.ts` |
 
 Frames never use `PREFER_ON_DEVICE`: a frame goes to the cloud only by an explicit decision the hub counts and shows. On-device requests set English output explicitly (`web/src/inference/nanoOptions.ts`).
 
@@ -85,14 +85,14 @@ Frames never use `PREFER_ON_DEVICE`: a frame goes to the cloud only by an explic
 
 ## Features
 
-- **Built-in rules:** unattended fire, fire with people present, stove left on, person fallen (on the device, then confirmed in the cloud), smoke alarm, baby crying, glass breaking, call for help (audio, cloud). Defined in `web/src/rules/builtins.ts`.
+- **Built-in rules:** unattended fire, fire with people present, stove left on, person fallen (on the device, then confirmed in the cloud), smoke alarm, baby crying, glass breaking, call for help (audio, cloud). Glass breaking and call for help are off by default, because they are the weakest rules; turn them on in the rules editor. Defined in `web/src/rules/builtins.ts`.
 - **Custom rules in plain English** ("bark if the cat gets on the kitchen counter"). The rule writer drafts the rule and you review it before saving. Rules carry actions: push, siren, a sound or a spoken phrase on the device that saw it, the hub or every device, and escalation.
 - **Phones as cameras.** A phone joins by QR code and streams to the hub over WebRTC (Firestore signalling, TURN fallback), and can play sounds and speak on command (`web/src/sources/webrtc/`, `web/src/ui/node/`).
 - **Stream URLs.** Paste an RTSP, RTMP, HLS or MP4 URL. Public streams go through a hosted relay, and home-network cameras use a local relay. Nothing to install for public streams (`web/src/sources/`, `tools/stream-relay/`).
 - **Alerts on your phone:** an installed web app with push, an alert feed and detail with the snapshot and bounding boxes, read aloud, "Seen it" / "False alarm" (`web/src/ui/alerts/`).
 - **Escalation and honesty about reach:** backups are pushed after 60 s, at once after a fall check-in with no answer or "help". The app says who was reached and who wasn't, and never pretends someone was told.
 - **Proof on the hub:** a live count of on-device checks, cloud confirmations and frames uploaded, each with its cause. A decisions table explains why the cloud was or wasn't used (`web/src/inference/router/HybridCounter.tsx`, `web/src/ui/hub/`).
-- **Cost controls:** a daily cap on cloud calls per household, per-camera spacing, cached speech, and a project budget alert.
+- **Cost controls:** a daily cap on cloud calls and cloud frames per browser, per-camera spacing, cached speech, and a project budget alert.
 
 ## Accuracy
 
@@ -111,6 +111,16 @@ Measured with the harness in `tools/harness/`, which makes every call through Fi
 | call for help | 4 / 24 | – (audio) | 78 / 58 | 78 / 58 | (same call) |
 
 What this shows about the hybrid: Nano's false alarms on fire and stove (63 to 67 % precision) are dismissed by the cloud check, which was 100 / 100 on these clips. The beep-pattern filter on the device lifts smoke-alarm precision from 59 % (cloud alone) to 100 %. Attended fire has too few clips to report. Falls rest on 6 clips. Glass breaking and call for help are the weak rules, and we say so.
+
+**Re-score on the judged project** (2026-11-27, app path on `hearthguard-2026`, 100 calls, `docs/evidence/runs/2026-11-27-sprint3-rescore-main.json`; app precision / recall in %):
+
+| rule | app | cloud alone |
+|---|---|---|
+| smoke alarm | 100 / 100 | 67 / 100 |
+| glass breaking | 75 / 46 | – |
+| birdsong (custom audio rule, 26 real outdoor recordings from P70) | 89 / 94 | – |
+
+Glass-breaking recall stays the clearest weakness.
 
 **Custom rules beyond the home** (P53, 2026-11-22: 8 rules, generated clips, cloud alone with `gemini-3.5-flash-lite`):
 
@@ -132,7 +142,7 @@ Custom audio rules over-fire on similar sounds: an engine or wind counts as a ch
 | shipped: flash-lite, prompt v5 | 60 / 92 | 51 / 96 |
 | flash-lite, prompt v7 | 60 / 92 | 54 / 94 |
 | `gemini-3.8-flash`, prompt v7 | 84 / 84 | 59 / 90 |
-| `gemini-3.8-flash`, prompt v8 (describe, then match) | 100 / 83 | 94 / 41 |
+| `gemini-3.8-flash`, prompt v8 (describe, then match) | 100 / 83 | 94 / 42 |
 
 None of these was shipped: v8 loses most frog calls and needs a second call per event. Custom visual rules are not affected.
 
@@ -144,7 +154,7 @@ None of these was shipped: v8 loses most frog calls and needs a second call per 
 
 ## Setup and run
 
-**You need:** Node.js 22 and npm, Java 17+ for the Firebase emulators, Chrome (for Nano: a desktop Chrome with on-device Gemini Nano available; the first call can download the model, about 22 GB of free disk is required).
+**You need:** Node.js 22 and npm, Java 21 for the Firebase emulators, Chrome (for Nano: a desktop Chrome with on-device Gemini Nano available; the first call can download the model, about 22 GB of free disk is required).
 
 ```bash
 git clone https://github.com/iMRUM/BuildHybridAI-2026.git
@@ -160,9 +170,9 @@ npx -y firebase-tools@latest emulators:start --only auth,firestore,storage --pro
 npm --prefix web run dev               # terminal 2, then open the printed localhost URL
 ```
 
-Cloud AI calls in development still go to Firebase AI Logic and need a registered **App Check debug token**. Leave `VITE_APPCHECK_DEBUG_TOKEN` unset and the SDK prints a token in the browser console. Register it in the Firebase console (App Check → Apps → Manage debug tokens), or put a token you registered in a gitignored `web/.env.local`. Debug tokens are secrets: never commit them. Other optional variables (`VITE_USE_EMULATORS`, `VITE_ICE_SERVERS`, `VITE_STREAM_RELAY_URL`, `VITE_JOIN_ORIGIN`) are described in [`docs/firebase.md`](docs/firebase.md).
+Cloud AI calls in development still go to Firebase AI Logic and need a registered **App Check debug token**. Leave `VITE_APPCHECK_DEBUG_TOKEN` unset and the SDK prints a token in the browser console. Register it in the Firebase console (App Check → Apps → Manage debug tokens), or put a token you registered in a gitignored `web/.env.local`. Debug tokens are secrets: never commit them. Other optional variables (`VITE_USE_EMULATORS`, `VITE_ICE_SERVERS`, `VITE_STREAM_RELAY_URL`, `VITE_JOIN_ORIGIN`) are described in `web/src/sources/webrtc/README.md` and `tools/stream-relay/README.md`.
 
-**Use your own Firebase project:** create a project on the Blaze plan, enable AI Logic (Gemini Developer API), App Check with reCAPTCHA Enterprise, Anonymous and Google Auth, Firestore, Storage and Functions. Then replace the web config in `web/src/firebase/app.ts` and the project id in `.firebaserc`. Step-by-step notes: [`docs/firebase.md`](docs/firebase.md). The Firebase web config committed in `web/src/firebase/config.ts` is a public client identifier, not a secret. Access is guarded by App Check, Auth and the security rules. No service-account keys, debug tokens or other secrets are in the repo.
+**Use your own Firebase project:** create a project on the Blaze plan, enable AI Logic (Gemini Developer API), App Check with reCAPTCHA Enterprise, Anonymous and Google Auth, Firestore, Storage and Functions. Then replace the web config and reCAPTCHA site key in `web/src/firebase/config.ts` and the project id in `.firebaserc`. Step-by-step notes: [`docs/firebase.md`](docs/firebase.md). The Firebase web config committed in `web/src/firebase/config.ts` is a public client identifier, not a secret. Access is guarded by App Check, Auth and the security rules. No service-account keys, debug tokens or other secrets are in the repo.
 
 **Tests:**
 

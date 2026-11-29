@@ -27,8 +27,11 @@ check() {
   local md="$1" p="$2" base="$3" clean
   clean="${p%%#*}"; clean="${clean%%:*}"; clean="${clean%/}"
   [ -z "$clean" ] && return
-  # A package name such as firebase/ai: its first segment is not a repo entry.
-  [ "$base" = "$root" ] && [ ! -e "$root/${clean%%/*}" ] && return
+  # A package name such as firebase/ai: a slash, no file extension, and a first
+  # segment that is not a repo entry. Anything with an extension is always checked.
+  case "$clean" in
+    */*) [ "$base" = "$root" ] && [[ "${clean##*/}" != *.* ]] && [ ! -e "$root/${clean%%/*}" ] && return ;;
+  esac
   # Gitignored local files (web/.env.local) are named on purpose and never committed.
   git -C "$root" check-ignore -q --no-index "$clean" 2>/dev/null && return
   if [ ! -e "$base/$clean" ] && [ ! -e "$root/$clean" ]; then
