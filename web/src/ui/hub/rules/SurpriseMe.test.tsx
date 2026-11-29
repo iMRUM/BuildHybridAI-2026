@@ -103,6 +103,26 @@ describe("Surprise me in the rule box (P88)", () => {
     expect(screen.queryByRole("region", { name: "Stove left on" })).toBeNull();
   });
 
+  it("Generate clears the Surprise card, so one card asks for the next step (hosted check)", () => {
+    render(
+      <CustomEditor
+        rule={null}
+        repo={repo()}
+        sources={[cam]}
+        uploads={[]}
+        writer={vi.fn(() => new Promise(() => {}))}
+        collection={[rule("stove-left-on")]}
+        onAddCollection={vi.fn(async () => {})}
+        onDone={vi.fn()}
+      />,
+    );
+    fireEvent.click(surprise());
+    expect(screen.getByRole("region", { name: "Stove left on" })).toBeInTheDocument();
+    fireEvent.change(document.getElementById("rule-describe")!, { target: { value: "dog on the sofa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    expect(screen.queryByRole("region", { name: "Stove left on" })).toBeNull();
+  });
+
   it("with the whole collection in use it is disabled and says why", () => {
     setup([]);
     expect(surprise()).toBeDisabled();

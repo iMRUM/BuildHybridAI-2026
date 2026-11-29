@@ -140,6 +140,7 @@ export function CustomEditor({
     if (!writer || writing || !sentence) return;
     setWriting(true);
     setFailure(null);
+    surprise.clear(); // one card at a time asks for the next step
     let r: WriteResult;
     try {
       r = await writer(sentence);
