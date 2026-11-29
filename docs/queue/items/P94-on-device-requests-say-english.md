@@ -1,0 +1,33 @@
+# P94 — On-device requests say English
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+On the guest demo hub Chrome warns "No output language was specified in a LanguageModel API request. An output language should be specified to ensure optimal output quality and properly attest to output safety. Please specify a supported output language code: [de, en, es, fr, ja]". No code in `web/src` sets an output language (`outputLanguage` / `expectedOutputs` appear nowhere). A judge whose Chrome runs Nano may open the console and see it.
+
+## Sources
+
+- `docs/queue/items/P81-guest-hub-skips-phone-pairing-servers.md` (Log, 2026-11-29 hosted check)
+- `docs/queue/knowledge-log.md` (P81 entry)
+- `web/src/inference/text/`, `web/src/inference/router/` (the on-device calls)
+
+## Decided
+
+Owner approved adding it (2026-11-29). The output language is `en` (the UI and all submission materials are English). Judge-facing; do before P38 and P19.
+
+## Open question
+
+Where does Firebase AI Logic's hybrid (on-device) mode take the output language (`onDeviceParams.createOptions` `expectedOutputs`, prompt options), and do all on-device calls (vision router, digest/Ask, rule writer) go through one place where it can be set once?
+
+## Done when
+
+- Every on-device LanguageModel request sets the output language to `en`, and a test covers it.
+- A fresh guest demo on the hosted site shows no "No output language was specified" warning (checked in a Chrome with Nano; without one, say so in the Log).
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.
+
+- 2026-11-29: added from P81's hosted check, owner approved.
