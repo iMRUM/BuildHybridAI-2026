@@ -331,6 +331,7 @@ function HubBody({
           liveSources={hub.sources.filter((v) => v.status === "live").map((v) => v.source)}
           uploads={uploads}
           nano={snap.model}
+          liveExample={router.describeScene ? () => router.describeScene!() : undefined}
           cameras={snap.model.state === "available" ? "laptop" : snap.state === "cloud-vision" ? "cloud" : "paused"}
           onPreview={(sound) =>
             void resolve(sound)

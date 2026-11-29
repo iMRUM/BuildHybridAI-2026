@@ -31,9 +31,18 @@ import { VisualDecider, type VisualCandidate } from "./decisions";
 import { DEVICE_TIMEOUT_MS, TimeoutError, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import { buildDevicePrompt, buildQuestions, isDeviceMatch, parseDeviceReply, type DeviceAnswer } from "./devicePrompt";
 import { CheckQueue, type QueueItem } from "./queue";
+import { parseScene, SCENE_PROMPT } from "./scenePrompt";
 import { RouterStats, type Decision, type Outcome } from "./stats";
 
 export const CLOUD_CONCURRENCY = 2;
+/** P85: a scene call holds the Nano slot at most this long. */
+export const SCENE_TIMEOUT_MS = 10_000;
+/** P85: frames older than this are not described. */
+export const SCENE_FRESH_MS = 30_000;
+/** P85: a frame grab for the scene gives up after this long. */
+export const SCENE_GRAB_MS = 3_000;
+/** P85: a scene waiting for its turn on a busy hub gives up after this long; the box asks again later. */
+export const SCENE_WAIT_MS = 15_000;
 export const AVAILABILITY_POLL_MS = 60_000;
 
 export type RouterRepos = {
@@ -50,6 +59,10 @@ export type RouterDeps = {
   verifier: CloudVerifier;
   device: FrameRunner;
   cloudVision: FrameRunner;
+  /** P85: on-device runner with the scene schema. Without it, describeScene is always null. */
+  scene?: FrameRunner;
+  /** P85: one JPEG from a live camera now, so the scene follows the room every few seconds. Without it, the newest pipeline frame. */
+  grab?: (source: LiveSource) => Promise<Blob>;
   availability: () => Promise<NanoAvailability>;
   kv: KV;
   now?: () => number;
@@ -92,6 +105,12 @@ export type Router = {
   /** P72: ask this source's cloud checks (confirm, cloud vision) for boxes too. Forgotten on detach. */
   setBoxes(sourceId: string, on: boolean): void;
   lastFrame(sourceId: string): { personPresent: boolean; answers: DeviceAnswer[]; at: number } | null;
+  /**
+   * P85: a short on-device description of a camera's newest frame, for the rule box's example.
+   * Runs only in the router's free moments (no check running or waiting), never in the cloud,
+   * and records nothing. Null when it can't run now; the caller asks again later.
+   */
+  describeScene(): Promise<{ sourceId: string; sourceName: string; scene: string } | null>;
 };
 
 type Mode = "running" | "cloud-vision" | "paused";
@@ -129,6 +148,13 @@ export function createRouter(deps: RouterDeps): Router {
   const muteUntil = new Map<string, number>();
   /** P72: sources whose hub tile shows boxes; forgotten on detach. */
   const boxSources = new Set<string>();
+  /** P85: each camera's newest frame, and the scene last described for it. */
+  const newest = new Map<string, { jpeg: Blob; at: number }>();
+  const scenes = new Map<string, { jpeg: Blob; scene: string }>();
+  let sceneTurn = 0;
+  let sceneRunning = false;
+  /** P85: a scene waiting for its fair turn at the Nano slot. */
+  let sceneWaiting: { go(ok: boolean): void } | null = null;
 
   let rules: Rule[] = [];
   let settings: HouseholdSettings = DEFAULT_SETTINGS;
@@ -313,6 +339,7 @@ export function createRouter(deps: RouterDeps): Router {
   }
 
   function onCandidate(a: Attached, c: FrameCandidate): void {
+    if (!stopped) newest.set(a.source.id, { jpeg: c.jpeg, at: c.at });
     if (stopped || !anyVisual()) return;
     const m = mode();
     const vision = m === "cloud-vision";
@@ -332,6 +359,14 @@ export function createRouter(deps: RouterDeps): Router {
 
   function pump(): void {
     if (busy || stopped) return;
+    if (sceneWaiting) {
+      // P85 fair turn: the waiting scene goes after the check that just ended; queued frames go after it.
+      const w = sceneWaiting;
+      sceneWaiting = null;
+      busy = true;
+      w.go(true);
+      return;
+    }
     const item = queue.next();
     stats.setQueueDepth(queue.size());
     if (!item) return;
@@ -348,6 +383,106 @@ export function createRouter(deps: RouterDeps): Router {
       timer = setTimer(() => reject(new TimeoutError(ms)), ms);
     });
     return Promise.race([p, t]).finally(() => clearTimer(timer));
+  }
+
+  /** P85: the next camera (round robin) with a fresh pipeline frame. */
+  function pickNewest(fresh: (id: string) => Blob | null): { a: Attached; jpeg: Blob } | null {
+    const ids = [...attached.keys()];
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[(sceneTurn + i) % ids.length];
+      const jpeg = fresh(id);
+      if (jpeg) {
+        sceneTurn = (sceneTurn + i + 1) % ids.length;
+        return { a: attached.get(id)!.a, jpeg };
+      }
+    }
+    return null;
+  }
+
+  /** P85: the next video camera (round robin), with a frame grabbed now; its newest pipeline frame if the grab fails. */
+  async function grabbed(fresh: (id: string) => Blob | null): Promise<{ a: Attached; jpeg: Blob } | null> {
+    const cams = [...attached.values()].map((x) => x.a).filter((a) => a.source.modalities.includes("video"));
+    if (cams.length === 0) return null;
+    const a = cams[sceneTurn % cams.length];
+    sceneTurn = (sceneTurn + 1) % cams.length;
+    try {
+      // Only grab a live camera: grabbing calls start(), which would reopen an ended one behind its pipeline's back.
+      if (a.source.status() !== "live") throw new Error("not live");
+      return { a, jpeg: await withDeadline(deps.grab!(a.source), SCENE_GRAB_MS) };
+    } catch {
+      const jpeg = fresh(a.source.id);
+      return jpeg ? { a, jpeg } : null;
+    }
+  }
+
+  /**
+   * P85 fair turn (owner, 2026-11-29): the Nano slot now if it is free; otherwise the scene waits and
+   * `pump()` gives it the slot after the running check, before queued frames. False after SCENE_WAIT_MS or on stop.
+   */
+  function takeSlot(): Promise<boolean> {
+    if (!busy) {
+      busy = true;
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      const w = {
+        go: (ok: boolean) => {
+          clearTimer(timer);
+          resolve(ok);
+        },
+      };
+      const timer = setTimer(() => {
+        if (sceneWaiting !== w) return;
+        sceneWaiting = null;
+        resolve(false);
+      }, SCENE_WAIT_MS);
+      sceneWaiting = w;
+    });
+  }
+
+  /** P85: one describeScene at a time; a safety frame waits at most this one Nano call. */
+  async function describeScene(): Promise<{ sourceId: string; sourceName: string; scene: string } | null> {
+    const run = deps.scene;
+    const ok = () => !stopped && mode() === "running";
+    // sceneRunning outlives the deadline: a timed-out Nano call is not cancelled, so no new one starts on top of it.
+    if (!run || !ok() || sceneRunning) return null;
+    sceneRunning = true;
+    let handedOff = false;
+    try {
+      const fresh = (id: string) => {
+        const f = newest.get(id);
+        return f && now() - f.at <= SCENE_FRESH_MS ? f.jpeg : null;
+      };
+      // The grab happens before the scene takes its turn, so it never holds the slot.
+      const pick = deps.grab ? await grabbed(fresh) : pickNewest(fresh);
+      if (!pick || !ok()) return null;
+      const { a, jpeg } = pick;
+      const out = (scene: string) => ({ sourceId: a.source.id, sourceName: a.source.name, scene });
+      const cached = scenes.get(a.source.id);
+      if (cached && cached.jpeg === jpeg) return out(cached.scene);
+      if (!(await takeSlot())) return null;
+      try {
+        if (!ok()) return null;
+        const call = run({ prompt: SCENE_PROMPT, jpeg, timeoutMs: SCENE_TIMEOUT_MS });
+        handedOff = true;
+        void call.then(
+          () => (sceneRunning = false),
+          () => (sceneRunning = false),
+        );
+        const res = await withDeadline(call, SCENE_TIMEOUT_MS);
+        const scene = parseScene(res.text);
+        if (!scene || !attached.has(a.source.id)) return null;
+        scenes.set(a.source.id, { jpeg, scene });
+        return out(scene);
+      } catch {
+        return null;
+      } finally {
+        busy = false;
+        pump();
+      }
+    } finally {
+      if (!handedOff) sceneRunning = false;
+    }
   }
 
   async function check(payload: Payload): Promise<void> {
@@ -551,6 +686,8 @@ export function createRouter(deps: RouterDeps): Router {
       for (const { offs } of attached.values()) offs.forEach((o) => o());
       attached.clear();
       queue.clear();
+      sceneWaiting?.go(false);
+      sceneWaiting = null;
       updateState();
     },
     attach(a) {
@@ -576,6 +713,8 @@ export function createRouter(deps: RouterDeps): Router {
         offs.forEach((o) => o());
         if (attached.get(id)?.offs === offs) {
           attached.delete(id);
+          newest.delete(id);
+          scenes.delete(id);
           boxSources.delete(id);
           stats.forgetBoxes(id);
         }
@@ -624,5 +763,6 @@ export function createRouter(deps: RouterDeps): Router {
       else boxSources.delete(sourceId);
     },
     lastFrame: (id) => lastFrames.get(id) ?? null,
+    describeScene,
   };
 }
