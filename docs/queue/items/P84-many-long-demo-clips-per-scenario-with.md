@@ -41,3 +41,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-29: added via /add, owner approved.
+- 2026-11-29: Spike 2026-11-29 on the Pi: veo-3.1-fast-generate-001 extend works with inline bytesBase64Encoded on the lab account; output is input+7 s combined (8.0 -> 15.05 s), audio kept, ~60 s per call; raw ~7.5 MB per 8 s. Lab account granted roles/storage.objectAdmin on the hearthguard-2026 bucket (owner approved), Pi write+delete verified. Plan: docs/superpowers/plans/2026-11-29-p84-many-long-demo-clips.md
