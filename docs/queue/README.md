@@ -162,6 +162,7 @@ short label for grouping.
 | P99 | [Verdict line keeps a match while its rule cools](items/P99-verdict-line-keeps-a-match-while-its-r.md) | todo |  | web/src/ui/hub, web/src/inference/router | D |
 | P100 | [Keyboard path to answer an alarm](items/P100-keyboard-path-to-answer-an-alarm.md) | todo |  | web/src/ui/hub | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | todo |  | web/src/demo, tools/clipgen, hosted:firebase | D |
+| P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | todo |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
@@ -169,6 +170,7 @@ short label for grouping.
 | P84 | [Many long demo clips per scenario, with a shuffle button](items/P84-many-long-demo-clips-per-scenario-with.md) | done |  | tools/clipgen, tools/drive-upload, web/src/demo, hosted:quota | D |
 | P87 | [Demo camera picker (3×3 scenario grid) and autoplaying shuffle cards](items/P87-demo-camera-picker-3x3-scenario-grid-an.md) | done | P84 | web/src/demo, web/src/ui/shell, web/src/ui/hub | D |
 | P93 | [P87 review minors](items/P93-p87-review-minors.md) | todo |  | web/src/demo, web/src/ui/hub | D |
+| P102 | [P38 review minors](items/P102-p38-review-minors.md) | todo |  | web/src/demo | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | todo |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
