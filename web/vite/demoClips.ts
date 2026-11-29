@@ -11,7 +11,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const TYPES: Record<string, string> = { mp4: "video/mp4", mp3: "audio/mpeg" };
 const typeOf = (name: string) => TYPES[name.slice(name.lastIndexOf(".") + 1)] ?? "application/octet-stream";
 
-export function demoClips(dir = resolve(here, "../../assets/demo")): Plugin {
+/** "p53/<file>" is a curated P53 eval clip (P87); any other name is under assets/demo/. */
+function fileOf(name: string, dir: string, p53Dir: string): string {
+  return name.startsWith("p53/") ? resolve(p53Dir, name.slice(4)) : resolve(dir, name);
+}
+
+export function demoClips(dir = resolve(here, "../../assets/demo"), p53Dir = resolve(here, "../../assets/generated/P53")): Plugin {
   return {
     name: "hearthguard-demo-clips",
     configureServer(server) {
@@ -19,14 +24,14 @@ export function demoClips(dir = resolve(here, "../../assets/demo")): Plugin {
         const path = (req.url ?? "").split("?")[0];
         const name = path.startsWith("/demo/") ? decodeURIComponent(path.slice("/demo/".length)) : "";
         if (!DEMO_CLIPS.includes(name)) return next();
-        const body = readFileSync(resolve(dir, name));
+        const body = readFileSync(fileOf(name, dir, p53Dir));
         res.writeHead(200, { "Content-Type": typeOf(name), "Content-Length": body.byteLength, "Cache-Control": "no-cache" });
         res.end(body);
       });
     },
     generateBundle() {
       for (const name of DEMO_CLIPS) {
-        this.emitFile({ type: "asset", fileName: `demo/${name}`, source: readFileSync(resolve(dir, name)) });
+        this.emitFile({ type: "asset", fileName: `demo/${name}`, source: readFileSync(fileOf(name, dir, p53Dir)) });
       }
     },
   };

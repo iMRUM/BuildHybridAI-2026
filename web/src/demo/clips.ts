@@ -1,7 +1,7 @@
-// P84: the clips each demo camera can play. The bundled clip (assets/demo/) comes first for the original four;
+// P84, P87: the clips each demo camera can play. Its bundled clips (assets/demo/, curated P53 clips) come first;
 // the rest are long generated clips listed in demo-clips/manifest.json in the judged project's Storage (public
 // read, written only by the generator on the Pi). Shuffle picks another one; the choice survives a reload.
-import { DEMO_SOURCES, bundledClipUrl } from "./catalog";
+import { DEMO_SOURCES, bundledClipUrls } from "./catalog";
 
 export type DemoClip = { url: string; title: string; sec: number };
 type Entry = { file: string; sec: number; title: string };
@@ -43,8 +43,7 @@ export function loadManifest(fetchFn: typeof fetch = fetch): Promise<void> {
 export function clipsFor(sourceId: string): DemoClip[] {
   const src = DEMO_SOURCES.find((s) => s.id === sourceId);
   if (!src) return [];
-  const bundled = bundledClipUrl(sourceId);
-  const first: DemoClip[] = bundled ? [{ url: bundled, title: src.title, sec: 0 }] : [];
+  const first: DemoClip[] = bundledClipUrls(sourceId).map((url) => ({ url, title: src.title, sec: 0 }));
   return [...first, ...(manifest[src.scenario] ?? []).map((e) => ({ url: objectUrl(e.file), title: e.title, sec: e.sec }))];
 }
 

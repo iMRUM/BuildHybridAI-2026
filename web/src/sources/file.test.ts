@@ -12,7 +12,7 @@ describe("createFileSource", () => {
     expect(createFileSource(doc("cam-1"), undefined).status()).toBe("needs-input");
   });
   it("P84: a generated-only demo camera is not 'needs-input' before its clips load", () => {
-    expect(createFileSource(doc("demo-creek"), undefined).status()).not.toBe("needs-input");
+    expect(createFileSource(doc("demo-hillside"), undefined).status()).not.toBe("needs-input");
   });
   it("P84: a demo camera with no clip yet fails to start with a plain reason", async () => {
     const s = createFileSource(doc("demo-lab"), undefined);

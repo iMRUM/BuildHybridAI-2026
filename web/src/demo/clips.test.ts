@@ -10,6 +10,7 @@ const MANIFEST = {
       { file: "fire/pan-kitchenette-84.mp4", sec: 64, title: "Pan kitchenette" },
     ],
     creek: [{ file: "creek/footpath-84.mp4", sec: 64, title: "Footpath" }],
+    hillside: [{ file: "hillside/dry-grass-84.mp4", sec: 64, title: "Dry grass" }],
     baby: [{ file: "baby/crib-night-84.m4a", sec: 64, title: "Crib night" }],
   },
 };
@@ -38,6 +39,15 @@ describe("demo clips (P84)", () => {
     expect(clipsFor("demo-living")).toHaveLength(1);
   });
 
+  it("lists a P87 card's bundled P53 clips before its published ones", async () => {
+    await loadManifest(ok(MANIFEST));
+    const urls = clipsFor("demo-creek").map((c) => c.url);
+    expect(urls.at(-1)).toBe(objUrl("creek/footpath-84.mp4"));
+    expect(urls.slice(0, -1).every((u) => u.startsWith("/demo/p53/gen-p53-flooding-p"))).toBe(true);
+    expect(urls.length).toBeGreaterThanOrEqual(4);
+    expect(clipsFor("demo-den").map((c) => c.url)).toEqual(["/demo/fire-attended.mp4"]);
+  });
+
   it("puts the bundled clip first, then the published ones", async () => {
     await loadManifest(ok(MANIFEST));
     expect(clipsFor("demo-living").map((c) => c.url)).toEqual([
@@ -49,9 +59,9 @@ describe("demo clips (P84)", () => {
   });
 
   it("new cameras have no clip until the manifest lists one", async () => {
-    expect(demoClipUrl("demo-creek")).toBeUndefined();
+    expect(demoClipUrl("demo-hillside")).toBeUndefined();
     await loadManifest(ok(MANIFEST));
-    expect(demoClipUrl("demo-creek")).toBe(objUrl("creek/footpath-84.mp4"));
+    expect(demoClipUrl("demo-hillside")).toBe(objUrl("hillside/dry-grass-84.mp4"));
     expect(demoClipUrl("demo-lab")).toBeUndefined();
   });
 
@@ -73,7 +83,7 @@ describe("demo clips (P84)", () => {
 
   it("shuffle with one clip keeps it", async () => {
     await loadManifest(ok(MANIFEST));
-    expect(shuffle("demo-creek")!.url).toBe(objUrl("creek/footpath-84.mp4"));
+    expect(shuffle("demo-hillside")!.url).toBe(objUrl("hillside/dry-grass-84.mp4"));
     expect(shuffle("demo-hallway")!.url).toBe("/demo/fall-hold.mp4");
   });
 

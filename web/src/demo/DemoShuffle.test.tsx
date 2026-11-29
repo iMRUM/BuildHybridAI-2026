@@ -8,6 +8,7 @@ const MANIFEST = {
   scenarios: {
     fire: [{ file: "fire/candle-curtain-84.mp4", sec: 64, title: "Candle curtain" }],
     creek: [{ file: "creek/footpath-84.mp4", sec: 64, title: "Footpath" }],
+    hillside: [{ file: "hillside/dry-grass-84.mp4", sec: 64, title: "Dry grass" }],
   },
 };
 const fetchOk = async () => new Response(JSON.stringify(MANIFEST));
@@ -44,7 +45,7 @@ describe("DemoShuffle (P84)", () => {
     const restart = vi.fn();
     let release!: () => void;
     const slow = () => new Promise<Response>((r) => (release = () => r(new Response(JSON.stringify(MANIFEST)))));
-    render(<DemoShuffle sourceId="demo-creek" onShuffled={restart} fetchFn={slow} />);
+    render(<DemoShuffle sourceId="demo-hillside" onShuffled={restart} fetchFn={slow} />);
     expect(restart).not.toHaveBeenCalled();
     await act(async () => {
       release();

@@ -5,7 +5,7 @@ import { updateSettings } from "../household/household";
 import { createCustomRule, setBuiltinOverride } from "../rules/rulesRepo";
 import { saveSource } from "../rules/sourcesRepo";
 import { savePresence } from "../rules/presenceRepo";
-import { DEMO_SOURCES } from "./catalog";
+import { DEMO_SOURCES, demoSourceDoc } from "./catalog";
 import type { Action, CustomRuleInput } from "../rules/model";
 
 export const DEMO_CAT_RULE_ID = "demo-cat-counter";
@@ -57,7 +57,7 @@ async function run(db: Firestore, hid: string): Promise<void> {
   for (const r of DEMO_NEW_RULES)
     if (!(await exists(db, `households/${hid}/rules/${r.id}`))) await createCustomRule(db, hid, r.input, r.id);
   const ordered = [...DEMO_SOURCES.filter((s) => s.id !== MARKER), ...DEMO_SOURCES.filter((s) => s.id === MARKER)];
-  for (const { clip: _clip, scenario: _scenario, title: _title, ...source } of ordered) {
+  for (const source of ordered.map(demoSourceDoc)) {
     if (seeded && (!NEW_IDS.has(source.id) || (await exists(db, `households/${hid}/sources/${source.id}`)))) continue;
     await saveSource(db, hid, source);
   }

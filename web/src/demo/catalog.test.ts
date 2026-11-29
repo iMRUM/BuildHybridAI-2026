@@ -1,39 +1,89 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEMO_CLIPS, DEMO_SOURCES, bundledClipUrl, isDemoSource } from "./catalog";
+import { validateCustomRule } from "../rules/model";
+import { DEFAULT_DEMO_SELECTION, DEMO_CLIPS, DEMO_GROUPS, DEMO_RULE_GROUPS, DEMO_SOURCES, bundledClipUrls, isDemoSource } from "./catalog";
 
-describe("demo catalogue", () => {
-  it("maps each original demo source to its bundled clip URL", () => {
-    expect(bundledClipUrl("demo-living")).toBe("/demo/fire-unattended.mp4");
-    expect(bundledClipUrl("demo-counter")).toBe("/demo/cat-counter-hold.mp4");
-    expect(bundledClipUrl("demo-hallway")).toBe("/demo/fall-hold.mp4");
-    expect(bundledClipUrl("demo-nursery")).toBe("/demo/baby-crying.mp3");
+const ids = DEMO_SOURCES.map((s) => s.id);
+const byId = (id: string) => DEMO_SOURCES.find((s) => s.id === id)!;
+const repo = resolve(__dirname, "../../..");
+
+describe("demo catalogue (P87)", () => {
+  it("has fourteen cameras with unique ids, the original eight unchanged", () => {
+    expect(ids).toHaveLength(14);
+    expect(new Set(ids).size).toBe(14);
+    for (const id of ["demo-living", "demo-counter", "demo-hallway", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"])
+      expect(ids).toContain(id);
+    for (const id of ["demo-den", "demo-smoke", "demo-chainsaw", "demo-creek-calm", "demo-waves", "demo-waves-calm"]) expect(ids).toContain(id);
   });
-  it("names each camera's room after what its clip shows", () => {
-    const room = (id: string) => DEMO_SOURCES.find((s) => s.id === id)?.room;
-    expect(room("demo-living")).toBe("Living room"); // NIST tree fire in a living room
-    expect(room("demo-counter")).toBe("Kitchen"); // cat on a kitchen counter
-    expect(room("demo-hallway")).toBe("Hallway");
-    expect(room("demo-nursery")).toBe("Nursery");
-    expect(room("demo-lab")).toBe("Science lab");
-    expect(room("demo-classroom")).toBe("Classroom");
-    expect(room("demo-hillside")).toBe("Hillside");
-    expect(room("demo-creek")).toBe("Creek");
+
+  it("groups the cards as the spec's table, in order", () => {
+    const of = (g: string) => DEMO_SOURCES.filter((s) => s.group === g).map((s) => s.id);
+    expect(of("home")).toEqual(["demo-living", "demo-den", "demo-hallway", "demo-counter"]);
+    expect(of("sounds")).toEqual(["demo-nursery", "demo-smoke", "demo-chainsaw"]);
+    expect(of("outdoors")).toEqual(["demo-lab", "demo-classroom", "demo-hillside", "demo-creek", "demo-creek-calm", "demo-waves", "demo-waves-calm"]);
+    expect(DEMO_GROUPS.map((g) => g.label)).toEqual(["At home", "Sounds", "Science & outdoors"]);
   });
-  it("has no bundled clip for other sources or the generated-only cameras", () => {
-    expect(bundledClipUrl("other")).toBeUndefined();
-    expect(bundledClipUrl("demo-creek")).toBeUndefined();
-    expect(isDemoSource("demo-creek")).toBe(true);
-    expect(isDemoSource("other")).toBe(false);
+
+  it("starts a new demo with the four home cameras", () => {
+    expect(DEFAULT_DEMO_SELECTION).toEqual(["demo-living", "demo-den", "demo-hallway", "demo-counter"]);
   });
+
+  it("finds every bundled clip on disk", () => {
+    expect(DEMO_CLIPS.length).toBeGreaterThan(30);
+    for (const c of DEMO_CLIPS) {
+      const path = c.startsWith("p53/") ? resolve(repo, "assets/generated/P53", c.slice(4)) : resolve(repo, "assets/demo", c);
+      expect(existsSync(path), c).toBe(true);
+    }
+  });
+
+  it("gives each P53 card at least three clips, and the den and smoke cards their bundled file", () => {
+    for (const id of ["demo-chainsaw", "demo-creek-calm", "demo-waves", "demo-waves-calm"]) expect(byId(id).clips.length).toBeGreaterThanOrEqual(3);
+    expect(byId("demo-creek").clips.length).toBeGreaterThanOrEqual(3);
+    expect(bundledClipUrls("demo-den")).toEqual(["/demo/fire-attended.mp4"]);
+    expect(bundledClipUrls("demo-smoke")).toEqual(["/demo/smoke-alarm.mp3"]);
+    expect(bundledClipUrls("demo-living")).toEqual(["/demo/fire-unattended.mp4"]);
+    expect(bundledClipUrls("demo-lab")).toEqual([]);
+    expect(bundledClipUrls("other")).toEqual([]);
+  });
+
+  it("pairs each calm card with its partner's rule", () => {
+    expect(byId("demo-creek-calm")).toMatchObject({ calm: true, ruleGroup: "creek" });
+    expect(byId("demo-creek").ruleGroup).toBe("creek");
+    expect(byId("demo-waves-calm")).toMatchObject({ calm: true, ruleGroup: "waves" });
+    expect(byId("demo-waves").ruleGroup).toBe("waves");
+    expect(DEMO_SOURCES.filter((s) => s.calm).map((s) => s.id)).toEqual(["demo-creek-calm", "demo-waves-calm"]);
+  });
+
+  it("resolves every rule group to a valid custom rule; built-in cards have none", () => {
+    for (const s of DEMO_SOURCES) {
+      if (s.ruleGroup === null) continue;
+      const g = DEMO_RULE_GROUPS[s.ruleGroup];
+      expect(g, s.id).toBeDefined();
+      expect(validateCustomRule({ ...g.input, sources: [s.id] })).toEqual([]);
+    }
+    for (const id of ["demo-living", "demo-den", "demo-hallway", "demo-nursery", "demo-smoke"]) expect(byId(id).ruleGroup).toBeNull();
+    expect(DEMO_RULE_GROUPS.cat.id).toBe("demo-cat-counter");
+  });
+
+  it("uses P53's rule text word for word, cloud-confirmed for the visual pairs", () => {
+    expect(DEMO_RULE_GROUPS.creek.input).toMatchObject({ detect: "Water has flooded the road, or the river has burst its banks", confirmInCloud: true });
+    expect(DEMO_RULE_GROUPS.waves.input).toMatchObject({
+      detect: "The waves near the beach are big and dangerous: high breaking waves, heavy whitewater or surf surging far up the beach",
+      confirmInCloud: true,
+    });
+    expect(DEMO_RULE_GROUPS.chainsaw.input).toMatchObject({ detect: "A chainsaw is running in the forest", modality: "audio" });
+  });
+
   it("puts every camera in its own room, so presence in one clip never makes another room attended", () => {
     const rooms = DEMO_SOURCES.map((s) => s.room);
-    expect(rooms).toHaveLength(8);
     expect(new Set(rooms).size).toBe(rooms.length);
   });
-  it("lists the four bundled clips, the mic as audio only, one scenario per camera", () => {
-    expect(DEMO_CLIPS).toEqual(["fire-unattended.mp4", "cat-counter-hold.mp4", "fall-hold.mp4", "baby-crying.mp3"]);
-    expect(DEMO_SOURCES.find((s) => s.id === "demo-nursery")?.modalities).toEqual(["audio"]);
-    expect(DEMO_SOURCES.every((s) => s.kind === "file")).toBe(true);
-    expect(new Set(DEMO_SOURCES.map((s) => s.scenario)).size).toBe(8);
+
+  it("marks audio cameras audio-only and gives every card a tag and a rule line", () => {
+    for (const id of ["demo-nursery", "demo-smoke", "demo-chainsaw"]) expect(byId(id).modalities).toEqual(["audio"]);
+    expect(DEMO_SOURCES.every((s) => s.kind === "file" && s.tag && s.ruleText)).toBe(true);
+    expect(isDemoSource("demo-waves")).toBe(true);
+    expect(isDemoSource("other")).toBe(false);
   });
 });
