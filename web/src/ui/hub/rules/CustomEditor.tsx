@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SoundDoc } from "../../../actions/soundsRepo";
 import {
   MAX_DETECT,
   SEVERITIES,
+  type BuiltinRule,
   type CustomRule,
   type CustomRuleInput,
   type Modality,
@@ -16,14 +17,17 @@ import type { RulesRepo } from "./rulesRepoPort";
 import { SourcesPicker } from "./SourcesPicker";
 import { describeActions, describeSources } from "./describe";
 import { SEVERITY_LABEL } from "./severity";
-import { failMessage, type WriteResult } from "./writeRule";
+import { UNREACHABLE_MESSAGE, type WriteResult } from "./writeRule";
 import { useLiveExample, type LiveExampleSource } from "./useLiveExample";
+import { ShuffleIcon, SurpriseCard, useSurprise } from "./SurpriseMe";
 import { MAX_SENTENCE_CHARS } from "../../../inference/text/rulePrompt";
 
 // The rule writer always asks a model; "log" (digest only) is listed for completeness.
 const DRAFTED = { device: "Drafted on this laptop.", cloud: "Drafted in the cloud.", unknown: "Drafted.", log: "Drafted." } as const;
 
 const KEYS = ["name", "detect", "modality", "sources", "severity", "actions", "cooldownSec", "confirmInCloud", "enabled"] as const;
+type Key = (typeof KEYS)[number];
+const SENTENCE_LABEL = "What should Hearthguard watch for?";
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -46,9 +50,15 @@ export function CustomEditor({
   onUpload,
   onRemoveSound,
   onDone,
+  onCancel,
   onDirty,
   liveExample,
+  collection,
+  onAddCollection,
 }: {
+  /** P88 Surprise me: the rules collection's rules this home doesn't use yet, and how to add one. */
+  collection?: BuiltinRule[];
+  onAddCollection?: (id: string) => Promise<void>;
   rule: CustomRule | null;
   repo: RulesRepo;
   sources: Source[];
@@ -61,6 +71,8 @@ export function CustomEditor({
   onUpload?: (file: File, name: string) => Promise<string>;
   onRemoveSound?: (id: string) => Promise<void>;
   onDone: () => void;
+  /** P88: Cancel goes through the drawer's unsaved-changes check. Without it, Cancel is onDone. */
+  onCancel?: () => void;
   /** Tells the drawer whether leaving now would lose changes (P43). */
   onDirty?: (dirty: boolean) => void;
   /** P85: what a camera sees now (on-device), for the new-rule box's example. */
@@ -76,7 +88,15 @@ export function CustomEditor({
   const [confirming, setConfirming] = useState(false);
   const [describe, setDescribe] = useState("");
   const [writing, setWriting] = useState(false);
-  const [written, setWritten] = useState<{ ok: true; text: string; notes: string[] } | { ok: false; text: string } | null>(null);
+  // P88: the last good draft stays on screen through a later failure or a new request.
+  const [written, setWritten] = useState<{ text: string; notes: string[]; from: string } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Fields the user changed by hand since the last draft: Generate again keeps them (P88).
+  const touched = useRef(new Set<Key>());
+  const cardHeading = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const surprise = useSurprise(collection ?? []);
   const example = useLiveExample(rule === null && writer ? liveExample : undefined, describe === "");
 
   const cdError = cooldownError(cooldown);
@@ -88,9 +108,17 @@ export function CustomEditor({
   const canSave = valid && !busy && (rule === null || Object.keys(patch).length > 0);
   const dirty = KEYS.some((k) => !same(draft[k], initial[k])) || cooldown !== String(initial.cooldownSec) || describe.trim() !== "";
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useEffect(() => {
+    if (written) cardHeading.current?.focus();
+  }, [written]);
 
-  const set = (p: Partial<CustomRuleInput>) => setD((x) => ({ ...x, ...p }));
-  const setDetect = (detect: string) => set(nameTouched ? { detect } : { detect, name: nameFromDetect(detect) });
+  /** A change the user made by hand: it survives Generate again. */
+  const set = (p: Partial<CustomRuleInput>) => {
+    for (const k of Object.keys(p) as Key[]) touched.current.add(k);
+    setD((x) => ({ ...x, ...p }));
+  };
+  const detectPatch = (detect: string): Partial<CustomRuleInput> => (nameTouched ? { detect } : { detect, name: nameFromDetect(detect) });
+  const setDetect = (detect: string) => set(detectPatch(detect));
   // Camera ids are meaningless for a mic rule (and vice versa): start again from "all".
   const setModality = (modality: Modality) => set(modality === d.modality ? {} : { modality, sources: "all" });
 
@@ -107,51 +135,125 @@ export function CustomEditor({
   };
   const save = () => run(() => (rule ? repo.updateCustomRule(rule.id, patch) : repo.createCustomRule(draft)), "save");
 
+  const sentence = describe.trim();
   const write = async () => {
-    if (!writer || writing || !describe.trim()) return;
+    if (!writer || writing || !sentence) return;
     setWriting(true);
-    setWritten(null);
+    setFailure(null);
+    surprise.clear(); // one card at a time asks for the next step
+    let r: WriteResult;
     try {
-      const r = await writer(describe.trim());
-      if (r.ok) {
-        setD(r.draft);
-        setCooldown(String(r.draft.cooldownSec));
-        setNameTouched(false);
-        setWritten({ ok: true, text: `${DRAFTED[r.source]} Check it, then save.`, notes: r.notes });
-      } else setWritten({ ok: false, text: r.message });
+      r = await writer(sentence);
     } catch (e) {
-      setWritten({ ok: false, text: failMessage(msg(e)) });
-    } finally {
-      setWriting(false);
+      console.warn("rule writer:", msg(e));
+      r = { ok: false, message: UNREACHABLE_MESSAGE, cause: "unreachable" };
     }
+    if (r.ok) {
+      // Read the hand edits at landing time (the user may have changed fields while Gemini drafted).
+      const kept = touched.current;
+      touched.current = new Set();
+      const draftIn = r.draft;
+      setD((x) => {
+        const keep: Partial<CustomRuleInput> = {};
+        for (const k of kept) (keep as Record<string, unknown>)[k] = x[k];
+        return { ...draftIn, ...keep };
+      });
+      if (!kept.has("cooldownSec")) setCooldown(String(draftIn.cooldownSec));
+      setNameTouched(kept.has("name"));
+      setWritten({ text: `${DRAFTED[r.source]} Check it, then save.`, notes: r.notes, from: sentence });
+    } else {
+      setFailure(r.message);
+      // The model wasn't reached, or its reply was unusable: the form takes over, with the sentence in it.
+      if (r.cause !== "cap") {
+        setD((x) => ({ ...x, ...detectPatch(sentence) }));
+        setAdvancedOpen(true);
+      }
+    }
+    setWriting(false);
   };
 
-  // P78 (decision 5): a new rule with a writer starts from one box; Gemini's draft comes back as a rule card
-  // to save or test, and the full form waits, folded, under "Change the details".
+  // P78/P88: a new rule with a writer starts from one box; Gemini's draft comes back as a rule card to save
+  // or test, and the full form waits, folded, under "Advanced".
   const folded = rule === null && !!writer;
-  const card = folded && written?.ok === true;
+  const card = folded && written !== null;
+  const stale = card && written.from !== sentence;
+  const showBottomSave = !folded || advancedOpen;
 
   // Errors only show once the user has typed something, so a blank new form isn't a wall of red.
   const show = (k: keyof typeof errs) => (d.detect !== "" || rule ? errs[k] : undefined);
+  const howChecked =
+    d.modality === "visual" ? (
+      testSlot?.(draft)
+    ) : (
+      <p className="readonly">
+        Sound rules are checked in the cloud when a sound trigger fires. Save the rule and play the sound near a mic to try it.
+      </p>
+    );
 
   return (
     <div className="rule-form">
-      {rule === null && writer && (
+      {folded && (
         <div className="field rule-describe">
-          <label htmlFor="rule-describe">What should Hearthguard watch for?</label>
+          <label htmlFor="rule-describe">{SENTENCE_LABEL}</label>
           <textarea name="describe" autoComplete="off"
             id="rule-describe"
+            ref={box}
             maxLength={MAX_SENTENCE_CHARS}
             placeholder={example}
             value={describe}
             onChange={(e) => setDescribe(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                void write();
+              }
+            }}
           />
           <div className="rule-describe-row">
-            <button type="button" disabled={writing || !describe.trim()} onClick={() => void write()}>
-              {writing ? "Writing…" : "Write it for me"}
+            <button
+              type="button"
+              className={card ? undefined : "primary"}
+              disabled={!sentence && !writing}
+              aria-disabled={writing ? true : undefined}
+              onClick={() => void write()}
+            >
+              {writing ? "Generating…" : card ? "Generate again" : "Generate"}
             </button>
+            {collection && (
+              <button
+                type="button"
+                className="surprise-btn"
+                disabled={collection.length === 0}
+                aria-describedby={collection.length === 0 ? "surprise-none" : undefined}
+                onClick={surprise.next}
+              >
+                <ShuffleIcon /> Surprise me
+              </button>
+            )}
           </div>
-          {written?.ok && (
+          {collection && collection.length === 0 && (
+            <p id="surprise-none" className="field-hint">
+              Every rule in the collection is already in use.
+            </p>
+          )}
+          {surprise.current && onAddCollection && (
+            <SurpriseCard
+              key={surprise.current.id}
+              rule={surprise.current}
+              onAdd={onAddCollection}
+              onOwn={(text) => {
+                setDescribe(text);
+                surprise.clear();
+                box.current?.focus();
+              }}
+            />
+          )}
+          {writing && (
+            <p role="status" className="rule-card drafting">
+              Gemini is drafting your rule…
+            </p>
+          )}
+          {written && !writing && (
             <div role="status" className="field-hint">
               <p>{written.text}</p>
               {written.notes.map((n) => (
@@ -159,10 +261,17 @@ export function CustomEditor({
               ))}
             </div>
           )}
+          {failure && (
+            <p className="field-error" role="alert">
+              {failure}
+            </p>
+          )}
           {card && (
-            <section className="rule-card" aria-labelledby="rule-card-name">
-              <h4 id="rule-card-name">{draft.name}</h4>
-              <p>{`When ${lowerFirst(draft.detect)} · ${describeSources(draft.sources, draft.modality, sources)} → ${describeActions(draft.actions, uploads)}`}</p>
+            <section className={`rule-card${stale ? " stale" : ""}`} aria-labelledby="rule-card-name">
+              <h4 id="rule-card-name" ref={cardHeading} tabIndex={-1}>
+                {draft.name}
+              </h4>
+              <p>{`When ${lowerFirst(draft.detect)} · ${describeSources(draft.sources, draft.modality, sources)} → ${describeActions(draft.actions, uploads, true)}`}</p>
               <p className="rule-card-meta">
                 {draft.modality === "audio" ? (
                   <span className="badge where-badge where-cloud">Cloud (sound)</span>
@@ -171,24 +280,22 @@ export function CustomEditor({
                 )}
                 <span className={`sev sev-${draft.severity}`}>{SEVERITY_LABEL[draft.severity]}</span>
               </p>
-              <div className="rule-form-buttons">
-                <button className="primary" disabled={!canSave} onClick={() => void save()}>
-                  Save rule
-                </button>
-              </div>
+              {stale && <p className="rule-card-stale">Out of date. Generate again to update it.</p>}
+              {!advancedOpen && (
+                <div className="rule-form-buttons">
+                  <button className="primary" disabled={!canSave || stale} onClick={() => void save()}>
+                    Save rule
+                  </button>
+                </div>
+              )}
               {draft.modality === "visual" && testSlot?.(draft)}
             </section>
           )}
-          {written && !written.ok && (
-            <p className="field-error" role="alert">
-              {written.text}
-            </p>
-          )}
         </div>
       )}
-      <Fold folded={folded}>
+      <Fold folded={folded} open={advancedOpen} onOpen={setAdvancedOpen}>
       <div className="field">
-        <label htmlFor="rule-detect">{folded ? "What it looks or listens for" : "What should Hearthguard watch for?"}</label>
+        <label htmlFor="rule-detect">{SENTENCE_LABEL}</label>
         <textarea name="detect" autoComplete="off"
           id="rule-detect"
           maxLength={MAX_DETECT}
@@ -266,7 +373,10 @@ export function CustomEditor({
             min={0}
             value={cooldown}
             aria-invalid={cdError ? true : undefined}
-            onChange={(e) => setCooldown(e.target.value)}
+            onChange={(e) => {
+              touched.current.add("cooldownSec");
+              setCooldown(e.target.value);
+            }}
           />
           {cdError && <p className="field-error">{cdError}</p>}
         </div>
@@ -282,21 +392,20 @@ export function CustomEditor({
           />
           Double-check in the cloud before acting
         </label>
-        <label>
-          <input type="checkbox" role="switch" className="switch" checked={d.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
-          Enabled
-        </label>
+        {/* P88: a new rule saves switched on; the switch is for pausing one that exists. */}
+        {rule && (
+          <label>
+            <input type="checkbox" role="switch" className="switch" checked={d.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+            Enabled
+          </label>
+        )}
       </div>
 
+      {/* P88: in the folded form, the test panel waits until there is a sentence to test. */}
+      {folded && !card && d.detect.trim() !== "" && howChecked}
       </Fold>
 
-      {card ? null : d.modality === "visual" ? (
-        testSlot?.(draft)
-      ) : (
-        <p className="readonly">
-          Sound rules are checked in the cloud when a sound trigger fires. Save the rule and play the sound near a mic to try it.
-        </p>
-      )}
+      {!folded && howChecked}
 
       {error && (
         <p className="field-error" role="alert">
@@ -304,12 +413,12 @@ export function CustomEditor({
         </p>
       )}
       <div className="rule-form-buttons">
-        {!card && (
-        <button className="primary" disabled={!canSave} onClick={() => void save()}>
+        {showBottomSave && (
+        <button className="primary" disabled={!canSave || stale} onClick={() => void save()}>
           Save rule
         </button>
         )}
-        <button disabled={busy} onClick={onDone}>
+        <button disabled={busy} onClick={onCancel ?? onDone}>
           Cancel
         </button>
         <span className="spacer" />
@@ -336,12 +445,12 @@ export function CustomEditor({
 
 const lowerFirst = (t: string) => (t ? t[0].toLowerCase() + t.slice(1) : t);
 
-/** The full form, folded under "Change the details" for a new rule started from the writer. */
-function Fold({ folded, children }: { folded: boolean; children: ReactNode }) {
+/** The full form, folded under "Advanced" for a new rule started from the writer (P88: opens itself on a failure). */
+function Fold({ folded, open, onOpen, children }: { folded: boolean; open: boolean; onOpen: (open: boolean) => void; children: ReactNode }) {
   if (!folded) return <>{children}</>;
   return (
-    <details className="rule-details">
-      <summary>Change the details</summary>
+    <details className="rule-details" open={open} onToggle={(e) => onOpen(e.currentTarget.open)}>
+      <summary>Advanced</summary>
       <div className="rule-form">{children}</div>
     </details>
   );

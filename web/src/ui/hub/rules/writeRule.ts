@@ -19,7 +19,13 @@ import {
 } from "../../../rules/model";
 import { nameFromDetect } from "./draft";
 
-export type WriteResult = { ok: true; draft: CustomRuleInput; notes: string[]; source: AnswerSource } | { ok: false; message: string };
+/** Why a draft failed (P88): an unreachable model is not the owner's wording, and the form takes over. */
+export type WriteFailCause = "unreachable" | "unparsed" | "cap";
+export type WriteResult =
+  | { ok: true; draft: CustomRuleInput; notes: string[]; source: AnswerSource }
+  | { ok: false; message: string; cause: WriteFailCause };
+
+export const UNREACHABLE_MESSAGE = "Gemini couldn't be reached. Your sentence is in Advanced below: pick where and what happens, then save.";
 type Parsed = { ok: true; draft: CustomRuleInput; notes: string[] } | { ok: false; reason: string };
 
 const DEFAULT_COOLDOWN = 30;
@@ -184,12 +190,12 @@ export async function writeRule(assistant: TextAssistant, sentence: string, sour
       kind: "ruleWriter",
     });
     const parsed = parseRuleDraft(answer.text, sources, sentence);
-    if (!parsed.ok) return { ok: false, message: failMessage(parsed.reason) };
+    if (!parsed.ok) return { ok: false, message: failMessage(parsed.reason), cause: "unparsed" };
     return { ...parsed, source: answer.source };
   } catch (e) {
-    if (e instanceof CapReachedError) return { ok: false, message: e.message };
+    if (e instanceof CapReachedError) return { ok: false, message: e.message, cause: "cap" };
     // SDK errors ("kErrorUnknown", App Check 403s) mean nothing to the owner; keep them for debugging.
     console.warn("rule writer:", msg(e));
-    return { ok: false, message: failMessage("the AI didn't answer") };
+    return { ok: false, message: UNREACHABLE_MESSAGE, cause: "unreachable" };
   }
 }

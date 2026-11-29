@@ -18,6 +18,13 @@ describe("describeSources", () => {
 });
 
 describe("describeActions", () => {
+  it("long form spells actions out for the rule card (P88)", () => {
+    expect(describeActions([{ type: "push" }, { type: "siren" }], [], true)).toBe("Push to phones, Siren on the hub");
+    expect(describeActions([{ type: "escalate" }], [], true)).toBe("Escalate to backup contacts");
+    expect(describeActions([{ type: "sound", sound: "bark", on: "detecting" }], [], true)).toBe("Play bark on the device that saw it");
+    expect(describeActions([{ type: "speak", text: "Off!", on: "hub" }], [], true)).toBe("Say “Off!” on the hub");
+    expect(describeActions([], [], true)).toBe("no actions");
+  });
   it("joins action names", () => {
     expect(describeActions([{ type: "push" }, { type: "siren" }, { type: "escalate" }], [])).toBe("push · siren · escalate");
   });

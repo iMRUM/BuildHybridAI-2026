@@ -152,7 +152,7 @@ short label for grouping.
 | P83 | [Hub as a conversation (variant D)](items/P83-hub-as-a-conversation-variant-d.md) | todo |  | web/src/ui/hub, web/src/ui/shell, web/src/styles.css | D |
 | P85 | [Live example in the rule box](items/P85-live-example-in-the-rule-box.md) | done |  | web/src/ui/hub/rules, web/src/inference/router | D |
 | P86 | [Stream URLs play for every user (hosted relay)](items/P86-stream-urls-play-for-every-user-hosted.md) | done |  | web/src/sources, tools/go2rtc, hosted:firebase | D |
-| P88 | [Critique and redesign of the new-rule flow (Impeccable)](items/P88-critique-and-redesign-of-the-new-rule-fl.md) | todo |  | web/src/ui/hub/rules | D |
+| P88 | [Critique and redesign of the new-rule flow (Impeccable)](items/P88-critique-and-redesign-of-the-new-rule-fl.md) | done |  | web/src/ui/hub/rules | D |
 | P89 | [Logo goes to this device's home screen](items/P89-logo-goes-to-this-device-s-home-screen.md) | todo |  | web/src/ui/shell, web/src/modes.ts | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78, P83 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |

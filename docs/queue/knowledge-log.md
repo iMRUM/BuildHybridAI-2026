@@ -1145,3 +1145,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:** nothing. The old rtsplink `live/people` token has expired; `live/traffic` worked on 2026-11-29.
 - **New work:** the Add-camera panel's "Relay settings" text still says the relay runs "on this laptop" (`web/src/ui/hub/AddSourcePanel.tsx`, P83's area); deferred minors in P86's Log (hub `::ffff:` IPv6 check, preview-channel origins, egress list tidy).
 - **For P19/P38:** a network camera can be shown in the hosted demo by pasting a public RTSP URL.
+
+## 2026-11-29: P88 New-rule flow critique and redesign (done)
+
+- **What changed:** the "+ New rule" flow was critiqued with Impeccable (21/40, `docs/design/p88/critique.md`) and redesigned. It opens on Custom with the box focused; **Generate** is the one primary action before a draft; **Surprise me** shows an unused rules-collection rule as a card to add (never a custom copy, never a rule in use); the form lives under **Advanced** and opens itself with the sentence when Gemini can't be reached. Cards go "Out of date" when the box changes; Cancel asks before discarding; "Added <name>." after adding.
+- **Verified:** `npm test` 2201 passed; build ok; checked locally and on hosted `hearthguard-2026` (hosting deployed from the P88 branch at `02ad57f`, so P83's hub redesign is not in that build).
+- **Blockers:** none.
+- **Owner owes:** redeploy hosting from master after P88 (and P83) merge; `f84cbc8` (Generate clears the Surprise card) is not live yet.
+- **Deferred minors (final review):** a failure after a card rewrites the card's "When …" with the new sentence; Add on the Surprise card discards a typed sentence without asking; Generate can lose focus if the box is cleared while drafting; a Surprise card keeps an old Add error when the same single rule is shown again.
+- **For P19:** Rules → + New rule: type or press Surprise me, then Generate (Ctrl+Enter works); the draft card shows where it runs and what happens.

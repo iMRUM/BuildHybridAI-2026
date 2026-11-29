@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CustomRule, CustomRuleInput, Source } from "../../../rules/model";
 import { CustomEditor } from "./CustomEditor";
 import type { RulesRepo } from "./rulesRepoPort";
-import type { WriteResult } from "./writeRule";
+import { UNREACHABLE_MESSAGE, type WriteResult } from "./writeRule";
 
 const cam: Source = { id: "s1", name: "Kitchen cam", room: "Kitchen", kind: "local", modalities: ["video"] };
 const mic: Source = { id: "s2", name: "Nursery mic", room: "Nursery", kind: "local", modalities: ["audio"] };
@@ -144,30 +144,36 @@ describe("CustomEditor: Describe it", () => {
     enabled: true,
     ...over,
   });
-  function setupW(writer: (s: string) => Promise<WriteResult>, rule: CustomRule | null = null, r = repo()) {
-    render(<CustomEditor rule={rule} repo={r} sources={[cam, mic, living]} uploads={[]} writer={writer} onDone={vi.fn()} />);
+  const ok = (over: Partial<CustomRuleInput> = {}) => ({ ok: true as const, draft: draft(over), notes: [], source: "device" as const });
+  function setupW(
+    writer: (s: string) => Promise<WriteResult>,
+    rule: CustomRule | null = null,
+    r = repo(),
+    extra: { onCancel?: () => void; testSlot?: () => React.ReactNode } = {},
+  ) {
+    render(<CustomEditor rule={rule} repo={r} sources={[cam, mic, living]} uploads={[]} writer={writer} onDone={vi.fn()} {...extra} />);
     return r;
   }
-  // P78: with a writer, a new rule starts from one box; the form's own sentence field sits under "Change the details".
-  const describeBox = () => screen.getByLabelText("What should Hearthguard watch for?");
-  const sentenceW = () => screen.getByLabelText("What it looks or listens for");
-  const writeBtn = () => screen.getByRole("button", { name: /Write it for me|Writing…/ });
+  // P88: the box and Advanced's sentence field share one label; the box is #rule-describe.
+  const describeBox = () => document.getElementById("rule-describe") as HTMLTextAreaElement;
+  const sentenceW = () => document.getElementById("rule-detect") as HTMLTextAreaElement;
+  const genBtn = () => screen.getByRole("button", { name: /^(Generate|Generating…|Generate again)$/ });
+  const advanced = () => screen.getByText("Advanced").closest("details")!;
+  const type = (text: string) => fireEvent.change(describeBox(), { target: { value: text } });
 
-  it("Write it for me fills the form from a visual draft, and Save creates it", async () => {
-    const writer = vi.fn(async () => ({ ok: true as const, draft: draft(), notes: [], source: "device" as const }));
+  it("Generate fills the form from a visual draft, and the card's Save creates it", async () => {
+    const writer = vi.fn(async () => ok());
     const r = setupW(writer);
-    fireEvent.change(describeBox(), { target: { value: "tell me if the dog gets on the sofa" } });
-    fireEvent.click(writeBtn());
+    type("tell me if the dog gets on the sofa");
+    fireEvent.click(genBtn());
     await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the sofa"));
     expect(writer).toHaveBeenCalledWith("tell me if the dog gets on the sofa");
     const card = screen.getByRole("region", { name: "A dog on the sofa" });
-    expect(card).toHaveTextContent(/^A dog on the sofa/);
-    expect(card).toHaveTextContent("When a dog on the sofa · Sofa cam → push");
+    expect(card).toHaveTextContent("When a dog on the sofa · Sofa cam → Push to phones");
     expect(card).toHaveTextContent("On this laptop");
     expect(card).toHaveTextContent("Info");
     expect(screen.getByLabelText(/Look/)).toBeChecked();
     expect(screen.getByLabelText(/Sofa cam/)).toBeChecked();
-    expect(screen.getByLabelText("Push to phones")).toBeChecked();
     expect(screen.getByRole("status")).toHaveTextContent("Drafted on this laptop. Check it, then save.");
     fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
     await waitFor(() => expect(r.createCustomRule).toHaveBeenCalledWith(draft()));
@@ -175,78 +181,232 @@ describe("CustomEditor: Describe it", () => {
 
   it("an audio draft selects Listen and shows notes and the cloud label", async () => {
     const writer = vi.fn(async () => ({
-      ok: true as const,
-      draft: draft({ name: "A dog barking", detect: "A dog barking", modality: "audio", sources: "all" }),
+      ...ok({ name: "A dog barking", detect: "A dog barking", modality: "audio", sources: "all" }),
       notes: ['No mic in "Garage", so it listens to all mics.'],
       source: "cloud" as const,
     }));
     setupW(writer);
-    fireEvent.change(describeBox(), { target: { value: "if the dog barks" } });
-    fireEvent.click(writeBtn());
+    type("if the dog barks");
+    fireEvent.click(genBtn());
     await waitFor(() => expect(screen.getByLabelText(/Listen/)).toBeChecked());
     expect(screen.getByRole("status")).toHaveTextContent("Drafted in the cloud");
     expect(screen.getByRole("status")).toHaveTextContent('No mic in "Garage"');
   });
 
-  it("a failed draft shows the message and leaves the form alone", async () => {
+  it("before a draft: Generate is the primary action; no Save and no test panel until Advanced opens (P88)", async () => {
+    setupW(vi.fn(), null, repo(), { testSlot: () => <p>TEST SLOT</p> });
+    expect(genBtn()).toHaveClass("primary");
+    expect(screen.queryByRole("button", { name: "Save rule" })).toBeNull();
+    expect(screen.queryByText("TEST SLOT")).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Advanced"));
+    expect(advanced().open).toBe(true);
+    expect(await screen.findByRole("button", { name: "Save rule" })).toBeInTheDocument();
+    expect(screen.queryByText("TEST SLOT")).toBeNull();
+    fireEvent.change(sentenceW(), { target: { value: "A dog on the sofa" } });
+    expect(screen.getByText("TEST SLOT")).toBeInTheDocument();
+  });
+
+  it("after a card, the button reads Generate again and is secondary", async () => {
+    setupW(vi.fn(async () => ok()));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    expect(genBtn()).toHaveTextContent("Generate again");
+    expect(genBtn()).not.toHaveClass("primary");
+  });
+
+  it("the card heading takes focus when the draft arrives", async () => {
+    setupW(vi.fn(async () => ok()));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    const card = await screen.findByRole("region", { name: "A dog on the sofa" });
+    expect(card.querySelector("h4")).toHaveFocus();
+  });
+
+  it("a failed parse keeps today's wording, carries the sentence into an open Advanced", async () => {
     const message = "Couldn't turn that into a rule: the reply wasn't valid JSON. Try rephrasing, or fill in the form yourself.";
-    setupW(vi.fn(async () => ({ ok: false as const, message })));
-    fireEvent.change(describeBox(), { target: { value: "blah" } });
-    fireEvent.click(writeBtn());
+    setupW(vi.fn(async () => ({ ok: false as const, message, cause: "unparsed" as const })));
+    type("blah blah");
+    fireEvent.click(genBtn());
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
+    expect(advanced().open).toBe(true);
+    expect(sentenceW()).toHaveValue("blah blah");
+    expect(screen.getByLabelText("Name")).toHaveValue("Blah blah");
+    expect(genBtn()).toBeEnabled();
+  });
+
+  it("an unreachable model says so and opens Advanced with the sentence (P88)", async () => {
+    setupW(vi.fn(async () => ({ ok: false as const, message: UNREACHABLE_MESSAGE, cause: "unreachable" as const })));
+    type("tell me if the dog gets on the sofa");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(UNREACHABLE_MESSAGE));
+    expect(advanced().open).toBe(true);
+    expect(sentenceW()).toHaveValue("tell me if the dog gets on the sofa");
+  });
+
+  it("the cloud limit only shows its message", async () => {
+    setupW(vi.fn(async () => ({ ok: false as const, message: "Cloud AI is paused by the owner.", cause: "cap" as const })));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Cloud AI is paused by the owner."));
+    expect(advanced().open).toBe(false);
     expect(sentenceW()).toHaveValue("");
-    expect(screen.queryByRole("button", { name: "Save rule" })).toBeInTheDocument();
-    expect(writeBtn()).toBeEnabled();
   });
 
-  it("a writer that throws shows an alert and re-enables the button", async () => {
+  it("a writer that throws is treated as unreachable and re-enables the button", async () => {
     setupW(vi.fn(async () => Promise.reject(new Error("offline"))));
-    fireEvent.change(describeBox(), { target: { value: "blah" } });
-    fireEvent.click(writeBtn());
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Couldn't turn that into a rule: offline"));
-    expect(writeBtn()).toBeEnabled();
+    type("blah");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(UNREACHABLE_MESSAGE));
+    expect(genBtn()).toBeEnabled();
   });
 
-  it("the button is disabled when blank and while writing", async () => {
+  it("a failure after a card keeps the card", async () => {
+    const writer = vi.fn<(s: string) => Promise<WriteResult>>(async () => ok());
+    setupW(writer);
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    writer.mockResolvedValueOnce({ ok: false, message: UNREACHABLE_MESSAGE, cause: "unreachable" });
+    type("dog on the bed");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(UNREACHABLE_MESSAGE));
+    expect(screen.getByRole("region", { name: /A dog on the sofa|Dog on the bed/ })).toBeInTheDocument();
+    expect(sentenceW()).toHaveValue("dog on the bed");
+  });
+
+  it("busy: aria-disabled keeps focus, a drafting card shows, a second click does nothing (P88)", async () => {
     let done!: (r: WriteResult) => void;
     const writer = vi.fn(() => new Promise<WriteResult>((res) => (done = res)));
     setupW(writer);
-    expect(writeBtn()).toBeDisabled();
-    fireEvent.change(describeBox(), { target: { value: "   " } });
-    expect(writeBtn()).toBeDisabled();
-    fireEvent.change(describeBox(), { target: { value: "dog on sofa" } });
-    fireEvent.click(writeBtn());
-    expect(writeBtn()).toBeDisabled();
-    expect(writeBtn()).toHaveTextContent("Writing…");
-    fireEvent.click(writeBtn());
+    expect(genBtn()).toBeDisabled();
+    type("   ");
+    expect(genBtn()).toBeDisabled();
+    type("dog on sofa");
+    genBtn().focus();
+    fireEvent.click(genBtn());
+    expect(genBtn()).toHaveTextContent("Generating…");
+    expect(genBtn()).toHaveAttribute("aria-disabled", "true");
+    expect(genBtn()).not.toBeDisabled();
+    expect(genBtn()).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent("Gemini is drafting your rule…");
+    fireEvent.click(genBtn());
     expect(writer).toHaveBeenCalledTimes(1);
-    await act(async () => done({ ok: true, draft: draft(), notes: [], source: "unknown" }));
-    expect(writeBtn()).toBeEnabled();
+    await act(async () => done(ok()));
+    expect(screen.queryByText("Gemini is drafting your rule…")).toBeNull();
+  });
+
+  it("Ctrl+Enter or Cmd+Enter in the box runs Generate", () => {
+    const writer = vi.fn(async () => ok());
+    setupW(writer);
+    type("dog on sofa");
+    fireEvent.keyDown(describeBox(), { key: "Enter", ctrlKey: true });
+    expect(writer).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(describeBox(), { key: "Enter" });
+    expect(writer).toHaveBeenCalledTimes(1);
+  });
+
+  it("editing the box after a card marks the card out of date and disables its Save", async () => {
+    setupW(vi.fn(async () => ok()));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    const card = await screen.findByRole("region", { name: "A dog on the sofa" });
+    type("dog on the bed");
+    expect(card).toHaveTextContent("Out of date. Generate again to update it.");
+    expect(screen.getByRole("button", { name: "Save rule" })).toBeDisabled();
+  });
+
+  it("Generate again keeps the fields changed by hand in Advanced", async () => {
+    const writer = vi.fn<(s: string) => Promise<WriteResult>>(async () => ok());
+    setupW(writer);
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    fireEvent.click(screen.getByText("Advanced"));
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "critical" } });
+    writer.mockResolvedValueOnce(ok({ name: "A dog on the bed", detect: "A dog on the bed" }));
+    type("dog on the bed");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the bed"));
+    expect(screen.getByLabelText("Severity")).toHaveValue("critical");
+  });
+
+  it("with Advanced open there is one Save, at the bottom", async () => {
+    setupW(vi.fn(async () => ok()));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    expect(screen.getAllByRole("button", { name: "Save rule" })).toHaveLength(1);
+    fireEvent.click(screen.getByText("Advanced"));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "A dog on the sofa" })).not.toContainElement(screen.getByRole("button", { name: "Save rule" })),
+    );
+    expect(screen.getAllByRole("button", { name: "Save rule" })).toHaveLength(1);
+  });
+
+  it("a field changed while Gemini drafts is kept when the draft lands (review I1)", async () => {
+    let done!: (r: WriteResult) => void;
+    setupW(vi.fn(() => new Promise<WriteResult>((res) => (done = res))));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "critical" } });
+    await act(async () => done(ok()));
+    expect(sentenceW()).toHaveValue("A dog on the sofa");
+    expect(screen.getByLabelText("Severity")).toHaveValue("critical");
+  });
+
+  it("with Advanced open, a stale card's bottom Save is disabled too (review I2)", async () => {
+    setupW(vi.fn(async () => ok()));
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    fireEvent.click(screen.getByText("Advanced"));
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "A dog on the sofa" })).not.toContainElement(screen.getByRole("button", { name: "Save rule" })),
+    );
+    expect(screen.getByRole("button", { name: "Save rule" })).toBeEnabled();
+    type("dog on the bed");
+    expect(screen.getByRole("button", { name: "Save rule" })).toBeDisabled();
+  });
+
+  it("a new rule has no Enabled switch; editing one does", () => {
+    setupW(vi.fn());
+    expect(screen.queryByRole("switch", { name: "Enabled" })).toBeNull();
+    cleanup();
+    setupW(vi.fn(), cat);
+    expect(screen.getByRole("switch", { name: "Enabled" })).toBeInTheDocument();
+  });
+
+  it("Cancel calls onCancel when given", () => {
+    const onCancel = vi.fn();
+    setupW(vi.fn(), null, repo(), { onCancel });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalled();
   });
 
   it("no writer box when editing a rule or without a writer; the form is open", () => {
     setupW(vi.fn(), cat);
-    expect(screen.queryByRole("button", { name: "Write it for me" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Change the details")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Generate" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Advanced")).not.toBeInTheDocument();
     expect(sentence()).toHaveValue(cat.detect);
     cleanup();
     setup(null);
-    expect(screen.queryByRole("button", { name: "Write it for me" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Generate" })).not.toBeInTheDocument();
   });
 
-  it("a new rule starts from one box; the full form waits under Change the details (P78)", () => {
+  it("a new rule starts from one box; the full form waits under Advanced, with the same sentence label", () => {
     setupW(vi.fn());
-    expect(screen.getAllByRole("textbox", { name: "What should Hearthguard watch for?" })).toHaveLength(1);
-    expect(screen.queryByLabelText("Describe it in your own words")).not.toBeInTheDocument();
-    const details = screen.getByText("Change the details").closest("details")!;
-    expect(details.open).toBe(false);
-    expect(details).toContainElement(sentenceW());
+    expect(advanced().open).toBe(false);
+    expect(advanced()).toContainElement(sentenceW());
+    expect(screen.getAllByLabelText("What should Hearthguard watch for?")).toHaveLength(2);
+    expect(screen.queryByText("Change the details")).toBeNull();
   });
 });
 
 describe("CustomEditor: live example (P85)", () => {
-  const writer = vi.fn(async (): Promise<WriteResult> => ({ ok: false, message: "no" }));
-  const box = () => screen.getByLabelText("What should Hearthguard watch for?");
+  const writer = vi.fn(async (): Promise<WriteResult> => ({ ok: false, message: "no", cause: "unparsed" }));
+  const box = () => document.getElementById("rule-describe") as HTMLTextAreaElement;
   const live = () => vi.fn(async () => ({ sourceName: "Kitchen cam", scene: "A mug on the kitchen counter" }));
 
   it("shows what a camera sees, and stops asking once the user types", async () => {

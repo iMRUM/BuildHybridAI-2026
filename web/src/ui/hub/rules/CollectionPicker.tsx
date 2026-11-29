@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { BuiltinRule } from "../../../rules/model";
 import { SEVERITY_LABEL } from "./severity";
+import { collectionSummary } from "./collectionSummary";
 
 export function CollectionPicker({ rules, onAdd }: { rules: BuiltinRule[]; onAdd: (id: string) => Promise<void> }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -24,9 +25,12 @@ export function CollectionPicker({ rules, onAdd }: { rules: BuiltinRule[]; onAdd
       <ul className="rule-list collection" aria-label="Rules collection">
         {rules.map((r) => (
           <li key={r.id} className={`rule-row collection-row sev-${r.severity}`}>
-            <div className="rule-name">
-              <span>{r.name}</span>
-              <span className="sev">{SEVERITY_LABEL[r.severity]}</span>
+            <div className="collection-text">
+              <div className="rule-name">
+                <span>{r.name}</span>
+                <span className="sev">{SEVERITY_LABEL[r.severity]}</span>
+              </div>
+              <p className="rule-meta">{collectionSummary(r.id)}</p>
             </div>
             <button className="compact" aria-label={`Add ${r.name}`} disabled={busy !== null} onClick={() => void add(r)}>
               {busy === r.id ? "Adding…" : "Add"}

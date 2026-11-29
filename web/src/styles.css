@@ -238,6 +238,8 @@ a.card:hover { border-color: var(--accent-line); }
 .banner.warn { border-color: var(--warn); background: var(--warn-bg); }
 .banner.error { border-color: var(--crit-line); background: var(--error-bg); color: var(--crit-text); }
 .banner button { color: var(--fg); }
+/* P88: a primary button in a banner ("Keep editing") keeps its own ink; the rule above made it cream on amber. */
+.banner button.primary { color: var(--accent-fg); }
 .pill {
   display: inline-flex; gap: 0.35rem; align-items: center; padding: 0.2rem 0.6rem; border-radius: var(--r-pill);
   border: 1px solid var(--line); font-size: 0.9rem; white-space: nowrap;

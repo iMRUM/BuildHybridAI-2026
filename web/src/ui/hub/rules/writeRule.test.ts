@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { TextAssistant } from "../../../inference/text";
 import { CapReachedError } from "../../../inference/router/cap";
 import type { Source } from "../../../rules/model";
-import { failMessage, parseRuleDraft, writeRule } from "./writeRule";
+import { failMessage, parseRuleDraft, UNREACHABLE_MESSAGE, writeRule } from "./writeRule";
 
 const living: Source = { id: "cam1", name: "Sofa cam", room: "Living room", kind: "local", modalities: ["video"] };
 const kitchenMic: Source = { id: "mic1", name: "Kitchen mic", room: "Kitchen", kind: "local", modalities: ["audio"] };
@@ -239,14 +239,19 @@ describe("writeRule", () => {
     expect(opts.json.cloud).toBeTruthy();
   });
 
-  it("a failed call becomes a plain failure message, raw error to the console", async () => {
+  it("the unreachable message points at Advanced, not at the wording (P88)", () => {
+    expect(UNREACHABLE_MESSAGE).toBe("Gemini couldn't be reached. Your sentence is in Advanced below: pick where and what happens, then save.");
+  });
+
+  it("a failed call becomes the unreachable message, raw error to the console", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const ask = vi.fn(async () => {
       throw new Error("An unknown error occurred: kErrorUnknown");
     });
     await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
       ok: false,
-      message: failMessage("the AI didn't answer"),
+      message: UNREACHABLE_MESSAGE,
+      cause: "unreachable",
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
@@ -265,6 +270,7 @@ describe("writeRule", () => {
     await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
       ok: false,
       message: "Daily cloud limit reached on this laptop. It resets at midnight.",
+      cause: "cap",
     });
   });
 
@@ -275,6 +281,7 @@ describe("writeRule", () => {
     await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
       ok: false,
       message: "Cloud AI is paused by the owner.",
+      cause: "cap",
     });
   });
 
@@ -283,6 +290,7 @@ describe("writeRule", () => {
     await expect(writeRule({ ask } as TextAssistant, "x", sources)).resolves.toEqual({
       ok: false,
       message: failMessage("the reply wasn't valid JSON"),
+      cause: "unparsed",
     });
   });
 });
