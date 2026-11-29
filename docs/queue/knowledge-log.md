@@ -1237,3 +1237,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Deploy order: `firestore:rules` before or with hosting (the seed survives old rules by dropping the label, but labels only stick once the rules are deployed).
 - **Next / new work:** the verdict line still says "Nothing to report" while a vision rule cools (the badge holds the match; the verdict line does not, a vision analogue of P57). No keyboard path focuses the alarm answers when an alarm arrives (critique persona). At 390 px the hub header crowds and the page scrolls sideways (shell). Deferred minors are in P91's Log. For P19/P38: the cards now read "Ready" with chips, and alarms lead the grid.
 - **Owner owes:** whether to queue the three follow-ups above.
+
+## 2026-11-29: P90 Dark mode and Light mode, app-wide (done)
+
+- **What changed:** each device picks System, Light or Dark from the header menu's Theme group; the choice is saved (`hearthguard.theme`) and applied before the first paint on every route. Until someone picks, every screen follows the system setting, the hub included (owner, 2026-11-29); "the hub is always dark" and the P78 always-dark list are retired. Dark mode is unchanged (pinned by `tokens.test.ts`). Light mode keeps the P40 light tokens, with the painting fades, accent lines and the radio dot fixed through an Impeccable pass. Every dark contrast pair has a light twin (103 pass).
+- **Facts to keep true:** System means no `data-theme` on `<html>` (the CSS media query follows the OS); Light and Dark set it. `index.html`'s head script mirrors `theme.ts`'s key. The live camera is dark in every theme and re-applies the saved choice on Stop. Things on footage stay dark (tiles, boxes, labels, demo select circles); QR codes stay white. Anything that fades into the page mixes from `var(--bg)`; lines and rings use `--accent-line`, never `--accent` (1.94:1 on parchment).
+- **Blockers:** none. Hosted check of both themes waits for landing on master and deploying hosting.
+- **Next / new work:** none required. Deferred minors are in P90's Log. For P19/P38: a judge on a light-OS laptop now sees Light mode first, hub included.
+- **Owner owes:** nothing.
