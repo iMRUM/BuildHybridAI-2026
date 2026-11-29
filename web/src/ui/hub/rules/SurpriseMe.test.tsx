@@ -5,6 +5,7 @@ import type { BuiltinRule, Source } from "../../../rules/model";
 import { CustomEditor } from "./CustomEditor";
 import type { RulesRepo } from "./rulesRepoPort";
 import { useSurprise } from "./SurpriseMe";
+import type { WriteResult } from "./writeRule";
 
 const cam: Source = { id: "s1", name: "Kitchen cam", room: "Kitchen", kind: "local", modalities: ["video"] };
 const rule = (id: string) => ({ ...BUILTINS.find((b) => b.id === id)!, enabled: false }) as BuiltinRule;
@@ -110,7 +111,7 @@ describe("Surprise me in the rule box (P88)", () => {
         repo={repo()}
         sources={[cam]}
         uploads={[]}
-        writer={vi.fn(() => new Promise(() => {}))}
+        writer={vi.fn(() => new Promise<WriteResult>(() => {}))}
         collection={[rule("stove-left-on")]}
         onAddCollection={vi.fn(async () => {})}
         onDone={vi.fn()}
