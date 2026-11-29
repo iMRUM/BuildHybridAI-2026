@@ -21,8 +21,21 @@ export function describeSources(sel: SourceSelector, modality: Modality, sources
 }
 
 /** "push · siren · sound: bark on hub". */
-export function describeActions(actions: Action[], uploads: SoundDoc[]): string {
+const ACTION_LONG = { push: "Push to phones", siren: "Siren on the hub", escalate: "Escalate to backup contacts" } as const;
+
+/** `long` (P88): the rule card spells actions out ("Push to phones, Siren on the hub"); rows keep the short form. */
+export function describeActions(actions: Action[], uploads: SoundDoc[], long = false): string {
   if (actions.length === 0) return "no actions";
+  if (long)
+    return actions
+      .map((a) =>
+        a.type === "sound"
+          ? `Play ${soundName(a.sound, uploads)} on ${TARGET_LONG[a.on]}`
+          : a.type === "speak"
+            ? `Say “${a.text}” on ${TARGET_LONG[a.on]}`
+            : ACTION_LONG[a.type],
+      )
+      .join(", ");
   return actions
     .map((a) =>
       a.type === "sound"
