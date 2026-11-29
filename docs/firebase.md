@@ -37,7 +37,7 @@ const firebaseConfig = {
 | Service | State | Where configured |
 |---|---|---|
 | Firebase AI Logic | Gemini Developer API enabled; model `gemini-3.8-flash` | `remoteconfig.template.json` param `cloud_model_name` |
-| App Check | reCAPTCHA Enterprise; **enforced for AI Logic** (basic + replay) and **Cloud Firestore** (P03). Storage and Auth unenforced | Console |
+| App Check | reCAPTCHA Enterprise; **enforced for AI Logic** (basic; replay **monitoring only** since 2026-11-29, P87) and **Cloud Firestore** (P03). Storage and Auth unenforced | Console |
 | Auth | Google (console) and Anonymous (`firebase.json`) enabled | `firebase.json` `auth` |
 | Firestore | `(default)`, `us-central1`, deny-all rules | `firestore.rules` |
 | Storage | default bucket `hearthguard-2026.firebasestorage.app`, `us-central1`, deny-all rules | `storage.rules` |
@@ -109,7 +109,8 @@ Measured and set with the owner's approval; details and read-backs in `docs/evid
 
 - Registered debug token: page output `OK: ready` (`gemini-3.8-flash`, App Check enforced).
 - Unregistered dummy token (all zeros, UUID-shaped): `APP CHECK FAILED: ... AppCheck: Fetch server returned an HTTP error status. HTTP status: 403.`
-- Console App Check → APIs: Firebase AI Logic "Basic - Enforced", "Replay - Enforced", 100% verified requests.
+- Console App Check → APIs: Firebase AI Logic "Basic - Enforced", "Replay - Monitoring only" (was "Enforced" until 2026-11-29), 100% verified requests.
+- Why replay is not enforced (P87, owner 2026-11-29): replay enforcement needs a limited-use token per request, i.e. a reCAPTCHA Enterprise exchange per AI call. On a busy hub a burst of exchanges got a 403, and the App Check SDK then refused every call from the page for 24 h (`appCheck/throttled`), so every cloud double-check failed open. The app now uses the standard App Check token through `web/src/firebase/ai.ts` (`appAI`). Sending standard tokens while replay is enforced fails with `401 Firebase App Check token is invalid`, so change the console setting before deploying code that drops limited-use tokens.
 - `emulators:exec --only firestore,auth "echo EMULATORS_OK"` printed `EMULATORS_OK`.
 - https://hearthguard-2026.web.app returned HTTP 200.
 

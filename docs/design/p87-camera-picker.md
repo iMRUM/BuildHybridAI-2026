@@ -36,3 +36,10 @@ Kept, with reasons:
 - **All cards play,** not only the selected ones (the critique's P2). The owner asked for running cards, and Chrome pauses off-screen muted videos, as B measured.
 - **The default stays the four home cameras.** The owner approved it. The critique suggests adding one contrast pair; that is an owner question.
 - **Not changed:** the burned-in "CAM 01 · SHORELINE" text in one waves clip (it is in the source clip), the 14 Tab stops before the bar, and the "Science & outdoors" name.
+
+## Change after the hosted check (2026-11-29)
+
+- **The "Creek, calm day" card is dropped,** so the picker has 13 cards and one contrast pair (waves).
+- **Why:** through the app's real cloud check, the flood rule confirmed calm creek clips on and off. `n2-2` was confirmed first, and after it was removed, `n2-7` was confirmed on one run and said no on another. A calm card that alerts is the spec's top anti-goal.
+- **Existing households:** a household that still has the camera loses it on its next apply (`RETIRED_DEMO_IDS`).
+- Evidence: `docs/evidence/p87/recheck.md`, `docs/evidence/p87/hosted.md`.

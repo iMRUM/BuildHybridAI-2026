@@ -1,7 +1,8 @@
 // The device and cloud side of the voice check-in (P34): the browser speaks and records, and the
 // reply goes once to cloud Gemini through Firebase AI Logic (generateContent, which carries App Check).
 // Not the Live API: its web WebSocket sends no App Check token (firebase-js-sdk #10018).
-import { getAI, GoogleAIBackend, Schema } from "firebase/ai";
+import { Schema } from "firebase/ai";
+import { appAI } from "../firebase/ai";
 import { app } from "../firebase/app";
 import { DEFAULT_MODEL, loadCloudConfig } from "../inference/cloud/config";
 import { firebaseModelCall, type ModelCall } from "../inference/cloud/verifier";
@@ -144,7 +145,7 @@ export type CheckinIOOpts = { liveAudio?: () => MediaStreamTrack | null };
 
 /** The real device and model, on the hub or a phone node. */
 export function firebaseCheckinIO(opts: CheckinIOOpts = {}): CheckinIO {
-  const call = firebaseModelCall(getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true }), { kind: "checkin" });
+  const call = firebaseModelCall(appAI(app), { kind: "checkin" });
   // P50: the daily cloud cap and kill switch apply here too (phone nodes load them themselves).
   void loadCloudConfig(app);
   const caps = new CloudCaps(browserKV());

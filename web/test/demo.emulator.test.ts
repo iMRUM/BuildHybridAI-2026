@@ -78,16 +78,16 @@ describe("seedDemo (emulators, real rules)", () => {
   it("P87: adds a contrast pair with one shared rule, then removes one camera and the other camera keeps the rule", async () => {
     const { user } = await signInAnonymously(auth);
     await ensureHousehold(db, user);
-    await applyDemoSelection(db, user.uid, ["demo-creek", "demo-creek-calm", "demo-chainsaw"]);
-    expect(await currentDemoSelection(db, user.uid)).toEqual(["demo-chainsaw", "demo-creek", "demo-creek-calm"]);
-    let creek = (await listRules(db, user.uid)).find((r) => r.id === "demo-creek");
-    expect(creek).toMatchObject({ kind: "custom", sources: ["demo-creek", "demo-creek-calm"], confirmInCloud: true });
+    await applyDemoSelection(db, user.uid, ["demo-waves", "demo-waves-calm", "demo-chainsaw"]);
+    expect(await currentDemoSelection(db, user.uid)).toEqual(["demo-chainsaw", "demo-waves", "demo-waves-calm"]);
+    let waves = (await listRules(db, user.uid)).find((r) => r.id === "demo-waves");
+    expect(waves).toMatchObject({ kind: "custom", sources: ["demo-waves", "demo-waves-calm"], confirmInCloud: true });
 
-    await applyDemoSelection(db, user.uid, ["demo-creek", "demo-living"]);
-    expect((await listSources(db, user.uid)).map((s) => s.id).sort()).toEqual(["demo-creek", "demo-living"]);
+    await applyDemoSelection(db, user.uid, ["demo-waves", "demo-living"]);
+    expect((await listSources(db, user.uid)).map((s) => s.id).sort()).toEqual(["demo-living", "demo-waves"]);
     const rules = await listRules(db, user.uid);
-    creek = rules.find((r) => r.id === "demo-creek");
-    expect(creek).toMatchObject({ sources: ["demo-creek"] });
+    waves = rules.find((r) => r.id === "demo-waves");
+    expect(waves).toMatchObject({ sources: ["demo-waves"] });
     expect(rules.find((r) => r.id === "demo-chainsaw")).toBeUndefined();
 
     await applyDemoSelection(db, user.uid, []);

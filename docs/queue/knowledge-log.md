@@ -1164,3 +1164,24 @@ Dated entries, newest last. Grep, do not read whole.
 - **Hosting previews:** a preview channel needs its domain on the App Check reCAPTCHA key (`hearthguard`) for anything to work, and Storage CORS blocks P84's manifest from a preview origin.
 - **Deferred minors (final review, not queued):** a mode that flips and back within one vision call lets the old answer decide; a check that ends after detach leaves a guarded still timer up to 30 s; a refused forced heartbeat delays the next normal one ~20 s; a timed-out cloud call is not cancelled (briefly more than 4 open); several still rules on one camera use the last one's stillForSec.
 - **Owner owes:** redeploy hosting from master after P79 merges.
+
+## 2026-11-29: P87 Demo camera picker (done)
+
+- **What changed:**
+  - "Try the demo" and "Restart the demo" open a 13-card picker. Only the picked demo cameras and their rules are seeded (`applyDemoSelection`), and "Change cameras" in the demo hub returns to the picker.
+  - Demo clips auto-advance after at least 20 s, and the picker cards play their clips.
+  - P84's app code landed on master with this branch.
+- **Hosting-wide fix:**
+  - Cloud double-checks no longer fail open on a busy hub. AI Logic now uses the standard App Check token (`web/src/firebase/ai.ts`), and AI Logic replay protection is on Monitoring in the console (owner, 2026-11-29). Sending standard tokens while replay is enforced fails with `401 App Check token is invalid`.
+  - Cloud failures log `[cloud-confirm] failed <rule> <reason> <message>` in the console. The hub's table still shows only "Cloud couldn't decide".
+- **Dropped:** the "Creek, calm day" card. The cloud flood rule confirms calm creek clips inconsistently. The waves pair is the only contrast pair.
+- **Blockers:** none.
+- **Next recommended:** P84 (more generated clips; Classroom has one published clip and was not seen firing on hosting).
+- **Owner owes:** nothing for P87. Keep replay protection on Monitoring unless the app goes back to limited-use tokens.
+- **Deferred minors (final review):**
+  - A second Shuffle during a running restart is dropped.
+  - Apply rewrites a demo rule's sources to demo cameras only, dropping a guest's own camera from it.
+  - Concurrent applies with different picks join the first.
+  - There is no scroll-padding for the picker's sticky bar.
+  - The first apply of all 13 cameras takes about 10 s ("Setting up the cameras…").
+- **For P19/P38:** Try the demo → pick cards → Start. The waves pair shows "Dangerous waves" alerting and "Calm waves" staying quiet under one rule.

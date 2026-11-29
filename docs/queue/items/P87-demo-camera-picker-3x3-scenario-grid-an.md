@@ -40,3 +40,22 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-29: added via /add, owner approved. Depends on P84 (clip manifest, cameras, seeded rules, shuffle).
+- 2026-11-29: **Done.** Session `62d31866-7333-456b-97db-1d77875971dd`. Spec `docs/superpowers/specs/2026-11-29-p87-demo-camera-picker-design.md`, plan `docs/superpowers/plans/2026-11-29-p87-demo-camera-picker.md`. Landed on master (with P84's committed app code) and deployed to hosting (`index-Bf-f0g89.js`).
+  - **Built:**
+    - "Try the demo" and "Restart the demo" open a 13-card camera picker (`/demo/cameras`, Impeccable picture tiles; the cards play their clips, still under reduced motion).
+    - Only the picked cameras and their rules are seeded; the waves pair shares one rule.
+    - "Change cameras" in the demo hub, with "Back to the hub".
+    - Demo clips auto-advance after at least 20 s (a looping element, so Chrome's captured track never ends).
+    - Curated P53 clips are bundled at `/demo/p53/`.
+  - **Changes from the spec:**
+    - Clips swap by restarting the camera: an in-place `src` swap freezes the captured track.
+    - Picker cards play their clips (owner).
+    - The "Creek, calm day" card is dropped. The cloud flood check confirmed calm creek clips on and off, and households that have it lose it on their next apply.
+  - **Found and fixed (affected every hub, not only the demo):** hosted cloud double-checks failed open in 0 ms. Limited-use App Check tokens meant one reCAPTCHA exchange per AI call; a burst got a 403, and App Check then blocked the page for 24 h (`appCheck/throttled`). The fix uses the standard token (`web/src/firebase/ai.ts`). Owner set AI Logic replay protection to Monitoring (Basic stays enforced). Cloud failures are now logged with their reason (`[cloud-confirm]`).
+  - **Tests:** `npm test` 2269 passed (1 expected fail); `npm run test:rules` 181 passed; `python3 -m pytest tools/demo` 6 passed.
+  - **Hosted check** (`docs/evidence/p87/hosted.md`, 14 then 13 cameras, owner's Chrome with Nano):
+    - The picker, Select all, Start, auto-advance, Change cameras, Restart the demo and retiring the calm creek all work.
+    - Rules seen firing: unattended fire, den (people present), person fallen, cat on the counter, baby crying, smoke alarm, chainsaw, lab bench, hillside smoke, creek flooding, dangerous waves.
+    - Calm waves stayed quiet (cloud said no).
+    - **Not seen firing on hosting: Classroom.** Its only clips are P84's generated ones in Storage (one published so far).
+  - **Evidence:** on-device re-check of the curated positives, 16 of 16 (`docs/evidence/runs/2026-11-29-p87-curated-recheck.json`, `docs/evidence/p87/recheck.md`). Impeccable critique 27/40, with fixes, in `docs/design/p87-camera-picker.md`.

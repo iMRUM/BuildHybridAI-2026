@@ -71,27 +71,27 @@ describe("applyDemoSelection (P87)", () => {
   });
 
   it("a contrast pair gets one shared rule watching both cameras", async () => {
-    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm"]);
-    expect(ruleIds()).toEqual(["demo-creek"]);
-    expect(sourcesOf(vi.mocked(createCustomRule).mock.calls[0])).toEqual(["demo-creek", "demo-creek-calm"]);
+    await applyDemoSelection(db, "g1", ["demo-waves", "demo-waves-calm"]);
+    expect(ruleIds()).toEqual(["demo-waves"]);
+    expect(sourcesOf(vi.mocked(createCustomRule).mock.calls[0])).toEqual(["demo-waves", "demo-waves-calm"]);
   });
 
   it("dropping one camera of a pair keeps the rule on the other", async () => {
-    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm"]);
+    await applyDemoSelection(db, "g1", ["demo-waves", "demo-waves-calm"]);
     vi.clearAllMocks();
-    await applyDemoSelection(db, "g1", ["demo-creek"]);
-    expect(deleteSource).toHaveBeenCalledWith(db, "g1", "demo-creek-calm");
-    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-creek", { sources: ["demo-creek"] });
+    await applyDemoSelection(db, "g1", ["demo-waves"]);
+    expect(deleteSource).toHaveBeenCalledWith(db, "g1", "demo-waves-calm");
+    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-waves", { sources: ["demo-waves"] });
     expect(deleteCustomRule).not.toHaveBeenCalled();
-    expect(has("rules/demo-creek")).toBe(true);
+    expect(has("rules/demo-waves")).toBe(true);
   });
 
   it("dropping both cameras of a pair deletes them and the rule", async () => {
-    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm", "demo-living"]);
+    await applyDemoSelection(db, "g1", ["demo-waves", "demo-waves-calm", "demo-living"]);
     await applyDemoSelection(db, "g1", ["demo-living"]);
-    expect(has("sources/demo-creek")).toBe(false);
-    expect(has("sources/demo-creek-calm")).toBe(false);
-    expect(deleteCustomRule).toHaveBeenCalledWith(db, "g1", "demo-creek");
+    expect(has("sources/demo-waves")).toBe(false);
+    expect(has("sources/demo-waves-calm")).toBe(false);
+    expect(deleteCustomRule).toHaveBeenCalledWith(db, "g1", "demo-waves");
   });
 
   it("a pre-P87 household shows its eight cameras, and trimming it writes no settings or overrides it already has", async () => {
@@ -109,12 +109,12 @@ describe("applyDemoSelection (P87)", () => {
   it("final review: a P84 creek rule is rewritten with P87's text and cloud confirmation", async () => {
     oldSeed();
     docData.set(`${H}/rules/demo-creek`, { kind: "custom", detect: "water flooding over the creek banks", confirmInCloud: false });
-    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm"]);
+    await applyDemoSelection(db, "g1", ["demo-creek"]);
     const call = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-creek")!;
     expect(call[3]).toMatchObject({
       detect: "Water has flooded the road, or the river has burst its banks",
       confirmInCloud: true,
-      sources: ["demo-creek", "demo-creek-calm"],
+      sources: ["demo-creek"],
     });
   });
 
@@ -123,6 +123,15 @@ describe("applyDemoSelection (P87)", () => {
     docData.set(`${H}/rules/demo-creek`, { kind: "custom", detect: "Water has flooded the road, or the river has burst its banks", confirmInCloud: true });
     await applyDemoSelection(db, "g1", ["demo-creek"]);
     expect(vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-creek")![3]).toEqual({ sources: ["demo-creek"] });
+  });
+
+  it("retires the calm creek camera from a household that has it (dropped from the picker)", async () => {
+    oldSeed();
+    add("sources/demo-creek-calm");
+    expect(await currentDemoSelection(db, "g1")).not.toContain("demo-creek-calm");
+    await applyDemoSelection(db, "g1", ["demo-creek"]);
+    expect(deleteSource).toHaveBeenCalledWith(db, "g1", "demo-creek-calm");
+    expect(has("sources/demo-creek-calm")).toBe(false);
   });
 
   it("never touches a camera the guest added themselves", async () => {

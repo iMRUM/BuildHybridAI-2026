@@ -5,7 +5,7 @@ import { updateSettings } from "../household/household";
 import { createCustomRule, deleteCustomRule, setBuiltinOverride, updateCustomRule } from "../rules/rulesRepo";
 import { deleteSource, listSources, saveSource } from "../rules/sourcesRepo";
 import { savePresence } from "../rules/presenceRepo";
-import { DEFAULT_DEMO_SELECTION, DEMO_COOLDOWN_SEC, DEMO_RULE_GROUPS, DEMO_SOURCES, demoSourceDoc, isDemoSource } from "./catalog";
+import { DEFAULT_DEMO_SELECTION, DEMO_COOLDOWN_SEC, DEMO_RULE_GROUPS, DEMO_SOURCES, RETIRED_DEMO_IDS, demoSourceDoc, isDemoSource } from "./catalog";
 
 export { DEMO_COOLDOWN_SEC };
 export const DEMO_CAT_RULE_ID = DEMO_RULE_GROUPS.cat.id;
@@ -62,7 +62,7 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
   } else {
     await firstRun(db, hid);
   }
-  const have = new Set((await listSources(db, hid)).map((s) => s.id).filter(isDemoSource));
+  const have = new Set((await listSources(db, hid)).map((s) => s.id).filter((id) => isDemoSource(id) || RETIRED_DEMO_IDS.includes(id)));
   const selected = DEMO_SOURCES.filter((s) => picked.has(s.id));
 
   // Rules for the picked groups first, so a camera never runs a moment without its rule.
