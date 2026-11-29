@@ -1,11 +1,13 @@
 """Tests for tools/go2rtc/guard.py (P73).  python3 -m unittest tools/go2rtc/test_guard.py"""
 import asyncio
+import io
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard  # noqa: E402
+import hosted  # noqa: E402
 
 FORBIDDEN_BODY = b"origin not allowed by tools/go2rtc/guard.py"
 DOWN_BODY = b"go2rtc is not running behind the guard (tools/go2rtc/run.sh)"
@@ -230,6 +232,165 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
             "http://127.0.0.1:1984",
         ]:
             self.assertIn(o, got)
+
+
+PUB = "relay.test"
+WEB = "https://hearthguard-2026.web.app"
+
+
+async def fake_verify(token):
+    users = {"good": "uid1", "good2": "uid2", "good3": "uid3", "good4": "uid4"}
+    if token not in users:
+        raise hosted.Refused("unauthenticated")
+    return users[token]
+
+
+async def fake_resolve(host):
+    return {"cam.example": ["93.184.216.34"], "inside.example": ["10.0.0.9"]}[host]
+
+
+def ws_head(query: str, origin: str | None = WEB, host: str = PUB, path="/api/ws", method="GET") -> bytes:
+    o = f"Origin: {origin}\r\n" if origin else ""
+    return (
+        f"{method} {path}?{query} HTTP/1.1\r\nHost: {host}\r\n{o}Upgrade: websocket\r\nConnection: Upgrade\r\n"
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+    ).encode()
+
+
+SRC = "rtsp%3A%2F%2Fcam.example%2Flive%3Ftoken%3Dsecret"
+
+
+class HostedGuardTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.up = FakeUpstream()
+        self.up_server = await asyncio.start_server(self.up.handle, "127.0.0.1", 0)
+        self.up_port = self.up_server.sockets[0].getsockname()[1]
+        self.limits = hosted.Limits()
+        policy = guard.HostedPolicy(verify=fake_verify, resolve=fake_resolve, limits=self.limits, public_host=PUB)
+        self.guard = await guard.serve("127.0.0.1", 0, "127.0.0.1", self.up_port, set(hosted.HOSTED_ORIGINS), hosted=policy)
+        self.port = self.guard.sockets[0].getsockname()[1]
+        self.err = io.StringIO()
+        self._old_err, sys.stderr = sys.stderr, self.err
+
+    async def asyncTearDown(self):
+        sys.stderr = self._old_err
+        self.guard.close()
+        self.up_server.close()
+
+    async def send(self, data: bytes, until_close=True):
+        r, w = await asyncio.open_connection("127.0.0.1", self.port)
+        w.write(data)
+        await w.drain()
+        if until_close:
+            out = await asyncio.wait_for(r.read(), 5)
+            w.close()
+            return out
+        return r, w
+
+    def refused_with(self, res: bytes, code: str):
+        self.assertTrue(res.startswith(b"HTTP/1.1 101"), res)
+        self.assertIn(b"Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=", res)
+        self.assertIn(('{"type":"error","value":"hg:%s"}' % code).encode(), res)
+        self.assertEqual(self.up.heads, [])
+
+    async def test_wrong_host_origin_and_path(self):
+        res = await self.send(ws_head(f"src={SRC}&token=good", host="localhost:1984"))
+        self.assertTrue(res.startswith(b"HTTP/1.1 421"), res)
+        for origin in ["https://evil.example", None, "http://localhost:5173"]:
+            res = await self.send(ws_head(f"src={SRC}&token=good", origin=origin))
+            self.assertTrue(res.startswith(b"HTTP/1.1 403"), (origin, res))
+        for method, path in [("GET", "/api/streams"), ("POST", "/api/webrtc"), ("GET", "/api/frame.jpeg"), ("DELETE", "/api/streams")]:
+            res = await self.send(ws_head(f"src={SRC}&token=good", path=path, method=method))
+            self.assertTrue(res.startswith(b"HTTP/1.1 404"), (path, res))
+        self.assertEqual(self.up.heads, [])
+
+    async def test_refusals_are_websocket_error_messages(self):
+        self.refused_with(await self.send(ws_head(f"src={SRC}")), "unauthenticated")
+        self.refused_with(await self.send(ws_head(f"src={SRC}&token=bad")), "unauthenticated")
+        self.refused_with(await self.send(ws_head("src=rtsp%3A%2F%2F10.0.0.5%2Fx&token=good")), "private")
+        self.refused_with(await self.send(ws_head("src=rtsp%3A%2F%2Finside.example%2Fx&token=good")), "private")
+        self.refused_with(await self.send(ws_head("src=exec%3Als&token=good")), "bad-src")
+        self.refused_with(await self.send(ws_head("token=good")), "bad-src")
+
+    async def test_busy_when_full(self):
+        for i in range(hosted.MAX_TOTAL):
+            self.limits.admit(f"other{i}", lambda: None)
+        self.refused_with(await self.send(ws_head(f"src={SRC}&token=good")), "busy")
+
+    async def upstream_head(self, n=1):
+        for _ in range(200):
+            if len(self.up.heads) >= n:
+                return self.up.heads[n - 1]
+            await asyncio.sleep(0.01)
+        self.fail(f"upstream saw {len(self.up.heads)} requests")
+
+    async def test_forwards_src_with_own_name_and_no_token(self):
+        r, w = await self.send(ws_head(f"src={SRC}&name=someone-else&token=good"), until_close=False)
+        resp = await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 5)
+        self.assertTrue(resp.startswith(b"HTTP/1.1 101"), resp)
+        head = await self.upstream_head()
+        first = head.split("\r\n")[0]
+        self.assertEqual(first, f"GET /api/ws?src={SRC}&name=u-uid1-1 HTTP/1.1")
+        self.assertNotIn("token=good", head)
+        self.assertNotIn("someone-else", head)
+        w.write(b"ping")
+        await w.drain()
+        self.assertEqual(await asyncio.wait_for(r.readexactly(4), 5), b"ping")
+        w.close()
+        delete = await self.upstream_head(2)
+        self.assertTrue(delete.startswith("DELETE /api/streams?src=u-uid1-1 HTTP/1.1"), delete)
+        self.assertNotIn("cam.example", self.err.getvalue())
+        self.assertNotIn("good", self.err.getvalue())
+
+    async def test_second_socket_replaces_first(self):
+        r1, w1 = await self.send(ws_head(f"src={SRC}&token=good"), until_close=False)
+        await asyncio.wait_for(r1.readuntil(b"\r\n\r\n"), 5)
+        await self.upstream_head()
+        r2, w2 = await self.send(ws_head(f"src={SRC}&token=good"), until_close=False)
+        resp = await asyncio.wait_for(r2.readuntil(b"\r\n\r\n"), 5)
+        self.assertTrue(resp.startswith(b"HTTP/1.1 101"), resp)
+        self.assertEqual(await asyncio.wait_for(r1.read(), 5), b"")  # the first socket was closed
+        heads = [h.split("\r\n")[0] for h in self.up.heads]
+        self.assertIn(f"GET /api/ws?src={SRC}&name=u-uid1-2 HTTP/1.1", heads)
+        self.assertEqual(self.limits.open_count(), 1)
+        w2.close()
+        w1.close()
+
+    async def test_two_cameras_of_one_user_both_stay_open(self):
+        r1, w1 = await self.send(ws_head(f"src={SRC}&name=hg-a&token=good"), until_close=False)
+        await asyncio.wait_for(r1.readuntil(b"\r\n\r\n"), 5)
+        await self.upstream_head()
+        r2, w2 = await self.send(ws_head(f"src={SRC}&name=hg-b&token=good"), until_close=False)
+        await asyncio.wait_for(r2.readuntil(b"\r\n\r\n"), 5)
+        await self.upstream_head(2)
+        w1.write(b"ping")
+        await w1.drain()
+        self.assertEqual(await asyncio.wait_for(r1.readexactly(4), 5), b"ping")  # the first is still up
+        self.assertEqual(self.limits.open_count(), 2)
+        w1.close()
+        w2.close()
+
+    async def test_per_ip_cap_uses_caddys_client_address(self):
+        def head(token, ip):
+            return ws_head(f"src={SRC}&token={token}").replace(b"\r\n\r\n", f"\r\nX-Forwarded-For: {ip}\r\n\r\n".encode(), 1)
+
+        conns = []
+        for t in ["good", "good2", "good3"]:
+            r, w = await self.send(head(t, "203.0.113.7"), until_close=False)
+            self.assertTrue((await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 5)).startswith(b"HTTP/1.1 101"))
+            conns.append(w)
+        res = await self.send(head("good4", "203.0.113.7"))
+        self.assertIn(b"hg:busy", res)
+        r, w = await self.send(head("good4", "198.51.100.1"), until_close=False)
+        self.assertTrue((await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 5)).startswith(b"HTTP/1.1 101"))
+        conns.append(w)
+        for w in conns:
+            w.close()
+
+    def test_ws_error_frame(self):
+        f = guard.ws_error_frame("busy")
+        body = b'{"type":"error","value":"hg:busy"}'
+        self.assertEqual(f, bytes([0x81, len(body)]) + body)
 
 
 if __name__ == "__main__":

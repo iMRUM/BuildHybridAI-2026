@@ -1,5 +1,6 @@
 import type { Source } from "../rules/model";
 import { StreamSource, UnavailableSource } from "./base";
+import { isPrivateStreamHost } from "./streamUrl";
 import type { LiveSource, SourceBinding } from "./types";
 
 /** Test seams; everything defaults to the browser's own. */
@@ -15,9 +16,38 @@ export type RtspDeps = {
   staleMs?: number;
   /** How long to wait for go2rtc to answer the offer (HTTP or WebSocket). */
   fetchTimeoutMs?: number;
+  /** The hosted relay's https origin (P86); "" means none. Default: hostedRelay.ts. */
+  relayUrl?: string;
+  /** A fresh Firebase ID token, or null when signed out. Default: hostedRelay.ts. */
+  idToken?: () => Promise<string | null>;
 };
 
 export const GO2RTC_HINT = "Start it with tools/go2rtc/run.sh";
+
+/** What a stream-URL tile says when it cannot play (P86 spec §4.3). */
+export const RELAY_MESSAGES = {
+  home: "This camera is only reachable inside your home network, so the website can't open it. Use a phone as a camera instead.",
+  signin: "Sign in to add stream cameras.",
+  busy: "The stream relay is busy right now. Try again in a few minutes.",
+  unreachable: "Couldn't reach the stream relay. Try again in a minute.",
+  noanswer: "The camera didn't answer at this URL. Check it and try again.",
+} as const;
+
+/** The hosted relay's refusal codes (tools/go2rtc/guard.py hosted mode) as tile messages. */
+const RELAY_CODES: Record<string, string> = {
+  "hg:busy": RELAY_MESSAGES.busy,
+  "hg:private": RELAY_MESSAGES.home,
+  "hg:unauthenticated": RELAY_MESSAGES.signin,
+  "hg:bad-src": RELAY_MESSAGES.noanswer,
+};
+
+/** Where a stream-URL source signals, and what each failure says. */
+type SocketRoute = {
+  url: string;
+  refused: () => Error;
+  silent: () => Error;
+  failed: (value: string | undefined) => Error;
+};
 
 const ICE_WAIT_MS = 2000;
 
@@ -30,9 +60,10 @@ export function webrtcUrl(base: string, stream: string): string {
  * go2rtc's WebSocket API for a camera/stream URL. Unlike the HTTP endpoint it creates the stream
  * from `src` on the spot and keeps it in memory under `name`; nothing is written to its config.
  */
-export function wsUrl(base: string, src: string, name: string): string {
+export function wsUrl(base: string, src: string, name: string, token?: string): string {
   const root = base.replace(/\/+$/, "").replace(/^http/, "ws");
-  return `${root}/api/ws?src=${encodeURIComponent(src)}&name=${encodeURIComponent(name)}`;
+  const auth = token ? `&token=${encodeURIComponent(token)}` : "";
+  return `${root}/api/ws?src=${encodeURIComponent(src)}&name=${encodeURIComponent(name)}${auth}`;
 }
 
 type WsMessage = { type: string; value?: string };
@@ -100,7 +131,9 @@ class RtspSource extends StreamSource {
     let ws: WebSocket | null = null;
     try {
       if (this.relayName) {
-        const got = await this.answerViaSocket(pc, this.relayName, (sock) => (ws = sock));
+        const route = await this.socketRoute(this.relayName);
+        if (this.pc !== pc) throw superseded();
+        const got = await this.answerViaSocket(pc, route, (sock) => (ws = sock));
         answer = got.answer;
         markReady = got.markReady;
       } else answer = await this.answerViaHttp(pc);
@@ -157,6 +190,39 @@ class RtspSource extends StreamSource {
     return new Error(`go2rtc is not running at ${this.base}. ${GO2RTC_HINT}`);
   }
 
+  /**
+   * Home-network URLs go to the local go2rtc; public ones to the hosted relay with a fresh token,
+   * or to the local go2rtc when no hosted relay is configured (local dev). P86 spec §4.3.
+   */
+  private async socketRoute(name: string): Promise<SocketRoute> {
+    const relayError = (value: string | undefined) => new Error(`go2rtc: ${value ?? "error"}`);
+    if (isPrivateStreamHost(this.src)) {
+      return {
+        url: wsUrl(this.base, this.src, name),
+        refused: () => new Error(RELAY_MESSAGES.home),
+        silent: () => new Error(RELAY_MESSAGES.noanswer),
+        failed: relayError,
+      };
+    }
+    let { relayUrl, idToken } = this.deps;
+    if (relayUrl === undefined || idToken === undefined) {
+      const hosted = await import("./hostedRelay");
+      relayUrl ??= hosted.STREAM_RELAY_URL;
+      idToken ??= hosted.currentIdToken;
+    }
+    if (!relayUrl) {
+      return { url: wsUrl(this.base, this.src, name), refused: () => this.notRunning(), silent: () => new Error(RELAY_MESSAGES.noanswer), failed: relayError };
+    }
+    const token = await idToken();
+    if (!token) throw new Error(RELAY_MESSAGES.signin);
+    return {
+      url: wsUrl(relayUrl, this.src, name, token),
+      refused: () => new Error(RELAY_MESSAGES.unreachable),
+      silent: () => new Error(RELAY_MESSAGES.noanswer),
+      failed: (value) => new Error((value && RELAY_CODES[value]) || RELAY_MESSAGES.noanswer),
+    };
+  }
+
   private async answerViaHttp(pc: RTCPeerConnection): Promise<string> {
     const doFetch = this.deps.fetch ?? fetch;
     const abort = new AbortController();
@@ -188,10 +254,10 @@ class RtspSource extends StreamSource {
    */
   private answerViaSocket(
     pc: RTCPeerConnection,
-    name: string,
+    route: SocketRoute,
     onSocket: (ws: WebSocket) => void,
   ): Promise<{ answer: string; markReady: () => void }> {
-    const ws = this.deps.createSocket?.(wsUrl(this.base, this.src, name)) ?? new WebSocket(wsUrl(this.base, this.src, name));
+    const ws = this.deps.createSocket?.(route.url) ?? new WebSocket(route.url);
     this.ws = ws; // open() checked this.pc === pc just before, so this socket belongs to the current start
     onSocket(ws);
     let markReady = () => {};
@@ -207,12 +273,13 @@ class RtspSource extends StreamSource {
         reject(e);
       };
       const timer = setTimeout(
-        () => fail(opened ? new Error("go2rtc did not answer for this stream URL (check it on the go2rtc page)") : this.notRunning()),
+        () => fail(opened ? route.silent() : route.refused()),
         this.deps.fetchTimeoutMs ?? 8000,
       );
       ws.addEventListener("open", () => (opened = true) && ws.send(JSON.stringify({ type: "webrtc/offer", value: pc.localDescription?.sdp ?? "" })));
-      ws.addEventListener("error", () => fail(this.notRunning()));
-      ws.addEventListener("close", () => fail(this.notRunning()));
+      // Closed after opening with no answer and no error message: the camera side gave up.
+      ws.addEventListener("error", () => fail(opened ? route.silent() : route.refused()));
+      ws.addEventListener("close", () => fail(opened ? route.silent() : route.refused()));
       ws.addEventListener("message", (ev) => {
         let msg: WsMessage;
         try {
@@ -227,7 +294,7 @@ class RtspSource extends StreamSource {
         } else if (msg.type === "webrtc/candidate" && msg.value) {
           const candidate = msg.value;
           void ready.then(() => pc.addIceCandidate({ candidate, sdpMid: "0" })).catch(() => {});
-        } else if (msg.type === "error") fail(new Error(`go2rtc: ${msg.value ?? "error"}`));
+        } else if (msg.type === "error") fail(route.failed(msg.value));
       });
     });
   }

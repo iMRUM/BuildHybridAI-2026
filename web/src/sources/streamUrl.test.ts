@@ -1,5 +1,34 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { classifyStreamUrl, probeDirect } from "./streamUrl";
+import { classifyStreamUrl, isPrivateStreamHost, probeDirect } from "./streamUrl";
+
+describe("isPrivateStreamHost", () => {
+  it.each([
+    "rtsp://192.168.1.50/s",
+    "rtsp://10.1.2.3",
+    "rtsp://172.20.0.1",
+    "rtsp://127.0.0.1:8554/x",
+    "rtsp://[::1]/",
+    "rtsp://[fd00::1]/",
+    "rtsp://[fe80::1]/",
+    "rtsp://cam.local/",
+    "rtsp://nvr.lan/x",
+    "rtsp://cam.home.arpa/x",
+    "rtsp://nvr/",
+    "rtsp://localhost:8554/x",
+    "rtsp://100.64.0.1/",
+    "rtsp://169.254.1.1/",
+    "rtsp://u:p@ss@h/1",
+  ])("%s is on a home network", (url) => {
+    expect(isPrivateStreamHost(url)).toBe(true);
+  });
+
+  it.each(["rtsp://rtsp.rtsplink.com/live/people", "rtsp://8.8.8.8/", "rtsp://172.32.0.1/", "rtmp://live.example.com/app/key", "https://cdn.example/x.m3u8"])(
+    "%s is public",
+    (url) => {
+      expect(isPrivateStreamHost(url)).toBe(false);
+    },
+  );
+});
 
 const BAD = "give an rtsp://, rtmp:// or http(s):// stream URL";
 
