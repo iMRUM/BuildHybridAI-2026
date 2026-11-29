@@ -1192,3 +1192,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** the "Last 10 decisions" table can fill up with held-back rows (one per incoming frame), which can push real checks out of view. This happened before P80 too; a follow-up could collapse them or leave them out of the table. For P19/P38: the details panel no longer says "cloud limit" unless the cap is really hit.
 - **Owner owes:** whether to queue that table follow-up.
+
+## 2026-11-29: P81 Guest hub skips phone-pairing servers (done)
+
+- **What changed:** a guest (demo) hub no longer calls `getIceServers`, so the judge-visible 403 "Guest accounts cannot pair a phone" is gone. `OwnerHub` hands `cloudIceServers` to the phone sources only when `canPairPhone` is true. Hosting was deployed from master `41a43e4`; a fresh guest demo on the hosted site showed no callable request and 0 console errors.
+- **Blockers:** none.
+- **Next:** new work: on-device LanguageModel requests set no output language, so Chrome warns "No output language was specified in a LanguageModel API request" (supported: en). Setting `en` would clear the last guest-path warning a judge with Nano might see. For P19/P38: the guest hub console is clean apart from Chrome's own Nano warnings.
+- **Owner owes:** whether to queue the output-language follow-up.
