@@ -44,10 +44,10 @@ The app escalates in steps, from free to paid:
 
 1. **Triggers (no AI).** Plain signal processing decides when to look: motion, a heartbeat frame, loudness, the T3/T4 smoke-alarm beep pattern. Nothing is sent anywhere. Code: `web/src/triggers/`.
 2. **On-device check (Gemini Nano).** Each sampled frame becomes one batched question to Nano, covering every visual rule on that camera ("is there an open flame?", "is a person lying on the floor?", "is a cat on the counter?") and whether a person is present. It is free, private and works offline. Code: `web/src/inference/router/`.
-3. **Cloud confirmation (Gemini).** Only when Nano matches a serious rule (fire, stove, fall, custom rules that ask for it) is the newest frame, or up to 5 frames for falls, sent to cloud Gemini to confirm. Audio always goes to the cloud, because Nano cannot hear. Code: `web/src/inference/cloud/`.
+3. **Cloud confirmation (Gemini).** Only when Nano matches a serious rule (fire, stove, fall, custom rules that ask for it) does the hub send frames to cloud Gemini to confirm: the newest frame for fire and stove, up to 5 frames for falls and custom rules. Audio always goes to the cloud, because Nano cannot hear. Code: `web/src/inference/cloud/`.
 4. **Act.** Confirmed events become alerts and run the rule's actions. A fire with nobody seen in the room for 2 minutes is "unattended". For rules with an escalate action, if nobody acknowledges in 60 s, the alert goes to secondary contacts. Code: `web/src/actions/`, `functions/src/`.
 
-**Why hybrid is essential here, not decorative.** Nano is free, private and offline, but it takes only one image plus text, needs seconds per answer, and cannot hear. The cloud model takes audio, several frames and longer context, but it costs money and means media leaves the home. Using each where it is strong keeps the privacy promise true and the cost tiny. Measured cost of a whole judge session is about **$0.016** with Nano and $0.020 without it ([`docs/evidence/cost.md`](docs/evidence/cost.md)).
+**Why hybrid is essential here, not decorative.** Nano is free, private and offline, but it takes only one image plus text, needs seconds per answer, and cannot hear. The cloud model takes audio, several frames and longer context, but it costs money and means media leaves the home. Using each where it is strong keeps the privacy promise true and the cost tiny. Measured cost of a whole judge session is about **$0.016** with Nano and $0.020 without it. The two sessions ran 3.7 and 1.5 minutes, so the fairer comparison is per minute while the demo clips loop: about **$0.004** with Nano and $0.013 without ([`docs/evidence/cost.md`](docs/evidence/cost.md)).
 
 **When Nano is missing,** visual checks pause instead of quietly streaming frames to the cloud. Cloud vision runs only after the user agrees, and under a daily cap per browser. **When the cloud is unreachable or capped,** the app fails open and alerts on the device's verdict, so a fire is never dropped because of a network error.
 
@@ -60,7 +60,7 @@ Every model call goes through the Firebase AI Logic web SDK (`firebase/ai`), wit
 | Use | Mode | Model | Code |
 |---|---|---|---|
 | On-device frame check: every visual rule plus "person present" in one JSON answer | `ONLY_ON_DEVICE` (Gemini Nano, image + text, `responseConstraint` JSON schema) | Chrome's Gemini Nano | `web/src/inference/router/deviceModel.ts`, prompt in `web/src/inference/router/devicePrompt.ts` |
-| Cloud confirmation of a visual match (1 to 5 frames), bounding boxes for the alert | `ONLY_IN_CLOUD`, JSON response schema | `gemini-3.5-flash-lite` (Remote Config `cloud_model_name`) | `web/src/inference/cloud/verifier.ts`, `web/src/inference/cloud/prompts.ts` |
+| Cloud confirmation of a visual match (1 to 5 frames), plus bounding boxes for cameras whose hub tile has boxes on | `ONLY_IN_CLOUD`, JSON response schema | `gemini-3.5-flash-lite` (Remote Config `cloud_model_name`) | `web/src/inference/cloud/verifier.ts`, `web/src/inference/cloud/prompts.ts` |
 | Audio classification: smoke alarm, baby crying, glass breaking, call for help, custom audio rules, in one call | `ONLY_IN_CLOUD`, audio input | same | `web/src/inference/cloud/verifier.ts`, clip window in `web/src/inference/router/audio.ts` |
 | Cloud vision when Nano is missing (after consent, capped) | `ONLY_IN_CLOUD` | same | `web/src/inference/router/CloudVisionConsent.tsx`, `web/src/inference/router/cap.ts` |
 | "While you were away" digest and Ask-your-home | `PREFER_ON_DEVICE` (text only; the answer shows where it ran) | Nano, cloud fallback | `web/src/inference/text/assistant.ts`, `web/src/inference/text/answer.ts`, `web/src/ui/hub/digest/DigestCard.tsx` |
@@ -89,7 +89,7 @@ Frames never use `PREFER_ON_DEVICE`: a frame goes to the cloud only by an explic
 - **Custom rules in plain English** ("bark if the cat gets on the kitchen counter"). The rule writer drafts the rule and you review it before saving. Rules carry actions: push, siren, a sound or a spoken phrase on the device that saw it, the hub or every device, and escalation.
 - **Phones as cameras.** A phone joins by QR code and streams to the hub over WebRTC (Firestore signalling, TURN fallback), and can play sounds and speak on command (`web/src/sources/webrtc/`, `web/src/ui/node/`).
 - **Stream URLs.** Paste an RTSP, RTMP, HLS or MP4 URL. Public streams go through a hosted relay, and home-network cameras use a local relay. Nothing to install for public streams (`web/src/sources/`, `tools/stream-relay/`).
-- **Alerts on your phone:** an installed web app with push, an alert feed and detail with the snapshot and bounding boxes, read aloud, "Seen it" / "False alarm" (`web/src/ui/alerts/`).
+- **Alerts on your phone:** an installed web app with push, an alert feed and detail with the snapshot (and bounding boxes, when that camera's tile has boxes on), read aloud, "Seen it" / "False alarm" (`web/src/ui/alerts/`).
 - **Escalation and honesty about reach:** backups are pushed after 60 s, at once after a fall check-in with no answer or "help". The app says who was reached and who wasn't, and never pretends someone was told.
 - **Proof on the hub:** a live count of on-device checks, cloud confirmations and frames uploaded, each with its cause. A decisions table explains why the cloud was or wasn't used (`web/src/inference/router/HybridCounter.tsx`, `web/src/ui/hub/`).
 - **Cost controls:** a daily cap on cloud calls and cloud frames per browser, per-camera spacing, cached speech, and a project budget alert.
@@ -144,6 +144,8 @@ Custom audio rules over-fire on similar sounds: an engine or wind counts as a ch
 | `gemini-3.8-flash`, prompt v7 | 84 / 84 | 59 / 90 |
 | `gemini-3.8-flash`, prompt v8 (describe, then match) | 100 / 83 | 94 / 42 |
 
+P53's chainsaw and frogs rows (59 / 49) and P69's shipped row (60 / 51) are the same model and prompt v5 in separate scoring runs: P53 scored one repeat on 2026-11-22, and P69 pooled two repeats on 2026-11-23.
+
 None of these was shipped: v8 loses most frog calls and needs a second call per event. Custom visual rules are not affected.
 
 **Text and voice assistants:**
@@ -154,7 +156,7 @@ None of these was shipped: v8 loses most frog calls and needs a second call per 
 
 ## Setup and run
 
-**You need:** Node.js 22 and npm, Java 21 for the Firebase emulators, Chrome (for Nano: a desktop Chrome with on-device Gemini Nano available; the first call can download the model, about 22 GB of free disk is required).
+**You need:** Node.js 22 and npm, Java 21 or later for the Firebase emulators, Chrome (for Nano: a desktop Chrome with on-device Gemini Nano available; the first call can download the model, about 22 GB of free disk is required).
 
 ```bash
 git clone https://github.com/iMRUM/BuildHybridAI-2026.git
