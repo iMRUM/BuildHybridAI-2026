@@ -41,3 +41,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-29: Added from the owner's report that RTSP does not play on the deployed hub. Spec §11 written in the same commit.
+- 2026-11-29: Brainstorm: the owner picked a VM running go2rtc with WebRTC (not Cloud Run), and limits of 1 live stream per user and 20 in total, with no daily or session limit. Spec: `docs/superpowers/specs/2026-11-29-p86-hosted-stream-relay-design.md`; project spec §11 updated to match.
