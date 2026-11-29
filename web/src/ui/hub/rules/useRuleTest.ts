@@ -7,7 +7,7 @@ import { DEVICE_TIMEOUT_MS, onDeviceRunner, type FrameRunner } from "../../../in
 import { buildDevicePrompt, buildQuestions, isDeviceMatch, parseDeviceReply } from "../../../inference/router/devicePrompt";
 import type { Rule } from "../../../rules/model";
 import type { LiveSource } from "../../../sources/types";
-import { startVideoSampler } from "../../../triggers/videoSampler";
+import { grabFrame, type GrabFrame } from "../../../triggers/grabFrame";
 
 export type RuleTestResult =
   | { status: "idle" }
@@ -23,25 +23,8 @@ export type RuleTestResult =
     }
   | { status: "error"; message: string };
 
-export type GrabFrame = (source: LiveSource) => Promise<Blob>;
-
-const FIRST_FRAME_MS = 2000;
-const NO_PICTURE = "This camera has no picture yet.";
-
-/** One JPEG from a live source: its stream, a one-off sampler, first decodable frame within 2 s. */
-export const grabFrame: GrabFrame = async (source) => {
-  const stream = await source.start();
-  const sampler = startVideoSampler(stream);
-  try {
-    // The sampler's own <video> decodes frames; wait until it has one before encoding.
-    const ready = new Promise<void>((resolve) => sampler.onGrey(() => resolve()));
-    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error(NO_PICTURE)), FIRST_FRAME_MS));
-    await Promise.race([ready, timeout]);
-    return await sampler.encodeJpeg();
-  } finally {
-    sampler.stop();
-  }
-};
+// P85: moved to triggers/ so the router can grab frames too.
+export { grabFrame, type GrabFrame } from "../../../triggers/grabFrame";
 
 let sharedRunner: FrameRunner | null = null;
 /** Same AI instance settings as the router (Firebase caches it per app and backend). */

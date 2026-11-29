@@ -1123,3 +1123,15 @@ Dated entries, newest last. Grep, do not read whole.
 - **New work:** "Not sent: over the cloud limit" also counts the per-camera 10 s spacing, which reads as if the cap were hit (hub details). A guest hub calls `getIceServers` and gets a 403 in the console. Fall stillness is starved while a fire camera keeps matching (fall took about 5 min on the hosted demo).
 - **For P38/P19:** start the demo, click "Check cameras in the cloud…" and wait about 3 min: unattended fire (Living room) comes within seconds, then the cat (~20 s) and the fall (~45 s; the clip holds the person still); baby crying within ~75 s. Restart the demo from the mode picker.
 - **New work:** a "demo expired" message when the sweep removes an open guest's household; a test for resuming a half-finished seed; Range support in the dev clip server.
+
+## 2026-11-29: P85 Live example in the rule box (done)
+
+- **What changed:** the new-rule box's example shows what a camera sees now, refreshed every 6 s while the box is open and empty. For example, "A cat sits on a kitchen counter." It shows the scene alone, with no camera name (owner).
+  - It comes from on-device Nano through the router's `describeScene()`, on a freshly grabbed frame, rotating through the cameras. Nothing leaves the home, and nothing is recorded.
+  - On a busy hub the scene gets a fair turn (owner): after the running check and before queued frames. The demo ran about 20% fewer checks while the box was open (0.33/s down to 0.27/s), and no checks failed.
+  - The example falls back to the fixed "Tell me if the dog gets on the sofa…" without Nano, in cloud-vision mode, or when the tab is not the hub.
+- **Verified:** `npm test` gives 2136 passed. Checked live on hosted `hearthguard-2026`, in the signed-in lab household and in the guest demo (details in the item Log). Hosting is deployed from the P85 branch, not master. P83's hub redesign is not in that build until it lands; redeploy from master after both merge.
+- **Blockers:** none.
+- **Owner owes:** sign the lab Chrome profile (Browser 1) back in to Hearthguard; it was signed out to test the guest demo.
+- **New work:** none. Seen once and not reproduced: Nano stopped answering tab-wide right after two hub tabs were closed, until a reload. (The demo rules being all off was the owner, by hand.)
+- **For P19:** open Rules → + New rule → Custom in the demo, and wait a few seconds; the example follows the clips.

@@ -121,6 +121,8 @@ export interface HubRouter {
   muteAudio?(sourceIds: string[], untilMs: number): void;
   /** P72: ask this source's cloud checks for boxes too; remembered until turned off, applied on (re)attach. */
   setBoxes?(sourceId: string, on: boolean): void;
+  /** P85: an on-device description of what a camera sees now, for the rule box; null when it can't run. */
+  describeScene?(): Promise<{ sourceName: string; scene: string } | null>;
   /** Optional UI slot from P08 (pause banner + cloud-vision consent). */
   Banner?: ComponentType;
 }

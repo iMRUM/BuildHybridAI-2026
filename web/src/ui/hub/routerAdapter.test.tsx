@@ -306,6 +306,19 @@ describe("createRouterAdapter", () => {
       expect(t.inner.r.muteAudio).toHaveBeenCalledWith(["s1", "s2"], 99);
     });
 
+    it("describeScene is null before ready, then forwards the router's scene (P85)", async () => {
+      const t = setup();
+      const describeScene = vi.fn(async () => ({ sourceId: "s1", sourceName: "Kitchen cam", scene: "A mug" }));
+      (t.inner.r as unknown as { describeScene: typeof describeScene }).describeScene = describeScene;
+      await expect(t.adapter.describeScene!()).resolves.toBeNull();
+      await flush();
+      await expect(t.adapter.describeScene!()).resolves.toEqual({ sourceName: "Kitchen cam", scene: "A mug" });
+      describeScene.mockRejectedValueOnce(new Error("boom"));
+      await expect(t.adapter.describeScene!()).resolves.toBeNull();
+      describeScene.mockResolvedValueOnce(null as never);
+      await expect(t.adapter.describeScene!()).resolves.toBeNull();
+    });
+
     it("setBoxes before ready reaches the router on attach; later calls pass straight through (P72)", async () => {
       const t = setup();
       t.adapter.setBoxes!("s1", true);

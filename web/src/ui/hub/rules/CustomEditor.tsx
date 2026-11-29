@@ -17,6 +17,7 @@ import { SourcesPicker } from "./SourcesPicker";
 import { describeActions, describeSources } from "./describe";
 import { SEVERITY_LABEL } from "./severity";
 import { failMessage, type WriteResult } from "./writeRule";
+import { useLiveExample, type LiveExampleSource } from "./useLiveExample";
 import { MAX_SENTENCE_CHARS } from "../../../inference/text/rulePrompt";
 
 // The rule writer always asks a model; "log" (digest only) is listed for completeness.
@@ -46,6 +47,7 @@ export function CustomEditor({
   onRemoveSound,
   onDone,
   onDirty,
+  liveExample,
 }: {
   rule: CustomRule | null;
   repo: RulesRepo;
@@ -61,6 +63,8 @@ export function CustomEditor({
   onDone: () => void;
   /** Tells the drawer whether leaving now would lose changes (P43). */
   onDirty?: (dirty: boolean) => void;
+  /** P85: what a camera sees now (on-device), for the new-rule box's example. */
+  liveExample?: LiveExampleSource;
 }) {
   const initial = rule ? toInput(rule) : newDraft();
   const [d, setD] = useState<CustomRuleInput>(initial);
@@ -73,6 +77,7 @@ export function CustomEditor({
   const [describe, setDescribe] = useState("");
   const [writing, setWriting] = useState(false);
   const [written, setWritten] = useState<{ ok: true; text: string; notes: string[] } | { ok: false; text: string } | null>(null);
+  const example = useLiveExample(rule === null && writer ? liveExample : undefined, describe === "");
 
   const cdError = cooldownError(cooldown);
   const draft: CustomRuleInput = { ...d, cooldownSec: cdError ? d.cooldownSec : Number(cooldown) };
@@ -137,7 +142,7 @@ export function CustomEditor({
           <textarea name="describe" autoComplete="off"
             id="rule-describe"
             maxLength={MAX_SENTENCE_CHARS}
-            placeholder="Tell me if the dog gets on the sofa…"
+            placeholder={example}
             value={describe}
             onChange={(e) => setDescribe(e.target.value)}
           />

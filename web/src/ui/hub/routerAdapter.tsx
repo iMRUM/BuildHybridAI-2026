@@ -152,6 +152,15 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
       else boxes.delete(sourceId);
       if (inner && ready) inner.setBoxes(sourceId, on);
     },
+    async describeScene() {
+      if (!inner || !ready) return null;
+      try {
+        const r = await inner.describeScene();
+        return r ? { sourceName: r.sourceName, scene: r.scene } : null;
+      } catch {
+        return null;
+      }
+    },
     setSettings(s) {
       settings = s;
       inner?.setSettings(s);
