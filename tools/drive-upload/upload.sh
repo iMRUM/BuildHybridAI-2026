@@ -32,5 +32,9 @@ if [ "${DRIVE_RAW:-}" = 1 ]; then
   # P70 live clips (Pi-only evaluation, never published): cut clips and their label sidecars, no raw segments.
   live="$HOME/hearthguard-live/clips"
   if [ -d "$live" ]; then copy "$live" "$folder/raw/hearthguard-live/clips"; fi
+  # P84 long demo clips (p84-watch.sh uploads them as they arrive; this is the backstop).
+  for d in final rejected; do
+    if [ -d "$HOME/hearthguard-p84/$d" ]; then copy "$HOME/hearthguard-p84/$d" "$folder/raw/hearthguard-p84/$d"; fi
+  done
 fi
 exit $rc

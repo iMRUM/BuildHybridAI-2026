@@ -35,4 +35,16 @@ rm -f "$tmp/copies"; HOME="$fakehome" FAKE_FAIL_RAW=1 DRIVE_RAW=1 RCLONE="$tmp/r
 [ $rc -ne 0 ] && grep -q mediagen "$tmp/copies" && echo "ok   one failed copy: others still run, exit nonzero" || { echo "FAIL partial failure rc=$rc"; fail=1; }
 rm -f "$tmp/copies"; HOME="$fakehome" RCLONE="$tmp/rclone2" bash "$here/upload.sh" >/dev/null 2>&1
 ! grep -q "/raw/" "$tmp/copies" && echo "ok   no raw upload without DRIVE_RAW" || { echo "FAIL raw without flag"; fail=1; }
+# P84: p84-watch.sh copies the long-clip runner's final/ and rejected/ to raw/hearthguard-p84/, and DRIVE_RAW includes them.
+mkdir -p "$fakehome/hearthguard-p84/final/fire" "$fakehome/hearthguard-p84/rejected" "$fakehome/hearthguard-p84/staged"
+rm -f "$tmp/copies"; HOME="$fakehome" RCLONE="$tmp/rclone2" bash "$here/p84-watch.sh" >/dev/null 2>&1; rc=$?
+c="$(cat "$tmp/copies" 2>/dev/null)"
+grep -q "hearthguard-p84/final -> hearthguard-drive:Hearthguard generated assets/raw/hearthguard-p84/final$" <<<"$c" && echo "ok   p84 watch uploads final/" || { echo "FAIL p84 final: $c"; fail=1; }
+grep -q "hearthguard-p84/rejected -> hearthguard-drive:Hearthguard generated assets/raw/hearthguard-p84/rejected$" <<<"$c" && echo "ok   p84 watch uploads rejected/" || { echo "FAIL p84 rejected: $c"; fail=1; }
+! grep -q "staged" <<<"$c" && echo "ok   p84 watch skips staged/" || { echo "FAIL p84 staged: $c"; fail=1; }
+[ $rc -eq 0 ] && echo "ok   p84 watch exit 0" || { echo "FAIL p84 rc $rc"; fail=1; }
+rm -f "$tmp/copies"; HOME="$fakehome" DRIVE_RAW=1 RCLONE="$tmp/rclone2" bash "$here/upload.sh" >/dev/null 2>&1
+grep -q "hearthguard-p84/final -> hearthguard-drive:Hearthguard generated assets/raw/hearthguard-p84/final$" "$tmp/copies" && echo "ok   2-hour timer also covers p84" || { echo "FAIL timer p84: $(cat "$tmp/copies")"; fail=1; }
+grep -q "p84-watch.path" "$here/install.sh" && grep -q "PathChanged=%h/hearthguard-p84/final" "$here/install.sh" && grep -q "PathChanged=%h/hearthguard-p84/rejected" "$here/install.sh" \
+  && echo "ok   install.sh p84 writes the path unit" || { echo "FAIL install p84"; fail=1; }
 exit $fail

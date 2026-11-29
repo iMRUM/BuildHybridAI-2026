@@ -99,8 +99,8 @@ def _has_audio(p: Path) -> bool:
     return bool(r.stdout.strip())
 
 
-def build(scenario: str, variant: dict, target_sec: int, out_root: Path, vx, seed: int = 84) -> Path | None:
-    """Makes one long clip; returns its path in final/<scenario>/, or None (nothing written to final/)."""
+def build(scenario: str, variant: dict, target_sec: int, out_root: Path, vx, seed: int = 84, stage: str = "final") -> Path | None:
+    """Makes one long clip; returns its path in <stage>/<scenario>/, or None (nothing written there)."""
     scn = pr.SCENARIOS[scenario]
     segs, audio = variant["segments"], bool(scn["audio"])
     work = Path(tempfile.mkdtemp(prefix=f"{scenario}-", dir=_mk(out_root / "work")))
@@ -134,7 +134,7 @@ def build(scenario: str, variant: dict, target_sec: int, out_root: Path, vx, see
             fin = work / f"{name}.mp4"
             ff("-i", cur, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", CRF, "-preset", "veryfast",
                "-movflags", "+faststart", fin)
-        dest_dir = _mk(out_root / "final" / scenario)
+        dest_dir = _mk(out_root / stage / scenario)
         dest = dest_dir / fin.name
         os.replace(fin, dest) if fin.stat().st_dev == dest_dir.stat().st_dev else shutil.move(fin, dest)
         return dest

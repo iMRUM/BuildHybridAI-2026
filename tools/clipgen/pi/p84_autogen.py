@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""P84 runner on the owner's Pi (systemd user unit hearthguard-p84-autogen; the laptop may be off).
+
+Round-robin over the 8 scenarios, fewest clips first: build one long clip into staged/, gate it, then publish it
+and move it to final/<scenario>/ (pass) or move it to rejected/<scenario>/ with a .json reason (fail). The Drive
+watcher (tools/drive-upload, p84-watch) uploads final/ and rejected/ as files arrive. At P84_STOP_AT it revokes the
+lab account on the Pi and disables its own unit. Tokens are 1-hour access tokens minted from the Pi's gcloud login
+(configuration hearthguard-quota), refreshed every 30 minutes.
+
+env: P84_ROOT (~/hearthguard-p84), P84_WORKERS (3), P84_TARGET_SEC (64), P84_STOP_AT (2026-11-30T13:30:00-08:00),
+     P84_MIN_FREE_GB (3), P84_GCLOUD (gcloud), P84_SYSTEMCTL (systemctl)
+"""
+import json, os, shutil, subprocess, sys, threading, time, traceback
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CLIPGEN = HERE.parent
+sys.path.insert(0, str(CLIPGEN))
+import p84_prompts as pr  # noqa: E402
+
+ROOT = Path(os.environ.get("P84_ROOT", Path.home() / "hearthguard-p84"))
+STOP_AT = os.environ.get("P84_STOP_AT", "2026-11-30T13:30:00-08:00")
+GCLOUD = os.environ.get("P84_GCLOUD", "gcloud")
+SYSTEMCTL = os.environ.get("P84_SYSTEMCTL", "systemctl")
+CONFIG = "hearthguard-quota"
+UNIT = "hearthguard-p84-autogen"
+SEED0, SEEDS = 84, 400
+MEDIA = (".mp4", ".m4a")
+
+
+def log(msg: str) -> None:
+    print(f"{datetime.now(timezone.utc):%FT%TZ} p84: {msg}", flush=True)
+
+
+def now() -> datetime:
+    raw = os.environ.get("P84_NOW")
+    return datetime.fromisoformat(raw.replace("Z", "+00:00")) if raw else datetime.now(timezone.utc)
+
+
+def _names(root: Path, d: str, scenario: str) -> set:
+    p = root / d / scenario
+    return {f.stem for f in p.iterdir() if f.suffix in MEDIA} if p.is_dir() else set()
+
+
+def pick_next(root: Path, in_progress: set):
+    """(scenario, variant, seed) for the next clip: the scenario with the fewest kept or pending clips, then the
+    first variant/seed pair not made, rejected or in progress yet."""
+    def count(s):
+        return len(_names(root, "final", s) | _names(root, "staged", s)) + sum(1 for x in in_progress if x[0] == s)
+    for scenario in sorted(pr.SCENARIOS, key=lambda s: (count(s), list(pr.SCENARIOS).index(s))):
+        used = _names(root, "final", scenario) | _names(root, "rejected", scenario) | _names(root, "staged", scenario)
+        for seed in range(SEED0, SEED0 + SEEDS):
+            for v in pr.SCENARIOS[scenario]["variants"]:
+                if f"{v['id']}-{seed}" not in used and (scenario, v["id"], seed) not in in_progress:
+                    return scenario, v, seed
+    return None
+
+
+def title_of(clip: Path) -> str:
+    stem = clip.stem.rsplit("-", 1)[0]
+    return stem.replace("-", " ").capitalize()
+
+
+def duration(p: Path) -> float:
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+                       capture_output=True, text=True)
+    try:
+        return float(r.stdout.strip())
+    except ValueError:
+        return 0.0
+
+
+def settle(root: Path, scenario: str, clip: Path, result: dict, publish) -> Path:
+    """Publishes a passing clip, then moves it to final/; a failing one goes to rejected/ with its reason."""
+    if result["pass"]:
+        try:
+            publish(clip, scenario, title_of(clip), int(round(duration(clip))))
+            result = {**result, "published": True}
+        except (Exception, SystemExit) as e:  # the freeze (exit 3) or a Storage error: keep the clip, unpublished
+            result = {**result, "published": False, "publish_error": str(e)[:300]}
+            log(f"{clip.name}: not published: {e}")
+    dest_dir = root / ("final" if result["pass"] else "rejected") / scenario
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / clip.name
+    (dest_dir / f"{clip.name}.json").write_text(json.dumps(result, indent=1))
+    shutil.move(str(clip), dest)
+    (dest_dir.parent / ".arrived").touch()  # wakes hearthguard-p84-watch.path (it does not watch subfolders)
+    return dest
+
+
+def stop_if_due(stop_at: str = STOP_AT, run=None) -> bool:
+    if now() < datetime.fromisoformat(stop_at.replace("Z", "+00:00")):
+        return False
+    run = run or (lambda cmd: subprocess.run(cmd, capture_output=True, text=True).stdout.strip())
+    log(f"stop time {stop_at} reached: revoking the quota account on this Pi and disabling {UNIT}")
+    acct = run([GCLOUD, "config", "get-value", "account", f"--configuration={CONFIG}"])
+    if acct:
+        run([GCLOUD, "auth", "revoke", acct])
+    run([SYSTEMCTL, "--user", "disable", UNIT])
+    return True
+
+
+def disk_low() -> bool:
+    return shutil.disk_usage(ROOT).free / 1e9 < float(os.environ.get("P84_MIN_FREE_GB", "3"))
+
+
+def clients():
+    """Veo (regional) and Gemini (global) clients whose token refreshes every 30 minutes."""
+    import generate as cg
+    sys.path.insert(0, str(CLIPGEN.parent / "mediagen"))
+    from critique import GlobalVertex
+
+    def fresh(cls):
+        class Fresh(cls):
+            minted = 0.0
+
+            def send(self, endpoint, body, model):
+                if time.time() - self.minted > 1800:
+                    self.token, self.minted = cg.access_token(), time.time()
+                return super().send(endpoint, body, model)
+        return Fresh
+    import tempfile
+    return fresh(cg.Vertex)("", Path(tempfile.mkdtemp())), fresh(GlobalVertex)("", Path(tempfile.mkdtemp()))
+
+
+def gate_with_retry(gate, clip, scenario, gvx) -> dict:
+    r = gate(clip, scenario, gvx)
+    if r.get("error"):
+        time.sleep(30)
+        r = gate(clip, scenario, gvx)
+    return r
+
+
+def main() -> int:
+    import p84_long, p84_gate, p84_publish
+    os.environ.setdefault("CLIPGEN_STOP_AT", STOP_AT)
+    workers = int(os.environ.get("P84_WORKERS", "3"))
+    target = int(os.environ.get("P84_TARGET_SEC", "64"))
+    ROOT.mkdir(parents=True, exist_ok=True)
+    lock, in_progress, stop = threading.Lock(), set(), threading.Event()
+
+    for clip in sorted((ROOT / "staged").rglob("*")) if (ROOT / "staged").is_dir() else []:  # left by a restart
+        if clip.suffix in MEDIA:
+            vx, gvx = clients()
+            settle(ROOT, clip.parent.name, clip, gate_with_retry(p84_gate.gate, clip, clip.parent.name, gvx), p84_publish.publish)
+
+    def worker(n):
+        vx, gvx = clients()
+        while not stop.is_set():
+            if stop_if_due():
+                stop.set(); return
+            if disk_low():
+                log("disk floor reached: waiting"); time.sleep(600); continue
+            with lock:
+                job = pick_next(ROOT, in_progress)
+                if job:
+                    in_progress.add((job[0], job[1]["id"], job[2]))
+            if not job:
+                log("nothing left to make"); return
+            scenario, var, seed = job
+            try:
+                log(f"w{n}: {scenario}/{var['id']}-{seed} start")
+                clip = p84_long.build(scenario, var, target, ROOT, vx, seed, stage="staged")
+                if clip:
+                    res = gate_with_retry(p84_gate.gate, clip, scenario, gvx)
+                    dest = settle(ROOT, scenario, clip, res, p84_publish.publish)
+                    log(f"w{n}: {dest.relative_to(ROOT)} realism {res['realism']} event {res['event']} {res['why']}")
+                else:
+                    (ROOT / "rejected" / scenario).mkdir(parents=True, exist_ok=True)
+                    (ROOT / "rejected" / scenario / f"{var['id']}-{seed}.failed").write_text("build failed\n")
+                    time.sleep(30)
+            except SystemExit as e:  # generate.py's deadline/stop/disk guards
+                log(f"w{n}: stopped by a guard (exit {e.code})")
+                if stop_if_due():
+                    stop.set()
+                return
+            except Exception:
+                log(f"w{n}: {traceback.format_exc()[-600:]}")
+                time.sleep(60)
+            finally:
+                with lock:
+                    in_progress.discard((scenario, var["id"], seed))
+
+    threads = [threading.Thread(target=worker, args=(i,), daemon=True) for i in range(workers)]
+    for i, t in enumerate(threads):
+        t.start(); time.sleep(20 if i < workers - 1 else 0)
+    for t in threads:
+        t.join()
+    while not stop_if_due():  # stay up so the credential is revoked at the stop time
+        time.sleep(300)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

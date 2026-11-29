@@ -126,5 +126,195 @@ class Long(unittest.TestCase):
         self.assertTrue(out.is_file())
 
 
+import p84_gate as gt  # noqa: E402
+import p84_publish as pb  # noqa: E402
+sys.path.insert(0, str(HERE / "pi"))
+import p84_autogen as ag  # noqa: E402
+
+
+class FakeGemini:
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.bodies = reply, error, []
+
+    def call(self, endpoint, body, model=None):
+        self.bodies.append(body)
+        if self.error:
+            return {"error": {"message": self.error}}
+        return {"candidates": [{"content": {"parts": [{"text": self.reply}]}}]}
+
+
+class Gate(unittest.TestCase):
+    def setUp(self):
+        self.clip = testsrc(Path(tempfile.mkdtemp()) / "c.mp4", 2)
+
+    def test_gate_parses_pass(self):
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 4, "event": True, "why": "ok"})))
+        self.assertEqual((r["pass"], r["realism"], r["event"]), (True, 4, True))
+
+    def test_gate_low_realism_fails(self):
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 3, "event": True, "why": "morphing"})))
+        self.assertFalse(r["pass"])
+
+    def test_gate_no_event_fails(self):
+        r = gt.gate(self.clip, "creek", FakeGemini(json.dumps({"realism": 5, "event": False, "why": "no flood"})))
+        self.assertFalse(r["pass"])
+
+    def test_gate_bad_json_fails_closed(self):
+        r = gt.gate(self.clip, "fire", FakeGemini("not json"))
+        self.assertFalse(r["pass"])
+        self.assertTrue(r["error"])
+
+    def test_gate_api_error_is_marked(self):
+        r = gt.gate(self.clip, "fire", FakeGemini(error="429"))
+        self.assertFalse(r["pass"])
+        self.assertTrue(r["error"])
+
+    def test_gate_prompt_includes_rule_text_and_preconditions(self):
+        g = FakeGemini(json.dumps({"realism": 5, "event": True, "why": ""}))
+        gt.gate(self.clip, "fire", g)
+        text = g.bodies[0]["contents"][0]["parts"][0]["text"]
+        self.assertIn(pr.SCENARIOS["fire"]["rule"], text)
+        self.assertIn("Nobody is in the room", text)
+        self.assertEqual(g.bodies[0]["contents"][0]["parts"][1]["inlineData"]["mimeType"], "video/mp4")
+
+    def test_audio_clip_sent_as_audio(self):
+        m4a = self.clip.with_suffix(".m4a")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(self.clip), "-vn", "-c:a", "aac", str(m4a)], check=True)
+        g = FakeGemini(json.dumps({"realism": 5, "event": True, "why": ""}))
+        gt.gate(m4a, "baby", g)
+        self.assertEqual(g.bodies[0]["contents"][0]["parts"][1]["inlineData"]["mimeType"], "audio/mp4")
+
+
+FAKE_GCLOUD = r"""#!/usr/bin/env python3
+import os, shutil, sys
+from pathlib import Path
+store = Path(os.environ["FAKE_STORE"]); log = store / "calls.log"
+args = [a for a in sys.argv[1:] if not a.startswith("--configuration")]
+with open(log, "a") as f: f.write(" ".join(sys.argv[1:]) + "\n")
+def obj(u): return store / u.replace("gs://", "").replace("/", "__")
+if args[:2] == ["storage", "cat"]:
+    o = obj(args[2])
+    if not o.exists(): sys.stderr.write("matched no objects"); sys.exit(1)
+    sys.stdout.write(o.read_text()); sys.exit(0)
+if args[:2] == ["storage", "cp"]:
+    pos = [a for a in args[2:] if not a.startswith("--")]
+    shutil.copy(pos[0], obj(pos[1])); sys.exit(0)
+if args[:2] == ["storage", "rm"]:
+    o = obj(args[2]); o.exists() and o.unlink(); sys.exit(0)
+sys.exit(9)
+"""
+
+
+class Publish(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        g = self.tmp / "gcloud"
+        g.write_text(FAKE_GCLOUD)
+        g.chmod(0o755)
+        os.environ.update(P84_GCLOUD=str(g), FAKE_STORE=str(self.tmp), P84_NOW="2026-11-30T12:00:00-08:00")
+        self.clip = testsrc(self.tmp / "candle-curtain-7.mp4", 1)
+
+    def manifest(self):
+        return json.loads((self.tmp / "hearthguard-2026.firebasestorage.app__demo-clips__manifest.json").read_text())
+
+    def test_publish_merges_manifest(self):
+        pb.publish(self.clip, "fire", "Candle curtain", 64)
+        c2 = testsrc(self.tmp / "pan-kitchenette-7.mp4", 1)
+        pb.publish(c2, "fire", "Pan kitchenette", 64)
+        m = self.manifest()
+        self.assertEqual(m["version"], 1)
+        self.assertTrue(m["updated"])
+        self.assertEqual([e["file"] for e in m["scenarios"]["fire"]], ["fire/candle-curtain-7.mp4", "fire/pan-kitchenette-7.mp4"])
+        self.assertTrue((self.tmp / "hearthguard-2026.firebasestorage.app__demo-clips__fire__candle-curtain-7.mp4").exists())
+
+    def test_manifest_no_cache(self):
+        pb.publish(self.clip, "fire", "Candle curtain", 64)
+        calls = (self.tmp / "calls.log").read_text()
+        line = [l for l in calls.splitlines() if "manifest.json" in l and l.startswith("storage cp")][0]
+        self.assertIn("--cache-control=no-cache", line)
+
+    def test_publish_idempotent(self):
+        pb.publish(self.clip, "fire", "Candle curtain", 64)
+        pb.publish(self.clip, "fire", "Candle curtain", 64)
+        self.assertEqual(len(self.manifest()["scenarios"]["fire"]), 1)
+
+    def test_remove_drops_entry(self):
+        pb.publish(self.clip, "fire", "Candle curtain", 64)
+        pb.remove("fire/candle-curtain-7.mp4")
+        self.assertEqual(self.manifest()["scenarios"]["fire"], [])
+
+    def test_refuses_after_freeze(self):
+        os.environ["P84_NOW"] = "2026-11-30T22:00:01Z"
+        with self.assertRaises(SystemExit) as e:
+            pb.publish(self.clip, "fire", "Candle curtain", 64)
+        self.assertEqual(e.exception.code, 3)
+        self.assertFalse((self.tmp / "calls.log").exists())
+
+    def test_only_demo_clips_prefix(self):
+        with self.assertRaises(SystemExit):
+            pb.remove("../households/x/snap.jpg")
+        with self.assertRaises(SystemExit):
+            pb.publish(self.clip, "../households", "x", 1)
+
+
+class Runner(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+
+    def touch(self, d, scenario, name):
+        p = self.root / d / scenario / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"x")
+
+    def test_round_robin_fewest_first(self):
+        for s in pr.SCENARIOS:
+            if s != "creek":
+                self.touch("final", s, "a-84.mp4")
+        sc, var, seed = ag.pick_next(self.root, set())
+        self.assertEqual(sc, "creek")
+
+    def test_skips_used_variant_seed_and_in_progress(self):
+        v0 = pr.SCENARIOS["creek"]["variants"][0]["id"]
+        for s in pr.SCENARIOS:
+            if s != "creek":
+                self.touch("final", s, "a-84.mp4"); self.touch("final", s, "b-84.mp4")
+        self.touch("rejected", "creek", f"{v0}-84.mp4")
+        sc, var, seed = ag.pick_next(self.root, {("creek", pr.SCENARIOS["creek"]["variants"][1]["id"], 84)})
+        self.assertEqual((sc, var["id"], seed), ("creek", pr.SCENARIOS["creek"]["variants"][2]["id"], 84))
+
+    def test_rejected_goes_to_rejected_dir(self):
+        self.touch("staged", "fire", "x-84.mp4")
+        clip = self.root / "staged" / "fire" / "x-84.mp4"
+        dest = ag.settle(self.root, "fire", clip, {"pass": False, "realism": 2, "event": True, "why": "morph", "error": ""}, publish=lambda *a: None)
+        self.assertEqual(dest, self.root / "rejected" / "fire" / "x-84.mp4")
+        self.assertTrue(dest.exists() and not clip.exists())
+        self.assertIn("morph", (self.root / "rejected" / "fire" / "x-84.mp4.json").read_text())
+        # systemd PathChanged= watches only the top folder, so settle touches a marker there
+        self.assertTrue((self.root / "rejected" / ".arrived").exists())
+
+    def test_passed_is_published_then_final(self):
+        self.touch("staged", "fire", "x-84.mp4")
+        clip = self.root / "staged" / "fire" / "x-84.mp4"
+        seen = []
+        dest = ag.settle(self.root, "fire", clip, {"pass": True, "realism": 5, "event": True, "why": "", "error": ""},
+                         publish=lambda *a: seen.append(a))
+        self.assertEqual(dest, self.root / "final" / "fire" / "x-84.mp4")
+        self.assertEqual(seen[0][1], "fire")
+
+    def test_past_stop_revokes_and_disables(self):
+        calls = []
+        os.environ["P84_NOW"] = "2026-11-30T21:31:00Z"
+        stopped = ag.stop_if_due("2026-11-30T13:30:00-08:00", run=lambda cmd: calls.append(cmd) or "lab@example.invalid")
+        self.assertTrue(stopped)
+        self.assertTrue(any("revoke" in c for c in map(" ".join, calls)))
+        self.assertTrue(any("disable" in c for c in map(" ".join, calls)))
+
+    def test_before_stop_does_nothing(self):
+        os.environ["P84_NOW"] = "2026-11-30T20:00:00Z"
+        calls = []
+        self.assertFalse(ag.stop_if_due("2026-11-30T13:30:00-08:00", run=lambda cmd: calls.append(cmd)))
+        self.assertEqual(calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
