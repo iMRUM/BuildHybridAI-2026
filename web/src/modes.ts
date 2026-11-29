@@ -27,7 +27,7 @@ export function getLastMode(storage: Storage | undefined = defaultStorage()): Mo
 
 /** The role a screen belongs to: `/hub`, `/node`, `/alerts` and alert details; other screens have none. */
 export function modeForPath(pathname: string): Mode | null {
-  const first = "/" + (pathname.split("/")[1] ?? "");
+  const first = "/" + (pathname.split("/")[1] ?? "").toLowerCase(); // routes ignore case
   return MODES.find((m) => m.path === first)?.mode ?? null;
 }
 
@@ -36,7 +36,7 @@ export function modeForPath(pathname: string): Mode | null {
  * page (a push link, which can open on the hub laptop too) never changes what the device is (P89).
  */
 export function roleScreenMode(pathname: string): Mode | null {
-  const path = pathname.replace(/\/+$/, "");
+  const path = pathname.replace(/\/+$/, "").toLowerCase();
   return MODES.find((m) => m.path === path)?.mode ?? null;
 }
 

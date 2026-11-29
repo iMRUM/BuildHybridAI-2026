@@ -137,6 +137,14 @@ describe("logo goes home (P89)", () => {
     expect(localStorage.getItem("hearthguard.lastMode")).toBe("hub");
   });
 
+  it("a hub laptop that follows a push to the alerts list stays the hub (final review I1)", async () => {
+    localStorage.setItem("hearthguard.lastMode", "hub");
+    render(tree("/alerts", { user: user(), loading: false }));
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("hub");
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("group", { name: "This device" })).toHaveTextContent("Hub");
+  });
+
   it("opening the alerts list directly remembers it", () => {
     render(tree("/alerts", { user: user(), loading: false }));
     expect(localStorage.getItem("hearthguard.lastMode")).toBe("alerts");

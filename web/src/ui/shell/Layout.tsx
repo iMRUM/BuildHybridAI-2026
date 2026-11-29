@@ -32,11 +32,12 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
     }
   };
   const { pathname } = useLocation();
-  // A role screen opened any way (picker, bookmark) makes this device that role; an alert's detail page,
-  // which a push can open on any device, does not (P89).
+  // A device with no role yet takes the role of the first role screen it opens (bookmark, shared link), so
+  // its logo has a home. Once it has one, only the picker (or the camera screen, the demo) changes it: a
+  // hub laptop that follows a push to the alerts list stays the hub (P89, final review I1).
   useEffect(() => {
     const mode = roleScreenMode(pathname);
-    if (mode) setLastMode(mode);
+    if (mode && !getLastMode()) setLastMode(mode);
   }, [pathname]);
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
 
@@ -88,7 +89,8 @@ function HeaderMenu({
 }) {
   const settings = useHeaderSettings();
   const hintId = useId();
-  const role = MODES.find((m) => m.mode === (modeForPath(pathname) ?? getLastMode()));
+  // What the device is: its saved role, or on a fresh device the screen it is on.
+  const role = MODES.find((m) => m.mode === (getLastMode() ?? modeForPath(pathname)));
   const onHub = modeForPath(pathname) === "hub";
   return (
     <Menu label="Menu" className="header-menu" align="start" buttonLabel={<MenuIcon />}>

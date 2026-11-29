@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODES, getLastMode, homePath, modeForPath, setLastMode } from "./modes";
+import { MODES, getLastMode, homePath, modeForPath, roleScreenMode, setLastMode } from "./modes";
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();
@@ -74,6 +74,12 @@ describe("home (P89)", () => {
       expect(modeForPath(path)).toBeNull();
     },
   );
+
+  it("matches paths the way the router does, ignoring case (final review M1)", () => {
+    expect(modeForPath("/HUB")).toBe("hub");
+    expect(roleScreenMode("/Alerts/")).toBe("alerts");
+    expect(roleScreenMode("/alerts/h/e")).toBeNull();
+  });
 
   it("the current screen's role wins over the saved one", () => {
     expect(homePath("/node", saved("hub"))).toBe("/node");

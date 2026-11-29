@@ -26,7 +26,7 @@ The Hearthguard logo in the header always links to `/`, the "What is this device
 ## Design
 
 - `modes.ts`: `modeForPath(pathname): Mode | null`. `/hub` -> hub, `/node` -> node, `/alerts` and `/alerts/...` -> alerts, anything else -> null. Add `homePath(pathname, storage?)`: path of `modeForPath ?? getLastMode`, else `/`.
-- `Layout.tsx`: the `.brand` link's `to` is `homePath(pathname)`. An effect saves `modeForPath(pathname)` with `setLastMode` when it is not null, so direct visits (bookmarks, push-alert links) count.
+- `Layout.tsx`: the `.brand` link's `to` is `homePath(pathname)`. An effect saves the role of an exact role screen when the device has none yet, so a fresh device's direct visit (bookmark) counts. (Amended after the Impeccable pass and the final review: alert details and later visits do not change a saved role.)
 - The picker and role-less screens (`/`, `/household`, `/join/...`, `/demo/cameras`, `/debug/...`): logo goes to the saved mode, or `/` with none. "Switch mode" in the menu stays the way to the picker.
 - Tests: `modeForPath`/`homePath` unit tests; App-level tests for logo href on a hub device, a camera, an alert phone, no saved mode, alert details, and the picker; and that visiting `/alerts` saves the mode.
 
@@ -43,7 +43,7 @@ Critique run 2026-11-29, two independent reviewers (design review of the source 
    - It is now "Change what this device is", in the "This device" group, apart from Sign out.
    - On the hub it is described by "Stops watching on this laptop".
    - A menu opened by a tap or click now focuses the list, not the first item. Items are out of the Tab order (the standard menu pattern), so a stray Enter or tap runs nothing. Keyboard opening still focuses the first item.
-3. **[P2] A push link opened on the hub laptop re-saved its role as alerts.** **Applied:** the role is saved only on the exact `/hub`, `/node` and `/alerts` screens (`roleScreenMode`). Alert details still send the logo to `/alerts`.
+3. **[P2] A push link opened on the hub laptop re-saved its role as alerts.** **Applied:** a role screen saves the role only on the exact `/hub`, `/node` and `/alerts` screens (`roleScreenMode`), and only when the device has no role yet. The final review showed that otherwise the next click ("All alerts", or the logo) re-saved alerts. Changing role stays the picker's job (plus the camera screen and the demo, which save their own). The "This device" row shows the saved role first. Alert details still send the logo to `/alerts`. Path matching ignores case, as the router does.
 4. **[P2] The hub header scrolls sideways at 390px** (the `.status-sound` chip, `web/src/ui/hub/hub.css`). **Turned down here:** it is in `ui/hub`, outside this item, and changes the hub screen. Sent to the queue as new work.
 5. **[P3] Labels and screen readers.** **Applied:** "Personal" became "Account", the who row reads "Signed in as …", and menu sections are `role="group"` named by their heading (`MenuGroup`).
 
