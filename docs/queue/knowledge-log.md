@@ -1185,3 +1185,10 @@ Dated entries, newest last. Grep, do not read whole.
   - There is no scroll-padding for the picker's sticky bar.
   - The first apply of all 13 cameras takes about 10 s ("Setting up the cameras…").
 - **For P19/P38:** Try the demo → pick cards → Start. The waves pair shows "Dangerous waves" alerting and "Calm waves" staying quiet under one rule.
+
+## 2026-11-29: P80 Details panel does not call spacing a cloud limit (done)
+
+- **What changed:** the hub's details now count frames held back by the 10 s per-camera spacing ("Frames held back: one per camera every 10 s") separately from frames refused by the daily cap or pause ("Frames not sent: daily cloud limit reached or cloud paused"). Decision rows for a held-back frame read "Not sent" / "Held back (one frame per 10 s)". The split uses the router's existing `reason`: `RouterStats` has `cloud.spaced`, and `cloud.capped` is cap or pause only.
+- **Blockers:** none.
+- **Next:** the "Last 10 decisions" table can fill up with held-back rows (one per incoming frame), which can push real checks out of view. This happened before P80 too; a follow-up could collapse them or leave them out of the table. For P19/P38: the details panel no longer says "cloud limit" unless the cap is really hit.
+- **Owner owes:** whether to queue that table follow-up.
