@@ -97,6 +97,23 @@ describe("HubScreen", () => {
     router.stop();
   });
 
+  it("P91: an alarming camera moves to the front, and every card carries the status badge", async () => {
+    const a = src("s1", "Kitchen cam", "idle");
+    const b = src("s2", "Garage cam", "idle");
+    const manager = { load: vi.fn(async () => [a, b]), list: () => [a, b] } as unknown as HubSourceManager;
+    const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+    const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+    const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => (cb([event({ sourceId: "s2", sourceName: "Garage cam" })]), () => {}));
+    const watchRules = vi.fn((_db: unknown, _hid: string, cb: (r: Rule[]) => void) => (cb([rule()]), () => {}));
+    render(<HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: watchRules as never }} />);
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    const [first, second] = screen.getAllByRole("article");
+    expect(first).toHaveAccessibleName("Garage cam, Kitchen");
+    expect(first.querySelector(".card-status")).toHaveTextContent("Unattended fire");
+    expect(second.querySelector(".card-status")).not.toBeNull();
+    router.stop();
+  });
+
   it("an alarm is answered on its tile, with the fire it took over, and one fire is one alarm (critique 2026-11-28)", async () => {
     const live = src("s1", "Kitchen cam", "idle");
     const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;

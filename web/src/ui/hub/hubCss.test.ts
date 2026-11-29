@@ -34,10 +34,17 @@ describe("hub.css (P43)", () => {
     expect(css).toMatch(/\.tile-menu \.menu-list\s*\{[^}]*bottom:\s*calc\(100% \+ var\(--s1\)\)/);
     expect(css).toMatch(/\.tile-menu \.menu-list\s*\{[^}]*top:\s*auto/);
   });
-  it("on a narrow tile the name gives way and the verdict takes its own line (P78; the boxes toggle moved into ⋯)", () => {
+  it("on a narrow tile the name gives way; the identity row never wraps (P78, P91 critique #1)", () => {
     const narrow = css.match(/@container tile-info \(max-width: 420px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
     expect(narrow).toMatch(/\.tile-title \.tile-name\s*\{[^}]*display:\s*none/);
-    expect(narrow).toMatch(/\.tile-title \.tile-verdict\s*\{[^}]*flex-basis:\s*100%/);
+    expect(css).toMatch(/\.tile-title\s*\{\s*flex-wrap:\s*nowrap/);
+  });
+  it("grayed chips are muted by colour, never by opacity (P91)", () => {
+    expect(rule(".chip-grayed .chip-label", css)).toMatch(/color:\s*var\(--muted\)/);
+    expect(css).not.toMatch(/\.chip-grayed[^{]*\{[^}]*opacity/);
+  });
+  it("the Checking badge does not move: one moving thing on the hub (brief §5, P91)", () => {
+    expect(css).not.toMatch(/\.status-checking[^{]*\{[^}]*animation/);
   });
   it("below 680 px the pools stack and the joining lines hide", () => {
     const narrow = css.match(/@media \(max-width: 680px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
