@@ -182,6 +182,36 @@ function fromEvent(e: EventDoc, rules: Map<string, Rule>): TileVerdict {
 }
 
 /**
+ * The decision a tile's verdict comes from (newest first): the newest one whose outcome is a verdict;
+ * housekeeping, snapshots and failures never win; a cooling or held decision only when nothing newer
+ * decided. `failed`: a failed check came after it. Shared with the P91 badge row so both agree.
+ */
+export function verdictDecision(source: SourceRef, decisions: HubDecision[]): { decision: HubDecision | null; failed: boolean } {
+  let failed = false;
+  let held: HubDecision | null = null;
+  for (const d of decisions) {
+    // An alert snapshot upload says nothing about what the camera saw (P24).
+    if (!forSource(d, source) || d.kind === "snapshot") continue;
+    if (d.outcome === "failed" || d.outcome === "error") {
+      failed = true;
+      continue;
+    }
+    if (leftOutCooling(d)) {
+      // P57: the cloud was not asked about a cooling rule, so "no match" says nothing about it.
+      held ??= d;
+      continue;
+    }
+    if (onlyHeld(d)) {
+      // The cooldown wrote no new event: keep the earlier verdict (e.g. the cloud's "no").
+      held ??= d;
+      continue;
+    }
+    if (VERDICT_OUTCOMES.has(d.outcome) || stoppedCheck(d)) return { decision: d, failed };
+  }
+  return { decision: held, failed };
+}
+
+/**
  * The last verdict for a tile. With router decisions (newest first), the newest one
  * whose outcome is a verdict wins; housekeeping outcomes never overwrite it. Without
  * a router (`decisions` null), the newest event for the source.
@@ -196,28 +226,8 @@ export function tileVerdict(
   const alarm = events.find((x) => x.sourceId === source.id && x.severity === "critical" && isOpenAlert(x));
   if (alarm) return fromEvent(alarm, rules);
   if (decisions) {
-    let failed = false;
-    let held: HubDecision | null = null;
-    for (const d of decisions) {
-      // An alert snapshot upload says nothing about what the camera saw (P24).
-      if (!forSource(d, source) || d.kind === "snapshot") continue;
-      if (d.outcome === "failed" || d.outcome === "error") {
-        failed = true;
-        continue;
-      }
-      if (leftOutCooling(d)) {
-        // P57: the cloud was not asked about a cooling rule, so "no match" says nothing about it.
-        held ??= d;
-        continue;
-      }
-      if (onlyHeld(d)) {
-        // The cooldown wrote no new event: keep the earlier verdict (e.g. the cloud's "no").
-        held ??= d;
-        continue;
-      }
-      if (VERDICT_OUTCOMES.has(d.outcome) || stoppedCheck(d)) return fromDecision(d, rules, failed);
-    }
-    if (held) return fromDecision(held, rules, failed);
+    const { decision, failed } = verdictDecision(source, decisions);
+    if (decision) return fromDecision(decision, rules, failed);
     return failed ? { ...NONE, text: "Last check failed", lastCheckFailed: true } : NONE;
   }
   const e = events.find((x) => x.sourceId === source.id);
