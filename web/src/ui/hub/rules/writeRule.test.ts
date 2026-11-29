@@ -20,6 +20,7 @@ describe("parseRuleDraft", () => {
       notes: [],
       draft: {
         name: "A dog on the sofa",
+        label: "A dog on the sofa",
         detect: "A dog on the sofa",
         modality: "visual",
         sources: ["cam1"],
@@ -30,6 +31,19 @@ describe("parseRuleDraft", () => {
         enabled: true,
       },
     });
+  });
+
+  it("takes the model's short label, capitalised and cut to 24 (P91)", () => {
+    const r = parseRuleDraft(j({ ...sofa, label: "  dog on   sofa " }), sources);
+    expect(r.ok && r.draft.label).toBe("Dog on sofa");
+    const long = parseRuleDraft(j({ ...sofa, label: "a dog that climbs onto the living room sofa" }), sources);
+    // Cut at 23 characters, the trailing space dropped, then "…": never "onto …".
+    expect(long.ok && long.draft.label).toBe("A dog that climbs onto…");
+  });
+
+  it("without a usable label, derives one from what to watch for (P91)", () => {
+    const r = parseRuleDraft(j({ ...sofa, label: " ", detect: "A cat standing on the kitchen counter" }), sources);
+    expect(r.ok && r.draft.label).toBe("A cat standing on the k…");
   });
 
   it("an audio draft maps the room to its mic", () => {

@@ -79,6 +79,14 @@ describe("CustomEditor", () => {
     });
   });
 
+  it("an edit changes only the short label; a blank one saves as blank, never the name (P91)", async () => {
+    const { r } = setup({ ...cat, label: "Cat on counter" });
+    expect(screen.getByLabelText("Short label")).toHaveValue("Cat on counter");
+    fireEvent.change(screen.getByLabelText("Short label"), { target: { value: "Counter cat" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(r.updateCustomRule).toHaveBeenCalledWith("c1", { label: "Counter cat" }));
+  });
+
   it("switching visual to audio after picking a camera resets sources to all", async () => {
     const { r } = setup(null);
     fireEvent.change(sentence(), { target: { value: "A dog barking" } });
@@ -330,6 +338,36 @@ describe("CustomEditor: Describe it", () => {
     fireEvent.click(genBtn());
     await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the bed"));
     expect(screen.getByLabelText("Severity")).toHaveValue("critical");
+  });
+
+  it("the draft's short label fills Short label and is saved with the rule (P91)", async () => {
+    const writer = vi.fn(async () => ok({ label: "Dog on sofa" }));
+    const r = setupW(writer);
+    type("tell me if the dog gets on the sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    fireEvent.click(screen.getByText("Advanced"));
+    const label = screen.getByLabelText("Short label");
+    expect(label).toHaveValue("Dog on sofa");
+    expect(label).toHaveAttribute("maxLength", "24");
+    expect(screen.getByText("Shown on camera cards")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+    await waitFor(() => expect(r.createCustomRule).toHaveBeenCalledWith(draft({ label: "Dog on sofa" })));
+  });
+
+  it("Generate again keeps a short label typed by hand (P91)", async () => {
+    const writer = vi.fn<(s: string) => Promise<WriteResult>>(async () => ok({ label: "Dog on sofa" }));
+    setupW(writer);
+    type("dog on sofa");
+    fireEvent.click(genBtn());
+    await screen.findByRole("region", { name: "A dog on the sofa" });
+    fireEvent.click(screen.getByText("Advanced"));
+    fireEvent.change(screen.getByLabelText("Short label"), { target: { value: "Sofa dog" } });
+    writer.mockResolvedValueOnce(ok({ name: "A dog on the bed", detect: "A dog on the bed", label: "Dog on bed" }));
+    type("dog on the bed");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the bed"));
+    expect(screen.getByLabelText("Short label")).toHaveValue("Sofa dog");
   });
 
   it("with Advanced open there is one Save, at the bottom", async () => {

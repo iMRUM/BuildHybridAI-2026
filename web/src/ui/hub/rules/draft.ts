@@ -1,4 +1,4 @@
-import { MAX_NAME, validateCooldown, validateCustomRule, type CustomRuleInput } from "../../../rules/model";
+import { MAX_LABEL, MAX_NAME, validateCooldown, validateCustomRule, type CustomRuleInput } from "../../../rules/model";
 
 export type DraftField = "name" | "detect" | "sources" | "actions" | "cooldownSec";
 
@@ -20,6 +20,13 @@ export function newDraft(): CustomRuleInput {
 export function nameFromDetect(detect: string): string {
   const t = detect.trim().replace(/\s+/g, " ").slice(0, MAX_NAME);
   return t ? t[0].toUpperCase() + t.slice(1) : "";
+}
+
+/** P91: a short label: trimmed, spaces collapsed, first letter upper case, cut to MAX_LABEL with "…". */
+export function labelFrom(text: string): string {
+  const t = text.trim().replace(/\s+/g, " ");
+  const cut = t.length <= MAX_LABEL ? t : `${t.slice(0, MAX_LABEL - 1).trimEnd()}…`;
+  return cut ? cut[0].toUpperCase() + cut.slice(1) : "";
 }
 
 /** validateCustomRule's messages keyed by the field they start with. */

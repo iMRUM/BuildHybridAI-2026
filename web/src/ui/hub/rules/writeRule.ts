@@ -17,7 +17,7 @@ import {
   type Source,
   type SoundTarget,
 } from "../../../rules/model";
-import { nameFromDetect } from "./draft";
+import { labelFrom, nameFromDetect } from "./draft";
 
 /** Why a draft failed (P88): an unreachable model is not the owner's wording, and the form takes over. */
 export type WriteFailCause = "unreachable" | "unparsed" | "cap";
@@ -166,6 +166,8 @@ export function parseRuleDraft(text: string, sources: Source[], sentence = ""): 
 
   const draft: CustomRuleInput = {
     name: nameFromDetect(detect),
+    // P91: the camera card's chip text; the model's 2-3 words, else cut from what to watch for.
+    label: labelFrom(typeof raw.label === "string" && raw.label.trim() ? raw.label : detect),
     detect,
     modality: raw.modality,
     sources: mapRooms(raw.rooms, raw.modality === "visual", sources, notes),
