@@ -5,11 +5,13 @@ sets the normal scene from a fixed security-camera angle, the event starts by se
 Extend calls past the last segment repeat the last one (the event keeps going).
 """
 
-STYLE = ("Real footage from a fixed wall-mounted security camera, wide-angle lens, slight sensor noise, "
-         "natural light, no camera movement, photorealistic.")
-SAME = "The same fixed security camera view, no camera movement, photorealistic."
-NEGATIVE = ("text, captions, subtitles, watermark, logo, timestamp overlay, cartoon, CGI, animation, morphing, "
-            "distorted faces, extra limbs, camera movement, cuts, children")
+# "Security camera" makes Veo draw fake timestamps and static (gate, 2026-11-29): ask for a clean picture.
+STYLE = ("Real, unedited video from a fixed wide-angle camera mounted high on the wall, clean image with no on-screen "
+         "overlay, no date or time display, natural light, no camera movement, photorealistic.")
+SAME = "The same fixed wide-angle view, clean image with no on-screen overlay, no camera movement, photorealistic."
+NEGATIVE = ("text, captions, subtitles, watermark, logo, timestamp, date stamp, on-screen display, REC indicator, "
+            "static noise, scan lines, glitch, cartoon, CGI, animation, morphing, distorted faces, extra limbs, "
+            "camera movement, cuts, children")
 
 
 def _segments(setting: str, calm: str, start: str, grow: str, persist: str, always: str = "") -> list:

@@ -1,7 +1,11 @@
 import type { Source } from "../rules/model";
 import { StreamSource, UnavailableSource } from "./base";
 import type { LiveSource, SourceBinding } from "./types";
-import { demoClipUrl } from "../demo/catalog";
+import { isDemoSource } from "../demo/catalog";
+import { demoClipUrl } from "../demo/clips";
+
+/** P84: a demo camera whose generated clips are not published (or not loaded) yet. */
+export const NO_DEMO_CLIP = "Clips are still being generated";
 
 /** Files picked this session (object URLs do not survive a reload). */
 const pickedFiles = new Map<string, string>();
@@ -19,16 +23,19 @@ class FileSource extends StreamSource {
   private video: HTMLVideoElement | null = null;
   private ctx: AudioContext | null = null;
 
+  /** A fixed URL, or (demo cameras, P84) a lookup re-read at every start so shuffle + restart plays the new clip. */
   constructor(
     doc: Source,
-    private readonly url: string,
+    private readonly url: string | (() => string | undefined),
   ) {
     super(doc);
   }
 
   protected async open(): Promise<MediaStream> {
+    const src = typeof this.url === "function" ? this.url() : this.url;
+    if (!src) throw new Error(NO_DEMO_CLIP);
     const v = document.createElement("video");
-    Object.assign(v, { src: this.url, loop: true, muted: true, playsInline: true, crossOrigin: "anonymous" });
+    Object.assign(v, { src, loop: true, muted: true, playsInline: true, crossOrigin: "anonymous" });
     v.style.display = "none";
     document.body.appendChild(v);
     this.video = v;
@@ -58,7 +65,8 @@ class FileSource extends StreamSource {
 }
 
 export function createFileSource(doc: Source, binding: SourceBinding | undefined): LiveSource {
-  const url = pickedFiles.get(doc.id) ?? binding?.fileUrl ?? demoClipUrl(doc.id);
-  if (!url) return new UnavailableSource(doc, "pick the video file again");
-  return new FileSource(doc, url);
+  const url = pickedFiles.get(doc.id) ?? binding?.fileUrl;
+  if (url) return new FileSource(doc, url);
+  if (isDemoSource(doc.id)) return new FileSource(doc, () => demoClipUrl(doc.id));
+  return new UnavailableSource(doc, "pick the video file again");
 }
