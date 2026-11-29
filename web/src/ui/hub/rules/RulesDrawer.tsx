@@ -14,6 +14,7 @@ import type { RulesRepo } from "./rulesRepoPort";
 import type { RulesState } from "./useRules";
 import { writeRule } from "./writeRule";
 import { defaultTextAssistant } from "../../../inference/text";
+import type { LiveExampleSource } from "./useLiveExample";
 import "./rules.css";
 
 type View = { view: "list" } | { view: "builtin"; id: string } | { view: "custom"; id: string | null } | { view: "new" };
@@ -38,7 +39,10 @@ export function RulesDrawer({
   onClose,
   closeRequest = 0,
   cameras,
+  liveExample,
 }: {
+  /** P85: on-device scene for the new-rule box's example. */
+  liveExample?: LiveExampleSource;
   /** Where camera rules run right now (critique 2026-11-28); see RuleRow. */
   cameras?: "laptop" | "cloud" | "paused";
   state: RulesState;
@@ -174,6 +178,7 @@ export function RulesDrawer({
         writer={(sentence) => writeRule(defaultTextAssistant(), sentence, sources)}
         onPreview={onPreview} onPreviewSpeak={onPreviewSpeak} onUpload={onUpload} onRemoveSound={onRemoveSound}
         testSlot={(draft) => <RuleTestPanel draft={draft} liveSources={liveSources} nano={nano} />}
+        liveExample={v.view === "new" ? liveExample : undefined}
         onDone={toList}
         onDirty={setDirty}
       />

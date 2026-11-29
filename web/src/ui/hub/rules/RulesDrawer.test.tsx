@@ -99,6 +99,13 @@ describe("RulesDrawer list (P78: one list, the rules collection)", () => {
     expect(screen.getByText("Every rule in the collection is already in use.")).toBeInTheDocument();
   });
 
+  it("a new custom rule's box shows the live example (P85)", async () => {
+    const liveExample = vi.fn(async () => ({ sourceName: "Kitchen cam", scene: "A mug" }));
+    render(<RulesDrawer state={ready(allOn)} repo={repo()} sources={[cam]} liveSources={[]} uploads={[]} nano={{ state: "available" }} liveExample={liveExample} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "+ New rule" }));
+    await waitFor(() => expect(screen.getByLabelText("What should Hearthguard watch for?")).toHaveAttribute("placeholder", "Kitchen cam: a mug"));
+  });
+
   it("with no rules at all, the list offers New rule", () => {
     renderDrawer(ready(BUILTINS.map((b) => ({ ...b, enabled: false }))));
     const mine = screen.getByRole("region", { name: "Your rules" });

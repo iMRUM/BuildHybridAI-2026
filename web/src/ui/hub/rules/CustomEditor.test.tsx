@@ -243,3 +243,37 @@ describe("CustomEditor: Describe it", () => {
     expect(details).toContainElement(sentenceW());
   });
 });
+
+describe("CustomEditor: live example (P85)", () => {
+  const writer = vi.fn(async (): Promise<WriteResult> => ({ ok: false, message: "no" }));
+  const box = () => screen.getByLabelText("What should Hearthguard watch for?");
+  const live = () => vi.fn(async () => ({ sourceName: "Kitchen cam", scene: "A mug on the kitchen counter" }));
+
+  it("shows what a camera sees, and stops asking once the user types", async () => {
+    vi.useFakeTimers();
+    try {
+      const liveExample = live();
+      render(<CustomEditor rule={null} repo={repo()} sources={[cam]} uploads={[]} writer={writer} liveExample={liveExample} onDone={vi.fn()} />);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+      expect(box()).toHaveAttribute("placeholder", "Kitchen cam: a mug on the kitchen counter");
+      fireEvent.change(box(), { target: { value: "a cat" } });
+      const calls = liveExample.mock.calls.length;
+      await act(async () => void (await vi.advanceTimersByTimeAsync(12_000)));
+      expect(liveExample).toHaveBeenCalledTimes(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the fixed example without a live source", () => {
+    render(<CustomEditor rule={null} repo={repo()} sources={[cam]} uploads={[]} writer={writer} onDone={vi.fn()} />);
+    expect(box()).toHaveAttribute("placeholder", "Tell me if the dog gets on the sofa…");
+  });
+
+  it("never asks when editing an existing rule", async () => {
+    const liveExample = live();
+    render(<CustomEditor rule={cat} repo={repo()} sources={[cam]} uploads={[]} writer={writer} liveExample={liveExample} onDone={vi.fn()} />);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+    expect(liveExample).not.toHaveBeenCalled();
+  });
+});
