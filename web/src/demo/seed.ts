@@ -72,7 +72,8 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
     if (!sources.length) continue;
     if (!snap.exists()) await createCustomRule(db, hid, { ...spec.input, sources }, spec.id);
     else if (snap.data()?.detect === P84_CREEK_DETECT) await updateCustomRule(db, hid, spec.id, { ...spec.input, sources });
-    else await updateCustomRule(db, hid, spec.id, { sources });
+    // P91: rules seeded before short labels pick theirs up here.
+    else await updateCustomRule(db, hid, spec.id, { sources, label: spec.input.label });
   }
   for (const s of selected) if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
   for (const id of have) if (!picked.has(id)) await deleteSource(db, hid, id);

@@ -66,6 +66,18 @@ describe("demo catalogue (P87)", () => {
     expect(DEMO_RULE_GROUPS.cat.id).toBe("demo-cat-counter");
   });
 
+  it("gives every demo rule a short chip label (P91)", () => {
+    expect(Object.fromEntries(Object.entries(DEMO_RULE_GROUPS).map(([g, s]) => [g, s.input.label]))).toEqual({
+      cat: "Cat on counter",
+      lab: "Lab boil-over",
+      classroom: "Person collapsed",
+      hillside: "Hillside smoke",
+      creek: "Creek flooding",
+      waves: "Dangerous waves",
+      chainsaw: "Chainsaw",
+    });
+  });
+
   it("uses P53's rule text word for word, cloud-confirmed for the visual pairs", () => {
     expect(DEMO_RULE_GROUPS.creek.input).toMatchObject({ detect: "Water has flooded the road, or the river has burst its banks", confirmInCloud: true });
     expect(DEMO_RULE_GROUPS.waves.input).toMatchObject({

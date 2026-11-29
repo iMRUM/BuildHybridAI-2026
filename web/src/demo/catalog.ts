@@ -66,22 +66,22 @@ export const RETIRED_DEMO_IDS: readonly string[] = ["demo-creek-calm"];
 export const DEFAULT_DEMO_SELECTION: readonly string[] = DEMO_SOURCES.filter((s) => s.group === "home").map((s) => s.id);
 
 type RuleSpec = { id: string; input: Omit<CustomRuleInput, "sources"> };
-const rule = (id: string, name: string, detect: string, severity: CustomRuleInput["severity"], actions: CustomRuleInput["actions"], extra: Partial<CustomRuleInput> = {}): RuleSpec => ({
+const rule = (id: string, name: string, label: string, detect: string, severity: CustomRuleInput["severity"], actions: CustomRuleInput["actions"], extra: Partial<CustomRuleInput> = {}): RuleSpec => ({
   id,
-  input: { name, modality: "visual", detect, severity, actions, cooldownSec: DEMO_COOLDOWN_SEC, confirmInCloud: false, enabled: true, ...extra },
+  input: { name, label, modality: "visual", detect, severity, actions, cooldownSec: DEMO_COOLDOWN_SEC, confirmInCloud: false, enabled: true, ...extra },
 });
 const push = [{ type: "push" }] as CustomRuleInput["actions"];
 
 /** The demo's custom rules, keyed by DemoSource.ruleGroup. `sources` is set at seeding to the selected cameras. */
 export const DEMO_RULE_GROUPS: Record<string, RuleSpec> = {
-  cat: rule("demo-cat-counter", "Cat on the kitchen counter", "a cat on the kitchen counter", "info", [{ type: "sound", sound: "bark", on: "detecting" }]),
-  lab: rule("demo-lab", "Lab bench boil-over or fire", "fire or liquid boiling over on the lab bench", "critical", [{ type: "siren" }, { type: "push" }]),
-  classroom: rule("demo-classroom", "Person collapsed in the classroom", "a person collapsed on the classroom floor", "critical", push),
-  hillside: rule("demo-hillside", "Smoke or flames on the hillside", "smoke or flames on the hillside", "critical", push),
+  cat: rule("demo-cat-counter", "Cat on the kitchen counter", "Cat on counter", "a cat on the kitchen counter", "info", [{ type: "sound", sound: "bark", on: "detecting" }]),
+  lab: rule("demo-lab", "Lab bench boil-over or fire", "Lab boil-over", "fire or liquid boiling over on the lab bench", "critical", [{ type: "siren" }, { type: "push" }]),
+  classroom: rule("demo-classroom", "Person collapsed in the classroom", "Person collapsed", "a person collapsed on the classroom floor", "critical", push),
+  hillside: rule("demo-hillside", "Smoke or flames on the hillside", "Hillside smoke", "smoke or flames on the hillside", "critical", push),
   // P53's rule text word for word (tools/harness/clips/custom-rules.json), so its verdicts hold for the demo.
-  creek: rule("demo-creek", "Creek flooding", "Water has flooded the road, or the river has burst its banks", "warning", push, { confirmInCloud: true }),
-  waves: rule("demo-waves", "Dangerous waves", "The waves near the beach are big and dangerous: high breaking waves, heavy whitewater or surf surging far up the beach", "warning", push, { confirmInCloud: true }),
-  chainsaw: rule("demo-chainsaw", "Chainsaw in the forest", "A chainsaw is running in the forest", "warning", push, { modality: "audio" }),
+  creek: rule("demo-creek", "Creek flooding", "Creek flooding", "Water has flooded the road, or the river has burst its banks", "warning", push, { confirmInCloud: true }),
+  waves: rule("demo-waves", "Dangerous waves", "Dangerous waves", "The waves near the beach are big and dangerous: high breaking waves, heavy whitewater or surf surging far up the beach", "warning", push, { confirmInCloud: true }),
+  chainsaw: rule("demo-chainsaw", "Chainsaw in the forest", "Chainsaw", "A chainsaw is running in the forest", "warning", push, { modality: "audio" }),
 };
 
 /** Paths under /demo/ that the build serves (assets/demo/ or, with a p53/ prefix, assets/generated/P53/). */
