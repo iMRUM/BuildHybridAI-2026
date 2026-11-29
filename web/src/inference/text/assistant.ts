@@ -2,6 +2,7 @@
 // the SDK's own hybrid mode, PREFER_ON_DEVICE (spec §10.3). Frames never come here (§5.3).
 // The device/cloud label is the SDK's `inferenceSource`, never guessed.
 import { getGenerativeModel, InferenceMode, type AI, type GenerativeModel, type ObjectSchema } from "firebase/ai";
+import { NANO_TEXT_OPTIONS } from "../nanoOptions";
 import { appAI } from "../../firebase/ai";
 import { app } from "../../firebase/app";
 import { DEFAULT_MODEL, loadCloudConfig } from "../cloud/config";
@@ -82,7 +83,7 @@ export function createTextAssistant(deps: {
       const model = getGenerativeModel(ai, {
         mode: forceCloud ? InferenceMode.ONLY_IN_CLOUD : mode,
         onDeviceParams: {
-          createOptions: { expectedInputs: [{ type: "text" }] },
+          createOptions: { ...NANO_TEXT_OPTIONS },
           ...(json ? { promptOptions: { responseConstraint: json.device } } : {}),
         },
         inCloudParams: {

@@ -71,7 +71,7 @@ export function onDeviceRunner(ai: AI): FrameRunner {
   const model = getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_ON_DEVICE,
     onDeviceParams: {
-      createOptions: { expectedInputs: [{ type: "image" }, { type: "text" }] },
+      createOptions: { ...NANO_VISION_OPTIONS },
       promptOptions: { responseConstraint: DEVICE_JSON_SCHEMA },
     },
   });
@@ -90,7 +90,7 @@ export function onDeviceSceneRunner(ai: AI): FrameRunner {
   const model = getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_ON_DEVICE,
     onDeviceParams: {
-      createOptions: { expectedInputs: [{ type: "image" }, { type: "text" }] },
+      createOptions: { ...NANO_VISION_OPTIONS },
       promptOptions: { responseConstraint: SCENE_JSON_SCHEMA },
     },
   });
