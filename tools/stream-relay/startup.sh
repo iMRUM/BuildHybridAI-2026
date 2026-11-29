@@ -37,6 +37,9 @@ chmod 644 /opt/hg/guard.py /opt/hg/hosted.py /etc/go2rtc/relay.yaml
 
 # Egress block for the go2rtc user only (new connections; replies on its own loopback API are not new).
 iptables -N HG_GO2RTC 2>/dev/null || iptables -F HG_GO2RTC
+# GCE's DNS resolver is the metadata server: allow DNS to it, block everything else there.
+iptables -A HG_GO2RTC -d 169.254.169.254 -p udp --dport 53 -j RETURN
+iptables -A HG_GO2RTC -d 169.254.169.254 -p tcp --dport 53 -j RETURN
 for net in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4 240.0.0.0/4 "$PUBLIC_IP/32"; do
   iptables -A HG_GO2RTC -d "$net" -j REJECT
 done
