@@ -76,8 +76,15 @@ const ev = (over: Partial<EventDoc>): EventDoc =>
 
 const RULES: Rule[] = [cat, fire, baby, fall];
 // Newest first, as the router lists them.
-const run = (o: { v?: View; rules?: Rule[]; decisions?: HubDecision[] | null; events?: EventDoc[]; h?: HubBadgeState }) =>
-  cardBadges({ view: o.v ?? view(camSrc), rules: o.rules ?? RULES, decisions: o.decisions === undefined ? [] : o.decisions, events: o.events ?? [], hub: o.h ?? hub() });
+const run = (o: { v?: View; rules?: Rule[]; decisions?: HubDecision[] | null; events?: EventDoc[]; h?: HubBadgeState; now?: number }) =>
+  cardBadges({
+    view: o.v ?? view(camSrc),
+    rules: o.rules ?? RULES,
+    decisions: o.decisions === undefined ? [] : o.decisions,
+    events: o.events ?? [],
+    hub: o.h ?? hub(),
+    now: o.now ?? 10_000_000,
+  });
 const states = (r: ReturnType<typeof cardBadges>) => Object.fromEntries(r.chips.map((c) => [c.ruleId, c.state]));
 
 describe("rulesForSource", () => {
@@ -163,6 +170,20 @@ describe("cardBadges", () => {
     expect(run({ decisions: [later, match] }).badge).toEqual({ kind: "ready" });
   });
 
+  it("a match stays lit while its rule cools down: the router does not ask about it then (seen live: the cat)", () => {
+    const e = ev({ severity: "info", status: "confirmed", createdAt: { toMillis: () => 100_000 } as Timestamp });
+    const later = dec({ at: 110_000 }); // a no-match that never asked about the cooling cat rule
+    expect(run({ decisions: [later], events: [e], now: 120_000 }).badge).toEqual({ kind: "alert", severity: "info", label: "Cat on counter" });
+    expect(run({ decisions: [later], events: [e], now: 120_000 }).chips[0]).toMatchObject({ ruleId: "cat", state: "matched" });
+    // Past its 30 s cooldown the rule is asked again, so a later no-match counts.
+    expect(run({ decisions: [later], events: [e], now: 131_000 }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("a dismissed event does not hold the badge while cooling", () => {
+    const e = ev({ severity: "info", status: "dismissed", createdAt: { toMillis: () => 100_000 } as Timestamp });
+    expect(run({ decisions: [dec({ at: 110_000 })], events: [e], now: 120_000 }).badge).toEqual({ kind: "ready" });
+  });
+
   it("a matched rule since deleted still shows an alert, never a crash", () => {
     const r = run({ decisions: [dec({ outcome: "match", decidedRuleIds: ["gone"] })] });
     expect(r.badge).toEqual({ kind: "alert", severity: "warning", label: "Rule matched" });
@@ -186,9 +207,12 @@ describe("cardBadges", () => {
     expect(Object.values(states(r)).every((s) => s === "idle")).toBe(true);
   });
 
-  it("off: checks stopped when the pipeline failed or the router is not connected", () => {
+  it("off: checks stopped when the pipeline failed", () => {
     expect(run({ v: view(camSrc, { error: "boom" }) }).badge).toEqual({ kind: "off", reason: "Checks stopped" });
-    expect(run({ decisions: null, h: hub({ connected: false }) }).badge).toEqual({ kind: "off", reason: "Checks stopped" });
+  });
+
+  it("off: Connecting while the hub's router has not connected yet (start-up, seen live)", () => {
+    expect(run({ decisions: null, h: hub({ connected: false }) }).badge).toEqual({ kind: "off", reason: "Connecting" });
   });
 
   it("off: no rules for this camera", () => {

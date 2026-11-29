@@ -37,9 +37,10 @@ type Input = {
   decisions: HubDecision[] | null;
   events: EventDoc[];
   hub: HubBadgeState;
+  now: number;
 };
 
-export function cardBadges({ view, rules, decisions, events, hub }: Input): CardBadges {
+export function cardBadges({ view, rules, decisions, events, hub, now }: Input): CardBadges {
   const source = view.source;
   const applicable = rulesForSource(source, rules);
   const byId = new Map(rules.map((r) => [r.id, r] as const));
@@ -65,11 +66,21 @@ export function cardBadges({ view, rules, decisions, events, hub }: Input): Card
     const rule = byId.get(open.ruleId);
     return alert([open.ruleId], open.severity, rule ? ruleLabel(rule) : open.ruleName);
   }
+  // While a rule cools down the router does not ask about it, so a later "nothing" says nothing
+  // about it: its match stands until the cooldown ends (seen live: the cat, an info rule, went Ready).
+  const cooling = mine.find((e) => {
+    const rule = byId.get(e.ruleId);
+    const at = e.createdAt?.toMillis();
+    return e.status !== "dismissed" && rule !== undefined && at !== undefined && now < at + rule.cooldownSec * 1000;
+  });
+  if (cooling) return alert([cooling.ruleId], cooling.severity, ruleLabel(byId.get(cooling.ruleId)!));
 
   if (view.status === "ended" || view.status === "error" || view.status === "needs-input") return off("Offline");
   if (view.status !== "live") return off("Connecting");
   if (applicable.length === 0) return off("No rules");
-  if (view.error || !hub.connected) return off("Checks stopped");
+  if (view.error) return off("Checks stopped");
+  // The router has not connected yet (hub start-up); a router that failed to start says why in its banner.
+  if (!hub.connected) return off("Connecting");
 
   // Ready means really armed: at least one of its rules can be checked right now.
   const canCheck = applicable.some((r) => (r.modality === "visual" ? !hub.videoPaused : hub.cloudStop === null));

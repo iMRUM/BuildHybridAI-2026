@@ -95,7 +95,7 @@ export function RuleBadges({ badges, critical, maxVisible }: Props) {
   const hidden = chips.length - shown.length;
 
   return (
-    <div className="rule-row">
+    <div className="card-rules">
       <span className={statusClass(badge)} {...(critical ? {} : { role: "status" })}>
         <StatusText badge={badge} />
       </span>

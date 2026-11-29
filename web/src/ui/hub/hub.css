@@ -236,7 +236,7 @@
 .tile-verdict-line .spacer { flex: 1 0 0; }
 
 /* P91: the badge row. A status pill on the left, then one chip per rule (sentence-case "rule" caption). */
-.rule-row { display: flex; align-items: flex-start; gap: var(--s2); min-width: 0; }
+.card-rules { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2); min-width: 0; }
 .card-status {
   flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 28px; padding: 0 0.7rem;
   border-radius: var(--r-pill); border: 1px solid transparent; font-size: var(--t-sm); font-weight: 700; white-space: nowrap;
@@ -256,8 +256,9 @@
 .status-off::before { background: transparent; border: 1px solid currentColor; }
 .status-reason { font-weight: 400; }
 
-.rule-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); min-width: 0; flex: 1; }
+.rule-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); min-width: 0; flex: 1 1 14rem; }
 .rule-chip {
+  flex: none;
   display: inline-flex; flex-direction: column; justify-content: center; padding: 0.15rem 0.55rem; min-height: 28px;
   border: 1px solid var(--line); border-radius: var(--r-sm); line-height: 1.15; max-width: 100%;
 }
@@ -275,7 +276,7 @@
 .chip-grayed { border-color: var(--soft); }
 .chip-grayed .chip-label { color: var(--muted); font-weight: 400; }
 .rule-more { display: inline-flex; align-items: center; }
-.rule-more button.link { min-height: 28px; font-size: var(--t-sm); }
+.rule-more button.link { min-height: 28px; font-size: var(--t-sm); white-space: nowrap; }
 .tile-verdict { font-size: var(--t-md); }
 .tile-verdict .muted { font-size: var(--t-sm); }
 .tone-ok > span:first-child { color: var(--fg); }

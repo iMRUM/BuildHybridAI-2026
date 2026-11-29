@@ -471,7 +471,7 @@ function HubBody({
                 view={v}
                 verdict={pausedVerdict(tileVerdict(v.source, decisions, evs, rules), paused && v.source.modalities.includes("video"))}
                 alert={alerts.get(v.source.id) ?? null}
-                badges={cardBadges({ view: v, rules: ruleList, decisions, events: evs, hub: badgeHub })}
+                badges={cardBadges({ view: v, rules: ruleList, decisions, events: evs, hub: badgeHub, now })}
                 awake={v.source.id === awake}
                 now={now}
                 hid={hid}
