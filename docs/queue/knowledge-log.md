@@ -1214,3 +1214,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Secret scan:** clean of secrets (88 scanner hits, all session ids, public service-account names or fixtures). The owner's email is only in commit authorship.
 - **Next:** P20 (go public: author-email rewrite, then make the repo public; check the About section shows Apache-2.0) and P19 (video). The Devpost text can reuse the README's sections.
 - **Owner owes:** nothing new for P18. Deferred doc minors are in P18's Log.
+
+## 2026-11-29 — P95 guest hub spoken alerts fail (TTS 403)
+
+- **Changed:** spoken alerts and the `speak` action use `gemini-3.8-flash-lite-tts`. The old `gemini-3.1-flash-tts-preview` shut down on 2026-11-17 and answers a misleading 403 ("you must enforce Firebase App Check"); App Check settings are fine. 3.8 TTS reads text verbatim (style goes in `speechMetadata.style`) and returns a WAV file on unary calls.
+- **Gotcha for later items:** a 403 "must enforce App Check" on one model while others work can mean the model is retired. Check the model's docs page before touching App Check.
+- **Next:** `tools/clipgen` (`generate.py`, `apply_review.py`) and `tools/voiceeval` still default to the retired TTS model and would 403 (new work; clipgen waits on P84).
+- **Owner owes:** nothing.
