@@ -1,5 +1,5 @@
 """Offline tests for the P84 long demo clip tools.  python3 -m unittest tools/clipgen/test_p84.py"""
-import base64, json, os, re, subprocess, sys, tempfile, unittest
+import base64, json, os, re, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -323,10 +323,73 @@ class Runner(unittest.TestCase):
     def test_past_stop_revokes_and_disables(self):
         calls = []
         os.environ["P84_NOW"] = "2026-11-30T21:31:00Z"
-        stopped = ag.stop_if_due("2026-11-30T13:30:00-08:00", run=lambda cmd: calls.append(cmd) or "lab@example.invalid")
+        stopped = ag.stop_if_due("2026-11-30T13:30:00-08:00", run=lambda cmd: calls.append(cmd) or (0, "lab@example.invalid"))
         self.assertTrue(stopped)
         self.assertTrue(any("revoke" in c for c in map(" ".join, calls)))
         self.assertTrue(any("disable" in c for c in map(" ".join, calls)))
+
+    def test_failed_revoke_exits_nonzero_and_keeps_the_unit(self):
+        # review: systemd (Restart=on-failure) must retry the revoke; the lab login holds objectAdmin on the bucket
+        calls = []
+        os.environ["P84_NOW"] = "2026-11-30T21:31:00Z"
+        run = lambda cmd: calls.append(cmd) or ((1, "") if "revoke" in cmd else (0, "lab@example.invalid"))
+        with self.assertRaises(SystemExit) as e:
+            ag.stop_if_due("2026-11-30T13:30:00-08:00", run=run)
+        self.assertNotEqual(e.exception.code, 0)
+        self.assertFalse(any("disable" in c for c in map(" ".join, calls)))
+
+    def test_failed_build_is_not_picked_again(self):
+        # review: a .failed marker counts as used, so an always-failing prompt is abandoned, not retried forever
+        for s in pr.SCENARIOS:
+            if s != "creek":
+                self.touch("final", s, "a-84.mp4")
+        v0 = pr.SCENARIOS["creek"]["variants"][0]["id"]
+        p = self.root / "rejected" / "creek" / f"{v0}-84.failed"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("build failed\n")
+        sc, var, seed = ag.pick_next(self.root, set())
+        self.assertEqual(sc, "creek")
+        self.assertNotEqual((var["id"], seed), (v0, 84))
+
+    def test_gate_error_keeps_the_clip_staged(self):
+        # review: a transient gate error must not reject a good clip for good; it is gated again on restart
+        self.touch("staged", "fire", "x-84.mp4")
+        clip = self.root / "staged" / "fire" / "x-84.mp4"
+        dest = ag.settle(self.root, "fire", clip, {"pass": False, "realism": 0, "event": False, "why": "429", "error": "429"},
+                         publish=lambda *a: self.fail("must not publish"))
+        self.assertEqual(dest, clip)
+        self.assertTrue(clip.exists())
+        self.assertFalse((self.root / "rejected" / "fire" / "x-84.mp4").exists())
+
+    def test_publishes_never_overlap(self):
+        # review: three workers publishing at once must not lose manifest entries (read-merge-write)
+        import threading
+        active, overlaps = [0], []
+
+        def publish(*a):
+            active[0] += 1
+            if active[0] > 1:
+                overlaps.append(a)
+            time.sleep(0.05)
+            active[0] -= 1
+
+        clips = []
+        for i in range(3):
+            self.touch("staged", "fire", f"x{i}-84.mp4")
+            clips.append(self.root / "staged" / "fire" / f"x{i}-84.mp4")
+        ok = {"pass": True, "realism": 5, "event": True, "why": "", "error": ""}
+        ts = [threading.Thread(target=ag.settle, args=(self.root, "fire", c, ok, publish)) for c in clips]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertEqual(overlaps, [])
+
+    def test_token_refresh_retries_after_an_empty_token(self):
+        # review: a failed mint must not stall a worker for 30 minutes
+        tokens = iter(["", "tok"])
+        c = ag.TokenClock(mint=lambda: next(tokens))
+        self.assertEqual(c.token(now=0.0), "")
+        self.assertEqual(c.token(now=1.0), "tok")
+        self.assertEqual(c.token(now=100.0), "tok")
 
     def test_before_stop_does_nothing(self):
         os.environ["P84_NOW"] = "2026-11-30T20:00:00Z"

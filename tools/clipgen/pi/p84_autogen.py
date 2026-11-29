@@ -38,9 +38,9 @@ def now() -> datetime:
     return datetime.fromisoformat(raw.replace("Z", "+00:00")) if raw else datetime.now(timezone.utc)
 
 
-def _names(root: Path, d: str, scenario: str) -> set:
+def _names(root: Path, d: str, scenario: str, also: tuple = ()) -> set:
     p = root / d / scenario
-    return {f.stem for f in p.iterdir() if f.suffix in MEDIA} if p.is_dir() else set()
+    return {f.stem for f in p.iterdir() if f.suffix in MEDIA + also} if p.is_dir() else set()
 
 
 def pick_next(root: Path, in_progress: set):
@@ -49,7 +49,8 @@ def pick_next(root: Path, in_progress: set):
     def count(s):
         return len(_names(root, "final", s) | _names(root, "staged", s)) + sum(1 for x in in_progress if x[0] == s)
     for scenario in sorted(pr.SCENARIOS, key=lambda s: (count(s), list(pr.SCENARIOS).index(s))):
-        used = _names(root, "final", scenario) | _names(root, "rejected", scenario) | _names(root, "staged", scenario)
+        # A .failed marker (build abandoned after its retry) counts as used: never rebuilt.
+        used = _names(root, "final", scenario) | _names(root, "rejected", scenario, (".failed",)) | _names(root, "staged", scenario)
         for seed in range(SEED0, SEED0 + SEEDS):
             for v in pr.SCENARIOS[scenario]["variants"]:
                 if f"{v['id']}-{seed}" not in used and (scenario, v["id"], seed) not in in_progress:
@@ -71,11 +72,19 @@ def duration(p: Path) -> float:
         return 0.0
 
 
+PUBLISH_LOCK = threading.Lock()  # publish() reads, merges and rewrites manifest.json: one at a time
+
+
 def settle(root: Path, scenario: str, clip: Path, result: dict, publish) -> Path:
-    """Publishes a passing clip, then moves it to final/; a failing one goes to rejected/ with its reason."""
+    """Publishes a passing clip, then moves it to final/; a failing one goes to rejected/ with its reason.
+    A gate error (not a verdict) leaves the clip in staged/, to be gated again on the next start."""
+    if result.get("error"):
+        log(f"{clip.name}: gate error, kept in staged/: {result['error']}")
+        return clip
     if result["pass"]:
         try:
-            publish(clip, scenario, title_of(clip), int(round(duration(clip))))
+            with PUBLISH_LOCK:
+                publish(clip, scenario, title_of(clip), int(round(duration(clip))))
             result = {**result, "published": True}
         except (Exception, SystemExit) as e:  # the freeze (exit 3) or a Storage error: keep the clip, unpublished
             result = {**result, "published": False, "publish_error": str(e)[:300]}
@@ -92,11 +101,17 @@ def settle(root: Path, scenario: str, clip: Path, result: dict, publish) -> Path
 def stop_if_due(stop_at: str = STOP_AT, run=None) -> bool:
     if now() < datetime.fromisoformat(stop_at.replace("Z", "+00:00")):
         return False
-    run = run or (lambda cmd: subprocess.run(cmd, capture_output=True, text=True).stdout.strip())
+    def _run(cmd):
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        return r.returncode, r.stdout.strip()
+    run = run or _run
     log(f"stop time {stop_at} reached: revoking the quota account on this Pi and disabling {UNIT}")
-    acct = run([GCLOUD, "config", "get-value", "account", f"--configuration={CONFIG}"])
+    _, acct = run([GCLOUD, "config", "get-value", "account", f"--configuration={CONFIG}"])
     if acct:
-        run([GCLOUD, "auth", "revoke", acct])
+        rc, _ = run([GCLOUD, "auth", "revoke", acct])
+        if rc != 0:  # the lab login holds objectAdmin on the judged bucket: exit 1 so systemd retries
+            log("revoke failed: exiting 1 so systemd retries it (Restart=on-failure)")
+            raise SystemExit(1)
     run([SYSTEMCTL, "--user", "disable", UNIT])
     return True
 
@@ -105,19 +120,32 @@ def disk_low() -> bool:
     return shutil.disk_usage(ROOT).free / 1e9 < float(os.environ.get("P84_MIN_FREE_GB", "3"))
 
 
+class TokenClock:
+    """A 1-hour access token, re-minted every 30 minutes, and at once while the last mint came back empty."""
+
+    def __init__(self, mint):
+        self.mint, self.value, self.at = mint, "", None
+
+    def token(self, now: float | None = None) -> str:
+        now = time.time() if now is None else now
+        if not self.value or self.at is None or now - self.at > 1800:
+            self.value = self.mint()
+            self.at = now if self.value else None
+        return self.value
+
+
 def clients():
     """Veo (regional) and Gemini (global) clients whose token refreshes every 30 minutes."""
     import generate as cg
     sys.path.insert(0, str(CLIPGEN.parent / "mediagen"))
     from critique import GlobalVertex
 
+    clock = TokenClock(cg.access_token)
+
     def fresh(cls):
         class Fresh(cls):
-            minted = 0.0
-
             def send(self, endpoint, body, model):
-                if time.time() - self.minted > 1800:
-                    self.token, self.minted = cg.access_token(), time.time()
+                self.token = clock.token()
                 return super().send(endpoint, body, model)
         return Fresh
     import tempfile
