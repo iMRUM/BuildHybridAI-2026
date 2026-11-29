@@ -38,3 +38,13 @@ Also: the Java version line is checked, and `bash tools/check-doc-links.sh READM
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 - 2026-11-29: added from P18's final review (owner chose to queue the deferred minors).
+- 2026-11-29: **done** (session `cbe81223-6e60-49bd-93e9-3007af6997e7`). All five minors and the Java line fixed in `README.md` and `docs/architecture.md`, each checked against its source:
+  1. Frames: the newest frame for fire and stove, up to 5 for falls and custom rules (`cloudFramesFor`, `verifier.ts`). README step 3, architecture step 6.
+  2. `confirmInCloud` is on every built-in (`builtins.ts` `base`). Architecture step 6.
+  3. A note under the P69 table: P53's 59 % / 49 % is one repeat (2026-11-22), and P69's 60 % / 51 % pools two repeats (2026-11-23) after dropping frog clip `n8-1` (59 frog clips, not 60). Same model and prompt v5.
+  4. Cost adds about $0.004 a minute with Nano vs $0.013 without, and the 3.7 vs 1.5 min session lengths.
+  5. Boxes come back only for cameras whose hub tile has boxes on (`boxSources`, `router.ts`). README AI table and Features, architecture step 6.
+  - Java: "Java 21 or later". firebase-tools sets `MIN_SUPPORTED_JAVA_MAJOR_VERSION = 21`, so the original line was right but now says "or later".
+  - Verified: `bash tools/check-doc-links.sh README.md docs/architecture.md` exits 0. Docs only, so there are no app tests to run.
+  - Final whole-branch review (fresh Opus reviewer): 0 Critical, 1 Important (the P69 note left out the dropped frog clip and read like precision / recall), fixed. Deferred minors: architecture step 6 could say audio built-ins are answered by step 7's audio call; the README mermaid label "newest frame or up to 5" is vaguer than step 3. Ruling: the cloud-vision AI table row does not mention boxes. That is an omission, not a false claim, and outside the six fixes.
+  - Spec `docs/superpowers/specs/2026-11-29-p96-readme-architecture-minors-design.md`, plan `docs/superpowers/plans/2026-11-29-p96-readme-architecture-minors.md`. Executed natively.

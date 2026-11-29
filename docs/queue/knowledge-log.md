@@ -1237,3 +1237,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none. Deploy order: `firestore:rules` before or with hosting (the seed survives old rules by dropping the label, but labels only stick once the rules are deployed).
 - **Next / new work:** the verdict line still says "Nothing to report" while a vision rule cools (the badge holds the match; the verdict line does not, a vision analogue of P57). No keyboard path focuses the alarm answers when an alarm arrives (critique persona). At 390 px the hub header crowds and the page scrolls sideways (shell). Deferred minors are in P91's Log. For P19/P38: the cards now read "Ready" with chips, and alarms lead the grid.
 - **Owner owes:** whether to queue the three follow-ups above.
+
+## 2026-11-29: P96 README and architecture wording minors (done)
+
+- **What changed:** `README.md` and `docs/architecture.md` now match the code on frames per cloud check (1 for fire and stove, up to 5 for falls and custom rules), `confirmInCloud` (every built-in), boxes (only for tiles with boxes on), per-minute cost ($0.004 vs $0.013), and why P53's and P69's chainsaw/frogs numbers differ (1 vs 2 repeats, one frog clip dropped). "Java 21 or later" is confirmed against firebase-tools.
+- **Blockers:** none. Docs only, nothing to deploy.
+- **Next:** P20 (submission) can quote the README as it is now. Two optional minors are in P96's Log (the mermaid label and a note on audio built-ins in architecture step 6).
+- **Owner owes:** nothing.
