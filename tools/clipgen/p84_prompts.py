@@ -89,15 +89,17 @@ SCENARIOS = {
         "event": r"cry|wail|sob", "rule": "a baby crying",
         "precondition": "The baby's crying is clearly audible for at least the last third.",
         "variants": [
-            _v("crib-night", "A dim nursery at night, a crib with a sleeping baby under a blanket, a soft lamp; quiet room tone.",
-               "The baby sleeps, soft breathing, a faint fan hum.", "The baby wakes and starts to cry loudly.",
-               "The baby keeps crying and wailing, kicking the blanket.", "The baby is still crying loudly in the crib."),
-            _v("bassinet-day", "A bright nursery in daytime, a bassinet near a window, a baby lying awake; birdsong outside.",
-               "The baby lies quietly, gentle cooing.", "The baby begins to fuss and then cry.",
-               "The baby cries hard, face scrunched.", "The baby keeps crying without stopping."),
-            _v("cot-evening", "A cosy nursery in the evening, a wooden cot, a mobile above it, a baby asleep; soft rain on the window.",
-               "The baby sleeps, rain pattering softly.", "The baby wakes with a start and starts to cry.",
-               "The baby is crying and wailing loudly.", "The baby keeps sobbing and crying loudly."),
+            # Veo refuses any visible baby on allow_adult (RAI filter, 2026-11-29). The nursery camera is a mic, so
+            # these scenes show only the room (no person) and the crying is in the soundtrack.
+            _v("crib-night", "A dim empty nursery at night seen from the doorway, a crib with high sides against the far wall, a soft lamp, nobody visible; quiet room tone.",
+               "The room is still; soft fan hum.", "From inside the crib comes the sound of a baby starting to cry loudly.",
+               "The crying from the crib grows into loud wailing; the room stays still.", "Loud infant crying keeps coming from the crib."),
+            _v("bassinet-day", "A bright nursery in daytime, a bassinet with a canopy drawn closed near a window, nobody visible; birdsong outside.",
+               "The room is quiet, birdsong.", "From behind the closed canopy a baby starts to fuss and then cry.",
+               "Hard infant crying comes from the bassinet.", "The crying from the bassinet keeps going without stopping."),
+            _v("cot-evening", "A cosy nursery in the evening, a wooden cot with a mobile above it, seen from across the room, nobody visible; soft rain on the window.",
+               "Rain patters softly, the mobile turns slowly.", "From the cot comes the sound of a baby waking and starting to cry.",
+               "Loud crying and wailing comes from the cot.", "The infant keeps sobbing and crying loudly in the cot."),
         ],
     },
     "lab": {
