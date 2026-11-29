@@ -3,6 +3,7 @@ import { db } from "../../firebase/app";
 import type { NanoAvailability } from "../../inference/router/deviceModel";
 import { createFirebaseRouter } from "../../inference/router/firebaseRouter";
 import { acquireHubLock } from "../../inference/router/hubLock";
+import { CloudVisionConsent } from "../../inference/router/CloudVisionConsent";
 import { NanoPauseBanner } from "../../inference/router/NanoPauseBanner";
 import type { ConfirmedEvent, Router } from "../../inference/router/router";
 import type { StatsSnapshot } from "../../inference/router/stats";
@@ -176,6 +177,10 @@ export function createRouterAdapter(opts: { hid: string; deps?: Partial<AdapterD
     Banner() {
       useSyncExternalStore(adapter.subscribe, adapter.snapshot);
       return inner && ready ? <NanoPauseBanner router={inner} compact /> : null;
+    },
+    Consent() {
+      useSyncExternalStore(adapter.subscribe, adapter.snapshot);
+      return inner && ready ? <CloudVisionConsent router={inner} /> : null;
     },
   };
   return adapter;

@@ -89,3 +89,29 @@
 /* P87: "Change cameras" above a demo hub's tiles, quiet and out of the way of the cameras. */
 .demo-hub-bar { display: flex; justify-content: flex-end; margin-bottom: calc(-1 * var(--s2)); }
 .demo-hub-bar .button { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+
+/* P38: "What to watch", the judge's path in the demo hub (left column, first). A plain card: rows tick in the
+   "ok" colour; nothing glows (glow means awake). A row's camera gets a brief lamplight outline when clicked. */
+.demo-checklist { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4); }
+.demo-checklist-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.demo-checklist-head h2 { margin: 0; font-family: var(--font-serif); font-size: var(--t-lg); font-weight: 600; }
+.demo-checklist-head .link { min-height: 44px; }
+.demo-checklist-done { margin: 0; color: var(--ok); font-weight: 600; }
+.demo-checklist-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.demo-checklist-row { border-top: 1px solid var(--line); padding: var(--s1) 0; display: flex; flex-direction: column; gap: var(--s1); }
+.demo-checklist-row:first-child { border-top: 0; }
+.demo-checklist-intro { margin: 0; color: var(--muted); font-size: var(--t-sm); max-width: 40ch; }
+.demo-checklist-line { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 44px; }
+.demo-checklist button.demo-checklist-hit:not(.link) { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--r-sm, 4px); }
+.demo-checklist-hit:hover .demo-checklist-label { text-decoration: underline; text-underline-offset: 0.2em; }
+.demo-checklist-mark { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.demo-checklist-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.demo-checklist-label { font-weight: 600; }
+.demo-checklist-sub { color: var(--muted); font-size: var(--t-sm); }
+.demo-checklist-state { color: var(--muted); white-space: nowrap; font-size: var(--t-sm); }
+.demo-checklist-row.is-done .demo-checklist-mark,
+.demo-checklist-row.is-done .demo-checklist-state { color: var(--ok); font-weight: 600; }
+.demo-checklist-row.is-alerted .demo-checklist-mark,
+.demo-checklist-row.is-alerted .demo-checklist-state { color: var(--warn); }
+.demo-checklist-action { padding: 0 0 var(--s1) calc(20px + var(--s2)); }
+.tile-spotlight { outline: 3px solid var(--accent-line); outline-offset: 3px; }

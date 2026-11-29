@@ -1,0 +1,98 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EventDoc, Source } from "../rules/model";
+import { event } from "../ui/hub/fixtures.test-util";
+import { HYBRID_DETAILS_OPENED, OPEN_HYBRID_DETAILS } from "../ui/hub/HybridPanel";
+import { DEMO_SOURCES } from "./catalog";
+import { resetDemoClips } from "./clips";
+import { DemoChecklist } from "./DemoChecklist";
+
+const src = (id: string): Source => DEMO_SOURCES.find((s) => s.id === id)!;
+const sources = [src("demo-living"), src("demo-counter")];
+const consent = <button type="button">Check cameras in the cloud…</button>;
+
+function show(p: { nano?: boolean; cloudVision?: boolean; events?: EventDoc[] } = {}) {
+  return render(
+    <DemoChecklist uid="g1" consent={consent} sources={sources} events={p.events ?? []} nano={p.nano ?? false} cloudVision={p.cloudVision ?? false} />,
+  );
+}
+const card = () => screen.getByRole("region", { name: "What to watch" });
+
+beforeEach(() => {
+  localStorage.clear();
+  resetDemoClips();
+});
+afterEach(cleanup);
+
+describe("DemoChecklist", () => {
+  it("consent row without nano", () => {
+    show();
+    expect(within(card()).getByText("Start the cloud checks")).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: "Check cameras in the cloud…" })).toBeInTheDocument();
+    // Review: Nano may be downloadable or downloading, so the row never claims it is absent.
+    expect(within(card()).getByText("Gemini Nano isn't ready in this Chrome")).toBeInTheDocument();
+  });
+
+  it("a fired row stays ticked after its event leaves the newest-50 list", () => {
+    const { rerender } = show({ cloudVision: true, events: [event({ sourceId: "demo-living" })] });
+    rerender(<DemoChecklist uid="g1" consent={consent} sources={sources} events={[]} nano={false} cloudVision />);
+    expect(within(card()).getByRole("button", { name: /Unattended fire.*Living room/ })).toHaveTextContent("Fired");
+  });
+
+  it("nano row", () => {
+    show({ nano: true });
+    expect(within(card()).getByText("Checks run on this laptop (Gemini Nano)")).toBeInTheDocument();
+    expect(within(card()).queryByRole("button", { name: "Check cameras in the cloud…" })).toBeNull();
+  });
+
+  it("camera row ticks", () => {
+    show({ cloudVision: true, events: [event({ sourceId: "demo-living" })] });
+    const row = within(card()).getByRole("button", { name: /Unattended fire.*Living room/ });
+    expect(row).toHaveTextContent("Fired");
+    expect(within(card()).getByRole("button", { name: /Cat on the counter.*Kitchen/ })).toHaveTextContent("Waiting");
+  });
+
+  it("row click highlights the camera", () => {
+    vi.useFakeTimers();
+    const tile = document.createElement("article");
+    tile.dataset.sourceId = "demo-living";
+    tile.scrollIntoView = vi.fn();
+    document.body.append(tile);
+    show({ cloudVision: true });
+    fireEvent.click(within(card()).getByRole("button", { name: /Unattended fire.*Living room/ }));
+    expect(tile.classList.contains("tile-spotlight")).toBe(true);
+    expect(tile.scrollIntoView).toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(tile.classList.contains("tile-spotlight")).toBe(false);
+    tile.remove();
+    vi.useRealTimers();
+  });
+
+  it("details row dispatches open", () => {
+    const heard = vi.fn();
+    window.addEventListener(OPEN_HYBRID_DETAILS, heard);
+    show({ nano: true });
+    const row = within(card()).getByRole("button", { name: /See how it decided/ });
+    fireEvent.click(row);
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener(OPEN_HYBRID_DETAILS, heard);
+    act(() => void window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED)));
+    expect(within(card()).getByRole("button", { name: /See how it decided/ })).toHaveTextContent("Seen");
+  });
+
+  it("skip hides it", () => {
+    const { container } = show();
+    fireEvent.click(within(card()).getByRole("button", { name: "Skip" }));
+    expect(container.textContent).toBe("");
+    expect(localStorage.getItem("hearthguard.p38.checklist.g1")).toBe("skipped");
+  });
+
+  it("complete shows all fired", () => {
+    show({ nano: true, events: [event({ sourceId: "demo-living" }), event({ sourceId: "demo-counter" })] });
+    act(() => void window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED)));
+    expect(within(card()).getByText("All rules fired")).toBeInTheDocument();
+    fireEvent.click(within(card()).getByRole("button", { name: "Hide" }));
+    expect(screen.queryByRole("region", { name: "What to watch" })).toBeNull();
+    expect(localStorage.getItem("hearthguard.p38.checklist.g1")).toBe("done");
+  });
+});

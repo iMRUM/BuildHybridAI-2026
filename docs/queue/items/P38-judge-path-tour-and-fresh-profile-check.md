@@ -31,3 +31,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-21: added by `/superbrainstorming` after a review of the Devpost site (spec §10).
+- 2026-11-29: Spec approved by owner: docs/superpowers/specs/2026-11-29-p38-judge-path-checklist-design.md

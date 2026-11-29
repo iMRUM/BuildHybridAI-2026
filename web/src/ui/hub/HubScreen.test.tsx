@@ -320,6 +320,29 @@ describe("HubScreen", () => {
     }
   });
 
+  it("P38: a demo hub shows What to watch; an owner's hub does not", async () => {
+    for (const demo of [true, false]) {
+      localStorage.clear();
+      const live = src("demo-living", "Living room camera", "idle");
+      const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
+      const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+      const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+      const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
+      const { unmount } = render(
+        <MemoryRouter>
+          <HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: none as never, watchRules: none as never, demo }} />
+        </MemoryRouter>,
+      );
+      const tile = await screen.findByRole("article", { name: /Living room camera/ });
+      expect(tile).toHaveAttribute("data-source-id", "demo-living");
+      const card = screen.queryByRole("region", { name: "What to watch" });
+      if (demo) expect(card).toHaveTextContent(/Unattended fire\s*Living room/);
+      else expect(card).toBeNull();
+      router.stop();
+      unmount();
+    }
+  });
+
   it("a guest household cannot pair a phone", async () => {
     const manager: HubSourceManager = {
       load: vi.fn(async () => []),
