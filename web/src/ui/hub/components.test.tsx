@@ -192,6 +192,19 @@ describe("HybridPanel", () => {
     expect(heads).toEqual(["Time", "Where", "What", "Camera", "Result", "Took"]);
     for (const row of screen.getAllByTestId("decision-row")) expect(row.textContent).not.toMatch(/frame-check|no-match|on-device/);
   });
+  it("details label spacing and the cloud limit apart (P80)", () => {
+    const s = connected();
+    const spaced: HubDecision = { at: 2000, where: "cloud", kind: "vision", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: [], outcome: "capped", latencyMs: null, framesSent: 0 };
+    render(<HybridPanel snap={{ ...s, cloud: { ...s.cloud, spaced: 7, capped: 2 }, recent: [spaced, ...s.recent] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "How it decided" }));
+    expect(screen.getByText("Frames held back: one per camera every 10 s").nextElementSibling).toHaveTextContent(/^7$/);
+    expect(screen.getByText("Frames not sent: daily cloud limit reached or cloud paused").nextElementSibling).toHaveTextContent(/^2$/);
+    expect(screen.queryByText(/over the cloud limit/i)).toBeNull();
+    const row = screen.getAllByTestId("decision-row")[0];
+    expect(row).toHaveTextContent("Held back (one frame per 10 s)");
+    expect(row).toHaveTextContent("Not sent");
+    expect(row).not.toHaveTextContent(/over the cloud limit/i);
+  });
   it("a capped confirm row names the limit and says on-device (P66)", () => {
     const s = connected();
     const capped: HubDecision = { at: 2000, where: "cloud", kind: "confirm", sourceName: "Kitchen cam", room: "Kitchen", ruleIds: ["r1"], outcome: "undecided", latencyMs: null, reason: "daily cloud cap", framesSent: 0 };

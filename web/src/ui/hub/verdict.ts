@@ -60,6 +60,8 @@ const WHAT: Record<HubDecision["kind"], string> = {
   clip: "Sent a clip",
 };
 
+const SPACED = "Held back (one frame per 10 s)";
+
 const RESULT: Record<Exclude<HubOutcome, "match" | "confirmed">, string> = {
   "no-match": "Nothing seen",
   dismissed: "Cloud said no — false alarm avoided",
@@ -68,7 +70,7 @@ const RESULT: Record<Exclude<HubOutcome, "match" | "confirmed">, string> = {
   error: "Check failed",
   dropped: "Skipped (busy)",
   paused: "Paused",
-  capped: "Over the cloud limit",
+  capped: SPACED,
   skipped: "Skipped",
   cooldown: "Cooling down",
   "no-rule": "No rule for this camera",
@@ -93,6 +95,8 @@ export function decisionWords(
   const row = (where: RowWhere, result: string) => ({ where, whereLabel: WHERE_LABEL[where], what, result });
   if (stop && d.kind === "confirm" && d.outcome === "undecided") return row("device", STOP_LEAD[stop]);
   if (stop && (d.outcome === "capped" || d.outcome === "skipped")) return row("none", STOP_LEAD[stop]);
+  // P80: a vision frame with no stop was held back by the 10 s per-camera spacing, not a limit.
+  if (d.kind === "vision" && d.outcome === "capped") return row("none", SPACED);
   if (d.outcome === "match" || d.outcome === "confirmed") {
     const id = (d.decidedRuleIds ?? d.ruleIds)[0] ?? "";
     return row(d.where, rules?.get(id)?.name ?? "Rule matched");

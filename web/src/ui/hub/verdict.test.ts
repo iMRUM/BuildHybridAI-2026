@@ -283,6 +283,9 @@ describe("decisionWords (P66, P78: plain words)", () => {
   it("capped vision: not sent, names the limit", () => {
     expect(decisionWords(vision("daily cloud cap"))).toMatchObject({ where: "none", whereLabel: "Not sent", result: "Cloud limit reached" });
   });
+  it("spacing-held vision: not sent, held back (P80)", () => {
+    expect(decisionWords(vision())).toMatchObject({ where: "none", whereLabel: "Not sent", result: "Held back (one frame per 10 s)" });
+  });
   it("paused audio: not sent, names the pause", () => {
     expect(decisionWords(audio("cloud paused"))).toMatchObject({ where: "none", whereLabel: "Not sent", result: "Cloud AI paused" });
   });

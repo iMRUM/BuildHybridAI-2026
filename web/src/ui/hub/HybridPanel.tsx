@@ -198,7 +198,9 @@ export function HybridPanel({
             <dd>{snap.cloud.dismissed}</dd>
             <dt>Skipped while busy</dt>
             <dd>{snap.device.dropped}</dd>
-            <dt>Not sent: over the cloud limit</dt>
+            <dt>Frames held back: one per camera every 10 s</dt>
+            <dd>{snap.cloud.spaced}</dd>
+            <dt>Frames not sent: daily cloud limit reached or cloud paused</dt>
             <dd>{snap.cloud.capped}</dd>
             <dt>Checks that failed</dt>
             <dd>{snap.device.failures}</dd>

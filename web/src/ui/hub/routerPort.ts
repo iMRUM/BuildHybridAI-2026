@@ -85,7 +85,10 @@ export type HubRouterSnapshot = {
     undecided: number;
     audioChecks: number;
     visionChecks: number;
+    /** Vision frames refused by the daily cloud cap or the owner's pause. */
     capped: number;
+    /** P80: vision frames held back by the 10 s per-camera spacing; not a limit. */
+    spaced: number;
     latency: Lat;
   };
   /** Video frames that left the home: cloud confirmation, cloud vision, alert snapshots. */
@@ -135,7 +138,7 @@ export function emptySnapshot(model: HubModelStatus): HubRouterSnapshot {
     state: "off",
     model,
     device: { checks: 0, matches: 0, failures: 0, dropped: 0, latency: NO_LAT },
-    cloud: { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audioChecks: 0, visionChecks: 0, capped: 0, latency: NO_LAT },
+    cloud: { confirmations: 0, confirmed: 0, dismissed: 0, undecided: 0, audioChecks: 0, visionChecks: 0, capped: 0, spaced: 0, latency: NO_LAT },
     framesUploaded: { confirm: 0, vision: 0, snapshot: 0 },
     audioClipsUploaded: 0,
     videoClipsUploaded: 0,
