@@ -24,10 +24,11 @@ describe("SignIn", () => {
       "This sign-in code has expired. Show the pairing QR on your hub again.",
     );
   });
-  it("is always dark (P78)", () => {
-    delete document.documentElement.dataset.theme;
+  it("follows the device's theme instead of forcing dark (P90)", () => {
+    document.documentElement.dataset.theme = "light";
     renderSignIn(null);
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    delete document.documentElement.dataset.theme;
   });
   it("sits on the full painting with its name and both buttons (P78)", () => {
     renderSignIn(null);

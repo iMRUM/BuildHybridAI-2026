@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Link, MemoryRouter, Route, Routes } from "react-router";
-import { useHubTheme } from "../shell/useHubTheme";
+import { MemoryRouter } from "react-router";
+import { THEME_KEY, applyThemeChoice } from "../shell/theme";
 import type { User } from "firebase/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/AuthProvider";
@@ -63,7 +63,10 @@ function setup(url: string, deps: Deps) {
   );
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
+});
 
 describe("NodeScreen", () => {
   it("unpaired: three steps in today's words, no drawn phone (P78)", () => {
@@ -163,30 +166,34 @@ describe("NodeScreen", () => {
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 
-  it("leaving a live camera for the mode picker keeps the picker dark (final review, minor 1 re-graded)", async () => {
+  it("Stop brings back a saved Light choice (P90)", async () => {
+    localStorage.setItem(THEME_KEY, "light");
+    document.documentElement.dataset.theme = "light";
     const f = fakeSession();
-    function Picker() {
-      useHubTheme();
-      return <p>picker</p>;
-    }
-    render(
-      <AuthProvider value={auth}>
-        <MemoryRouter initialEntries={["/node?hid=h1&source=s1"]}>
-          <Link to="/">back</Link>
-          <Routes>
-            <Route path="/" element={<Picker />} />
-            <Route path="/node" element={<NodeScreen deps={{ session: () => f.session, readSource: source }} />} />
-          </Routes>
-        </MemoryRouter>
-      </AuthProvider>,
-    );
+    setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
     await screen.findByRole("heading", { name: "Kitchen" });
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     act(() => f.emit("live"));
-    fireEvent.click(screen.getByText("back"));
-    await screen.findByText("picker");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(document.documentElement.dataset.fullscreen).toBeUndefined();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(document.documentElement.dataset.fullscreen).toBeUndefined());
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("a theme chosen in another tab waits until Stop (P90)", async () => {
+    const f = fakeSession();
+    setup("/node?hid=h1&source=s1", { session: () => f.session, readSource: source });
+    await screen.findByRole("heading", { name: "Kitchen" });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    act(() => f.emit("live"));
+    act(() => {
+      localStorage.setItem(THEME_KEY, "light");
+      applyThemeChoice("light"); // what useThemeChoice's storage listener does
+    });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(document.documentElement.dataset.fullscreen).toBeUndefined());
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 
   it("dims to a night light when untouched; a tap or a status change wakes it (P78)", async () => {

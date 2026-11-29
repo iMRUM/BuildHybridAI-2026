@@ -9,7 +9,6 @@ import { FirstScreenFooter } from "../ui/shell/FirstScreenFooter";
 import { sharedPlayer } from "../actions/player";
 import { clearDemoError, demoErrorMessage, startDemo as defaultStartDemo, useDemoError, useDemoRunning } from "../demo/useDemo";
 import { PaintedScreen } from "../ui/shell/PaintedScreen";
-import { useHubTheme } from "../ui/shell/useHubTheme";
 
 type Props = {
   signInGoogle?: () => Promise<unknown>;
@@ -35,7 +34,6 @@ export function SignIn({
   // A failed demo can leave a signed-in guest with a half-seeded household: stay and say why.
   const demoFailed = useDemoError();
   const [demoBusy, setDemoBusy] = useState(false);
-  useHubTheme();
 
   if (!loading && user && !demoBusy && !demoRunning && !demoFailed) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 

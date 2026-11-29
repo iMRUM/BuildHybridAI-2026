@@ -3,13 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      // The hub, sign-in, mode picker and join are always dark (P39, P78): set it before the first paint
-      // so a light-system device never flashes parchment (P43). Keep in step with isAlwaysDark().
-      var p = location.pathname;
-      if (p === "/" || p === "/signin" || p === "/hub" || p === "/demo/cameras" || p.indexOf("/hub/") === 0 || p.indexOf("/join/") === 0) {
-        document.documentElement.dataset.theme = "dark";
-        document.documentElement.style.colorScheme = "dark";
-      }
+      // The theme this device chose (P90; theme.ts THEME_KEY), set before the first paint so no route
+      // flashes the other theme (P43). Nothing saved means System: the CSS follows prefers-color-scheme.
+      try {
+        var t = localStorage.getItem("hearthguard.theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.dataset.theme = t;
+          document.documentElement.style.colorScheme = t;
+        }
+      } catch (e) {}
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Hearthguard</title>

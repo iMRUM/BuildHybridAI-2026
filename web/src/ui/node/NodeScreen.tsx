@@ -1,4 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
+import { applyThemeChoice, readThemeChoice } from "../shell/theme";
 import { ErrorState, Loading } from "../shell/states";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
@@ -238,17 +239,17 @@ function Running({ pairing, uid, info, makeSession, player: injected, checkin, d
   const running = RUNNING.includes(st.state);
   const wake = useWakeLock(running);
   // P78 (decision 8b): live is full screen and dark; the app header steps aside until Stop.
-  // A layout effect: on leaving, its cleanup runs before the next screen sets its own theme (final review).
+  // Dark in every theme (P90): a bright frame would defeat the night light. A layout effect, so the theme is
+  // back before the next screen paints.
   useLayoutEffect(() => {
     if (!running) return;
     const html = document.documentElement;
-    const theme = html.dataset.theme;
     html.dataset.fullscreen = "node";
     html.dataset.theme = "dark";
     return () => {
       delete html.dataset.fullscreen;
-      if (theme === undefined) delete html.dataset.theme;
-      else html.dataset.theme = theme;
+      // The device's newest choice (P90): it may have changed in another tab while live.
+      applyThemeChoice(readThemeChoice());
     };
   }, [running]);
   // Only "Watching" may dim: any other status (reconnecting, can't reach the hub) wakes the screen.

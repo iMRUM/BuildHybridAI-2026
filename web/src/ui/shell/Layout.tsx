@@ -6,7 +6,6 @@ import { useAuth } from "../../auth/AuthProvider";
 import { retryHousehold, useHousehold, type HouseholdState } from "../../household/useHousehold";
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 import { Mark } from "./Mark";
-import { useHubTheme } from "./useHubTheme";
 import { Menu, MenuGroup, MenuItem, MenuLink, MenuRadio, MenuRow } from "./Menu";
 import { useThemeChoice, type ThemeChoice } from "./theme";
 import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "./HeaderSlot";
@@ -20,7 +19,6 @@ function householdText(h: HouseholdState): string {
 }
 
 export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => Promise<unknown> }) {
-  useHubTheme();
   const { user } = useAuth();
   const household = useHousehold(user);
   const [signOutFailed, setSignOutFailed] = useState(false);
