@@ -1199,3 +1199,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** new work: on-device LanguageModel requests set no output language, so Chrome warns "No output language was specified in a LanguageModel API request" (supported: en). Setting `en` would clear the last guest-path warning a judge with Nano might see. For P19/P38: the guest hub console is clean apart from Chrome's own Nano warnings.
 - **Owner owes:** whether to queue the output-language follow-up.
+
+## 2026-11-29: P94 On-device requests say English (done)
+
+- **What changed:** every on-device `LanguageModel` request now sets English output. The SDK already defaulted to English; the warning came from our direct `availability()`/`create()` calls (`nanoAvailability`, `downloadNano`, the hub's `probeNano`). They and all `onDeviceParams.createOptions` now use `web/src/inference/nanoOptions.ts` (`NANO_VISION_OPTIONS`, `NANO_TEXT_OPTIONS`). The hub probe asks with the vision options, so it agrees with the router.
+- **Blockers:** none.
+- **Next:** the hosted check (fresh guest demo, a Chrome with Nano, no "No output language was specified") after deploying from master. For P19/P38: the guest console should be clean of that warning.
+- **Owner owes:** nothing.
