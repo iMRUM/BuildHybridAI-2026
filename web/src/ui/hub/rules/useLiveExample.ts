@@ -8,7 +8,11 @@ export const FIXED_EXAMPLE = "Tell me if the dog gets on the sofa…";
 export type LiveScene = { sourceName: string; scene: string };
 export type LiveExampleSource = () => Promise<LiveScene | null>;
 
-const lowerFirst = (t: string) => (t ? t[0].toLowerCase() + t.slice(1) : t);
+/** "A mug" → "a mug", but "TV on the wall" and "I see…" stay as written. */
+const lowerFirst = (t: string) => {
+  const word = t.split(/\s/, 1)[0];
+  return word === "I" || /^[A-Z]{2,}\b/.test(word) ? t : t.charAt(0).toLowerCase() + t.slice(1);
+};
 
 export function formatExample(r: LiveScene): string {
   return `${r.sourceName}: ${lowerFirst(r.scene)}`;

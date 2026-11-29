@@ -16,6 +16,12 @@ describe("useLiveExample (P85)", () => {
     expect(formatExample(kitchen)).toBe("Kitchen cam: a mug on the kitchen counter");
   });
 
+  it("keeps acronyms and 'I' as Nano wrote them", () => {
+    expect(formatExample({ sourceName: "Hall cam", scene: "TV on the wall" })).toBe("Hall cam: TV on the wall");
+    expect(formatExample({ sourceName: "Hall cam", scene: "I see a coat rack" })).toBe("Hall cam: I see a coat rack");
+    expect(formatExample({ sourceName: "Hall cam", scene: "Person by the door" })).toBe("Hall cam: person by the door");
+  });
+
   it("is the fixed example without a source", () => {
     const { result } = renderHook(() => useLiveExample(undefined, true));
     expect(result.current).toBe(FIXED_EXAMPLE);

@@ -1664,6 +1664,27 @@ describe("createRouter: describeScene (P85)", () => {
     expect(t.device).toHaveBeenCalledTimes(1);
   });
 
+  it("a timed-out scene call blocks new scene calls until Nano really answers", async () => {
+    const t = setup({ rules: [] });
+    await t.router.start();
+    t.attach();
+    const h = hang();
+    t.scene.mockImplementationOnce(() => h.p);
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    const first = t.router.describeScene();
+    await t.flush();
+    await t.advance(t.getNow() + SCENE_TIMEOUT_MS + 1);
+    await expect(first).resolves.toBeNull();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow() + 6_000));
+    await t.advance(t.getNow() + 6_000);
+    await expect(t.router.describeScene()).resolves.toBeNull();
+    expect(t.scene).toHaveBeenCalledTimes(1);
+    h.release({ text: JSON.stringify({ scene: "late" }), tokens: null });
+    await t.flush();
+    await expect(t.router.describeScene()).resolves.toMatchObject({ scene: "A mug on the counter" });
+    expect(t.scene).toHaveBeenCalledTimes(2);
+  });
+
   it("is null without a scene runner", async () => {
     const t = setup({ rules: [], noScene: true });
     await t.router.start();

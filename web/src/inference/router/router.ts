@@ -146,6 +146,7 @@ export function createRouter(deps: RouterDeps): Router {
   const newest = new Map<string, { jpeg: Blob; at: number }>();
   const scenes = new Map<string, { jpeg: Blob; scene: string }>();
   let sceneTurn = 0;
+  let sceneRunning = false;
 
   let rules: Rule[] = [];
   let settings: HouseholdSettings = DEFAULT_SETTINGS;
@@ -371,7 +372,8 @@ export function createRouter(deps: RouterDeps): Router {
   /** P85: takes the Nano slot only when it is free; `pump()` runs after, so a waiting frame goes next. */
   async function describeScene(): Promise<{ sourceId: string; sourceName: string; scene: string } | null> {
     const run = deps.scene;
-    if (!run || stopped || mode() !== "running" || busy || queue.size() > 0) return null;
+    // sceneRunning outlives the deadline: a timed-out Nano call is not cancelled, so no new one starts on top of it.
+    if (!run || stopped || mode() !== "running" || busy || sceneRunning || queue.size() > 0) return null;
     const ids = [...attached.keys()];
     const t = now();
     let pick: { a: Attached; jpeg: Blob } | null = null;
@@ -389,8 +391,14 @@ export function createRouter(deps: RouterDeps): Router {
     const cached = scenes.get(a.source.id);
     if (cached && cached.jpeg === jpeg) return out(cached.scene);
     busy = true;
+    sceneRunning = true;
+    const call = run({ prompt: SCENE_PROMPT, jpeg, timeoutMs: SCENE_TIMEOUT_MS });
+    void call.then(
+      () => (sceneRunning = false),
+      () => (sceneRunning = false),
+    );
     try {
-      const res = await withDeadline(run({ prompt: SCENE_PROMPT, jpeg, timeoutMs: SCENE_TIMEOUT_MS }), SCENE_TIMEOUT_MS);
+      const res = await withDeadline(call, SCENE_TIMEOUT_MS);
       const scene = parseScene(res.text);
       if (!scene || !attached.has(a.source.id)) return null;
       scenes.set(a.source.id, { jpeg, scene });
