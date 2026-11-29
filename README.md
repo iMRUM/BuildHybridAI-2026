@@ -144,7 +144,7 @@ Custom audio rules over-fire on similar sounds: an engine or wind counts as a ch
 | `gemini-3.8-flash`, prompt v7 | 84 / 84 | 59 / 90 |
 | `gemini-3.8-flash`, prompt v8 (describe, then match) | 100 / 83 | 94 / 42 |
 
-P53's chainsaw and frogs rows (59 / 49) and P69's shipped row (60 / 51) are the same model and prompt v5 in separate scoring runs: P53 scored one repeat on 2026-11-22, and P69 pooled two repeats on 2026-11-23.
+P53's precision for chainsaw and frogs (59 % and 49 %) and P69's shipped row (60 % and 51 %) come from the same model and prompt v5 in separate scoring runs: P53 scored one repeat on 2026-11-22, and P69 pooled two repeats on 2026-11-23, after dropping one frog clip labelled "no frogs" that does contain frogs (59 frog clips instead of 60).
 
 None of these was shipped: v8 loses most frog calls and needs a second call per event. Custom visual rules are not affected.
 
