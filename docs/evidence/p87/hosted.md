@@ -24,3 +24,16 @@ Events in the first 5 minutes:
 - **Not seen in either run:** Cat on the counter, Classroom.
 
 **Root cause, as far as I traced it: cloud vision double-checks fail on hosting for every rule, not only P87's.** The hub's decisions table shows every "Double-checked an alert" row (creek, living room, hillside, beach, lab, den, north beach, upper creek) as "Cloud couldn't decide" in 0–1 ms. Event paths in the timeline: 18 fail-open, 4 device, 3 cloud-audio. Cloud audio calls succeed, and the browser's cap is not the cause (92 of 800 calls used). A 0 ms result means the cloud call throws before any network round trip. The reason string is recorded, but the hub table does not show it (`RouterDebugScreen` does). This affects the built-in fire story's cloud confirmation too, so it is not specific to P87. It does defeat the calm cards, which rely on cloud confirmation to stay quiet.
+
+## Third run: after the App Check fix (master with `web/src/firebase/ai.ts`; replay protection set to Monitoring)
+
+Fresh guest, Select all, Start with 14 cameras. In about 4.5 minutes:
+- **Cloud double-checks worked**, with no App Check errors:
+  - Creek flooding (Creek), Dangerous waves (Beach), and Unattended fire (living room, lab, hillside): Cloud confirmed.
+  - Fire or smoke (people present) in the den: Cloud confirmed.
+  - Dangerous waves on North beach (calm): Cloud said no.
+  - Unattended fire on the night-time calm creek: Cloud said no.
+- **On this laptop:** Cat on the kitchen counter (first time seen on hosting), Lab bench boil-over or fire, Smoke or flames on the hillside.
+- **Sounds, checked in the cloud:** Smoke alarm, Baby crying, Chainsaw in the forest.
+- **The calm creek alerted again:** clip `gen-p53-flooding-n2-7` was cloud confirmed. The card is dropped (see the design notes), and the picker now has 13 cards.
+- 177 cloud calls were used on this browser today, against a cap of 800.

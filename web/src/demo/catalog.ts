@@ -51,10 +51,16 @@ export const DEMO_SOURCES: readonly DemoSource[] = [
   cam({ id: "demo-classroom", name: "Classroom camera", room: "Classroom", clips: [], scenario: "classroom", title: "Classroom", group: "outdoors", tag: "On-device · custom rule", ruleText: "Alerts when someone collapses in the classroom", ruleGroup: "classroom" }),
   cam({ id: "demo-hillside", name: "Hillside camera", room: "Hillside", clips: [], scenario: "hillside", title: "Hillside smoke", group: "outdoors", tag: "On-device · custom rule", ruleText: "Alerts on smoke or flames on the hillside", ruleGroup: "hillside" }),
   cam({ id: "demo-creek", name: "Creek camera", room: "Creek", clips: P53_CLIPS.creek, scenario: "creek", title: "Creek flooding", group: "outdoors", tag: "Cloud-checked · custom rule", ruleText: "Alerts when floodwater covers the road or the creek bursts its banks", ruleGroup: "creek" }),
-  cam({ id: "demo-creek-calm", name: "Upper creek camera", room: "Upper creek", clips: P53_CLIPS["creek-calm"], scenario: "creek-calm", title: "Creek, calm day", group: "outdoors", tag: "Should stay quiet · cloud-checked", ruleText: "Same flood rule, normal water: no alert", ruleGroup: "creek", calm: true }),
   cam({ id: "demo-waves", name: "Beach camera", room: "Beach", clips: P53_CLIPS.waves, scenario: "waves", title: "Dangerous waves", group: "outdoors", tag: "Cloud-checked · custom rule", ruleText: "Alerts when big breaking waves surge up the beach", ruleGroup: "waves" }),
   cam({ id: "demo-waves-calm", name: "North beach camera", room: "North beach", clips: P53_CLIPS["waves-calm"], scenario: "waves-calm", title: "Calm waves", group: "outdoors", tag: "Should stay quiet · cloud-checked", ruleText: "Same wave rule, gentle surf: no alert", ruleGroup: "waves", calm: true }),
 ];
+
+/**
+ * Cameras the picker no longer offers. A household that still has one loses it on its next apply.
+ * demo-creek-calm (2026-11-29): the cloud flood check confirmed its calm clips on and off (n2-2, then n2-7),
+ * and a calm card that alerts is worse than none (spec anti-goal). Evidence: docs/evidence/p87/recheck.md.
+ */
+export const RETIRED_DEMO_IDS: readonly string[] = ["demo-creek-calm"];
 
 /** A new demo starts with the home story selected. */
 export const DEFAULT_DEMO_SELECTION: readonly string[] = DEMO_SOURCES.filter((s) => s.group === "home").map((s) => s.id);

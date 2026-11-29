@@ -50,14 +50,14 @@ describe("DemoCameraPicker (P87)", () => {
     expect(screen.getByRole("button", { name: "Start with 4 cameras" })).toBeInTheDocument();
   });
 
-  it("Clear disables the main button; Select all picks all fourteen and shows the note", async () => {
+  it("Clear disables the main button; Select all picks all thirteen and shows the note", async () => {
     show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
     await screen.findByRole("button", { name: "Start with 4 cameras" });
     expect(screen.queryByText(NOTE)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.getByRole("button", { name: /Pick a camera/ })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Select all" }));
-    expect(screen.getByRole("button", { name: "Start with 14 cameras" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Start with 13 cameras" })).toBeEnabled();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
   });
 
@@ -65,7 +65,7 @@ describe("DemoCameraPicker (P87)", () => {
     show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
     for (const g of ["At home", "Sounds", "Science & outdoors"]) expect(await screen.findByRole("heading", { name: g })).toBeInTheDocument();
     const outdoors = screen.getByRole("group", { name: "Science & outdoors" });
-    expect(within(outdoors).getByRole("button", { name: /^Creek, calm day/ })).toHaveTextContent("Should stay quiet");
+    expect(within(outdoors).getByRole("button", { name: /^Calm waves/ })).toHaveTextContent("Should stay quiet");
     expect(within(outdoors).getByRole("button", { name: /^Calm waves/ })).toBeInTheDocument();
   });
 
@@ -137,8 +137,8 @@ describe("DemoCameraPicker (P87)", () => {
 
   it("critique: each contrast pair's caption names its own rule", async () => {
     show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
-    expect(await screen.findByText(/^Creek flooding: one rule, two scenes/)).toBeInTheDocument();
-    expect(screen.getByText(/^Dangerous waves: one rule, two scenes/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Dangerous waves: one rule, two scenes/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Creek flooding: one rule/)).toBeNull();
   });
 
   it("final review: if the current cameras can't be read, it says so and retries instead of offering the default", async () => {

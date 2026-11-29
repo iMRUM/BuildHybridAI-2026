@@ -9,19 +9,20 @@ const byId = (id: string) => DEMO_SOURCES.find((s) => s.id === id)!;
 const repo = resolve(__dirname, "../../..");
 
 describe("demo catalogue (P87)", () => {
-  it("has fourteen cameras with unique ids, the original eight unchanged", () => {
-    expect(ids).toHaveLength(14);
-    expect(new Set(ids).size).toBe(14);
+  it("has thirteen cameras with unique ids, the original eight unchanged", () => {
+    expect(ids).toHaveLength(13);
+    expect(new Set(ids).size).toBe(13);
     for (const id of ["demo-living", "demo-counter", "demo-hallway", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"])
       expect(ids).toContain(id);
-    for (const id of ["demo-den", "demo-smoke", "demo-chainsaw", "demo-creek-calm", "demo-waves", "demo-waves-calm"]) expect(ids).toContain(id);
+    for (const id of ["demo-den", "demo-smoke", "demo-chainsaw", "demo-waves", "demo-waves-calm"]) expect(ids).toContain(id);
+    expect(ids).not.toContain("demo-creek-calm");
   });
 
   it("groups the cards as the spec's table, in order", () => {
     const of = (g: string) => DEMO_SOURCES.filter((s) => s.group === g).map((s) => s.id);
     expect(of("home")).toEqual(["demo-living", "demo-den", "demo-hallway", "demo-counter"]);
     expect(of("sounds")).toEqual(["demo-nursery", "demo-smoke", "demo-chainsaw"]);
-    expect(of("outdoors")).toEqual(["demo-lab", "demo-classroom", "demo-hillside", "demo-creek", "demo-creek-calm", "demo-waves", "demo-waves-calm"]);
+    expect(of("outdoors")).toEqual(["demo-lab", "demo-classroom", "demo-hillside", "demo-creek", "demo-waves", "demo-waves-calm"]);
     expect(DEMO_GROUPS.map((g) => g.label)).toEqual(["At home", "Sounds", "Science & outdoors"]);
   });
 
@@ -38,7 +39,7 @@ describe("demo catalogue (P87)", () => {
   });
 
   it("gives each P53 card at least three clips, and the den and smoke cards their bundled file", () => {
-    for (const id of ["demo-chainsaw", "demo-creek-calm", "demo-waves", "demo-waves-calm"]) expect(byId(id).clips.length).toBeGreaterThanOrEqual(3);
+    for (const id of ["demo-chainsaw", "demo-waves", "demo-waves-calm"]) expect(byId(id).clips.length).toBeGreaterThanOrEqual(3);
     expect(byId("demo-creek").clips.length).toBeGreaterThanOrEqual(3);
     expect(bundledClipUrls("demo-den")).toEqual(["/demo/fire-attended.mp4"]);
     expect(bundledClipUrls("demo-smoke")).toEqual(["/demo/smoke-alarm.mp3"]);
@@ -48,11 +49,10 @@ describe("demo catalogue (P87)", () => {
   });
 
   it("pairs each calm card with its partner's rule", () => {
-    expect(byId("demo-creek-calm")).toMatchObject({ calm: true, ruleGroup: "creek" });
     expect(byId("demo-creek").ruleGroup).toBe("creek");
     expect(byId("demo-waves-calm")).toMatchObject({ calm: true, ruleGroup: "waves" });
     expect(byId("demo-waves").ruleGroup).toBe("waves");
-    expect(DEMO_SOURCES.filter((s) => s.calm).map((s) => s.id)).toEqual(["demo-creek-calm", "demo-waves-calm"]);
+    expect(DEMO_SOURCES.filter((s) => s.calm).map((s) => s.id)).toEqual(["demo-waves-calm"]);
   });
 
   it("resolves every rule group to a valid custom rule; built-in cards have none", () => {
@@ -79,7 +79,7 @@ describe("demo catalogue (P87)", () => {
     for (const id of ["demo-nursery", "demo-smoke", "demo-chainsaw"]) expect(byId(id).tag).toMatch(/^Cloud-checked · audio/);
     for (const id of ["demo-lab", "demo-classroom", "demo-hillside", "demo-counter"]) expect(byId(id).tag).toBe("On-device · custom rule");
     expect(byId("demo-den").tag).toMatch(/^Cloud-checked/);
-    for (const id of ["demo-creek-calm", "demo-waves-calm"]) expect(byId(id).tag).toBe("Should stay quiet · cloud-checked");
+    for (const id of ["demo-waves-calm"]) expect(byId(id).tag).toBe("Should stay quiet · cloud-checked");
   });
 
   it("puts every camera in its own room, so presence in one clip never makes another room attended", () => {
