@@ -3,7 +3,7 @@
 import { auth } from "../firebase/app";
 
 /** Filled in once the relay VM exists (tools/stream-relay/deploy.sh prints it). Not a secret. */
-const PRODUCTION_RELAY_URL = "";
+const PRODUCTION_RELAY_URL = "https://35-226-141-37.sslip.io";
 
 /** The relay's https origin; "" in local dev, where every stream URL uses the local go2rtc. */
 export const STREAM_RELAY_URL: string = (
