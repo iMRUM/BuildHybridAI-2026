@@ -20,6 +20,8 @@ vi.mock("./ui/hub/HubScreen", () => ({ HubScreen: () => <h1>Hub</h1> }));
 // Likewise the alerts feed (ui/alerts); it would reach for Firebase messaging.
 vi.mock("./ui/alerts/AlertsScreen", () => ({ AlertsScreen: () => <h1>Alerts</h1> }));
 vi.mock("./ui/alerts/AlertDetail", () => ({ AlertDetail: () => <h1>Alert</h1> }));
+// A role-less screen for the logo tests (P89); its own behaviour is covered in ui/household.
+vi.mock("./ui/household/HouseholdScreen", () => ({ HouseholdScreen: () => <h1>Household</h1> }));
 
 import { signInAnonymously, signInWithPopup, signOut } from "firebase/auth";
 import { applyDemoSelection, seedDemo } from "./demo/seed";
@@ -98,6 +100,47 @@ describe("routing", () => {
     localStorage.setItem("hearthguard.lastMode", "alerts");
     render(tree("/", { user: user(), loading: false }));
     expect(screen.getByRole("link", { name: /Alerts/ })).toHaveTextContent("Last used on this device");
+  });
+});
+
+describe("logo goes home (P89)", () => {
+  const logo = () => screen.getByRole("link", { name: "Hearthguard" });
+
+  it.each([
+    ["hub", "/hub"],
+    ["node", "/node"],
+    ["alerts", "/alerts"],
+  ])("on a %s device the logo goes to %s", (mode, href) => {
+    localStorage.setItem("hearthguard.lastMode", mode);
+    render(tree("/household", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", href);
+  });
+
+  it("with no saved mode the logo goes to the picker", () => {
+    render(tree("/household", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/");
+  });
+
+  it("on the picker the logo goes to the saved mode, else stays on the picker", () => {
+    const { unmount } = render(tree("/", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/");
+    unmount();
+    localStorage.setItem("hearthguard.lastMode", "alerts");
+    render(tree("/", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/alerts");
+  });
+
+  it("an alert opened from a push counts as the alerts screen and is remembered", () => {
+    localStorage.setItem("hearthguard.lastMode", "hub");
+    render(tree("/alerts/h1/e1", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/alerts");
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("alerts");
+  });
+
+  it("opening the hub directly remembers it", () => {
+    render(tree("/hub", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/hub");
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("hub");
   });
 });
 

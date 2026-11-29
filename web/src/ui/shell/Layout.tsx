@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { signOut } from "firebase/auth";
 import { auth } from "../../firebase/app";
@@ -10,6 +10,7 @@ import { useHubTheme } from "./useHubTheme";
 import { Menu, MenuItem, MenuLink, MenuRow } from "./Menu";
 import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "./HeaderSlot";
 import { MenuIcon } from "./icons";
+import { homePath, modeForPath, setLastMode } from "../../modes";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
@@ -31,6 +32,11 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
     }
   };
   const { pathname } = useLocation();
+  // A role screen opened any way (picker, bookmark, push-alert link) makes this device that role (P89).
+  useEffect(() => {
+    const mode = modeForPath(pathname);
+    if (mode) setLastMode(mode);
+  }, [pathname]);
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
 
   return (
@@ -40,7 +46,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
       </a>
       <header className="header">
         <HeaderMenu who={who} user={user} pathname={pathname} onSignOut={() => void handleSignOut()} />
-        <Link to="/" className="brand" translate="no">
+        <Link to={homePath(pathname)} className="brand" translate="no">
           <Mark />
           Hearthguard
         </Link>
