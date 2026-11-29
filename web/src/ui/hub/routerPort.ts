@@ -128,6 +128,8 @@ export interface HubRouter {
   describeScene?(): Promise<{ sourceName: string; scene: string } | null>;
   /** Optional UI slot from P08 (pause banner + cloud-vision consent). */
   Banner?: ComponentType;
+  /** P38: the cloud-vision consent control alone, for the demo checklist. */
+  Consent?: ComponentType;
 }
 
 const NO_LAT: Lat = { last: null, median: null, p95: null };

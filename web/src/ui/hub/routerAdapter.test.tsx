@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { NanoAvailability } from "../../inference/router/deviceModel";
 import type { ConfirmedEvent, Router } from "../../inference/router/router";
@@ -273,6 +273,17 @@ describe("createRouterAdapter", () => {
     await act(() => new Promise((r) => setTimeout(r, 300)));
     // The strip says what is paused; the adapter's banner brings only the actions (critique 2026-11-28).
     expect(screen.getByRole("button", { name: "Check cameras in the cloud…" })).toBeTruthy();
+  });
+
+  it("P38: Consent renders nothing until ready, then only the consent control", async () => {
+    const t = setup({}, "unavailable");
+    const Consent = t.adapter.Consent!;
+    const { container } = render(<Consent />);
+    expect(container.textContent).toBe("");
+    await flush();
+    await act(() => new Promise((r) => setTimeout(r, 300)));
+    expect(within(container).getByRole("button", { name: "Check cameras in the cloud…" })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/bundled demo clips/);
   });
 
   describe("confirmed events and audio mute", () => {

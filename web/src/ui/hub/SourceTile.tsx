@@ -210,7 +210,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
     </Menu>
   );
   return (
-    <article className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`}>
+    <article className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`} data-source-id={s.id}>
       <div className="tile-stage">
         <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} boxes={shown?.boxes ?? null} />
         {critical && (

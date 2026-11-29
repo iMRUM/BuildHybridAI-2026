@@ -52,6 +52,7 @@ import { useHubSources, type HubSourceManager } from "./useHubSources";
 import { tileVerdict, type TileVerdict } from "./verdict";
 import { defaultTextAssistant, useTextTally, type TextAssistant, type TextTally } from "../../inference/text";
 import { DigestCard } from "./digest/DigestCard";
+import { DemoChecklist } from "../../demo/DemoChecklist";
 import { digestWindowStart, useLastSeen, wasAway, type ListEvents } from "./digest/window";
 import "./hub.css";
 import { EmptyHubPicture } from "../art/pictures";
@@ -303,6 +304,7 @@ function HubBody({
   }, [player]);
   const decisions = snap.connected ? snap.recent : null;
   const Banner = router.Banner;
+  const Consent = router.Consent;
   // undefined only in test DOMs; every browser defines it.
   const insecure = typeof window !== "undefined" && window.isSecureContext === false;
   const paused = snap.model.state !== "available" && snap.state !== "cloud-vision";
@@ -407,6 +409,17 @@ function HubBody({
       />
       <div className="hub-grid">
         <aside className="hub-rules-col">
+          {demo && !empty && (
+            // P38: the judge's path, first thing in the left column.
+            <DemoChecklist
+              uid={hid}
+              consent={Consent ? <Consent /> : null}
+              sources={hub.sources.map((v) => v.source)}
+              events={evs}
+              nano={snap.model.state === "available"}
+              cloudVision={snap.state === "cloud-vision"}
+            />
+          )}
           <RulesCard state={rulesState} open={showRules} onEdit={() => (showRules ? setCloseRules((n) => n + 1) : setShowRules(true))} />
           {!adding && !empty && (
             <button type="button" className="tile-add" onClick={() => setAdding(true)}>
