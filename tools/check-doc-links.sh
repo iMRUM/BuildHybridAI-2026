@@ -27,6 +27,10 @@ check() {
   local md="$1" p="$2" base="$3" clean
   clean="${p%%#*}"; clean="${clean%%:*}"; clean="${clean%/}"
   [ -z "$clean" ] && return
+  # A package name such as firebase/ai: its first segment is not a repo entry.
+  [ "$base" = "$root" ] && [ ! -e "$root/${clean%%/*}" ] && return
+  # Gitignored local files (web/.env.local) are named on purpose and never committed.
+  git -C "$root" check-ignore -q --no-index "$clean" 2>/dev/null && return
   if [ ! -e "$base/$clean" ] && [ ! -e "$root/$clean" ]; then
     echo "$md: missing $p"; missing=1
   fi
