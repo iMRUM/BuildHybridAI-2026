@@ -146,7 +146,7 @@ short label for grouping.
 | P81 | [Guest hub skips phone-pairing servers](items/P81-guest-hub-skips-phone-pairing-servers.md) | done |  | web/src/sources/webrtc, web/src/ui/hub | D |
 | P94 | [On-device requests say English](items/P94-on-device-requests-say-english.md) | done |  | web/src/inference/text, web/src/inference/router, hosted:firebase | D |
 | P95 | [Guest hub spoken alerts fail (TTS 403)](items/P95-guest-hub-spoken-alerts-fail-tts-403.md) | done |  | web/src/voice, hosted:firebase | D |
-| P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
+| P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | done | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
 | P17 | [RTSP cameras via go2rtc (stretch)](items/P17-rtsp-cameras-via-go2rtc-stretch.md) | done | P07 | tools/go2rtc, web/src/sources/rtsp | D |

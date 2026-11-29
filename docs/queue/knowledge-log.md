@@ -1259,3 +1259,23 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** `tools/clipgen/p84_publish.py` now publishes only with the owner's login (`P84_GCLOUD_CONFIG=default`), and refuses after the 2026-11-30 14:00 PT freeze. Realism gate kept about 1 in 10 clips; falls and cat jumps morph most.
 - **Next:** P98 (clipgen TTS model) no longer waits on P84. Baby, creek and fall stay under 3 clips unless another Veo quota appears.
 - **Owner owes:** nothing.
+
+## 2026-11-29: P38 Judge-path checklist and fresh-profile check (done)
+
+- **What changed:**
+  - The demo hub opens with a "What to watch" checklist (left column, guests only, Skip). Row 1 starts the cloud checks without Nano, or says they run on the laptop with Nano.
+  - One row per picked camera ticks on its first confirmed alert; clicking a row finds its camera.
+  - The last row opens "How it decided". "All rules fired" ends it.
+  - Hosted fresh-profile checks pass with and without Nano: every rule fired within about a minute, Calm waves stayed quiet, no console errors, no guest `getIceServers` call.
+- **Facts to keep true:**
+  - Rows tick only on `status: "confirmed"` events and latch per uid.
+  - The checklist opens the details by dispatching `hearthguard:open-hybrid-details` on `window`.
+  - The tile carries `data-source-id`.
+  - Skip/done are in `localStorage` key `hearthguard.p38.checklist.<uid>`.
+- **Blockers:** none. Landed at `8d037f7`; hosting deployed from master.
+- **Next / new work:**
+  - Without Nano, 7 cameras reach the 300-frame daily cloud limit in about 11 min (owner: leave it).
+  - With Nano and 7 cameras, 3 of 18 on-device checks failed ("Check failed"), though every rule fired. Worth a look if it grows.
+  - Deferred minors are in P38's Log.
+- **For P19/P20:** the judge path is Try the demo → pick cards → Start → follow "What to watch". Without Nano, the one click is "Check cameras in the cloud…" in the card. Testing instructions can say exactly that.
+- **Owner owes:** nothing.
