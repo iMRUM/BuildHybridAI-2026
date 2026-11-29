@@ -59,7 +59,7 @@ describe("useHubTheme: the hub is always dark", () => {
 
 describe("isAlwaysDark (P78)", () => {
   it("keeps sign-in, the mode picker and join dark", () => {
-    for (const p of ["/hub", "/hub/x", "/signin", "/", "/join/h1/i1"]) expect(isAlwaysDark(p), p).toBe(true);
+    for (const p of ["/hub", "/hub/x", "/signin", "/", "/join/h1/i1", "/demo/cameras"]) expect(isAlwaysDark(p), p).toBe(true);
     for (const p of ["/alerts", "/alerts/h/e", "/node", "/household", "/hubby"]) expect(isAlwaysDark(p), p).toBe(false);
   });
 });

@@ -60,7 +60,7 @@ export function SignIn({
       await startDemo(false);
       // Stay busy: navigation may land after a re-render, and an idle SignIn with a user would
       // redirect to the picker first.
-      navigate("/hub", { replace: true });
+      navigate("/demo/cameras", { replace: true });
     } catch (e) {
       setError(demoErrorMessage(e));
       setDemoBusy(false);

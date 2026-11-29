@@ -12,6 +12,7 @@ export function isAlwaysDark(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/signin" ||
     pathname === "/hub" ||
+    pathname === "/demo/cameras" ||
     pathname.startsWith("/hub/") ||
     pathname.startsWith("/join/")
   );

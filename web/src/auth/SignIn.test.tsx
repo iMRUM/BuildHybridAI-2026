@@ -43,7 +43,7 @@ describe("SignIn", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("waits for the demo to be seeded before leaving for the hub (P14)", async () => {
+  it("waits for the guest to be ready, then opens the demo camera picker (P14, P87)", async () => {
     let finish!: () => void;
     const start = () => new Promise<void>((r) => (finish = r));
     function Harness({ user }: { user: User | null }) {
@@ -52,6 +52,7 @@ describe("SignIn", () => {
           <MemoryRouter initialEntries={["/signin"]}>
             <Routes>
               <Route path="/signin" element={<SignIn signInGoogle={async () => {}} startDemo={start} />} />
+              <Route path="/demo/cameras" element={<p>cameras</p>} />
               <Route path="/hub" element={<p>hub</p>} />
               <Route path="/" element={<p>picker</p>} />
             </Routes>
@@ -66,7 +67,7 @@ describe("SignIn", () => {
     expect(screen.queryByText("picker")).toBeNull();
     expect(screen.getByRole("button", { name: /Try the demo|Starting/ })).toBeDisabled();
     await act(async () => finish());
-    expect(await screen.findByText("hub")).toBeInTheDocument();
+    expect(await screen.findByText("cameras")).toBeInTheDocument();
   });
 
   it("shows why the demo could not start", async () => {
@@ -113,7 +114,7 @@ describe("SignIn", () => {
     const failingSeed = {
       signIn: async () => ({ uid: "g1", isAnonymous: true }),
       signOut: async () => {},
-      seed: async () => Promise.reject(new Error("permission-denied")),
+      prepare: async () => Promise.reject(new Error("permission-denied")),
     };
     const { rerender } = render(<Harness user={null} />);
     await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));

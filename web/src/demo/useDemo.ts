@@ -1,5 +1,5 @@
-// P14: "Try the demo" and "Restart the demo": a guest sign-in, then that guest's own household
-// seeded with the demo, then the hub.
+// P14, P87: "Try the demo" and "Restart the demo": a guest sign-in and that guest's own household, then the
+// demo camera picker, which seeds the cameras the guest picks.
 import { useSyncExternalStore } from "react";
 import { useNavigate } from "react-router";
 import { signInAnonymously, signOut as fbSignOut } from "firebase/auth";
@@ -7,21 +7,20 @@ import { auth, db } from "../firebase/app";
 import { ensureHousehold } from "../household/household";
 import { setLastMode } from "../modes";
 import type { FirstScreenFooterAction } from "../ui/shell/FirstScreenFooter";
-import { seedDemo } from "./seed";
 
 type Guest = { uid: string; isAnonymous: boolean };
 export type DemoDeps = {
   signIn(): Promise<Guest>;
   signOut(): Promise<void>;
-  seed(user: Guest): Promise<void>;
+  /** Makes the guest's household; the camera picker seeds it (P87). */
+  prepare(user: Guest): Promise<void>;
 };
 
 const defaultDeps: DemoDeps = {
   signIn: async () => (await signInAnonymously(auth)).user,
   signOut: () => fbSignOut(auth),
-  seed: async (user) => {
+  prepare: async (user) => {
     await ensureHousehold(db, user);
-    await seedDemo(db, user.uid);
   },
 };
 
@@ -49,7 +48,7 @@ export function clearDemoError(): void {
   notify();
 }
 
-/** Signs in a guest (a fresh one when restarting) and seeds their household. */
+/** Signs in a guest (a fresh one when restarting) and makes their household. */
 export async function startDemo(restart: boolean, deps: DemoDeps = defaultDeps): Promise<void> {
   running++;
   lastError = null;
@@ -57,7 +56,7 @@ export async function startDemo(restart: boolean, deps: DemoDeps = defaultDeps):
   try {
     if (restart) await deps.signOut();
     const user = await deps.signIn();
-    await deps.seed(user);
+    await deps.prepare(user);
     setLastMode("hub");
   } catch (e) {
     lastError = demoErrorMessage(e);
@@ -73,7 +72,7 @@ export function demoErrorMessage(e: unknown): string {
   return `Couldn't start the demo (${m}). Check the connection and try again.`;
 }
 
-/** The footer action for the mode picker: a fresh guest and demo, then a full load of the hub. */
+/** The footer action for the mode picker: a fresh guest, then a full load of the camera picker. */
 export function useRestartDemoAction(start: (restart: boolean) => Promise<void> = startDemo): {
   action: FirstScreenFooterAction;
   error: string | null;
@@ -88,8 +87,8 @@ export function useRestartDemoAction(start: (restart: boolean) => Promise<void> 
       busy,
       onClick: () => {
         start(true).then(
-          // Signing out unmounted this screen; a full load starts the hub clean on the new guest.
-          () => (typeof window !== "undefined" ? window.location.assign("/hub") : navigate("/hub")),
+          // Signing out unmounted this screen; a full load starts the picker clean on the new guest.
+          () => (typeof window !== "undefined" ? window.location.assign("/demo/cameras") : navigate("/demo/cameras")),
           // startDemo keeps the message in the store; SignIn (where the sign-out sent us) shows it.
           () => {},
         );

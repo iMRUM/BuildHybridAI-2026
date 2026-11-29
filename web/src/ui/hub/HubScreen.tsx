@@ -113,7 +113,7 @@ function WithHousehold() {
       settings={household.household.settings}
       canPairPhone={canPairPhone(household.household)}
       // P14: every guest household is a demo one; an empty one can get its demo cameras back.
-      emptyExtra={household.household.anonymous ? <DemoEmptyHubAction hid={uid} /> : undefined}
+      emptyExtra={household.household.anonymous ? <DemoEmptyHubAction /> : undefined}
       demo={!!household.household.anonymous}
     />
   );

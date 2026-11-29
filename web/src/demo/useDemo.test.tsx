@@ -1,17 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "../auth/AuthProvider";
 import { DemoModePicker } from "./DemoModePicker";
-import { clearDemoError, demoError, startDemo } from "./useDemo";
+import { clearDemoError, demoError, startDemo, useRestartDemoAction } from "./useDemo";
 
 describe("startDemo", () => {
   it("remembers why a restart failed after the picker is gone, until the next try (P14 review)", async () => {
     const deps = {
       signIn: async () => Promise.reject(new Error("offline")),
       signOut: async () => {},
-      seed: async () => {},
+      prepare: async () => {},
     };
     await expect(startDemo(true, deps)).rejects.toThrow("offline");
     expect(demoError()).toMatch(/Couldn't start the demo \(offline\)/);
@@ -19,23 +20,23 @@ describe("startDemo", () => {
     expect(demoError()).toBeNull();
   });
 
-  it("signs in as a guest and seeds that guest's household", async () => {
+  it("signs in as a guest and prepares that guest's household (P87: the picker seeds it)", async () => {
     const calls: string[] = [];
     await startDemo(false, {
       signIn: async () => (calls.push("signIn"), { uid: "g1", isAnonymous: true }),
       signOut: async () => void calls.push("signOut"),
-      seed: async (u) => void calls.push(`seed:${u.uid}`),
+      prepare: async (u) => void calls.push(`prepare:${u.uid}`),
     });
-    expect(calls).toEqual(["signIn", "seed:g1"]);
+    expect(calls).toEqual(["signIn", "prepare:g1"]);
   });
   it("restarts with a fresh guest: signs out first, then seeds the new uid", async () => {
     const calls: string[] = [];
     await startDemo(true, {
       signIn: async () => (calls.push("signIn"), { uid: "g2", isAnonymous: true }),
       signOut: async () => void calls.push("signOut"),
-      seed: async (u) => void calls.push(`seed:${u.uid}`),
+      prepare: async (u) => void calls.push(`prepare:${u.uid}`),
     });
-    expect(calls).toEqual(["signOut", "signIn", "seed:g2"]);
+    expect(calls).toEqual(["signOut", "signIn", "prepare:g2"]);
   });
 });
 
@@ -59,3 +60,28 @@ describe("DemoModePicker", () => {
     expect(screen.queryByRole("button", { name: /demo/i })).toBeNull();
   });
 });
+
+describe("Restart the demo (P87)", () => {
+  it("starts a fresh guest, then opens the camera picker", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    try {
+      render(
+        <AuthProvider value={{ user: { uid: "g1", isAnonymous: true } as User, loading: false }}>
+          <MemoryRouter>
+            <RestartProbe />
+          </MemoryRouter>
+        </AuthProvider>,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Restart the demo" }));
+      await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/demo/cameras"));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+function RestartProbe() {
+  const { action } = useRestartDemoAction(async () => {});
+  return <button onClick={action.onClick}>{action.label}</button>;
+}

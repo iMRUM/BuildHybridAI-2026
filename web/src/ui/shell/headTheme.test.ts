@@ -21,7 +21,7 @@ describe("hub theme before first paint", () => {
     expect(inline).not.toBe("");
     expect(head.indexOf("<script>")).toBeLessThan(head.indexOf('rel="preload"'));
   });
-  it.each(["/hub", "/hub/", "/hub/rules", "/signin", "/", "/join/a/b"])("%s starts dark", (p) => {
+  it.each(["/hub", "/hub/", "/hub/rules", "/signin", "/", "/join/a/b", "/demo/cameras"])("%s starts dark", (p) => {
     const root = run(p);
     expect(root.dataset.theme).toBe("dark");
     expect(root.style.colorScheme).toBe("dark");

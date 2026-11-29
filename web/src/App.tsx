@@ -3,6 +3,7 @@ import { RequireAuth } from "./auth/RequireAuth";
 import { SignIn } from "./auth/SignIn";
 import { Layout } from "./ui/shell/Layout";
 import { DemoModePicker } from "./demo/DemoModePicker";
+import { DemoCameraPicker } from "./demo/DemoCameraPicker";
 import { HubScreen } from "./ui/hub/HubScreen";
 import { NodeScreen } from "./ui/node/NodeScreen";
 import { AlertsScreen } from "./ui/alerts/AlertsScreen";
@@ -25,6 +26,7 @@ export function AppRoutes() {
         }
       >
         <Route index element={<DemoModePicker />} />
+        <Route path="demo/cameras" element={<DemoCameraPicker />} />
         <Route path="hub" element={<HubScreen />} />
         <Route path="node" element={<NodeScreen />} />
         <Route path="alerts" element={<AlertsScreen />} />

@@ -6,7 +6,7 @@
       // The hub, sign-in, mode picker and join are always dark (P39, P78): set it before the first paint
       // so a light-system device never flashes parchment (P43). Keep in step with isAlwaysDark().
       var p = location.pathname;
-      if (p === "/" || p === "/signin" || p === "/hub" || p.indexOf("/hub/") === 0 || p.indexOf("/join/") === 0) {
+      if (p === "/" || p === "/signin" || p === "/hub" || p === "/demo/cameras" || p.indexOf("/hub/") === 0 || p.indexOf("/join/") === 0) {
         document.documentElement.dataset.theme = "dark";
         document.documentElement.style.colorScheme = "dark";
       }
