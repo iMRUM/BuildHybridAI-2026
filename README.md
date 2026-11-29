@@ -65,7 +65,7 @@ Every model call goes through the Firebase AI Logic web SDK (`firebase/ai`), wit
 | Cloud vision when Nano is missing (after consent, capped) | `ONLY_IN_CLOUD` | same | `web/src/inference/router/CloudVisionConsent.tsx`, `web/src/inference/router/cap.ts` |
 | "While you were away" digest and Ask-your-home | `PREFER_ON_DEVICE` (text only; the answer shows where it ran) | Nano, cloud fallback | `web/src/inference/text/assistant.ts`, `web/src/inference/text/answer.ts`, `web/src/ui/hub/digest/DigestCard.tsx` |
 | Plain-English rule writer: a sentence becomes a structured rule draft | `PREFER_ON_DEVICE`, JSON schema | Nano, cloud fallback | `web/src/inference/text/rulePrompt.ts`, `web/src/ui/hub/rules/writeRule.ts` |
-| Spoken alerts and the `speak` action (cached per phrase) | cloud, `responseModalities: [AUDIO]` | `gemini-3.1-flash-tts-preview` | `web/src/voice/tts.ts`, `web/src/voice/cache.ts` |
+| Spoken alerts and the `speak` action (cached per phrase) | cloud, `responseModalities: [AUDIO]` | `gemini-3.8-flash-lite-tts` | `web/src/voice/tts.ts`, `web/src/voice/cache.ts` |
 | Voice check-in after a confirmed fall: asks "Are you OK?" and classifies the spoken reply | cloud, audio input, JSON | `gemini-3.5-flash-lite` (fixed in code) | `web/src/checkin/cloudCheckin.ts`, `web/src/checkin/session.ts` |
 | Test a rule against the current camera frame (the frame stays on the laptop) | `ONLY_ON_DEVICE` | Nano | `web/src/ui/hub/rules/useRuleTest.ts` |
 

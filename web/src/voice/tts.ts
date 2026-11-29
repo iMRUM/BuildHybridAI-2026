@@ -1,12 +1,15 @@
 // Text to speech through Firebase AI Logic (spec §10.2). Returns WAV bytes.
+// P95: gemini-3.1-flash-tts-preview shut down on 2026-11-17 (it now answers 403). The 3.8 TTS
+// models read the text verbatim, so the delivery style goes in speechMetadata, and unary replies
+// are already a WAV file.
 import { getGenerativeModel, ResponseModality, type AI } from "firebase/ai";
 import { recordCost } from "../inference/cost/ledger";
 import { browserKV, CloudCaps, guardCall } from "../inference/router/cap";
-import { pcmToWav } from "./wav";
+import { isWav, pcmToWav } from "./wav";
 
-export const TTS_MODEL = "gemini-3.1-flash-tts-preview";
+export const TTS_MODEL = "gemini-3.8-flash-lite-tts";
 export const TTS_VOICE = "Kore";
-export const TTS_STYLE = "Say clearly and firmly:";
+export const TTS_STYLE = "clear and firm";
 
 export type Synth = (text: string) => Promise<Uint8Array>;
 
@@ -32,7 +35,7 @@ export function createFirebaseSynth(
     },
   });
   return async (text) => {
-    const r = await guardCall(caps, now, () => model.generateContent(`${TTS_STYLE} ${text}`));
+    const r = await guardCall(caps, now, () => model.generateContent([{ type: "text", text, speechMetadata: { style: TTS_STYLE } }]));
     const u = r.response.usageMetadata;
     recordCost({
       at: now(),
@@ -44,6 +47,8 @@ export function createFirebaseSynth(
     });
     const data = r.response.inlineDataParts()?.[0]?.inlineData.data;
     if (!data) throw new Error("no audio in response");
-    return pcmToWav(base64ToBytes(data));
+    const bytes = base64ToBytes(data);
+    // A raw PCM (audio/l16) reply still needs a header for Web Audio.
+    return isWav(bytes) ? bytes : pcmToWav(bytes);
   };
 }

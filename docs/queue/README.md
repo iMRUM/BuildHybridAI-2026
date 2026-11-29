@@ -145,7 +145,7 @@ short label for grouping.
 | P80 | [Details panel does not call spacing a cloud limit](items/P80-details-panel-does-not-call-spacing-a-cl.md) | done |  | web/src/ui/hub, web/src/inference/router | D |
 | P81 | [Guest hub skips phone-pairing servers](items/P81-guest-hub-skips-phone-pairing-servers.md) | done |  | web/src/sources/webrtc, web/src/ui/hub | D |
 | P94 | [On-device requests say English](items/P94-on-device-requests-say-english.md) | done |  | web/src/inference/text, web/src/inference/router, hosted:firebase | D |
-| P95 | [Guest hub spoken alerts fail (TTS 403)](items/P95-guest-hub-spoken-alerts-fail-tts-403.md) | todo |  | web/src/voice, hosted:firebase | D |
+| P95 | [Guest hub spoken alerts fail (TTS 403)](items/P95-guest-hub-spoken-alerts-fail-tts-403.md) | done |  | web/src/voice, hosted:firebase | D |
 | P38 | [Judge-path tour and fresh-profile check](items/P38-judge-path-tour-and-fresh-profile-check.md) | todo | P14 | web/src/demo, web/src/ui/shell, hosted:firebase | D |
 | P30 | [WebRTC relay hardening](items/P30-webrtc-relay-hardening.md) | done | P27 | web/src/sources/webrtc, tools/turn | D |
 | P31 | [Stove-left-on built-in (stretch)](items/P31-stove-left-on-built-in-stretch.md) | done | P16 | web/src/rules, web/src/inference/router, tools/harness | D |
@@ -155,9 +155,10 @@ short label for grouping.
 | P85 | [Live example in the rule box](items/P85-live-example-in-the-rule-box.md) | done |  | web/src/ui/hub/rules, web/src/inference/router | D |
 | P86 | [Stream URLs play for every user (hosted relay)](items/P86-stream-urls-play-for-every-user-hosted.md) | done |  | web/src/sources, tools/go2rtc, hosted:firebase | D |
 | P88 | [Critique and redesign of the new-rule flow (Impeccable)](items/P88-critique-and-redesign-of-the-new-rule-fl.md) | done |  | web/src/ui/hub/rules | D |
-| P89 | [Logo goes to this device's home screen](items/P89-logo-goes-to-this-device-s-home-screen.md) | todo |  | web/src/ui/shell, web/src/modes.ts | D |
+| P89 | [Logo goes to this device's home screen](items/P89-logo-goes-to-this-device-s-home-screen.md) | done |  | web/src/ui/shell, web/src/modes.ts | D |
 | P90 | [Dark mode and light mode themes, app-wide (Impeccable)](items/P90-dark-mode-and-light-mode-themes-impecca.md) | todo |  | web/src/styles.css, web/src/ui, web/src/ui/shell | D |
 | P91 | [Camera card: ready badge and rule chips (Impeccable)](items/P91-camera-card-ready-badge-and-rule-chips.md) | done |  | web/src/ui/hub | D |
+| P97 | [Hub header fits a phone (no sideways scroll)](items/P97-hub-header-fits-a-phone-no-sideways-scr.md) | todo |  | web/src/ui/hub | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | todo |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | todo |  | README.md, docs/architecture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78 | video/ | D |

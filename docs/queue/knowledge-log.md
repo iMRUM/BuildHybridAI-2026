@@ -1215,6 +1215,21 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next:** P20 (go public: author-email rewrite, then make the repo public; check the About section shows Apache-2.0) and P19 (video). The Devpost text can reuse the README's sections.
 - **Owner owes:** nothing new for P18. Deferred doc minors are in P18's Log.
 
+## 2026-11-29: P89 Logo goes to this device's home screen (done)
+
+- **What changed:** the header logo goes to the device's home: `/hub`, `/node` or `/alerts` by the current screen, then the saved role, else the picker. A fresh device saves the role of the first role screen it opens. A saved role changes only through the picker (and the camera screen and demo), so following a push on the hub laptop no longer turns it into an alerts device.
+  - Impeccable pass on the header: the menu is "Account" plus "This device" (names the role; "Change what this device is", which warns "Stops watching on this laptop" on the hub). "Switch mode" is gone. Groups are announced by screen readers. A tapped menu opens with focus on the list, not on its first item. This applies to every `Menu`.
+- **Blockers:** none.
+- **Next:** the hosted check of the logo and the new menu after deploying from master.
+  - New work: the hub header scrolls sideways on a 390px phone, because the `.status-sound` chip is `nowrap; flex: none` (`web/src/ui/hub/hub.css:37-38`). Found by the P89 critique.
+
+## 2026-11-29 — P95 guest hub spoken alerts fail (TTS 403)
+
+- **Changed:** spoken alerts and the `speak` action use `gemini-3.8-flash-lite-tts`. The old `gemini-3.1-flash-tts-preview` shut down on 2026-11-17 and answers a misleading 403 ("you must enforce Firebase App Check"); App Check settings are fine. 3.8 TTS reads text verbatim (style goes in `speechMetadata.style`) and returns a WAV file on unary calls.
+- **Gotcha for later items:** a 403 "must enforce App Check" on one model while others work can mean the model is retired. Check the model's docs page before touching App Check.
+- **Next:** `tools/clipgen` (`generate.py`, `apply_review.py`) and `tools/voiceeval` still default to the retired TTS model and would 403 (new work; clipgen waits on P84).
+- **Owner owes:** nothing.
+
 ## 2026-11-29: P91 Camera card: ready badge and rule chips (done)
 
 - **What changed:** every hub camera card now has a status badge (green Ready, Checking…, the alert's short label in its severity colour, or gray "Not watching · reason") and one chip per rule on that camera, each with a "rule" caption; on a match the matched chip lights and the rest gray. Rules gained an optional stored `label` (≤ 24; `firestore.rules` accepts it; built-ins and demo rules have hand-written labels; the rule writer drafts one). An Impeccable critique (25/40) was recorded in `docs/design/p91-camera-card-critique.md` and all five fixes applied: fixed card anatomy, alarming cards first, info alerts visible, band says what and when, quiet Shuffle.
