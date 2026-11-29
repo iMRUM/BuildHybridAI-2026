@@ -7,7 +7,7 @@ import type { CloudResult, CloudVerifier, VisualInput } from "../cloud";
 import { DEFAULT_CAP_LIMITS, setCapLimits, type KV } from "./cap";
 import { DEVICE_TIMEOUT_MS, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import type { ClipRecorder } from "./clipRecorder";
-import { createRouter, SCENE_FRESH_MS, SCENE_TIMEOUT_MS, SCENE_WAIT_MS, type RouterRepos } from "./router";
+import { createRouter, VISION_CONCURRENCY, SCENE_FRESH_MS, SCENE_TIMEOUT_MS, SCENE_WAIT_MS, type RouterRepos } from "./router";
 import { SCENE_PROMPT } from "./scenePrompt";
 
 const WINDOW_MS = 120_000;
@@ -593,6 +593,92 @@ describe("createRouter: without Nano", () => {
     t.router.consent.give();
     t.router.consent.revoke();
     expect(t.router.stats.snapshot().state).toBe("paused");
+  });
+});
+
+describe("createRouter: cloud vision lane (P79)", () => {
+  /** Cloud vision with every call held until released (in call order). */
+  async function lane(n: number) {
+    const t = setup({ avail: "unavailable" });
+    const gates: { release: () => void; fail: () => void }[] = [];
+    t.cloudVision.mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          gates.push({ release: () => resolve({ text: reply(false, false), tokens: 500 }), fail: () => reject(new Error("vision broke")) });
+        }),
+    );
+    await t.router.start();
+    t.router.consent.give();
+    const pipes = Array.from({ length: n }, (_, i) => {
+      const pipe = fakePipeline();
+      t.router.attach({ source: fakeSource(`c${i}`, `Room ${i}`), pipeline: pipe.p });
+      return pipe;
+    });
+    const emit = (i: number, at = t.getNow()) => pipes[i].emit("frame-candidate", candidate(`c${i}`, at, "heartbeat", `Room ${i}`));
+    return { t, gates, emit };
+  }
+
+  it("vision checks of different cameras run at the same time", async () => {
+    const { t, emit } = await lane(3);
+    for (let i = 0; i < 3; i++) emit(i);
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(3);
+  });
+
+  it("at most VISION_CONCURRENCY vision checks run at once", async () => {
+    const { t, gates, emit } = await lane(6);
+    for (let i = 0; i < 6; i++) emit(i);
+    await t.flush();
+    expect(VISION_CONCURRENCY).toBe(4);
+    expect(t.cloudVision).toHaveBeenCalledTimes(4);
+    gates[0].release();
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(5);
+  });
+
+  it("one vision check per camera at a time", async () => {
+    const { t, gates, emit } = await lane(1);
+    emit(0);
+    await t.flush();
+    t.setNow(t.getNow() + 10_000);
+    emit(0);
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(1);
+    gates[0].release();
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(2);
+  });
+
+  it("a vision check that throws frees its camera", async () => {
+    const { t, gates, emit } = await lane(1);
+    emit(0);
+    await t.flush();
+    gates[0].fail();
+    await t.flush();
+    t.setNow(t.getNow() + 10_000);
+    emit(0);
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(2);
+  });
+
+  it("a mode change drops in-flight vision results and frees the lane", async () => {
+    const { t, gates, emit } = await lane(2);
+    emit(0);
+    emit(1);
+    await t.flush();
+    t.router.consent.revoke();
+    t.setReply(reply(true, false));
+    gates[0].release();
+    gates[1].release();
+    await t.flush();
+    expect(t.events).toHaveLength(0);
+    const dropped = t.router.stats.snapshot().log.filter((d) => d.outcome === "dropped" && d.reason === "cleared");
+    expect(dropped).toHaveLength(2);
+    t.router.consent.give();
+    t.setNow(t.getNow() + 10_000);
+    emit(0);
+    await t.flush();
+    expect(t.cloudVision).toHaveBeenCalledTimes(3);
   });
 });
 

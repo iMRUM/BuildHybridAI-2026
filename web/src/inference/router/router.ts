@@ -35,6 +35,8 @@ import { parseScene, SCENE_PROMPT } from "./scenePrompt";
 import { RouterStats, type Decision, type Outcome } from "./stats";
 
 export const CLOUD_CONCURRENCY = 2;
+/** P79: cloud-vision checks in flight at once, at most one per camera; they never take the Nano slot. */
+export const VISION_CONCURRENCY = 4;
 /** P85: a scene call holds the Nano slot at most this long. */
 export const SCENE_TIMEOUT_MS = 10_000;
 /** P85: frames older than this are not described. */
@@ -164,6 +166,8 @@ export function createRouter(deps: RouterDeps): Router {
   let busy = false;
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let cloudRunning = 0;
+  /** P79: cameras with a cloud-vision check in flight. */
+  const visionInFlight = new Set<string>();
   const cloudWaiting: (() => Promise<void>)[] = [];
 
   const record = (d: Decision) => stats.record(d);
@@ -358,7 +362,9 @@ export function createRouter(deps: RouterDeps): Router {
   }
 
   function pump(): void {
-    if (busy || stopped) return;
+    if (stopped) return;
+    if (mode() === "cloud-vision") return pumpVision();
+    if (busy) return;
     if (sceneWaiting) {
       // P85 fair turn: the waiting scene goes after the check that just ended; queued frames go after it.
       const w = sceneWaiting;
@@ -375,6 +381,21 @@ export function createRouter(deps: RouterDeps): Router {
       busy = false;
       pump();
     });
+  }
+
+  /** P79: cloud vision has its own lane, so a busy camera cannot hold the others back behind one slot. */
+  function pumpVision(): void {
+    while (visionInFlight.size < VISION_CONCURRENCY) {
+      const item = queue.next((id) => visionInFlight.has(id));
+      stats.setQueueDepth(queue.size());
+      if (!item) return;
+      const id = item.sourceId;
+      visionInFlight.add(id);
+      void check(item.payload).finally(() => {
+        visionInFlight.delete(id);
+        pump();
+      });
+    }
   }
 
   function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -513,6 +534,12 @@ export function createRouter(deps: RouterDeps): Router {
       if (res.tokens) stats.addTokens(res.tokens);
     } catch (err) {
       record({ ...base(c), where, kind, ruleIds, outcome: failOutcome, latencyMs: now() - t0, reason: message(err), framesSent });
+      return;
+    }
+    if (stopped) return;
+    // P79: vision checks run beside a mode change; an answer from the old mode decides nothing.
+    if (itemMode !== mode()) {
+      queue.onDrop({ sourceId: a.source.id, reason: c.reason, at: c.at, payload }, "cleared");
       return;
     }
     const latencyMs = now() - t0;
