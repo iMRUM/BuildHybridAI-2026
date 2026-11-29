@@ -162,7 +162,7 @@ npm --prefix web run dev               # terminal 2, then open the printed local
 
 Cloud AI calls in development still go to Firebase AI Logic and need a registered **App Check debug token**. Leave `VITE_APPCHECK_DEBUG_TOKEN` unset and the SDK prints a token in the browser console. Register it in the Firebase console (App Check → Apps → Manage debug tokens), or put a token you registered in a gitignored `web/.env.local`. Debug tokens are secrets: never commit them. Other optional variables (`VITE_USE_EMULATORS`, `VITE_ICE_SERVERS`, `VITE_STREAM_RELAY_URL`, `VITE_JOIN_ORIGIN`) are described in [`docs/firebase.md`](docs/firebase.md).
 
-**Use your own Firebase project:** create a project on the Blaze plan, enable AI Logic (Gemini Developer API), App Check with reCAPTCHA Enterprise, Anonymous and Google Auth, Firestore, Storage and Functions. Then replace the web config in `web/src/firebase/app.ts` and the project id in `.firebaserc`. Step-by-step notes: [`docs/firebase.md`](docs/firebase.md).
+**Use your own Firebase project:** create a project on the Blaze plan, enable AI Logic (Gemini Developer API), App Check with reCAPTCHA Enterprise, Anonymous and Google Auth, Firestore, Storage and Functions. Then replace the web config in `web/src/firebase/app.ts` and the project id in `.firebaserc`. Step-by-step notes: [`docs/firebase.md`](docs/firebase.md). The Firebase web config committed in `web/src/firebase/config.ts` is a public client identifier, not a secret. Access is guarded by App Check, Auth and the security rules. No service-account keys, debug tokens or other secrets are in the repo.
 
 **Tests:**
 
