@@ -193,3 +193,25 @@ describe("clip storage rules (P26)", () => {
     await assertFails(getBytes(ref(st("carol"), clip("eEsc"))));
   });
 });
+
+describe("demo clips (P84)", () => {
+  const demo = "demo-clips/fire/candle-curtain-84.mp4";
+  const bytes = new Uint8Array([0, 0, 0, 0x18]);
+  const mp4 = { contentType: "video/mp4" };
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), demo), bytes, mp4);
+    });
+  });
+
+  it("anyone, signed in or not, can read a demo clip", async () => {
+    await assertSucceeds(getBytes(ref(env.unauthenticatedContext().storage(), demo)));
+    await assertSucceeds(getBytes(ref(st("carol"), demo)));
+  });
+
+  it("no client can write or delete demo clips (only the Pi's server credential)", async () => {
+    await assertFails(uploadBytes(ref(st("alice"), "demo-clips/fire/x.mp4"), bytes, mp4));
+    await assertFails(uploadBytes(ref(env.unauthenticatedContext().storage(), "demo-clips/manifest.json"), bytes, { contentType: "application/json" }));
+    await assertFails(deleteObject(ref(st("alice"), demo)));
+  });
+});

@@ -316,5 +316,20 @@ class Runner(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+import p84_licenses as li  # noqa: E402
+
+
+class Licenses(unittest.TestCase):
+    def test_one_row_per_published_clip_marked_synthetic(self):
+        m = {"version": 1, "updated": "2026-11-29T12:00:00+00:00", "scenarios": {
+            "fire": [{"file": "fire/candle-curtain-84.mp4", "sec": 64, "title": "Candle curtain"}],
+            "baby": [{"file": "baby/crib-night-85.m4a", "sec": 64, "title": "Crib night"}]}}
+        md = li.render(m, "veo-3.1-generate-001")
+        rows = [l for l in md.splitlines() if l.startswith("| `")]
+        self.assertEqual(len(rows), 2)
+        self.assertIn("| `demo-clips/fire/candle-curtain-84.mp4` | Synthetic (generated) | veo-3.1-generate-001 | 2026-11-29 | fire/candle-curtain, seed 84 | 64 s |", md)
+        self.assertIn("p84_prompts.py", md)
+
+
 if __name__ == "__main__":
     unittest.main()
