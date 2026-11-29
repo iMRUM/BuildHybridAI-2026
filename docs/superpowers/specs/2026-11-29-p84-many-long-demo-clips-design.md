@@ -86,6 +86,8 @@ Each finished clip is checked by Gemini (`gemini-3.1-pro-preview` on the lab quo
 - Does it look like real security-camera footage, without morphing, artifacts, on-screen text or impossible physics? (score 1–5)
 - Is the scenario's event clearly visible (or audible) for at least the last third?
 
+The event question uses the camera's **actual rule text** (the seeded custom rule's `detect`, or the built-in's condition), plus the built-in's preconditions. For `fire`, nobody is in the room at any point, because the rule only fires when the room is empty. For `fall`, the person stays down for at least the last 10 s. Running the real rule engine headless on the Pi is out of scope (builder's call: too big for the gain). Verification step 5 covers the real rule once per scenario.
+
 Pass means realism ≥ 4 and the event is yes. Passing clips are published (next section). Failing clips stay on the Pi and in Drive under `rejected/`, so the owner can still see them. The owner can unpublish any clip by running `tools/clipgen/p84_publish.sh remove <clip>`.
 
 Why a gate: the anti-goal of fake-looking clips, and the owner's prior practice of reviewing Pi clips (memory: P45). A gate lets clips go live overnight without the owner at the screen.
@@ -120,7 +122,7 @@ Why a gate: the anti-goal of fake-looking clips, and the owner's prior practice 
   - The current choice per camera is kept in `sessionStorage`, so a reload keeps it.
 - `web/src/sources/file.ts`: `demoClipUrl(id)` returns the current choice for the camera, and shuffle restarts that camera's `FileSource` with the new URL (the same path as re-picking a file).
 - `web/src/demo/DemoShuffle.tsx` (new): a small icon button with the label "Shuffle clip" (accessible name and tooltip), shown on demo cameras only. Pressing it picks the next clip and restarts the source. It shows the clip's title and its "n of N" for a moment.
-- `web/src/ui/hub` (the last task, separate): one optional `tileExtra` render slot on the camera tile, filled by `HubScreen` with `<DemoShuffle>` for guest households. This is the only hub touch. It lands after P83 or rebases onto it.
+- `web/src/ui/hub` (the last task, separate): one optional `tileExtra` render slot on the camera tile, filled by `HubScreen` with `<DemoShuffle>` for guest households. This is the only hub touch. If P83 is still unmerged when this task starts, the slot is added on this branch against `master`, and P83 rebases. Clips and the new cameras do not wait for it.
 - `web/src/demo/seed.ts`:
   - Seeds the four new sources and their four custom rules (ids `demo-lab`, `demo-classroom`, `demo-hillside`, `demo-creek`; cooldown `DEMO_COOLDOWN_SEC`).
   - Their rooms are counted as empty (as `demo-living` is).
