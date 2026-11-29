@@ -1206,3 +1206,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** the hosted check (fresh guest demo, a Chrome with Nano, no "No output language was specified") after deploying from master. For P19/P38: the guest console should be clean of that warning.
 - **Owner owes:** nothing.
+
+## 2026-11-29: P89 Logo goes to this device's home screen (done)
+
+- **What changed:** the header logo goes to the device's home: `/hub`, `/node` or `/alerts` by the current screen, then the saved role, else the picker. A fresh device saves the role of the first role screen it opens. A saved role changes only through the picker (and the camera screen and demo), so following a push on the hub laptop no longer turns it into an alerts device.
+  - Impeccable pass on the header: the menu is "Account" plus "This device" (names the role; "Change what this device is", which warns "Stops watching on this laptop" on the hub). "Switch mode" is gone. Groups are announced by screen readers. A tapped menu opens with focus on the list, not on its first item. This applies to every `Menu`.
+- **Blockers:** none.
+- **Next:** the hosted check of the logo and the new menu after deploying from master.
+  - New work: the hub header scrolls sideways on a 390px phone, because the `.status-sound` chip is `nowrap; flex: none` (`web/src/ui/hub/hub.css:37-38`). Found by the P89 critique.
+- **Owner owes:** nothing.
