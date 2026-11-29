@@ -1133,5 +1133,5 @@ Dated entries, newest last. Grep, do not read whole.
 - **Verified:** `npm test` gives 2136 passed. Checked live on hosted `hearthguard-2026`, in the signed-in lab household and in the guest demo (details in the item Log). Hosting is deployed from the P85 branch, not master. P83's hub redesign is not in that build until it lands; redeploy from master after both merge.
 - **Blockers:** none.
 - **Owner owes:** sign the lab Chrome profile (Browser 1) back in to Hearthguard; it was signed out to test the guest demo.
-- **New work:** the guest demo household had every rule off ("0 on, 9 off") when it was reopened, after showing 6 on at the first load. Find what turns them off before P19 records. Also seen once and not reproduced: Nano stopped answering tab-wide right after two hub tabs were closed, until a reload.
+- **New work:** none. Seen once and not reproduced: Nano stopped answering tab-wide right after two hub tabs were closed, until a reload. (The demo rules being all off was the owner, by hand.)
 - **For P19:** open Rules → + New rule → Custom in the demo, and wait a few seconds; the example follows the clips.
