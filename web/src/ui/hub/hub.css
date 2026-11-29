@@ -1,4 +1,4 @@
-/* Hub dashboard, "night watch" (P41, brief docs/design/brief.md): always dark, lamp on top —
+/* Hub dashboard, "night watch" (P41, brief docs/design/brief.md): Dark or Light by the device's theme (P90), lamp on top —
    hub bar, the path of light, then tiles beside a side column (digest above events). */
 .container:has(.hub) { max-width: 112rem; padding: var(--s4) var(--s5) var(--s5); }
 .hub { display: flex; flex-direction: column; gap: var(--s4); width: 100%; max-width: 108rem; margin-inline: auto; }

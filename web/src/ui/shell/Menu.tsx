@@ -150,7 +150,7 @@ export function MenuRadio({ checked, onSelect, children }: { checked: boolean; o
   return (
     <button type="button" role="menuitemradio" tabIndex={-1} aria-checked={checked} className="menu-item menu-check menu-radio" onClick={onSelect}>
       <span className="menu-check-box menu-radio-dot" aria-hidden="true">
-        {checked ? "●" : ""}
+        {checked && <span className="menu-radio-fill" />}
       </span>
       {children}
     </button>

@@ -8,7 +8,7 @@ import { isPhone } from "./device";
 const ICON: Record<Mode, typeof HubIcon> = { hub: HubIcon, node: CameraIcon, alerts: BellIcon };
 
 /**
- * "What is this device?" (P78, decision 2): the painting as a fading band, always dark, and cards that
+ * "What is this device?" (P78, decision 2): the painting as a fading band (into either theme, P90), and cards that
  * know the device. On a phone Alerts is outlined and Hub is dimmed with the reason (still a working
  * link); on a laptop Hub is outlined. No "suggested" tag: the outline says it.
  */

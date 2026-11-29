@@ -25,6 +25,25 @@ describe("Lamplight tokens", () => {
     expect(css).toMatch(/prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)/);
   });
 
+  it("Dark mode keeps today's values in both dark blocks (P90)", () => {
+    const decls = (start: number) =>
+      Object.fromEntries(
+        [...css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start)).matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
+      );
+    const today = {
+      "--bg": "#1b1510", "--card": "#241c15", "--soft": "#2f251c", "--line": "#3a2e24", "--fg": "#f3e7d3", "--muted": "#b8a690",
+      "--accent": "#f2a54a", "--accent-fg": "#1b1510", "--accent-line": "#f2a54a", "--flame": "#ffd27a",
+      "--device": "#5fd4c0", "--device-bg": "#12332e", "--cloud": "#93b8ff", "--cloud-bg": "#1b2944",
+      "--crit": "#b8321f", "--crit-fg": "#fff6ee", "--crit-line": "#e0533a", "--crit-text": "#ff8a6b",
+      "--error": "#f87171", "--warn": "#fbbf24", "--ok": "#4ade80",
+      "--warn-bg": "#33270f", "--ok-bg": "#12301f", "--error-bg": "#3a1a14", "--info-bg": "#2f251c",
+      "--tile-bg": "#120d0a", "--glow": "rgba(242, 165, 74, 0.2)", "--glow-line": "rgba(242, 165, 74, 0.45)",
+      "--shadow-panel": "-12px 0 32px rgba(0, 0, 0, 0.55)",
+    };
+    expect(decls(css.indexOf(':root[data-theme="dark"]'))).toEqual(today);
+    expect(decls(css.indexOf(':root:not([data-theme="light"])'))).toEqual(today);
+  });
+
   it("uses the walnut and parchment palette", () => {
     for (const v of ["--bg: #f6ecd9", "--bg: #1b1510", "--accent: #f2a54a", "--device: #0b6e62", "--crit-text: #ff8a6b"]) {
       expect(css).toContain(v);

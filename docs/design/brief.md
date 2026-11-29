@@ -13,7 +13,8 @@ that belongs in a home, not a security console. It is calm by default, so that t
 (an alert) is unmistakable.
 
 Do:
-- Keep the hub dark, warm and quiet: walnut surfaces, cream text, amber lamplight.
+- Keep the hub warm and quiet: in Dark, walnut surfaces, cream text, amber lamplight; in Light, the
+  same lamp by day: parchment, walnut text, amber fills with a darker amber line (P90).
 - Use glow only to mean **awake**: a live tile, "Gemini Nano ready", the hybrid flow.
 - Keep teal = decided **on this laptop** and blue = decided **in the cloud**, everywhere, in both themes.
 - Use the serif (Literata) for headings, room names on screens, and the big hybrid numbers; use
@@ -53,12 +54,19 @@ Amended 2026-11-28 (owner, hub critique; `.impeccable/critique/`, branch `hub-cr
 - The alarm tile carries **Seen it** and **False alarm** (and Stop siren while it sounds); a critical
   tile stays red until someone answers it.
 
+Amended 2026-11-29 (owner, P90; `docs/superpowers/specs/2026-11-29-p90-dark-light-themes-design.md`):
+- Two named themes, **Dark mode** (the look above, unchanged) and **Light mode**, chosen per device from
+  the header menu: System, Light, Dark. Until someone chooses, every screen, the hub included, follows the
+  system setting. This replaces "the hub is always dark" and the P78 "always dark" list.
+- Still dark in both themes: the live phone camera (night light), and what sits on footage: camera tiles
+  (`--tile-bg`), person boxes and their labels, the demo picker's select circles. QR codes stay white.
+
 ## 2. Palette
 
 Token names follow P15's `web/src/styles.css`. New tokens: `--soft`, `--accent-line`, `--flame`,
 `--device-bg`, `--cloud-bg`, `--crit-line`, `--crit-fg`, `--crit-text`, `--glow`, `--glow-line`.
 
-| token | dark (default, hub always) | light ("daytime", phones by system) | used for |
+| token | Dark mode | Light mode | used for |
 |---|---|---|---|
 | `--bg` | `#1b1510` walnut | `#f6ecd9` parchment | page |
 | `--card` | `#241c15` | `#fffaf0` | tiles, panels |
@@ -101,12 +109,18 @@ favicon: mark-mono #a85b0c on a white tab strip (UI) 5.03
 
 P40 adds the banner tints (`--warn-bg`, `--error-bg`, `--info-bg`) and any new pair to `contrast-pairs.json`, and the check must stay green.
 
-**Theme scoping.** The hub is always dark (owner, 2026-11-21). P40: define the light tokens on
-`:root`, the dark tokens under both `@media (prefers-color-scheme: dark) { :root { … } }` and
-`[data-theme="dark"]`, and set `data-theme="dark"` **on `<html>`** while the route is `/hub`
-(remove it on leaving), so `body`, overscroll areas, scrollbars and portals are dark too. Set
-`color-scheme: dark` with it, and `<meta name="theme-color" content="#1b1510">`. Phone screens
-and the first screen follow the system.
+P90 gives every dark pair a light twin (103 pairs, all passing; `web/src/ui/shell/contrast.test.ts`
+runs them and checks each pair's colours are the theme's real tokens). In Light, lines, rings, the mark and
+spinners use `--accent-line` (4.30:1 on parchment), never `--accent` (1.94:1), which is for fills only. In
+Dark the two are the same colour.
+
+**Theme scoping (P90, replaces "the hub is always dark").** Light tokens on `:root`; dark tokens under both
+`@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }` and
+`:root[data-theme="dark"]`. The device's choice is saved as `hearthguard.theme` (`web/src/ui/shell/theme.ts`):
+System leaves `<html>` without `data-theme`; Light or Dark sets it with `color-scheme` and both
+`theme-color` metas. The inline script in `index.html` applies it before the first paint. The live camera
+sets `data-theme="dark"` while live and re-applies the saved choice on Stop. Anything that fades into the
+page (the painting's fades) mixes from `var(--bg)`, never a fixed walnut, so it lands on the right theme.
 
 ## 3. Type
 
@@ -224,6 +238,8 @@ The hybrid strip on the hub (`HybridStrip.tsx`) becomes one wide card across the
 - **P43 (audit and polish):** run `web-design-guidelines` over `web/src/ui`, then Impeccable's
   `reference/critique.md` and `reference/polish.md` by hand (its engine is not installed, §9), and
   re-run `scripts/contrast-check.mjs` with any pairs P40–P42 added.
+- **P90 (Dark mode and Light mode):** the theme choice in the header menu (§1 amendment, §2 Theme
+  scoping). Shots of every screen in both themes, and the notes, are in `docs/design/p90/`.
 
 Copy suggestions shown in the mockups that are **not** in the app today (each item decides):
 "Pictures stay home unless something is wrong." (first screen), the escalation countdown line

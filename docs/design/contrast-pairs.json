@@ -36,7 +36,7 @@
     "min": 4.5
   },
   {
-    "name": "dark: accent on bg (mark, focus ring, UI)",
+    "name": "dark: accent on bg (mark, focus ring, UI; Light draws these in accent-line)",
     "fg": "#f2a54a",
     "bg": "#1b1510",
     "min": 3
@@ -507,6 +507,114 @@
     "name": "dark: crit-text on card (P91 critical badge)",
     "fg": "#ff8a6b",
     "bg": "#241c15",
+    "min": 4.5
+  },
+  {
+    "name": "light: accent on bg (mark, focus ring, UI; Light draws these in accent-line)",
+    "fg": "#a85b0c",
+    "bg": "#f6ecd9",
+    "min": 3
+  },
+  {
+    "name": "light: device on card (big count)",
+    "fg": "#0b6e62",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "light: cloud on card (big count)",
+    "fg": "#2450b0",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "light: crit-text on card (alarm verdict)",
+    "fg": "#a52a17",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "P43 light: accent-line switch track on bg (UI)",
+    "fg": "#a85b0c",
+    "bg": "#f6ecd9",
+    "min": 3
+  },
+  {
+    "name": "P43 light: crit-text severity label on card",
+    "fg": "#a52a17",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "P43 light: warn severity label on card",
+    "fg": "#9a4a07",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "P78 light: Sound off menu button, warn on card",
+    "fg": "#9a4a07",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "P78 light: bubble text, fg on soft",
+    "fg": "#2a1f16",
+    "bg": "#efe2cb",
+    "min": 4.5
+  },
+  {
+    "name": "P78 light: rule tag / meta, muted on card",
+    "fg": "#6b5845",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique light: status strip warn headline, warn on card",
+    "fg": "#9a4a07",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique light: status strip alarm headline, crit-text on card",
+    "fg": "#a52a17",
+    "bg": "#fffaf0",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique light: Sound is off chip, fg on warn-bg",
+    "fg": "#2a1f16",
+    "bg": "#f6e2c2",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique light: Sound is off chip border, warn on card (UI)",
+    "fg": "#9a4a07",
+    "bg": "#fffaf0",
+    "min": 3
+  },
+  {
+    "name": "hub critique light: digest placeholder, muted on bg",
+    "fg": "#6b5845",
+    "bg": "#f6ecd9",
+    "min": 4.5
+  },
+  {
+    "name": "hub critique light: alarm band mark, crit-fg on crit (UI)",
+    "fg": "#fff6ee",
+    "bg": "#b8321f",
+    "min": 3
+  },
+  {
+    "name": "hub critique light: alarm strip ring, crit-line on bg (UI)",
+    "fg": "#b8321f",
+    "bg": "#f6ecd9",
+    "min": 3
+  },
+  {
+    "name": "hub critique light: rule chip Paused (no Gemini Nano), muted on soft",
+    "fg": "#6b5845",
+    "bg": "#efe2cb",
     "min": 4.5
   }
 ]
