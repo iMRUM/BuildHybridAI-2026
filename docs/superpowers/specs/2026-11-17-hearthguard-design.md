@@ -119,7 +119,7 @@ Ready means all of the following are true by 2026-11-29:
 - **Sources:**
   - local cameras and mics on the hub (`getUserMedia`, enumerating every device)
   - phone camera nodes over WebRTC
-  - RTSP cameras through go2rtc (built last)
+  - RTSP cameras through go2rtc (built last); stream URLs for every user through a hosted relay, see §11
   - **a video-file source**, used for demos and testing: a fire clip played as a "camera", because lighting real fires indoors is unsafe
 - Each source has a user-given name and a room ("Kitchen cam").
 - **Video trigger:** cheap frame differencing on downscaled frames, so a frame goes for a check only when the scene changes.
@@ -278,7 +278,7 @@ Pairing: a node joins the signed-in household by scanning a QR code shown on the
   - professional monitoring or emergency-services dispatch
   - working when the hub is offline beyond on-device checks (push needs the network)
 - **Anti-goals (failure even if it works):**
-  - streaming continuous video to the cloud
+  - streaming continuous video to the cloud. Scoped by §11 (2026-11-29): the hosted stream relay carries only streams that are already public on the internet, never video from a home network.
   - alert spam that trains people to ignore it (cooldowns and cloud confirmation exist to prevent this)
   - any mocked AI response in the demo
   - claiming it replaces a smoke detector. The README and UI say it complements one.
@@ -330,3 +330,16 @@ These are text-only, so they may use the SDK's automatic hybrid mode without bre
 
 - **Accuracy report.** The P32 harness results (precision and recall per rule, on-device vs cloud, cloud calls avoided) go in the README and the Devpost text.
 - **Judge path.** The demo household opens with a short guided tour. Before submission, the hosted URL is checked on a fresh Chrome profile with Nano and without it.
+
+## §11 Stream URLs for every user (amendment, 2026-11-29)
+
+Found on the deployed site on 2026-11-29: every RTSP or RTMP source showed "go2rtc is not running at http://localhost:1984", because Stream URLs (P17, P71) worked only when the owner ran `tools/go2rtc/run.sh` on the hub's laptop. A regular user of the website could not use them, and should not have to install anything. The owner chose a hosted relay. This reverses P17's non-goal "deploying go2rtc anywhere" and P71's "No cloud relay", for public streams only.
+
+- **One field, the hub picks the path.** The user pastes a URL; the word go2rtc never appears in the main flow.
+  1. HLS or MP4 that allows CORS plays directly in Chrome (as P71).
+  2. A public URL goes through the **hosted relay**: go2rtc on Cloud Run in `hearthguard-2026`, delivering video to the browser over a WebSocket (Cloud Run has no inbound UDP, so not WebRTC). The hub's triggers, rules and router treat it like every other source.
+  3. A private-network URL (`10.x`, `172.16-31.x`, `192.168.x`, `*.local`, loopback, link-local) uses a local go2rtc on `localhost:1984` if one is running. Otherwise the hub says, in plain words, that the camera is only reachable inside the home and suggests a phone as a camera.
+- **Privacy.** The relay carries only streams already public on the internet, so the promise "video from the home leaves it only for escalated events" (§5.3, §8) still holds: home-network cameras never go through it. The relay is a pass-through: no recording, no stored or logged URLs. Stream URLs stay in browser storage, never in Firestore (P71).
+- **Abuse and cost.** Only signed-in or demo users (a Firebase ID token is checked) may open a relay stream; at most 2 live streams per user; sessions capped at about 60 minutes, then the hub reconnects; the relay refuses private, loopback and metadata addresses so it cannot reach Google's or our own network; a low `max-instances` and the existing budget alert cap cost.
+- **Not in scope:** reaching cameras behind a home router from the cloud (that needs a box in the home), recording, and transcoding beyond what the browser needs.
+
