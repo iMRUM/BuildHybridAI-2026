@@ -46,7 +46,9 @@ On the deployed hub, every RTSP or RTMP source shows "go2rtc is not running at h
 - **Source check:** parse `src`; allow only `rtsp`, `rtsps`, `rtmp`, `rtmps`, `http`, `https`. Resolve its host and refuse when any address is private, loopback, link-local, CGNAT, multicast, unspecified, the metadata server (`169.254.169.254`, `metadata.google.internal`) or the VM's own address. go2rtc's own source prefixes (`ffmpeg:`, `exec:`, `echo:` and the like) are refused, since `exec:` runs commands.
 - **Name:** the guard sets the go2rtc stream `name` itself as `u-<uid>`, ignoring the client's, so one user cannot attach to another's stream.
 - **Limits:** at most **1** open relay socket per user and **20** in total (owner, 2026-11-29; no daily or session limit). A new socket for a user who already has one replaces the old one (closes it), so a reload or a second tab does not lock the user out. Over the total, the guard refuses with a reason the hub can show.
-- **Refusals** answer with an HTTP status and a short body before the upgrade, and the hub maps them to messages (§4.3).
+- **Refusals:** a browser cannot read the status of a refused WebSocket, so the guard completes the WebSocket handshake itself, sends one go2rtc-style text message `{"type":"error","value":"hg:<code>"}` (`unauthenticated`, `busy`, `private`, `bad-src`) and closes. The hub maps each code to a message (§4.3).
+- **Names per connection:** the stream name is `u-<uid>-<n>` (n counts connections), so deleting a replaced socket's stream never removes the new one.
+- **Egress block (defence in depth, my call):** go2rtc runs as its own system user, and `iptables` drops that user's traffic to private, loopback (except the guard's port is inbound, unaffected), link-local, CGNAT and metadata addresses. This covers DNS rebinding and RTSP/HTTP redirects that the guard's one-time resolve cannot see.
 - When a socket closes, the guard deletes that `u-<uid>` stream from go2rtc (`DELETE /api/streams?src=u-<uid>`), so the camera connection does not linger.
 
 ### 4.3 The hub (`web/src/sources/`)
