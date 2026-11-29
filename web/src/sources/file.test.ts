@@ -51,6 +51,13 @@ describe("createFileSource", () => {
       (HTMLMediaElement.prototype as unknown as { captureStream: () => MediaStream }).captureStream = () => ({ getVideoTracks: () => [] }) as unknown as MediaStream;
       vi.stubGlobal("MediaStream", class { getTracks() { return []; } });
     };
+    /** A looping clip that played to its end and started over: time runs forward, then jumps back. */
+    const wrap = (v: HTMLVideoElement) => {
+      Object.defineProperty(v, "currentTime", { value: 7.9, configurable: true, writable: true });
+      v.dispatchEvent(new Event("timeupdate"));
+      Object.defineProperty(v, "currentTime", { value: 0.1, configurable: true, writable: true });
+      v.dispatchEvent(new Event("timeupdate"));
+    };
     afterEach(() => {
       HTMLMediaElement.prototype.play = origPlay;
       vi.unstubAllGlobals();
@@ -74,14 +81,15 @@ describe("createFileSource", () => {
       onDemoClipChange("demo-creek", (u) => changed.push(u));
       await createFileSource(doc("demo-creek"), undefined).start();
       const v = videos[0];
-      expect(v.loop).toBe(false);
+      // Looping keeps the captured track alive: in Chrome an element that reaches its end ends the track.
+      expect(v.loop).toBe(true);
       const firstSrc = v.src;
       vi.advanceTimersByTime(8_000);
-      v.dispatchEvent(new Event("ended"));
+      wrap(v);
       expect(changed).toEqual([]);
       expect(videos[0].src).toBe(firstSrc);
       vi.advanceTimersByTime(12_500);
-      v.dispatchEvent(new Event("ended"));
+      wrap(v);
       expect(changed).toHaveLength(1);
       expect(changed[0]).not.toBe(firstSrc.replace(location.origin, ""));
     });
@@ -97,7 +105,7 @@ describe("createFileSource", () => {
       s.stop();
       await s.start(); // the shuffle restart
       vi.advanceTimersByTime(8_000);
-      videos.at(-1)!.dispatchEvent(new Event("ended"));
+      wrap(videos.at(-1)!);
       expect(changed).toEqual([]);
     });
   });

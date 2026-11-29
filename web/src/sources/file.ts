@@ -62,15 +62,21 @@ class FileSource extends StreamSource {
   /**
    * P87: a demo camera with several clips plays each for at least MIN_CLIP_MS, then picks the next one; the
    * camera's DemoShuffle hears the change and restarts it (a src swap would freeze the captured track).
+   * The element keeps looping: in Chrome a video that reaches its end ends its captured track, so the end of
+   * a clip is seen as time jumping back on a loop, never as `ended`.
    */
   private advanceWhenDone(v: HTMLVideoElement): void {
-    v.loop = false;
     const startedAt = Date.now();
-    v.addEventListener("ended", () => {
-      if (Date.now() - startedAt >= MIN_CLIP_MS) advance(this.id);
-      // Keep frames coming until the restart (or for good, when nothing restarts this camera).
-      v.currentTime = 0;
-      void v.play().catch(() => {});
+    let last = 0;
+    let done = false;
+    v.addEventListener("timeupdate", () => {
+      const t = v.currentTime;
+      const looped = t + 0.5 < last;
+      last = t;
+      if (looped && !done && Date.now() - startedAt >= MIN_CLIP_MS) {
+        done = true;
+        advance(this.id);
+      }
     });
   }
 

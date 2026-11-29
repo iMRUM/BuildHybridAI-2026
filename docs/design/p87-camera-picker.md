@@ -6,7 +6,7 @@ Spec: `docs/superpowers/specs/2026-11-29-p87-demo-camera-picker-design.md`. Code
 
 - **Mode: Operate.** A judge completes one task: choose what the demo watches, then start. Scanability and a one-tap Start beat expression.
 - **World: inherited.** Lamplight, "Reading lamp" (`docs/design/brief.md`). Always dark like the other first screens (`isAlwaysDark` and the `index.html` script include `/demo/cameras`). Literata for the page heading, group headings and card titles; Atkinson for everything else. No new tokens.
-- **Structure (owner picked "Picture tiles", 2026-11-29, over compact rows).** Each card leads with a still from its own first clip, so judges see the scene before they choose. Impeccable's concept round was skipped: the brainstorm had already fixed the structure (groups, toggle cards, action bar), and only the card layout was open, so that went to the owner as one question.
+- **Structure (owner picked "Picture tiles", 2026-11-29, over compact rows).** Each card leads with its own first clip, **playing** (muted, looping; owner, 2026-11-29: "the cards in the chooser should show the videos running, not still images"), so judges see each scene live before they choose. This is an owner exception to brief §5 ("only awake things move") for this screen. Under `prefers-reduced-motion` the cards hold a still from 1 s in. Impeccable's concept round was skipped: the brainstorm had already fixed the structure (groups, toggle cards, action bar), and only the card layout was open, so that went to the owner as one question.
 
 ## Decisions
 

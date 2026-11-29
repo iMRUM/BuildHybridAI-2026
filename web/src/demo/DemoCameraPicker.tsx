@@ -159,13 +159,16 @@ function groupPairs(cams: DemoSource[]): (DemoSource | [DemoSource, DemoSource])
 function CameraCard({ source: s, on, toggle }: { source: DemoSource; on: boolean; toggle(id: string): void }) {
   const first = clipsFor(s.id)[0]?.url;
   const isAudio = s.modalities.includes("audio") && !s.modalities.includes("video");
+  const still = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   return (
     <button type="button" className="demo-card" aria-pressed={on} onClick={() => toggle(s.id)}>
       <span className="demo-card-poster" aria-hidden="true">
         {isAudio ? (
           <SoundArt />
         ) : first ? (
-          <video src={`${first}#t=1`} muted playsInline preload="metadata" tabIndex={-1} />
+          // Owner, 2026-11-29: the cards play their clips, so a judge sees each scene live before picking.
+          // Under reduced motion they hold a still from 1 s in.
+          <video src={still ? `${first}#t=1` : first} muted loop autoPlay={!still} playsInline preload={still ? "metadata" : "auto"} tabIndex={-1} />
         ) : (
           <span className="demo-card-pending">Clips still generating</span>
         )}

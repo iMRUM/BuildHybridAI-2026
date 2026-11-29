@@ -100,6 +100,28 @@ describe("DemoCameraPicker (P87)", () => {
     expect(screen.getByRole("button", { name: "Start with 4 cameras" })).toBeEnabled();
   });
 
+  it("plays each camera's clip on its card, muted and looping (owner, 2026-11-29)", async () => {
+    show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
+    await screen.findByRole("button", { name: "Start with 4 cameras" });
+    const video = card("Dangerous waves").querySelector("video")!;
+    expect(video.autoplay).toBe(true);
+    expect(video.loop).toBe(true);
+    expect(video.muted).toBe(true);
+    expect(video.getAttribute("src")).toMatch(/^\/demo\/p53\/gen-p53-dangerous-waves-.*\.mp4$/);
+  });
+
+  it("shows a still instead under reduced motion", async () => {
+    const orig = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {} })) as never;
+    try {
+      show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
+      await screen.findByRole("button", { name: "Start with 4 cameras" });
+      expect(card("Dangerous waves").querySelector("video")!.autoplay).toBe(false);
+    } finally {
+      window.matchMedia = orig;
+    }
+  });
+
   it("sends a signed-in (non-guest) user back to the start", async () => {
     show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch }, { uid: "u1", isAnonymous: false });
     expect(screen.queryByRole("button", { name: /cameras/ })).toBeNull();
