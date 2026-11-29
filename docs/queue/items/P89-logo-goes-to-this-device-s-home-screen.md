@@ -1,0 +1,34 @@
+# P89 — Logo goes to this device's home screen
+
+Status lives in the index (`../README.md`), not here.
+
+## Why
+
+The owner (2026-11-29): the Hearthguard logo at the left of the header always links to `/`, the first "Hub / Camera / Alerts" picker. It should take the device back to its own home screen: the hub index on the hub laptop, the camera screen on a camera phone, the alerts list on an alert phone.
+
+## Sources
+
+- `web/src/ui/shell/Layout.tsx` (the `.brand` link to `/`), `web/src/ui/shell/ModePicker.tsx`, `web/src/modes.ts` (`MODES`, `getLastMode` / `setLastMode`, key `hearthguard.lastMode`), `web/src/App.tsx` (routes), and their tests
+- The Impeccable design skill (`impeccable:impeccable`)
+
+## Decided
+
+- The logo's target follows the device's role: the current screen's mode first, then the saved last mode; with neither, `/` (the picker). The picker stays reachable from the header menu.
+- Use the Impeccable skill for the change (owner, 2026-11-29): run it on the header's navigation (logo, menu, how a device reaches the picker) and apply what fits.
+
+## Open question
+
+What does the logo do on the picker itself, and on role-less screens (`/household`, `/join`, alert details)? Which Impeccable findings fit before the deadline?
+
+## Done when
+
+- The logo goes to `/hub` on a hub device, `/node` on a camera, `/alerts` on an alert phone, and `/` when no mode is saved; tests cover each case.
+- The Impeccable pass is written down, and each finding is applied or turned down with a reason.
+- The `web/` tests pass, and the logo has been checked in Chrome on the hosted app.
+
+## Log
+
+Append-only, newest last. Dated entries: spec and plan paths, verified results,
+amendments, "premise wrong" corrections.
+
+- 2026-11-29: added via /add from an owner request.
