@@ -93,10 +93,12 @@ Honest claims available (knowledge log): "on Gemini Nano, 45 of 46 graded digest
 
 ## Edit
 
-- ffmpeg filter graph script (`video/build.sh` or a small Python driver), reproducible from the raw takes plus `video/edl.json` (in/out points per shot).
+- **Tooling (owner, 2026-11-29: "research popular video editing skills and use whatever fits"):** the edit is a **Remotion** composition in `video/` (React + TypeScript, like the app), built with Remotion's official agent skills (`remotion-dev/skills`, installed globally: `remotion-best-practices`, `remotion-captions`, `remotion-render`, ...). Capture follows the Claude Code Video Toolkit's `playwright-recording` skill; ffmpeg work (probe, trims, loudness, contact sheets) follows its `ffmpeg` skill. Remotion's licence is free for individuals, which this entry is.
+- Everything is reproducible from the raw takes, the per-take marks Playwright writes, and `video/script.json` (beats, narration, captions).
 - Layout for beats 3-5: hub scaled to the left ~70 %, the two phone windows in plain rounded-rectangle frames on the right, labelled "Main contact" and "Backup".
-- Music ducks under narration. Loudness normalized to about −14 LUFS.
-- Outputs (gitignored, large): `video/out/hearthguard-demo.mp4`, `video/out/hearthguard-demo.srt`. A 10-frame contact sheet is committed for review.
+- App audio (siren, bark, the spoken check-in question, which is the browser's `speechSynthesis`) is captured for real during each take from the system audio monitor (`ffmpeg -f pulse -i <sink>.monitor`), since Playwright's recording has no audio, and aligned by the take's marks. Fallback if capture fails: siren and bark from `assets/sounds/`; the question is then shown as an on-screen caption only, never re-voiced.
+- Music ducks under narration. Loudness normalized to about −14 LUFS (ffmpeg `loudnorm` after the Remotion render).
+- Outputs (gitignored, large): `video/out/hearthguard-demo.mp4`, `video/out/hearthguard-demo.srt`. A contact sheet is committed for review.
 
 ## Verification
 
