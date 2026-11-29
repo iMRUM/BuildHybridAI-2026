@@ -297,6 +297,28 @@ class Runner(unittest.TestCase):
         sc, var, seed = ag.pick_next(self.root, set())
         self.assertEqual(sc, "creek")
 
+    def test_hard_scenario_waits_until_the_others_reach_the_goal(self):
+        # 2026-11-29: fewest-first spent ~140 attempts on fall (0 kept) while fire and hillside sat idle
+        for i in range(20):
+            self.touch("rejected", "fall", f"x-{i}.mp4")
+        for s in pr.SCENARIOS:
+            if s not in ("fall", "lab"):
+                for n in "abc":
+                    self.touch("final", s, f"{n}-84.mp4")
+        self.touch("final", "lab", "a-84.mp4")
+        self.assertEqual(ag.pick_next(self.root, set())[0], "lab")
+        for n in "bc":
+            self.touch("final", "lab", f"{n}-84.mp4")
+        self.assertEqual(ag.pick_next(self.root, set())[0], "fall")
+
+    def test_failed_builds_count_as_attempts(self):
+        for i in range(20):
+            self.touch("rejected", "baby", f"x-{i}.failed")
+        for s in pr.SCENARIOS:
+            if s != "baby":
+                self.touch("final", s, "a-84.mp4")
+        self.assertNotEqual(ag.pick_next(self.root, set())[0], "baby")
+
     def test_skips_used_variant_seed_and_in_progress(self):
         v0 = pr.SCENARIOS["creek"]["variants"][0]["id"]
         for s in pr.SCENARIOS:

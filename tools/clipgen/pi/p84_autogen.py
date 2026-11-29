@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """P84 runner on the owner's Pi (systemd user unit hearthguard-p84-autogen; the laptop may be off).
 
-Round-robin over the 8 scenarios, fewest clips first: build one long clip into staged/, gate it, then publish it
+Round-robin over the 8 scenarios (see pick_next for the order): build one long clip into staged/, gate it, then publish it
 and move it to final/<scenario>/ (pass) or move it to rejected/<scenario>/ with a .json reason (fail). The Drive
 watcher (tools/drive-upload, p84-watch) uploads final/ and rejected/ as files arrive. At P84_STOP_AT it revokes the
 lab account on the Pi and disables its own unit. Tokens are 1-hour access tokens minted from the Pi's gcloud login
 (configuration hearthguard-quota), refreshed every 30 minutes.
 
 env: P84_ROOT (~/hearthguard-p84), P84_WORKERS (3), P84_TARGET_SEC (15), P84_STOP_AT (2026-11-30T13:30:00-08:00),
-     P84_MIN_FREE_GB (3), P84_GCLOUD (gcloud), P84_SYSTEMCTL (systemctl)
+     P84_GOAL (3), P84_HARD_AFTER (20), P84_HARD_RATE (0.05), P84_MIN_FREE_GB (3), P84_GCLOUD (gcloud), P84_SYSTEMCTL (systemctl)
 """
 import json, os, shutil, subprocess, sys, threading, time, traceback
 from datetime import datetime, timezone
@@ -26,6 +26,9 @@ SYSTEMCTL = os.environ.get("P84_SYSTEMCTL", "systemctl")
 CONFIG = "hearthguard-quota"
 UNIT = "hearthguard-p84-autogen"
 SEED0, SEEDS = 84, 400
+GOAL = int(os.environ.get("P84_GOAL", "3"))
+HARD_AFTER = int(os.environ.get("P84_HARD_AFTER", "20"))
+HARD_RATE = float(os.environ.get("P84_HARD_RATE", "0.05"))
 MEDIA = (".mp4", ".m4a")
 
 
@@ -44,11 +47,20 @@ def _names(root: Path, d: str, scenario: str, also: tuple = ()) -> set:
 
 
 def pick_next(root: Path, in_progress: set):
-    """(scenario, variant, seed) for the next clip: the scenario with the fewest kept or pending clips, then the
-    first variant/seed pair not made, rejected or in progress yet."""
+    """(scenario, variant, seed) for the next clip, then the first variant/seed pair not made, rejected or in
+    progress yet. Scenarios below GOAL kept clips come first. A "hard" scenario (HARD_AFTER attempts or more,
+    under HARD_RATE kept) waits until the others reach GOAL, so a scenario Veo rarely gets right (falls morph,
+    baby prompts are filtered) does not take every attempt. Then the fewest kept or pending clips."""
     def count(s):
         return len(_names(root, "final", s) | _names(root, "staged", s)) + sum(1 for x in in_progress if x[0] == s)
-    for scenario in sorted(pr.SCENARIOS, key=lambda s: (count(s), list(pr.SCENARIOS).index(s))):
+
+    def hard(s):
+        kept = len(_names(root, "final", s))
+        tried = kept + len(_names(root, "rejected", s, (".failed",)))
+        return tried >= HARD_AFTER and kept < HARD_RATE * tried
+
+    order = sorted(pr.SCENARIOS, key=lambda s: (count(s) >= GOAL, hard(s), count(s), list(pr.SCENARIOS).index(s)))
+    for scenario in order:
         # A .failed marker (build abandoned after its retry) counts as used: never rebuilt.
         used = _names(root, "final", scenario) | _names(root, "rejected", scenario, (".failed",)) | _names(root, "staged", scenario)
         for seed in range(SEED0, SEED0 + SEEDS):
