@@ -7,6 +7,7 @@ import { withThinkingFallback } from "../cloud/verifier";
 import { blobToBase64 } from "./blob";
 import { DEVICE_JSON_SCHEMA, deviceCloudSchema } from "./devicePrompt";
 import { SCENE_JSON_SCHEMA } from "./scenePrompt";
+import { NANO_VISION_OPTIONS } from "../nanoOptions";
 
 export type NanoAvailability = "available" | "downloadable" | "downloading" | "unavailable";
 /** `boxes` (P72): the cloud-vision runner asks for the box schema; the on-device runner ignores it. */
@@ -14,7 +15,6 @@ export type FrameRunner = (args: { prompt: string; jpeg: Blob; timeoutMs: number
 
 export const DEVICE_TIMEOUT_MS = 30_000;
 
-const OPTIONS = { expectedInputs: [{ type: "image" }, { type: "text" }] };
 const STATES: readonly NanoAvailability[] = ["available", "downloadable", "downloading", "unavailable"];
 
 type LM = { availability(o?: unknown): Promise<string>; create(o?: unknown): Promise<unknown> };
@@ -34,7 +34,7 @@ export async function nanoAvailability(g: object = globalThis): Promise<NanoAvai
   const api = lm(g);
   if (!api) return "unavailable";
   try {
-    const s = await api.availability(OPTIONS);
+    const s = await api.availability(NANO_VISION_OPTIONS);
     return (STATES as readonly string[]).includes(s) ? (s as NanoAvailability) : "unavailable";
   } catch {
     return "unavailable";
@@ -45,7 +45,7 @@ export async function downloadNano(onProgress: (pct: number) => void, g: object 
   const api = lm(g);
   if (!api) throw new Error("On-device AI is not supported in this browser");
   await api.create({
-    ...OPTIONS,
+    ...NANO_VISION_OPTIONS,
     monitor(m: EventTarget) {
       m.addEventListener("downloadprogress", (e) => onProgress(Math.round((e as unknown as { loaded: number }).loaded * 100)));
     },
