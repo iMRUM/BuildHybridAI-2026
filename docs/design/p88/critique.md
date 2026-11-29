@@ -55,6 +55,10 @@ Detector: 0 findings in `web/src/ui/hub/rules` (CLI). The in-browser overlay fou
 2. Should a failed Generate fall back to a local card (all cameras, push) instead of the full form?
 3. Is the bottom Save needed once every new rule ends as a card?
 
+## After
+
+2026-11-29, local dev server (guest demo, Chrome with Gemini Nano): `after/01-pre-draft` … `after/09-added`. Pre-draft hierarchy, Surprise card, Make it my own, Ctrl+Enter, drafting placeholder, the generated card with long actions, the stale card, Advanced with one Save and no Enabled switch, the Cancel guard with a readable "Keep editing", collection summaries and the "Added …" notice all behave as specified. Not shown live: the unreachable-model path (covered by tests).
+
 ## Disposition
 
 Each suggested update is applied or turned down in the P88 spec (`docs/superpowers/specs/2026-11-29-p88-new-rule-flow-design.md`).
