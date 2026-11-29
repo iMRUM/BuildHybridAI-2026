@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Key
 import { Link } from "react-router";
 
 const CloseCtx = createContext<() => void>(() => undefined);
-const ITEM = '[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)';
+const ITEM = '[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled), [role="menuitemradio"]:not(:disabled)';
 
 export function Menu({
   label,
@@ -139,6 +139,18 @@ export function MenuCheck({ checked, onChange, children }: { checked: boolean; o
     <button type="button" role="menuitemcheckbox" tabIndex={-1} aria-checked={checked} className="menu-item menu-check" onClick={() => onChange(!checked)}>
       <span className="menu-check-box" aria-hidden="true">
         {checked ? "✓" : ""}
+      </span>
+      {children}
+    </button>
+  );
+}
+
+/** One of a set of choices (P90, the theme): stays open when chosen, so the change can be seen. */
+export function MenuRadio({ checked, onSelect, children }: { checked: boolean; onSelect: () => void; children: ReactNode }) {
+  return (
+    <button type="button" role="menuitemradio" tabIndex={-1} aria-checked={checked} className="menu-item menu-check menu-radio" onClick={onSelect}>
+      <span className="menu-check-box menu-radio-dot" aria-hidden="true">
+        {checked ? "●" : ""}
       </span>
       {children}
     </button>

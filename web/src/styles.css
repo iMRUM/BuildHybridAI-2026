@@ -361,6 +361,9 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
 .menu-row { padding: var(--s2) var(--s3); }
 .menu-heading { margin: 0; padding: var(--s3) var(--s3) var(--s1); color: var(--muted); font-size: var(--t-sm); font-weight: 700; }
 .menu-group:first-child > .menu-heading { padding-top: var(--s2); }
+/* Switch and choice boxes (P15 sound switches; P90 theme). On every route, since the header menu is. */
+.menu-check-box { display: inline-flex; align-items: center; justify-content: center; width: 1.1rem; height: 1.1rem; border: 1px solid var(--accent-line); border-radius: 0.25rem; color: var(--accent-line); font-size: 0.8rem; flex: none; }
+.menu-radio-dot { border-radius: var(--r-pill); font-size: 0.6rem; }
 .menu-group + .menu-group { margin-top: var(--s1); border-top: 1px solid var(--line); }
 /* Opened by a tap, focus rests on the list itself (P89): no ring around the whole popover. */
 .menu-list:focus { outline: none; }

@@ -327,3 +327,30 @@ describe("header", () => {
     expect(vi.mocked(useHousehold).mock.lastCall?.[0]?.uid).toBe("u2");
   });
 });
+
+describe("Theme in the header menu (P90)", () => {
+  beforeEach(() => {
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.style.colorScheme = "";
+  });
+
+  it.each(["/hub", "/alerts", "/household"])("%s offers System, Light and Dark, System first chosen", async (path) => {
+    render(tree(path, { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const group = screen.getByRole("group", { name: "Theme" });
+    const items = within(group).getAllByRole("menuitemradio");
+    expect(items).toHaveLength(3);
+    ["System", "Light", "Dark"].forEach((name, i) => expect(items[i]).toHaveAccessibleName(name));
+    expect(within(group).getByRole("menuitemradio", { name: "System" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("choosing Light saves it, applies it and checks it", async () => {
+    render(tree("/hub", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Light" }));
+    expect(localStorage.getItem("hearthguard.theme")).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(screen.getByRole("menuitemradio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: "System" })).toHaveAttribute("aria-checked", "false");
+  });
+});

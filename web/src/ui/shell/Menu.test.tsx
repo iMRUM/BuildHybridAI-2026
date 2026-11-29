@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { Menu, MenuGroup, MenuItem, MenuLink } from "./Menu";
+import { Menu, MenuGroup, MenuItem, MenuLink, MenuRadio } from "./Menu";
 
 function setup(onSelect = vi.fn()) {
   render(
@@ -113,5 +113,31 @@ describe("Menu", () => {
     await userEvent.click(button);
     await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(button).toHaveFocus();
+  });
+
+  it("radio items are reached by the arrows and End, and choosing one keeps the menu open (P90)", async () => {
+    const onDark = vi.fn();
+    render(
+      <MemoryRouter>
+        <Menu label="Menu" buttonLabel="Menu">
+          <MenuItem onSelect={() => undefined}>Sign out</MenuItem>
+          <MenuRadio checked onSelect={() => undefined}>Light</MenuRadio>
+          <MenuRadio checked={false} onSelect={onDark}>Dark</MenuRadio>
+        </Menu>
+      </MemoryRouter>,
+    );
+    screen.getByRole("button", { name: "Menu" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitemradio", { name: "Light" })).toHaveFocus();
+    expect(screen.getByRole("menuitemradio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.keyboard("{End}");
+    const dark = screen.getByRole("menuitemradio", { name: "Dark" });
+    expect(dark).toHaveFocus();
+    expect(dark).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(dark);
+    expect(onDark).toHaveBeenCalledOnce();
+    expect(screen.getByRole("menu")).toBeInTheDocument();
   });
 });

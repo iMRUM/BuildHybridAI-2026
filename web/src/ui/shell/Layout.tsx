@@ -7,7 +7,8 @@ import { retryHousehold, useHousehold, type HouseholdState } from "../../househo
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 import { Mark } from "./Mark";
 import { useHubTheme } from "./useHubTheme";
-import { Menu, MenuGroup, MenuItem, MenuLink, MenuRow } from "./Menu";
+import { Menu, MenuGroup, MenuItem, MenuLink, MenuRadio, MenuRow } from "./Menu";
+import { useThemeChoice, type ThemeChoice } from "./theme";
 import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "./HeaderSlot";
 import { MenuIcon } from "./icons";
 import { MODES, getLastMode, homePath, modeForPath, roleScreenMode, setLastMode } from "../../modes";
@@ -76,6 +77,12 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
 }
 
 /** The header's one hamburger: who is signed in and where to go (Personal), then the screen's own switches (Settings). */
+const THEMES: [ThemeChoice, string][] = [
+  ["system", "System"],
+  ["light", "Light"],
+  ["dark", "Dark"],
+];
+
 function HeaderMenu({
   who,
   user,
@@ -88,6 +95,7 @@ function HeaderMenu({
   onSignOut: () => void;
 }) {
   const settings = useHeaderSettings();
+  const [theme, setTheme] = useThemeChoice();
   const hintId = useId();
   // What the device is: its saved role, or on a fresh device the screen it is on.
   const role = MODES.find((m) => m.mode === (getLastMode() ?? modeForPath(pathname)));
@@ -124,6 +132,14 @@ function HeaderMenu({
             Stops watching on this laptop
           </MenuRow>
         )}
+      </MenuGroup>
+      {/* The theme is per device (P90): System follows the OS until Light or Dark is chosen. */}
+      <MenuGroup label="Theme">
+        {THEMES.map(([value, label]) => (
+          <MenuRadio key={value} checked={theme === value} onSelect={() => setTheme(value)}>
+            {label}
+          </MenuRadio>
+        ))}
       </MenuGroup>
       {settings && <MenuGroup label="Settings">{settings}</MenuGroup>}
     </Menu>
