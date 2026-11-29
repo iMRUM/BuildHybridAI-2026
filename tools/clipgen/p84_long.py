@@ -5,7 +5,7 @@ Each extend sends only the last 8 s of the clip so far; Veo answers with that in
 and only the new 7 s are appended. The finished file is moved into <root>/final/<scenario>/ in one step, so the
 Drive watcher never sees a half-written clip. Audio scenarios (baby) end as .m4a (the soundtrack only).
 
-    python3 tools/clipgen/p84_long.py <scenario> <variant id> [--target-sec 64] [--seed N] [--root ~/hearthguard-p84]
+    python3 tools/clipgen/p84_long.py <scenario> <variant id> [--target-sec 15] [--seed N] [--root ~/hearthguard-p84]
 """
 import argparse, base64, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path

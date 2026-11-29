@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """P84 quality gate: Gemini watches one finished clip and says whether it looks like real camera footage and
-whether the camera's rule event is clearly there (spec "Quality gate"). Pass = realism >= 4 and event true.
+whether the camera's rule event is clearly there (spec "Quality gate"). Pass = realism >= 3 (owner, 2026-11-29) and event true.
 Any API or parse error fails closed, with `error` set so the runner can tell it from a real rejection.
 
     python3 tools/clipgen/p84_gate.py <scenario> <clip>
@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE))
 import p84_prompts as pr  # noqa: E402
 
 MODEL = os.environ.get("P84_GATE_MODEL", "gemini-3.1-pro-preview")
-MIN_REALISM = 4
+MIN_REALISM = int(os.environ.get("P84_MIN_REALISM", "3"))  # owner, 2026-11-29: the approved Veo cat clip scored 3
 
 ASK = """You are checking synthetic test footage for a home and site safety monitor demo. Judge this {what} strictly.
 1. realism (1-5): does it look and sound like real, unedited {source}? Deduct for morphing or melting objects,

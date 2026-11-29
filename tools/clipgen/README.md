@@ -92,11 +92,11 @@ bash tools/clipgen/review/sync.sh auto-status   # unit state, free disk, last lo
 
 ## P84: long demo clips
 
-Many long clips per demo camera, each one about 64 s: an 8 s Veo base, then extend calls of +7 s each. Every extend sends only the last 8 s; Veo returns that input plus 7 s, and only the new 7 s get appended. The design is in `docs/superpowers/specs/2026-11-29-p84-many-long-demo-clips-design.md`. Everything runs on the Pi, never on the laptop.
+Many clips per demo camera, each one 15 s by default (`P84_TARGET_SEC`): an 8 s Veo base, then extend calls of +7 s each. Longer chains were tested on 2026-11-29: every extend sharpens the picture further, and by 22–29 s they look artificial and fail the gate. Every extend sends only the last 8 s; Veo returns that input plus 7 s, and only the new 7 s get appended. The design is in `docs/superpowers/specs/2026-11-29-p84-many-long-demo-clips-design.md`. Everything runs on the Pi, never on the laptop.
 
 - `p84_prompts.py`: the 8 scenarios (camera, rule text, preconditions), and 3–4 variants of segment scripts for each.
 - `p84_long.py <scenario> <variant>`: builds one clip, finishing it with an atomic move.
-- `p84_gate.py <scenario> <clip>`: Gemini scores the clip's realism (pass is 4 or more) and checks that the rule's event is visible.
+- `p84_gate.py <scenario> <clip>`: Gemini scores the clip's realism (pass is 3 or more, the level of the approved P33 cat clip) and checks that the rule's event is visible.
 - `p84_publish.py add|remove`: uploads to `gs://hearthguard-2026.firebasestorage.app/demo-clips/` and merges `manifest.json`. It refuses after the freeze, 2026-11-30 14:00 PT.
 - `pi/p84_autogen.py`, the unit `pi/hearthguard-p84-autogen.service`: round-robin, fewest clips first, with workers running in parallel. Each clip goes `staged/`, then the gate, then `final/` (published) or `rejected/` (with a `.json` reason). The runner stops at `P84_STOP_AT` (2026-11-30 13:30 PT), revokes the lab login on the Pi and disables itself.
 - Drive: `tools/drive-upload/install.sh p84` installs a path watcher that uploads `final/` and `rejected/` to the owner's Drive as each clip arrives.

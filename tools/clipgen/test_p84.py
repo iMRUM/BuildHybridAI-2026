@@ -165,8 +165,13 @@ class Gate(unittest.TestCase):
         self.assertEqual((r["pass"], r["realism"], r["event"]), (True, 4, True))
 
     def test_gate_low_realism_fails(self):
-        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 3, "event": True, "why": "morphing"})))
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 2, "event": True, "why": "morphing"})))
         self.assertFalse(r["pass"])
+
+    def test_gate_bar_is_the_approved_cat_clip(self):
+        # owner, 2026-11-29: realism 3 or more (the approved Veo cat clip scored 3; real footage 5)
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps({"realism": 3, "event": True, "why": "slight morph"})))
+        self.assertTrue(r["pass"])
 
     def test_gate_no_event_fails(self):
         r = gt.gate(self.clip, "creek", FakeGemini(json.dumps({"realism": 5, "event": False, "why": "no flood"})))
