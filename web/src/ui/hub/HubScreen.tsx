@@ -137,9 +137,10 @@ function OwnerHub({
   const routerState = useRef("");
   const manager = useMemo(() => {
     const m = new SourceManager(firestoreSourcesRepo(db, uid));
-    registerPhoneSources(m, { db, uid, routerState, iceServers: cloudIceServers });
+    // P81: a guest household cannot pair a phone, so it never asks getIceServers (which answers 403).
+    registerPhoneSources(m, { db, uid, routerState, iceServers: canPair ? cloudIceServers : undefined });
     return m;
-  }, [uid]);
+  }, [uid, canPair]);
   const router = useOwnedRouter(() => pickRouter(window.location.search, uid), uid);
   if (!router) return <Loading label="Starting the hub…" />;
   return (

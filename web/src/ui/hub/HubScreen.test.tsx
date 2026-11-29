@@ -1,6 +1,6 @@
 import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "../shell/HeaderSlot";
 import { Menu } from "../shell/Menu";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Timestamp } from "firebase/firestore";
 import { fakeRouter } from "./fakeRouter";
@@ -15,10 +15,15 @@ import { emptySnapshot, type HubRouter } from "./routerPort";
 import type { HubSourceManager } from "./useHubSources";
 import { event, rule } from "./fixtures.test-util";
 
-const mocks = vi.hoisted(() => ({ household: { status: "loading" } as unknown, pickRouter: vi.fn() }));
+const mocks = vi.hoisted(() => ({ household: { status: "loading" } as unknown, pickRouter: vi.fn(), noRouter: false, ice: vi.fn(async () => [] as RTCIceServer[]) }));
+vi.mock("../../sources/webrtc/cloudIceServers", () => ({ cloudIceServers: mocks.ice }));
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { uid: "s" } }) }));
 vi.mock("../../household/useHousehold", () => ({ useHousehold: () => mocks.household }));
-vi.mock("./useHubRouter", async (orig) => ({ ...(await orig<object>()), pickRouter: mocks.pickRouter }));
+vi.mock("./useHubRouter", async (orig) => {
+  const real = await orig<typeof import("./useHubRouter")>();
+  // P81: with noRouter the owner hub stops at "Starting the hub…", after its source manager is built.
+  return { ...real, pickRouter: mocks.pickRouter, useOwnedRouter: (f: never, k: string | undefined) => (mocks.noRouter ? null : real.useOwnedRouter(f, k)) };
+});
 
 function src(id: string, name: string, status: LiveSourceStatus): LiveSource {
   let st = status;
@@ -474,6 +479,30 @@ describe("HubScreen for a member", () => {
     expect(screen.getByText("You're a member of this household. The hub runs on the owner's account.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /alerts/i })).toHaveAttribute("href", "/alerts");
     expect(mocks.pickRouter).not.toHaveBeenCalled();
+  });
+});
+
+describe("HubScreen ICE servers (P81)", () => {
+  const renderOwnerHub = (anonymous: boolean) => {
+    mocks.ice.mockClear();
+    mocks.noRouter = true;
+    mocks.household = { status: "ready", household: { id: "s", anonymous } };
+    render(
+      <MemoryRouter>
+        <HubScreen />
+      </MemoryRouter>,
+    );
+  };
+  it("a guest hub never asks for phone-pairing servers", () => {
+    renderOwnerHub(true);
+    expect(mocks.ice).not.toHaveBeenCalled();
+  });
+  it("an owner hub warms the phone-pairing servers once", () => {
+    renderOwnerHub(false);
+    expect(mocks.ice).toHaveBeenCalledTimes(1);
+  });
+  afterEach(() => {
+    mocks.noRouter = false;
   });
 });
 
