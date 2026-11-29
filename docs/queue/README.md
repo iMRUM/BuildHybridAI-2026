@@ -156,6 +156,7 @@ short label for grouping.
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | todo |  | web/src/demo, functions/ | D |
 | P84 | [Many long demo clips per scenario, with a shuffle button](items/P84-many-long-demo-clips-per-scenario-with.md) | todo |  | tools/clipgen, tools/drive-upload, web/src/demo, hosted:quota | D |
+| P87 | [Demo camera picker (3×3 scenario grid) and autoplaying shuffle cards](items/P87-demo-camera-picker-3x3-scenario-grid-an.md) | todo | P84 | web/src/demo, web/src/ui/shell, web/src/ui/hub | D |
 
 ## Closing an item
 
