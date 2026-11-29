@@ -1154,3 +1154,24 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:** redeploy hosting from master after P88 (and P83) merge; `f84cbc8` (Generate clears the Surprise card) is not live yet.
 - **Deferred minors (final review):** a failure after a card rewrites the card's "When …" with the new sentence; Add on the Surprise card discards a typed sentence without asking; Generate can lose focus if the box is cleared while drafting; a Surprise card keeps an old Add error when the same single rule is shown again.
 - **For P19:** Rules → + New rule: type or press Surprise me, then Generate (Ctrl+Enter works); the draft card shows where it runs and what happens.
+
+## 2026-11-29: P87 Demo camera picker (done)
+
+- **What changed:**
+  - "Try the demo" and "Restart the demo" open a 13-card picker. Only the picked demo cameras and their rules are seeded (`applyDemoSelection`), and "Change cameras" in the demo hub returns to the picker.
+  - Demo clips auto-advance after at least 20 s, and the picker cards play their clips.
+  - P84's app code landed on master with this branch.
+- **Hosting-wide fix:**
+  - Cloud double-checks no longer fail open on a busy hub. AI Logic now uses the standard App Check token (`web/src/firebase/ai.ts`), and AI Logic replay protection is on Monitoring in the console (owner, 2026-11-29). Sending standard tokens while replay is enforced fails with `401 App Check token is invalid`.
+  - Cloud failures log `[cloud-confirm] failed <rule> <reason> <message>` in the console. The hub's table still shows only "Cloud couldn't decide".
+- **Dropped:** the "Creek, calm day" card. The cloud flood rule confirms calm creek clips inconsistently. The waves pair is the only contrast pair.
+- **Blockers:** none.
+- **Next recommended:** P84 (more generated clips; Classroom has one published clip and was not seen firing on hosting).
+- **Owner owes:** nothing for P87. Keep replay protection on Monitoring unless the app goes back to limited-use tokens.
+- **Deferred minors (final review):**
+  - A second Shuffle during a running restart is dropped.
+  - Apply rewrites a demo rule's sources to demo cameras only, dropping a guest's own camera from it.
+  - Concurrent applies with different picks join the first.
+  - There is no scroll-padding for the picker's sticky bar.
+  - The first apply of all 13 cameras takes about 10 s ("Setting up the cameras…").
+- **For P19/P38:** Try the demo → pick cards → Start. The waves pair shows "Dangerous waves" alerting and "Calm waves" staying quiet under one rule.
