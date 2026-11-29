@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import type { User } from "firebase/auth";
@@ -20,6 +20,8 @@ vi.mock("./ui/hub/HubScreen", () => ({ HubScreen: () => <h1>Hub</h1> }));
 // Likewise the alerts feed (ui/alerts); it would reach for Firebase messaging.
 vi.mock("./ui/alerts/AlertsScreen", () => ({ AlertsScreen: () => <h1>Alerts</h1> }));
 vi.mock("./ui/alerts/AlertDetail", () => ({ AlertDetail: () => <h1>Alert</h1> }));
+// A role-less screen for the logo tests (P89); its own behaviour is covered in ui/household.
+vi.mock("./ui/household/HouseholdScreen", () => ({ HouseholdScreen: () => <h1>Household</h1> }));
 
 import { signInAnonymously, signInWithPopup, signOut } from "firebase/auth";
 import { applyDemoSelection, seedDemo } from "./demo/seed";
@@ -98,6 +100,60 @@ describe("routing", () => {
     localStorage.setItem("hearthguard.lastMode", "alerts");
     render(tree("/", { user: user(), loading: false }));
     expect(screen.getByRole("link", { name: /Alerts/ })).toHaveTextContent("Last used on this device");
+  });
+});
+
+describe("logo goes home (P89)", () => {
+  const logo = () => screen.getByRole("link", { name: "Hearthguard" });
+
+  it.each([
+    ["hub", "/hub"],
+    ["node", "/node"],
+    ["alerts", "/alerts"],
+  ])("on a %s device the logo goes to %s", (mode, href) => {
+    localStorage.setItem("hearthguard.lastMode", mode);
+    render(tree("/household", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", href);
+  });
+
+  it("with no saved mode the logo goes to the picker", () => {
+    render(tree("/household", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/");
+  });
+
+  it("on the picker the logo goes to the saved mode, else stays on the picker", () => {
+    const { unmount } = render(tree("/", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/");
+    unmount();
+    localStorage.setItem("hearthguard.lastMode", "alerts");
+    render(tree("/", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/alerts");
+  });
+
+  it("an alert opened from a push goes back to the alerts list but does not change the device's role", () => {
+    localStorage.setItem("hearthguard.lastMode", "hub");
+    render(tree("/alerts/h1/e1", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/alerts");
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("hub");
+  });
+
+  it("a hub laptop that follows a push to the alerts list stays the hub (final review I1)", async () => {
+    localStorage.setItem("hearthguard.lastMode", "hub");
+    render(tree("/alerts", { user: user(), loading: false }));
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("hub");
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("group", { name: "This device" })).toHaveTextContent("Hub");
+  });
+
+  it("opening the alerts list directly remembers it", () => {
+    render(tree("/alerts", { user: user(), loading: false }));
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("alerts");
+  });
+
+  it("opening the hub directly remembers it", () => {
+    render(tree("/hub", { user: user(), loading: false }));
+    expect(logo()).toHaveAttribute("href", "/hub");
+    expect(localStorage.getItem("hearthguard.lastMode")).toBe("hub");
   });
 });
 
@@ -201,14 +257,43 @@ describe("header", () => {
     expect(screen.queryByText(/Couldn't sign out/)).not.toBeInTheDocument();
   });
 
-  it("a guest's account menu has Switch mode and Sign out, no Household (P78)", async () => {
+  it("a guest's menu: Account (who, Sign out, no Household), then This device naming the role (P78, P89)", async () => {
     render(tree("/alerts", { user: user("g1", true), loading: false }));
     const account = screen.getByRole("button", { name: "Menu" });
     await userEvent.click(account);
-    expect(screen.getByRole("menu", { name: "Menu" })).toHaveTextContent("Guest");
-    expect(screen.getByRole("menuitem", { name: "Switch mode" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+    const acct = screen.getByRole("group", { name: "Account" });
+    expect(acct).toHaveTextContent("Signed in as Guest");
+    expect(within(acct).getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Household" })).toBeNull();
+    const device = screen.getByRole("group", { name: "This device" });
+    expect(device).toHaveTextContent("Alerts");
+    expect(within(device).getByRole("menuitem", { name: "Change what this device is" })).toHaveAttribute("href", "/");
+  });
+
+  it("on the hub, changing the device's role warns that it stops watching (P89)", async () => {
+    render(tree("/hub", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("menuitem", { name: "Change what this device is" })).toHaveAccessibleDescription(
+      "Stops watching on this laptop",
+    );
+  });
+
+  it("off the hub there is no stop-watching warning (P89)", async () => {
+    render(tree("/alerts", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("menuitem", { name: "Change what this device is" })).not.toHaveAccessibleDescription();
+  });
+
+  it("on the picker, This device shows the saved role, or that none is chosen, and no change link (P89)", async () => {
+    const { unmount } = render(tree("/", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("group", { name: "This device" })).toHaveTextContent("Not chosen yet");
+    expect(screen.queryByRole("menuitem", { name: "Change what this device is" })).toBeNull();
+    unmount();
+    localStorage.setItem("hearthguard.lastMode", "node");
+    render(tree("/", { user: user(), loading: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("group", { name: "This device" })).toHaveTextContent("Camera");
   });
 
   it("a Google user's account menu has Household (P78)", async () => {

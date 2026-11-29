@@ -359,8 +359,12 @@ a.mode-card:hover { border-color: var(--glow-line); box-shadow: 0 0 0 1px var(--
 .menu-item.danger { color: var(--crit-text); }
 .menu-row { padding: var(--s2) var(--s3); }
 .menu-heading { margin: 0; padding: var(--s3) var(--s3) var(--s1); color: var(--muted); font-size: var(--t-sm); font-weight: 700; }
-.menu-heading:first-child { padding-top: var(--s2); }
-.menu-heading ~ .menu-heading { margin-top: var(--s1); border-top: 1px solid var(--line); }
+.menu-group:first-child > .menu-heading { padding-top: var(--s2); }
+.menu-group + .menu-group { margin-top: var(--s1); border-top: 1px solid var(--line); }
+/* Opened by a tap, focus rests on the list itself (P89): no ring around the whole popover. */
+.menu-list:focus { outline: none; }
+.header-menu .device-role { display: flex; flex-direction: column; gap: 2px; }
+.header-menu .device-hint { padding-top: 0; }
 .header-menu .menu-list { min-width: 15rem; }
 .header-menu .menu-button { min-width: 44px; min-height: 44px; padding: 0 var(--s2); display: inline-flex; align-items: center; justify-content: center; }
 .header-menu .header-who { max-width: 14rem; font-weight: 600; }

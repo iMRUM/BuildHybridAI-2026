@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { signOut } from "firebase/auth";
 import { auth } from "../../firebase/app";
@@ -7,9 +7,10 @@ import { retryHousehold, useHousehold, type HouseholdState } from "../../househo
 import { HOUSEHOLD_ERROR_TEXT } from "../../household/errors";
 import { Mark } from "./Mark";
 import { useHubTheme } from "./useHubTheme";
-import { Menu, MenuItem, MenuLink, MenuRow } from "./Menu";
+import { Menu, MenuGroup, MenuItem, MenuLink, MenuRow } from "./Menu";
 import { HeaderSlot, HeaderSlotProvider, useHeaderSettings } from "./HeaderSlot";
 import { MenuIcon } from "./icons";
+import { MODES, getLastMode, homePath, modeForPath, roleScreenMode, setLastMode } from "../../modes";
 
 function householdText(h: HouseholdState): string {
   if (h.status === "ready") return "Household ready";
@@ -31,6 +32,13 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
     }
   };
   const { pathname } = useLocation();
+  // A device with no role yet takes the role of the first role screen it opens (bookmark, shared link), so
+  // its logo has a home. Once it has one, only the picker (or the camera screen, the demo) changes it: a
+  // hub laptop that follows a push to the alerts list stays the hub (P89, final review I1).
+  useEffect(() => {
+    const mode = roleScreenMode(pathname);
+    if (mode && !getLastMode()) setLastMode(mode);
+  }, [pathname]);
   const who = user?.isAnonymous ? "Guest" : user?.displayName || user?.email || "Signed in";
 
   return (
@@ -40,7 +48,7 @@ export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => 
       </a>
       <header className="header">
         <HeaderMenu who={who} user={user} pathname={pathname} onSignOut={() => void handleSignOut()} />
-        <Link to="/" className="brand" translate="no">
+        <Link to={homePath(pathname)} className="brand" translate="no">
           <Mark />
           Hearthguard
         </Link>
@@ -80,21 +88,44 @@ function HeaderMenu({
   onSignOut: () => void;
 }) {
   const settings = useHeaderSettings();
+  const hintId = useId();
+  // What the device is: its saved role, or on a fresh device the screen it is on.
+  const role = MODES.find((m) => m.mode === (getLastMode() ?? modeForPath(pathname)));
+  const onHub = modeForPath(pathname) === "hub";
   return (
     <Menu label="Menu" className="header-menu" align="start" buttonLabel={<MenuIcon />}>
-      <p className="menu-heading" role="none">Personal</p>
-      <MenuRow>
-        <span className="header-who">{who}</span>
-      </MenuRow>
-      {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
-      {pathname !== "/" && <MenuLink to="/">Switch mode</MenuLink>}
-      <MenuItem onSelect={onSignOut}>Sign out</MenuItem>
-      {settings && (
-        <>
-          <p className="menu-heading" role="none">Settings</p>
-          {settings}
-        </>
-      )}
+      <MenuGroup label="Account">
+        <MenuRow>
+          <span className="muted">Signed in as </span>
+          <span className="header-who">{who}</span>
+        </MenuRow>
+        {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
+        <MenuItem onSelect={onSignOut}>Sign out</MenuItem>
+      </MenuGroup>
+      {/* What this device is (P89): the logo's destination, named; changing it is its own choice. */}
+      <MenuGroup label="This device">
+        <MenuRow className="device-role">
+          {role ? (
+            <>
+              <strong>{role.label}</strong>
+              <span className="muted small">{role.blurb}</span>
+            </>
+          ) : (
+            <span className="muted">Not chosen yet</span>
+          )}
+        </MenuRow>
+        {pathname !== "/" && (
+          <MenuLink to="/" describedBy={onHub ? hintId : undefined}>
+            Change what this device is
+          </MenuLink>
+        )}
+        {pathname !== "/" && onHub && (
+          <MenuRow id={hintId} className="muted small device-hint">
+            Stops watching on this laptop
+          </MenuRow>
+        )}
+      </MenuGroup>
+      {settings && <MenuGroup label="Settings">{settings}</MenuGroup>}
     </Menu>
   );
 }
