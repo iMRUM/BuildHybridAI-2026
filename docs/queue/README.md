@@ -154,6 +154,7 @@ short label for grouping.
 | P86 | [Stream URLs play for every user (hosted relay)](items/P86-stream-urls-play-for-every-user-hosted.md) | done |  | web/src/sources, tools/go2rtc, hosted:firebase | D |
 | P88 | [Critique and redesign of the new-rule flow (Impeccable)](items/P88-critique-and-redesign-of-the-new-rule-fl.md) | done |  | web/src/ui/hub/rules | D |
 | P89 | [Logo goes to this device's home screen](items/P89-logo-goes-to-this-device-s-home-screen.md) | todo |  | web/src/ui/shell, web/src/modes.ts | D |
+| P90 | [Dark mode and light mode themes, app-wide (Impeccable)](items/P90-dark-mode-and-light-mode-themes-impecca.md) | todo |  | web/src/styles.css, web/src/ui, web/src/ui/shell | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78, P83 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | todo |  | web/src/demo, functions/ | D |
