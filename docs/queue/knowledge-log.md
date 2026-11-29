@@ -1214,3 +1214,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Secret scan:** clean of secrets (88 scanner hits, all session ids, public service-account names or fixtures). The owner's email is only in commit authorship.
 - **Next:** P20 (go public: author-email rewrite, then make the repo public; check the About section shows Apache-2.0) and P19 (video). The Devpost text can reuse the README's sections.
 - **Owner owes:** nothing new for P18. Deferred doc minors are in P18's Log.
+
+## 2026-11-29: P91 Camera card: ready badge and rule chips (done)
+
+- **What changed:** every hub camera card now has a status badge (green Ready, Checking…, the alert's short label in its severity colour, or gray "Not watching · reason") and one chip per rule on that camera, each with a "rule" caption; on a match the matched chip lights and the rest gray. Rules gained an optional stored `label` (≤ 24; `firestore.rules` accepts it; built-ins and demo rules have hand-written labels; the rule writer drafts one). An Impeccable critique (25/40) was recorded in `docs/design/p91-camera-card-critique.md` and all five fixes applied: fixed card anatomy, alarming cards first, info alerts visible, band says what and when, quiet Shuffle.
+- **Facts to keep true:** the badge picks the same decision as the verdict line (`verdictDecision` in `verdict.ts`), except that a match stays lit while its rule cools down (unless answered), because the router does not ask about a cooling rule. "Ready" means at least one of the camera's rules can be checked now (Nano for visual rules or cloud vision under its limit; the cloud for audio rules).
+- **Blockers:** none. Deploy order: `firestore:rules` before or with hosting (the seed survives old rules by dropping the label, but labels only stick once the rules are deployed).
+- **Next / new work:** the verdict line still says "Nothing to report" while a vision rule cools (the badge holds the match; the verdict line does not, a vision analogue of P57). No keyboard path focuses the alarm answers when an alarm arrives (critique persona). At 390 px the hub header crowds and the page scrolls sideways (shell). Deferred minors are in P91's Log. For P19/P38: the cards now read "Ready" with chips, and alarms lead the grid.
+- **Owner owes:** whether to queue the three follow-ups above.
