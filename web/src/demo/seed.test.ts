@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // A fake household: the set of doc paths that exist. The repo mocks add and remove paths as they write.
 const existing = new Set<string>();
 const H = "households/g1";
+const docData = new Map<string, Record<string, unknown>>();
 vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, path: string) => path,
-  getDoc: async (path: string) => ({ exists: () => existing.has(path) }),
+  getDoc: async (path: string) => ({ exists: () => existing.has(path), data: () => docData.get(path) ?? {} }),
 }));
 vi.mock("../household/household", () => ({ updateSettings: vi.fn(async () => {}) }));
 vi.mock("../rules/rulesRepo", () => ({
@@ -48,6 +49,7 @@ function oldSeed() {
 describe("applyDemoSelection (P87)", () => {
   beforeEach(() => {
     existing.clear();
+    docData.clear();
     vi.clearAllMocks();
   });
 
@@ -102,6 +104,25 @@ describe("applyDemoSelection (P87)", () => {
     expect(vi.mocked(deleteSource).mock.calls.map((c) => c[2]).sort()).toEqual(["demo-classroom", "demo-creek", "demo-hillside", "demo-lab"]);
     expect(vi.mocked(deleteCustomRule).mock.calls.map((c) => c[2]).sort()).toEqual(["demo-classroom", "demo-creek", "demo-hillside", "demo-lab"]);
     expect(saveSource).not.toHaveBeenCalled();
+  });
+
+  it("final review: a P84 creek rule is rewritten with P87's text and cloud confirmation", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-creek`, { kind: "custom", detect: "water flooding over the creek banks", confirmInCloud: false });
+    await applyDemoSelection(db, "g1", ["demo-creek", "demo-creek-calm"]);
+    const call = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-creek")!;
+    expect(call[3]).toMatchObject({
+      detect: "Water has flooded the road, or the river has burst its banks",
+      confirmInCloud: true,
+      sources: ["demo-creek", "demo-creek-calm"],
+    });
+  });
+
+  it("final review: a P87 creek rule only gets its sources updated", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-creek`, { kind: "custom", detect: "Water has flooded the road, or the river has burst its banks", confirmInCloud: true });
+    await applyDemoSelection(db, "g1", ["demo-creek"]);
+    expect(vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-creek")![3]).toEqual({ sources: ["demo-creek"] });
   });
 
   it("never touches a camera the guest added themselves", async () => {

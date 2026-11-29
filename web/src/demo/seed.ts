@@ -23,6 +23,9 @@ const FIRST_RUN_MARKER = "baby-crying";
 export const DEMO_EMPTY_FOR_MS = 10 * 60_000;
 const FIRE_ROOM = DEMO_SOURCES.find((d) => d.id === "demo-living")!.room;
 
+/** P84 seeded the creek rule with this text and no cloud check; P87's curated clips were judged against P53's. */
+const P84_CREEK_DETECT = "water flooding over the creek banks";
+
 const inFlight = new Map<string, Promise<void>>();
 const exists = async (db: Firestore, path: string) => (await getDoc(doc(db, path))).exists();
 
@@ -65,9 +68,11 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
   // Rules for the picked groups first, so a camera never runs a moment without its rule.
   for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
     const sources = selected.filter((s) => s.ruleGroup === group).map((s) => s.id);
-    const ruleExists = await exists(db, `households/${hid}/rules/${spec.id}`);
-    if (sources.length && !ruleExists) await createCustomRule(db, hid, { ...spec.input, sources }, spec.id);
-    else if (sources.length) await updateCustomRule(db, hid, spec.id, { sources });
+    const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
+    if (!sources.length) continue;
+    if (!snap.exists()) await createCustomRule(db, hid, { ...spec.input, sources }, spec.id);
+    else if (snap.data()?.detect === P84_CREEK_DETECT) await updateCustomRule(db, hid, spec.id, { ...spec.input, sources });
+    else await updateCustomRule(db, hid, spec.id, { sources });
   }
   for (const s of selected) if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
   for (const id of have) if (!picked.has(id)) await deleteSource(db, hid, id);

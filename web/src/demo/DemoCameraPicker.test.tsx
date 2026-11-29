@@ -141,6 +141,20 @@ describe("DemoCameraPicker (P87)", () => {
     expect(screen.getByText(/^Dangerous waves: one rule, two scenes/)).toBeInTheDocument();
   });
 
+  it("final review: if the current cameras can't be read, it says so and retries instead of offering the default", async () => {
+    let fail = true;
+    const current = vi.fn(async () => {
+      if (fail) throw new Error("offline");
+      return ["demo-creek"];
+    });
+    show({ current, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't load your demo cameras/);
+    expect(screen.queryByRole("button", { name: /Start with/ })).toBeNull();
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Show 1 camera" })).toBeInTheDocument();
+  });
+
   it("sends a signed-in (non-guest) user back to the start", async () => {
     show({ current: async () => null, apply: vi.fn(), go: vi.fn(), fetchFn: noFetch }, { uid: "u1", isAnonymous: false });
     expect(screen.queryByRole("button", { name: /cameras/ })).toBeNull();

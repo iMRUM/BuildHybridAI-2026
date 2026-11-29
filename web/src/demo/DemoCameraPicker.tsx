@@ -40,23 +40,38 @@ function Picker({
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [readFailed, setReadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [, setManifestTick] = useState(0);
   const sending = useRef(false);
 
   useEffect(() => {
     let live = true;
+    setReadFailed(false);
     void current().then(
       (ids) => live && (setChanging(ids !== null), setSelected(new Set(ids ?? DEFAULT_DEMO_SELECTION))),
-      () => live && setSelected(new Set(DEFAULT_DEMO_SELECTION)),
+      // Never fall back to the default here: one tap on Start would then drop cameras the guest already has.
+      () => live && setReadFailed(true),
     );
     void loadManifest(fetchFn).then(() => live && setManifestTick((t) => t + 1));
     return () => {
       live = false;
     };
-    // Once per visit.
+    // Once per visit, and again on "Try again".
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
+  if (readFailed)
+    return (
+      <section className="demo-picker">
+        <p role="alert" className="error">
+          Couldn't load your demo cameras. Check the connection and try again.
+        </p>
+        <button type="button" className="demo-picker-retry" onClick={() => setAttempt((a) => a + 1)}>
+          Try again
+        </button>
+      </section>
+    );
   if (!selected) return <Loading label="Loading the demo cameras…" />;
 
   const n = selected.size;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MIN_CLIP_MS } from "./file";
-import { onDemoClipChange, resetDemoClips } from "../demo/clips";
+import { loadManifest, onDemoClipChange, resetDemoClips } from "../demo/clips";
 import type { Source } from "../rules/model";
 import { createFileSource } from "./file";
 
@@ -92,6 +92,31 @@ describe("createFileSource", () => {
       wrap(v);
       expect(changed).toHaveLength(1);
       expect(changed[0]).not.toBe(firstSrc.replace(location.origin, ""));
+    });
+
+    it("final review: moves on once clips published after the camera started have arrived", async () => {
+      vi.useFakeTimers();
+      stubMedia();
+      const changed: string[] = [];
+      onDemoClipChange("demo-living", (u) => changed.push(u));
+      await createFileSource(doc("demo-living"), undefined).start(); // one bundled clip at start
+      const v = videos[0];
+      await loadManifest(async () => new Response(JSON.stringify({ scenarios: { fire: [{ file: "fire/a.mp4", sec: 15, title: "A" }] } })));
+      vi.advanceTimersByTime(21_000);
+      wrap(v);
+      expect(changed).toHaveLength(1);
+    });
+
+    it("final review: a camera that still has one clip keeps looping and never advances", async () => {
+      vi.useFakeTimers();
+      stubMedia();
+      const changed: string[] = [];
+      onDemoClipChange("demo-den", (u) => changed.push(u));
+      await createFileSource(doc("demo-den"), undefined).start();
+      vi.advanceTimersByTime(21_000);
+      wrap(videos[0]);
+      expect(changed).toEqual([]);
+      expect(videos[0].loop).toBe(true);
     });
 
     it("counts the 20 s from the clip a restart opened (after a shuffle)", async () => {

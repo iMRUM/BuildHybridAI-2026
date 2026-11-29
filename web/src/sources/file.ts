@@ -39,7 +39,8 @@ class FileSource extends StreamSource {
     if (!src) throw new Error(NO_DEMO_CLIP);
     const v = document.createElement("video");
     Object.assign(v, { src, loop: true, muted: true, playsInline: true, crossOrigin: "anonymous" });
-    if (typeof this.url === "function" && clipsFor(this.id).length > 1) this.advanceWhenDone(v);
+    // Every demo camera: its published clips may arrive after it started (the manifest loads with the hub).
+    if (typeof this.url === "function") this.advanceWhenDone(v);
     v.style.display = "none";
     document.body.appendChild(v);
     this.video = v;
@@ -73,7 +74,7 @@ class FileSource extends StreamSource {
       const t = v.currentTime;
       const looped = t + 0.5 < last;
       last = t;
-      if (looped && !done && Date.now() - startedAt >= MIN_CLIP_MS) {
+      if (looped && !done && Date.now() - startedAt >= MIN_CLIP_MS && clipsFor(this.id).length > 1) {
         done = true;
         advance(this.id);
       }
