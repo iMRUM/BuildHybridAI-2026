@@ -1,0 +1,47 @@
+{
+  "negativePrompt": "text, captions, subtitles, on-screen display, HUD, recording indicator, timestamp, viewfinder overlay, logos, brand names, badges, patches, printed labels, watermark, signage, screens, television, phone, children, blood, injury, gore",
+  "clips": [
+    {
+      "name": "vo-story",
+      "kind": "tts",
+      "voice": "Kore",
+      "prompt": "A friend of mine lost their home to a fire that started while nobody was in the room. A smoke alarm only helps if someone is there to hear it. So I built Hearthguard."
+    },
+    {
+      "name": "vo-intro",
+      "kind": "tts",
+      "voice": "Kore",
+      "prompt": "It turns a laptop and the phones you already own into a private home monitor. Gemini Nano watches on the laptop, free and offline. The cloud is only asked when something is probably wrong."
+    },
+    {
+      "name": "vo-fire",
+      "kind": "tts",
+      "voice": "Kore",
+      "prompt": "Fire, and nobody has been in the living room for two minutes. Nano checks one frame on the laptop. Only then does one frame go to Gemini in the cloud to confirm. My phone gets the alert, and the siren sounds. Nobody answers, so a minute later it escalates to my backup contact."
+    },
+    {
+      "name": "vo-cat",
+      "kind": "tts",
+      "voice": "Kore",
+      "prompt": "Rules are plain English. Nano turns this sentence into a rule. When the cat jumps on the counter, the bark plays on the device that saw it. No cloud needed."
+    },
+    {
+      "name": "vo-fall",
+      "kind": "tts",
+      "voice": "Kore",
+      "prompt": "When someone falls, Hearthguard asks out loud if they are OK. No answer, so it doesn't wait the full minute. The backup is told right away."
+    },
+    {
+      "name": "vo-hybrid",
+      "kind": "tts",
+      "voice": "Kore",
+      "prompt": "Every decision shows where it ran. Most never leave the laptop, and video leaves the home only when something is probably wrong."
+    },
+    {
+      "name": "vo-end",
+      "kind": "tts",
+      "voice": "Kore",
+      "prompt": "Try it yourself. No login needed."
+    }
+  ]
+}
