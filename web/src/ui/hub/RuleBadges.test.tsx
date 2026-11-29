@@ -71,6 +71,26 @@ describe("RuleBadges", () => {
     expect(screen.queryByRole("button", { name: /more/ })).toBeNull();
   });
 
+  it("watches the chip list's width once chips arrive after an empty first render (final review I3)", () => {
+    const observed: Element[] = [];
+    const Orig = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe(el: Element) {
+        observed.push(el);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const { rerender } = render(<RuleBadges badges={{ badge: { kind: "ready" }, chips: [] }} critical={false} />);
+      expect(observed).toHaveLength(0);
+      rerender(<RuleBadges badges={ready} critical={false} />);
+      expect(observed).toContain(screen.getByRole("list", { name: "Rules on this camera" }));
+    } finally {
+      globalThis.ResizeObserver = Orig;
+    }
+  });
+
   it("no rules: just the badge, no empty list", () => {
     render(<RuleBadges badges={{ badge: { kind: "off", reason: "No rules" }, chips: [] }} critical={false} />);
     expect(screen.queryByRole("list")).toBeNull();

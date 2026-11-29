@@ -32,7 +32,7 @@ const micSrc: Source = { id: "mic", name: "Nursery mic", room: "Nursery", kind: 
 type View = Pick<HubSourceView, "source" | "status" | "error">;
 const view = (source: Source, over: Partial<View> = {}): View => ({ source: source as HubSourceView["source"], status: "live", error: null, ...over });
 
-const hub = (over: Partial<HubBadgeState> = {}): HubBadgeState => ({ videoPaused: false, connected: true, cloudStop: null, ...over });
+const hub = (over: Partial<HubBadgeState> = {}): HubBadgeState => ({ videoPaused: false, connected: true, cloudStop: null, visionStop: null, ...over });
 
 let t = 1_000;
 const dec = (over: Partial<HubDecision>): HubDecision => ({
@@ -177,6 +177,22 @@ describe("cardBadges", () => {
     expect(run({ decisions: [later], events: [e], now: 120_000 }).chips[0]).toMatchObject({ ruleId: "cat", state: "matched" });
     // Past its 30 s cooldown the rule is asked again, so a later no-match counts.
     expect(run({ decisions: [later], events: [e], now: 131_000 }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("an answered alarm does not hold the badge while its rule cools (final review I2)", () => {
+    const e = ev({ severity: "critical", ruleId: "unattended-fire", createdAt: { toMillis: () => 100_000 } as Timestamp, ack: { by: "u", at: {} as Timestamp, kind: "seen" } });
+    expect(run({ decisions: [dec({ at: 110_000 })], events: [e], now: 120_000 }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("a newer open alarm wins over an older stuck pending event (final review)", () => {
+    const open = ev({ id: "new", ruleId: "unattended-fire", severity: "critical" });
+    const stuck = ev({ id: "old", status: "pending", severity: "warning" });
+    expect(run({ events: [open, stuck] }).badge).toMatchObject({ kind: "alert", severity: "critical" });
+  });
+
+  it("cloud-vision mode: a camera whose frames cannot reach the cloud is not Ready (final review I4)", () => {
+    expect(run({ h: hub({ visionStop: "limit" }) }).badge).toEqual({ kind: "off", reason: "Cloud limit" });
+    expect(run({ h: hub({ visionStop: "paused" }) }).badge).toEqual({ kind: "off", reason: "Cloud paused" });
   });
 
   it("a dismissed event does not hold the badge while cooling", () => {

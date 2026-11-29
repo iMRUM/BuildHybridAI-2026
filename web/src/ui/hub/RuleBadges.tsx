@@ -86,7 +86,8 @@ export function RuleBadges({ badges, critical, maxVisible }: Props) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [maxVisible]);
+    // The list only renders once there are chips (rules load after the first render).
+  }, [maxVisible, chips.length > 0]);
 
   const limit = expanded ? Infinity : (maxVisible ?? measured);
   // What fired or is being checked is never folded away (badges.ts puts those first).

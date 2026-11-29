@@ -11,8 +11,11 @@ export type BadgeState = { kind: "ready" } | { kind: "checking" } | { kind: "ale
 export type ChipState = "idle" | "checking" | "matched" | "grayed";
 export type Chip = { ruleId: string; label: string; name: string; severity: Severity; state: ChipState };
 export type CardBadges = { badge: BadgeState; chips: Chip[] };
-/** Hub-wide state: on-device checks paused (no Nano, no cloud vision), router connected, cloud stopped. */
-export type HubBadgeState = { videoPaused: boolean; connected: boolean; cloudStop: CloudStop | null };
+/**
+ * Hub-wide state: on-device checks paused (no Nano, no cloud vision), router connected, cloud stopped,
+ * and in cloud-vision mode the stop that keeps camera frames from the cloud (null otherwise).
+ */
+export type HubBadgeState = { videoPaused: boolean; connected: boolean; cloudStop: CloudStop | null; visionStop: CloudStop | null };
 
 const RANK: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
 const worst = (a: Severity, b: Severity): Severity => (RANK[a] <= RANK[b] ? a : b);
@@ -59,9 +62,10 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
 
   // An alert still waiting on, or for, an answer comes first: the band and the answers say so too.
   const mine = events.filter((e) => e.sourceId === source.id);
-  const pending = mine.find((e) => e.status === "pending" && e.ack === null);
-  if (pending) return { badge: { kind: "checking" }, chips: chips((id) => (id === pending.ruleId ? "checking" : "idle")) };
-  const open = mine.find(isOpenAlert);
+  // The newest event that still wants something decides (an old stuck pending never hides a newer alarm).
+  const live = mine.find((e) => (e.status === "pending" && e.ack === null) || isOpenAlert(e));
+  if (live?.status === "pending") return { badge: { kind: "checking" }, chips: chips((id) => (id === live.ruleId ? "checking" : "idle")) };
+  const open = live;
   if (open) {
     const rule = byId.get(open.ruleId);
     return alert([open.ruleId], open.severity, rule ? ruleLabel(rule) : open.ruleName);
@@ -71,7 +75,7 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
   const cooling = mine.find((e) => {
     const rule = byId.get(e.ruleId);
     const at = e.createdAt?.toMillis();
-    return e.status !== "dismissed" && rule !== undefined && at !== undefined && now < at + rule.cooldownSec * 1000;
+    return e.status !== "dismissed" && e.ack === null && rule !== undefined && at !== undefined && now < at + rule.cooldownSec * 1000;
   });
   if (cooling) return alert([cooling.ruleId], cooling.severity, ruleLabel(byId.get(cooling.ruleId)!));
 
@@ -83,10 +87,10 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
   if (!hub.connected) return off("Connecting");
 
   // Ready means really armed: at least one of its rules can be checked right now.
-  const canCheck = applicable.some((r) => (r.modality === "visual" ? !hub.videoPaused : hub.cloudStop === null));
+  const canCheck = applicable.some((r) => (r.modality === "visual" ? !hub.videoPaused && hub.visionStop === null : hub.cloudStop === null));
   if (!canCheck) {
-    const audioBlocked = hub.cloudStop !== null && applicable.some((r) => r.modality === "audio");
-    return off(audioBlocked ? (hub.cloudStop === "paused" ? "Cloud paused" : "Cloud limit") : "Checks paused");
+    const stop = (applicable.some((r) => r.modality === "audio") && hub.cloudStop) || (applicable.some((r) => r.modality === "visual") && hub.visionStop) || null;
+    return off(stop === "paused" ? "Cloud paused" : stop === "limit" ? "Cloud limit" : "Checks paused");
   }
 
   const d = decisions ? verdictDecision(source, decisions).decision : null;

@@ -118,6 +118,23 @@ describe("applyDemoSelection (P87)", () => {
     });
   });
 
+  it("P91 final review: Firestore rules that predate short labels never stop the demo (label dropped, rest written)", async () => {
+    const noLabel = (input: object) => {
+      if ("label" in input) throw new Error("Missing or insufficient permissions.");
+    };
+    vi.mocked(createCustomRule).mockImplementationOnce(async (_db, _hid, input) => (noLabel(input), "x"));
+    await applyDemoSelection(db, "g1", ["demo-waves", "demo-counter"]);
+    const created = vi.mocked(createCustomRule).mock.calls.filter((c) => c[3] === "demo-cat-counter" || c[3] === "demo-waves");
+    expect(created.some((c) => !("label" in (c[2] as object)))).toBe(true);
+    expect(has("sources/demo-waves")).toBe(true);
+    expect(has("sources/demo-counter")).toBe(true);
+
+    vi.mocked(updateCustomRule).mockImplementation(async (_db, _hid, _id, patch) => noLabel(patch));
+    await applyDemoSelection(db, "g1", ["demo-waves"]);
+    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-waves", { sources: ["demo-waves"] });
+    vi.mocked(updateCustomRule).mockImplementation(async () => {});
+  });
+
   it("final review: a P87 creek rule only gets its sources (and P91 label) updated", async () => {
     oldSeed();
     docData.set(`${H}/rules/demo-creek`, { kind: "custom", detect: "Water has flooded the road, or the river has burst its banks", confirmInCloud: true });

@@ -325,7 +325,10 @@ function HubBody({
   const sirenOnTile = !!siren && hub.sources.some((v) => alarming.has(v.source.id));
   const status = hubStatus({ snap, sources: hub.sources, events: evs, now });
   // P91: the card badges read the same cloud stop as the banner, and the rules as a list.
-  const badgeHub = { videoPaused: paused, connected: snap.connected, cloudStop: cloudStop(caps, now) };
+  const stop = cloudStop(caps, now);
+  // In cloud-vision mode the cameras' frames go to the cloud, so its stop (or the daily frame limit) stops them.
+  const visionStop = snap.state === "cloud-vision" ? (stop ?? caps.visionStop(now)) : null;
+  const badgeHub = { videoPaused: paused, connected: snap.connected, cloudStop: stop, visionStop };
   const ruleList = [...rules.values()];
   // P91 critique #2: an alarming camera comes first, so its card is never below the fold.
   const tiles = [...hub.sources].sort((a, b) => Number(alarming.has(b.source.id)) - Number(alarming.has(a.source.id)));
