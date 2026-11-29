@@ -278,7 +278,7 @@
 .rule-more { display: inline-flex; align-items: center; }
 .rule-more button.link { min-height: 28px; font-size: var(--t-sm); white-space: nowrap; }
 .tile-verdict { font-size: var(--t-md); }
-.tile-verdict .muted { font-size: var(--t-sm); }
+.tile-verdict .muted { font-size: var(--t-sm); white-space: nowrap; }
 .tone-ok > span:first-child { color: var(--fg); }
 .tone-warning > span:first-child { color: var(--warn); font-weight: 700; }
 .tone-critical > span:first-child { color: var(--crit-text); font-weight: 700; }

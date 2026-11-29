@@ -115,6 +115,31 @@ The weakness is structural: the card has no fixed anatomy.
 - The "rule" caption is sentence case, not uppercase (brief §1: no all-caps labels).
 - "Checking…" is static, with no pulse (brief §5 allows one moving thing, the awake tile's breathing).
 
-## Disposition
+## Disposition (after the redesign and the polish pass)
 
-Filled in after the redesign (Task 6) and the polish pass (Task 7).
+The owner chose to apply all five (2026-11-29). Checked live in the local demo (emulators, cloud checks on) at 1440x900, 1440x1500 and 390 px.
+
+| # | Finding | Outcome |
+|---|---|---|
+| 1 | Title row reflows | **Applied.** Identity row (`nowrap`; name hidden on a narrow card, or when it only repeats the room), then the badge row, then the verdict line with the where-badge at its end. |
+| 2 | Alarm card off-screen | **Applied.** Alarming cards sort first in the grid (`HubScreen`). Seen live: Hallway and Living room alarms led the grid. |
+| 3 | Info match looks like all-clear | **Applied.** Every alert severity has a badge state, info included (accent pill and dot). A live check found the cat card going "Ready" while its rule cooled down; the badge now holds a match for the rule's cooldown. |
+| 4 | Band repeats, breaks badly | **Applied.** The band reads "Unattended fire · just now"; the separator wraps with its part. |
+| 5 | Control clutter | **Applied.** Shuffle is borderless beside ⋯. |
+| Minor | Name repeats the room | **Applied.** |
+| Minor | "Edit rules" wraps at 1280 | Not applied: outside the card (Rules card). |
+| Minor | Disabled Shuffle doesn't say why | Not applied: P84 owns Shuffle (`web/src/demo`). |
+| Minor | `.signin-pitch` contrast | Not applied: sign-in page, outside P91. |
+| Persona | No keyboard path to answer an alarm | Not applied: needs focus management on alarm arrival, a separate change. Queued as follow-up. |
+
+Polish pass (Task 7):
+- A "Not watching" badge is no longer repeated by a timeless verdict ("Paused") under it.
+- The verdict's time ("4 s ago") no longer splits across lines.
+- New colour pairs are in `contrast-pairs.json`; all are ≥ 4.5:1 in both themes (lowest: light warn on warn-bg, 4.94).
+
+Live-check fixes:
+- `.rule-row` collided with the rules editor's class and drew a stray border; renamed `.card-rules`.
+- Chips were squeezed by a wide badge; the chip list now wraps under it.
+- "Checks stopped" showed on every card during normal hub start-up; it now reads "Connecting".
+
+Seen at 390 px but outside P91: the hub header crowds, and the page scrolls sideways (shell, P89/P90).

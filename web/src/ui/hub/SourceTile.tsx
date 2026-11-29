@@ -260,9 +260,12 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
           </div>
         )}
         {badges && <RuleBadges badges={badges} critical={critical} />}
-        {(!critical || badge) && (
+        {/* P91 polish: a "Not watching" badge already says it; a timeless verdict ("Paused") would repeat it. */}
+        {(() => {
+          const showVerdict = !critical && !(badges?.badge.kind === "off" && verdict.at === null);
+          return (showVerdict || badge) && (
           <div className="tile-verdict-line">
-            {!critical && (
+            {showVerdict && (
               <span className={`tile-verdict tone-${verdict.tone}`}>
                 {verdict.tone === "warning" && verdict.text.startsWith("⚠") && <SevMark severity="warning" />}
                 <span>{plain(verdict.text)}</span>
@@ -276,7 +279,8 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
               </span>
             )}
           </div>
-        )}
+          );
+        })()}
         {verdict.lastCheckFailed && <div className="muted small">last check failed</div>}
         {canBox && boxesOn && view.status === "live" && (
           <div className="tile-boxes-caption muted small">

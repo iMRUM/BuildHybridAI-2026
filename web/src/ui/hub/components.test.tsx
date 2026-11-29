@@ -274,6 +274,15 @@ describe("SourceTile", () => {
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(document.querySelector(".tile-alarm-band")).toBeNull();
   });
+  it("polish: a Not watching badge is not repeated by a timeless verdict ('Paused') below it (P91)", () => {
+    const off = { badge: { kind: "off" as const, reason: "Checks paused" as const }, chips: [] };
+    tile(view("live"), { badges: off, verdict: { text: "Paused", tone: "muted", badge: null, at: null, lastCheckFailed: false } });
+    expect(screen.getByRole("article").querySelector(".tile-verdict")).toBeNull();
+    cleanup();
+    // A verdict with a time is news (what the last check said), so it stays.
+    tile(view("live"), { badges: off, verdict: { ...verdict, at: Date.now() - 4000 } });
+    expect(screen.getByRole("article").querySelector(".tile-verdict")).toHaveTextContent("Nothing to report");
+  });
   it("a name that only repeats the room is left out (P91 critique, minor)", () => {
     tile(view("live"));
     expect(screen.getByRole("article").querySelector(".tile-title")).not.toHaveTextContent("Kitchen cam");
