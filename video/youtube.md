@@ -25,6 +25,12 @@ Built for #BuildHybridAI 2026 with Firebase AI Logic, Firestore, Cloud Functions
 
 Media note: every app shot is a real recording of the hosted app. The camera clips the app watches are public-domain or synthetic test footage (generated with Veo); the b-roll, music and narration voice are AI-generated (Veo, Lyria, Gemini TTS). Waiting time is cut, and each cut is labelled on screen.
 
-## Chapters
+## Chapters (paste at the end of the description)
 
-Filled in from the final timeline (see `video/review.md`).
+0:00 Why: a friend's house fire
+0:22 Hearthguard in one line
+0:38 Unattended fire: Nano, then the cloud, then the backup
+1:12 A rule in plain English: the cat and the bark
+1:45 A fall: "Are you OK?"
+2:18 Where every decision ran
+2:40 Try it, no login
