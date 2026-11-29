@@ -6,7 +6,7 @@ Spec: `docs/superpowers/specs/2026-11-21-p35-spoken-alerts-tts-design.md` (proje
 
 | File | Does |
 |---|---|
-| `tts.ts` | `createFirebaseSynth(ai)`: text → WAV bytes via Firebase AI Logic, model `gemini-3.1-flash-tts-preview`, voice `Kore`, `en-US`, prompt `Say clearly and firmly: <text>`. |
+| `tts.ts` | `createFirebaseSynth(ai)`: text → WAV bytes via Firebase AI Logic, model `gemini-3.8-flash-lite-tts` (P95; the 3.1 preview shut down 2026-11-17), voice `Kore`, `en-US`, the phrase text verbatim with style `clear and firm` in `speechMetadata`. The reply is a WAV file; a raw PCM reply is wrapped with `pcmToWav`. |
 | `wav.ts` | `pcmToWav` (24 kHz mono 16-bit PCM → WAV) and `isWav`. |
 | `cache.ts` | `createSpeechCache`: memory → `ClipStore` → TTS. Key = SHA-256 of `model|voice|style|text`. Concurrent requests share one call; failures aren't cached. At most 100 new phrases per browser per day (`hg.ttsCount`); cache hits are free. |
 | `idbStore.ts` | IndexedDB `hearthguard-speech` / `clips`. Errors fall back to memory only. |
