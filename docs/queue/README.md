@@ -158,6 +158,7 @@ short label for grouping.
 | P89 | [Logo goes to this device's home screen](items/P89-logo-goes-to-this-device-s-home-screen.md) | done |  | web/src/ui/shell, web/src/modes.ts | D |
 | P90 | [Dark mode and light mode themes, app-wide (Impeccable)](items/P90-dark-mode-and-light-mode-themes-impecca.md) | todo |  | web/src/styles.css, web/src/ui, web/src/ui/shell | D |
 | P91 | [Camera card: ready badge and rule chips (Impeccable)](items/P91-camera-card-ready-badge-and-rule-chips.md) | todo |  | web/src/ui/hub | D |
+| P97 | [Hub header fits a phone (no sideways scroll)](items/P97-hub-header-fits-a-phone-no-sideways-scr.md) | todo |  | web/src/ui/hub | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | todo |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | todo |  | README.md, docs/architecture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78 | video/ | D |
