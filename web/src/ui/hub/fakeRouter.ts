@@ -2,6 +2,11 @@ import type { LiveSource } from "../../sources/types";
 import { emptySnapshot, type ConfirmedEvent, type HubDecision, type HubRouter, type HubRouterSnapshot } from "./routerPort";
 
 const FAKE = Symbol("fakeRouter");
+const FAKE_SCENES = [
+  { sourceName: "Kitchen cam", scene: "A mug on the kitchen counter" },
+  { sourceName: "Living room cam", scene: "A cat asleep on the sofa" },
+  { sourceName: "Hall cam", scene: "Shoes by the front door" },
+];
 
 /**
  * DEV ONLY (`?fakeRouter=1`): synthetic decisions so the layout can be checked
@@ -14,6 +19,7 @@ export function fakeRouter(opts: { tickMs?: number; now?: () => number } = {}): 
   const muted: { sourceIds: string[]; untilMs: number }[] = [];
   const sources = new Map<string, LiveSource>();
   let n = 0;
+  let scene = 0;
   let snap: HubRouterSnapshot = {
     ...emptySnapshot({ state: "available" }),
     connected: true,
@@ -60,6 +66,7 @@ export function fakeRouter(opts: { tickMs?: number; now?: () => number } = {}): 
       return () => void confirmed.delete(cb);
     },
     muteAudio: (sourceIds, untilMs) => void muted.push({ sourceIds, untilMs }),
+    describeScene: async () => FAKE_SCENES[scene++ % FAKE_SCENES.length],
     [FAKE]: true,
     snapshot: () => snap,
     subscribe(cb) {
