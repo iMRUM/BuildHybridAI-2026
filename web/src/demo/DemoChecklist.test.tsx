@@ -29,6 +29,14 @@ describe("DemoChecklist", () => {
     show();
     expect(within(card()).getByText("Start the cloud checks")).toBeInTheDocument();
     expect(within(card()).getByRole("button", { name: "Check cameras in the cloud…" })).toBeInTheDocument();
+    // Review: Nano may be downloadable or downloading, so the row never claims it is absent.
+    expect(within(card()).getByText("Gemini Nano isn't ready in this Chrome")).toBeInTheDocument();
+  });
+
+  it("a fired row stays ticked after its event leaves the newest-50 list", () => {
+    const { rerender } = show({ cloudVision: true, events: [event({ sourceId: "demo-living" })] });
+    rerender(<DemoChecklist uid="g1" consent={consent} sources={sources} events={[]} nano={false} cloudVision />);
+    expect(within(card()).getByRole("button", { name: /Unattended fire.*Living room/ })).toHaveTextContent("Fired");
   });
 
   it("nano row", () => {

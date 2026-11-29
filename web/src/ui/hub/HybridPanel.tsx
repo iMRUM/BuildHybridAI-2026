@@ -104,15 +104,28 @@ export function HybridPanel({
 }) {
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLElement>(null);
+  const on = snap.connected;
+  const mode = snap.state === "cloud-vision" ? "cloud" : snap.model.state === "available" || !on ? "laptop" : "paused";
+  const tally = text && text.device + text.cloud > 0 && (
+    <span data-testid="text-tally">{`${n(text.device, "answer", "answers")} on this laptop · ${text.cloud} in the cloud`}</span>
+  );
+  // Paused with nothing heard either: there is no path to show, and the strip already says why.
+  const hidden = on && mode === "paused" && snap.audioClipsUploaded === 0 && !tally;
+  // The details (and their toggle) show only while connected and not hidden.
+  const canOpen = on && !hidden;
+  const canOpenRef = useRef(canOpen);
+  canOpenRef.current = canOpen;
   // P38: the demo checklist hears when the details open, however they were opened.
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (open && !wasOpen.current) window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED));
-    wasOpen.current = open;
-  }, [open]);
-  // P38: and can open them from its last row.
+    const shown = open && canOpen;
+    if (shown && !wasOpen.current) window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED));
+    wasOpen.current = shown;
+  }, [open, canOpen]);
+  // P38: and can open them from its last row, but only while there is something to show.
   useEffect(() => {
     const onOpen = () => {
+      if (!canOpenRef.current) return;
       setOpen(true);
       panel.current?.scrollIntoView?.({ block: "nearest" });
     };
@@ -127,8 +140,6 @@ export function HybridPanel({
     return () => document.removeEventListener("keydown", onKey);
   }, [compact, open]);
   const frames = snap.framesUploaded.confirm + snap.framesUploaded.vision + snap.framesUploaded.snapshot;
-  const on = snap.connected;
-  const mode = snap.state === "cloud-vision" ? "cloud" : snap.model.state === "available" || !on ? "laptop" : "paused";
   const checks = on ? snap.device.checks : null;
   const confirmations = on ? snap.cloud.confirmations : null;
   const left = on ? frames : null;
@@ -140,12 +151,8 @@ export function HybridPanel({
         ? word(left, "frame left the home, with a reason", "frames left the home, all with a reason")
         : "frames left the home";
   const median = on ? medians(snap) : null;
-  const tally = text && text.device + text.cloud > 0 && (
-    <span data-testid="text-tally">{`${n(text.device, "answer", "answers")} on this laptop · ${text.cloud} in the cloud`}</span>
-  );
 
-  // Paused with nothing heard either: there is no path to show, and the strip already says why.
-  if (on && mode === "paused" && snap.audioClipsUploaded === 0 && !tally) return null;
+  if (hidden) return null;
 
   return (
     <section ref={panel} className={`hybrid-panel path path-${mode}${open && !compact ? " wide" : ""}${compact ? " path-compact" : ""}`} aria-labelledby="hybrid-panel-title">

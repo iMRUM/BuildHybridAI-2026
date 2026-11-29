@@ -10,10 +10,23 @@ export type ChecklistRow =
   | { kind: "checks"; state: "done" | "waiting"; nano: boolean }
   | { kind: "camera"; sourceId: string; title: string; room: string; state: RowState }
   | { kind: "details"; state: "done" | "waiting" };
-export type ChecklistInput = { sources: Source[]; events: EventDoc[]; nano: boolean; cloudVision: boolean; detailsOpened: boolean };
+export type ChecklistInput = {
+  sources: Source[];
+  events: EventDoc[];
+  nano: boolean;
+  cloudVision: boolean;
+  detailsOpened: boolean;
+  /** Sources already seen firing; the events list holds only the newest 50, so a tick must not fall out with it. */
+  fired?: ReadonlySet<string>;
+};
 
-export function checklistRows({ sources, events, nano, cloudVision, detailsOpened }: ChecklistInput): ChecklistRow[] {
-  const fired = new Set(events.map((e) => e.sourceId));
+/** Sources with an alert that stood: pending (cloud not done) and dismissed (cloud said no) events do not count. */
+export function firedSourceIds(events: EventDoc[]): string[] {
+  return events.filter((e) => e.status === "confirmed").map((e) => e.sourceId);
+}
+
+export function checklistRows({ sources, events, nano, cloudVision, detailsOpened, fired: latched }: ChecklistInput): ChecklistRow[] {
+  const fired = new Set([...(latched ?? []), ...firedSourceIds(events)]);
   const cameras: ChecklistRow[] = [];
   for (const s of sources) {
     const demo = DEMO_SOURCES.find((d) => d.id === s.id);

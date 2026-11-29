@@ -14,6 +14,21 @@ describe("HybridPanel window events (P38)", () => {
     expect(screen.getByRole("button", { name: "Hide details" }).getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("ignores the open event while it shows nothing (paused, nothing heard)", () => {
+    const heard = vi.fn();
+    window.addEventListener(HYBRID_DETAILS_OPENED, heard);
+    const paused: HubRouterSnapshot = { ...emptySnapshot({ state: "unavailable" }), connected: true, state: "paused" };
+    const { container, rerender } = render(<HybridPanel snap={paused} compact />);
+    expect(container.textContent).toBe("");
+    act(() => void window.dispatchEvent(new Event(OPEN_HYBRID_DETAILS)));
+    expect(heard).not.toHaveBeenCalled();
+    // Once it shows (cloud checks on), it has not popped open by itself.
+    rerender(<HybridPanel snap={{ ...paused, state: "cloud-vision" }} compact />);
+    expect(screen.getByRole("button", { name: "How it decided" })).toBeInTheDocument();
+    expect(heard).not.toHaveBeenCalled();
+    window.removeEventListener(HYBRID_DETAILS_OPENED, heard);
+  });
+
   it("announces opening", () => {
     const heard = vi.fn();
     window.addEventListener(HYBRID_DETAILS_OPENED, heard);

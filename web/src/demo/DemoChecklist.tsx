@@ -2,10 +2,10 @@
 // judge without Nano must make), then ticks one row per picked demo camera as its rule fires, then points at the
 // hybrid numbers. No overlay: the judge can explore while the alerts arrive.
 // Spec: docs/superpowers/specs/2026-11-29-p38-judge-path-checklist-design.md
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EventDoc, Source } from "../rules/model";
 import { HYBRID_DETAILS_OPENED, OPEN_HYBRID_DETAILS } from "../ui/hub/HybridPanel";
-import { checklistComplete, checklistRows, type ChecklistRow, type RowState } from "./checklist";
+import { checklistComplete, checklistRows, firedSourceIds, type ChecklistRow, type RowState } from "./checklist";
 import { useChecklistStatus } from "./checklistStore";
 import "./demo.css";
 
@@ -46,9 +46,14 @@ export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision
     window.addEventListener(HYBRID_DETAILS_OPENED, on);
     return () => window.removeEventListener(HYBRID_DETAILS_OPENED, on);
   }, []);
+  // The hub keeps only the newest 50 events: remember every source seen firing, so a tick never falls out.
+  // Merging is idempotent, so doing it during render is safe under StrictMode's double render.
+  const latch = useRef({ uid, ids: new Set<string>() });
+  if (latch.current.uid !== uid) latch.current = { uid, ids: new Set() };
+  for (const id of firedSourceIds(events)) latch.current.ids.add(id);
   if (status !== "open") return null;
 
-  const rows = checklistRows({ sources, events, nano, cloudVision, detailsOpened });
+  const rows = checklistRows({ sources, events, nano, cloudVision, detailsOpened, fired: latch.current.ids });
   const complete = checklistComplete(rows);
 
   return (
@@ -117,7 +122,7 @@ function Row({ row, consent }: { row: ChecklistRow; consent: ReactNode }) {
   if (row.kind === "checks") {
     const [label, sub] =
       row.state === "waiting"
-        ? ["Start the cloud checks", "No Gemini Nano in this Chrome"]
+        ? ["Start the cloud checks", "Gemini Nano isn't ready in this Chrome"]
         : row.nano
           ? ["Checks run on this laptop (Gemini Nano)", "The cloud only double-checks a match"]
           : ["Cloud checks are on", "At most 1 frame every 10 s per camera"];

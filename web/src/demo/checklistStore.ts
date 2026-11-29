@@ -15,9 +15,18 @@ function read(storage: Storage | undefined, uid: string): ChecklistStatus {
   }
 }
 
+/** With site data blocked, even reading `localStorage` throws. */
+function defaultStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function useChecklistStatus(
   uid: string,
-  storage: Storage | undefined = globalThis.localStorage,
+  storage: Storage | undefined = defaultStorage(),
 ): [ChecklistStatus, (s: ChecklistStatus) => void] {
   const [state, setState] = useState(() => ({ uid, status: read(storage, uid) }));
   const status = state.uid === uid ? state.status : read(storage, uid);

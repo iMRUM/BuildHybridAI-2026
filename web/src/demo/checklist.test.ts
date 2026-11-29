@@ -40,6 +40,21 @@ describe("checklistRows", () => {
     expect(cams.map((r) => r.state)).toEqual(["done", "waiting"]);
   });
 
+  it("only confirmed events tick (review: dismissed and pending do not)", () => {
+    const rows = checklistRows(
+      base({
+        sources: [src("demo-living"), src("demo-waves-calm")],
+        events: [event({ sourceId: "demo-living", status: "pending" }), event({ sourceId: "demo-waves-calm", status: "dismissed" })],
+      }),
+    );
+    expect(rows.filter((r) => r.kind === "camera").map((r) => r.state)).toEqual(["waiting", "quiet"]);
+  });
+
+  it("a latched source stays fired without its event (review: newest-50 window)", () => {
+    const rows = checklistRows(base({ fired: new Set(["demo-living"]) }));
+    expect(rows[1]).toMatchObject({ sourceId: "demo-living", state: "done" });
+  });
+
   it("calm camera alerting is shown, not ticked", () => {
     const calm = base({ sources: [src("demo-waves-calm")] });
     expect(checklistRows(calm)[1]).toMatchObject({ kind: "camera", state: "quiet" });
