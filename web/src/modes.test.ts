@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODES, getLastMode, setLastMode } from "./modes";
+import { MODES, getLastMode, homePath, modeForPath, setLastMode } from "./modes";
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();
@@ -48,5 +48,48 @@ describe("modes", () => {
     const s = throwingStorage();
     expect(getLastMode(s)).toBeNull();
     expect(() => setLastMode("hub", s)).not.toThrow();
+  });
+});
+
+describe("home (P89)", () => {
+  const saved = (mode?: string) => {
+    const s = memoryStorage();
+    if (mode) s.setItem("hearthguard.lastMode", mode);
+    return s;
+  };
+
+  it.each([
+    ["/hub", "hub"],
+    ["/hub/", "hub"],
+    ["/node", "node"],
+    ["/alerts", "alerts"],
+    ["/alerts/h1/e1", "alerts"],
+  ])("reads %s as the %s screen", (path, mode) => {
+    expect(modeForPath(path)).toBe(mode);
+  });
+
+  it.each(["/", "/household", "/join/h/i", "/demo/cameras", "/debug/router", "/hubby", "/alertsx"])(
+    "gives %s no role",
+    (path) => {
+      expect(modeForPath(path)).toBeNull();
+    },
+  );
+
+  it("the current screen's role wins over the saved one", () => {
+    expect(homePath("/node", saved("hub"))).toBe("/node");
+  });
+
+  it("a role-less screen goes to the saved role", () => {
+    expect(homePath("/household", saved("alerts"))).toBe("/alerts");
+    expect(homePath("/", saved("node"))).toBe("/node");
+  });
+
+  it("with no role anywhere, home is the picker", () => {
+    expect(homePath("/", saved())).toBe("/");
+  });
+
+  it("blocked storage still finds home from the path, else the picker", () => {
+    expect(homePath("/alerts/h/e", throwingStorage())).toBe("/alerts");
+    expect(homePath("/household", throwingStorage())).toBe("/");
   });
 });
