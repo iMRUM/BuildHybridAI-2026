@@ -1,0 +1,5 @@
+/* P84: the shuffle control on a demo camera tile, sized like the tile's ⋯ menu (44px target). */
+.demo-shuffle { display: inline-flex; align-items: center; gap: var(--s1); }
+.demo-shuffle-said:empty { display: none; }
+.demo-shuffle-said { white-space: nowrap; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; }
+.demo-shuffle-button { min-height: 44px; min-width: 44px; padding: 0 var(--s2); display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
