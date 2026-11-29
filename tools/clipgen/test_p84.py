@@ -116,7 +116,15 @@ class Long(unittest.TestCase):
         self.assertAlmostEqual(lg.duration(out), 22.0, delta=0.5)
         ext_calls = [b for e, b in vx.calls if e == "predictLongRunning" and "video" in b["instances"][0]]
         self.assertEqual(len(ext_calls), 2)
-        self.assertEqual(ext_calls[0]["instances"][0]["prompt"], self.var["segments"][1])
+        self.assertEqual(ext_calls[0]["instances"][0]["prompt"], lg.segment_prompts(self.var["segments"], 2)[1])
+
+    def test_short_target_starts_with_the_event(self):
+        # 15 s = base + 1 extend: the base already shows the event starting (from the full camera style), the
+        # extend shows it grown, so the event fills most of the clip (gate: "the last third").
+        self.assertEqual(lg.segment_prompts(self.var["segments"], 1),
+                         [pr.STYLE + self.var["segments"][1][len(pr.SAME):], self.var["segments"][2]])
+        self.assertEqual(lg.segment_prompts(self.var["segments"], 8)[:2], self.var["segments"][:2])
+        self.assertEqual(len(lg.segment_prompts(self.var["segments"], 8)), 9)
 
     def test_atomic_on_failure(self):
         vx = FakeVx(self.tmp, fail_extend_at=1)
@@ -163,6 +171,12 @@ class Gate(unittest.TestCase):
     def test_gate_no_event_fails(self):
         r = gt.gate(self.clip, "creek", FakeGemini(json.dumps({"realism": 5, "event": False, "why": "no flood"})))
         self.assertFalse(r["pass"])
+
+    def test_gate_accepts_a_one_item_list(self):
+        # seen on the Pi 2026-11-29: Gemini sometimes wraps the object in a list
+        r = gt.gate(self.clip, "fire", FakeGemini(json.dumps([{"realism": 5, "event": True, "why": "ok"}])))
+        self.assertTrue(r["pass"])
+        self.assertEqual(r["error"], "")
 
     def test_gate_bad_json_fails_closed(self):
         r = gt.gate(self.clip, "fire", FakeGemini("not json"))

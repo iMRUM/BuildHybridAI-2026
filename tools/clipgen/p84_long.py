@@ -108,10 +108,21 @@ def _has_audio(p: Path) -> bool:
     return bool(r.stdout.strip())
 
 
+def segment_prompts(segs: list, n_ext: int) -> list:
+    """The prompt for the base and each extend. A short clip skips the calm opening segment, so the event fills
+    most of it: the base then uses segment 1 rewritten with the full camera style."""
+    skip = 1 if n_ext < len(segs) - 1 else 0
+    seq = segs[skip:]
+    if skip:
+        seq = [pr.STYLE + seq[0][len(pr.SAME):]] + seq[1:]
+    return [seq[min(i, len(seq) - 1)] for i in range(n_ext + 1)]
+
+
 def build(scenario: str, variant: dict, target_sec: int, out_root: Path, vx, seed: int = 84, stage: str = "final") -> Path | None:
     """Makes one long clip; returns its path in <stage>/<scenario>/, or None (nothing written there)."""
     scn = pr.SCENARIOS[scenario]
-    segs, audio = variant["segments"], bool(scn["audio"])
+    audio = bool(scn["audio"])
+    segs = segment_prompts(variant["segments"], extends_for(target_sec))
     work = Path(tempfile.mkdtemp(prefix=f"{scenario}-", dir=_mk(out_root / "work")))
     try:
         data = veo_retry(vx, {"instances": [{"prompt": segs[0]}], "parameters": params(seed, True, True)})
@@ -123,7 +134,7 @@ def build(scenario: str, variant: dict, target_sec: int, out_root: Path, vx, see
         for i in range(1, extends_for(target_sec) + 1):
             win = work / "win.mp4"
             window(latest, win)
-            body = {"instances": [{"prompt": segs[min(i, len(segs) - 1)],
+            body = {"instances": [{"prompt": segs[i],
                                    "video": {"bytesBase64Encoded": base64.b64encode(win.read_bytes()).decode(), "mimeType": "video/mp4"}}],
                     "parameters": params(seed, True, False)}
             data = veo_retry(vx, body)
@@ -168,7 +179,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("scenario", choices=sorted(pr.SCENARIOS))
     ap.add_argument("variant")
-    ap.add_argument("--target-sec", type=int, default=int(os.environ.get("P84_TARGET_SEC", "64")))
+    ap.add_argument("--target-sec", type=int, default=int(os.environ.get("P84_TARGET_SEC", "15")))
     ap.add_argument("--seed", type=int, default=84)
     ap.add_argument("--root", type=Path, default=Path(os.environ.get("P84_ROOT", Path.home() / "hearthguard-p84")))
     a = ap.parse_args()

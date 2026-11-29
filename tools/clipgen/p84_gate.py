@@ -45,6 +45,8 @@ def gate(path: Path, scenario: str, vx) -> dict:
     try:
         text = "".join(p.get("text", "") for p in resp["candidates"][0]["content"]["parts"])
         data = json.loads(text)
+        if isinstance(data, list) and len(data) == 1:  # Gemini sometimes wraps the object in a list
+            data = data[0]
         realism, event = int(data["realism"]), bool(data["event"])
     except (KeyError, IndexError, ValueError, TypeError) as e:
         return _fail(f"gate bad reply: {e}")

@@ -7,7 +7,7 @@ watcher (tools/drive-upload, p84-watch) uploads final/ and rejected/ as files ar
 lab account on the Pi and disables its own unit. Tokens are 1-hour access tokens minted from the Pi's gcloud login
 (configuration hearthguard-quota), refreshed every 30 minutes.
 
-env: P84_ROOT (~/hearthguard-p84), P84_WORKERS (3), P84_TARGET_SEC (64), P84_STOP_AT (2026-11-30T13:30:00-08:00),
+env: P84_ROOT (~/hearthguard-p84), P84_WORKERS (3), P84_TARGET_SEC (15), P84_STOP_AT (2026-11-30T13:30:00-08:00),
      P84_MIN_FREE_GB (3), P84_GCLOUD (gcloud), P84_SYSTEMCTL (systemctl)
 """
 import json, os, shutil, subprocess, sys, threading, time, traceback
@@ -136,7 +136,7 @@ def main() -> int:
     import p84_long, p84_gate, p84_publish
     os.environ.setdefault("CLIPGEN_STOP_AT", STOP_AT)
     workers = int(os.environ.get("P84_WORKERS", "3"))
-    target = int(os.environ.get("P84_TARGET_SEC", "64"))
+    target = int(os.environ.get("P84_TARGET_SEC", "15"))
     ROOT.mkdir(parents=True, exist_ok=True)
     lock, in_progress, stop = threading.Lock(), set(), threading.Event()
 
