@@ -826,6 +826,13 @@ describe("devices and push claims", () => {
     await assertFails(getDoc(ref));
     await assertFails(setDoc(ref, { a: 1 }));
   });
+
+  it("denies all client access to emailTests (P118 rate limit)", async () => {
+    await seed();
+    const ref = doc(google("alice"), "households/alice/emailTests/alice");
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, { sent: [] }));
+  });
 });
 
 describe("webrtc sessions", () => {

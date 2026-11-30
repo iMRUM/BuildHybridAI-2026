@@ -54,7 +54,7 @@ export function emailEligible(kind: NotifyKind, ev: EscalationLike | undefined):
   return ev.ack == null;
 }
 
-const escapeHtml = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The push's own title and body, so an email always says what the push says, plus the alert link. */

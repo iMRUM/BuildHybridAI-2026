@@ -18,6 +18,7 @@ import { handleEventWritten } from "./onEvent.js";
 import { sweepGuestHouseholds } from "./guestSweep.js";
 import nodemailer, { type Transporter } from "nodemailer";
 import type { GetUserFn, MailFn } from "./email.js";
+import * as testEmail from "./testEmail.js";
 
 initializeApp();
 
@@ -149,6 +150,18 @@ export const redeemSignInCode = onCall({ region: "us-central1", enforceAppCheck:
     throw signInCodes.toSignInHttpsError(e);
   }
 });
+
+/** P118: a member sends themselves one test email (1 per minute, 5 per day). */
+export const sendTestEmail = onCall(
+  { region: "us-central1", enforceAppCheck: true, secrets: [smtpUser, smtpPass] },
+  async (req) => {
+    try {
+      return await testEmail.sendTestEmail(getFirestore(), mailer(), getUser, callerOf(req), req.data);
+    } catch (e) {
+      throw testEmail.toTestEmailHttpsError(e);
+    }
+  },
+);
 
 const TURN_SECRET = defineSecret("turn-shared-secret");
 /** The relay's public IP, written by tools/turn/deploy.sh (kept beside the secret, out of the repo). */
