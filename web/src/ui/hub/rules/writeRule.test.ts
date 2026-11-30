@@ -18,6 +18,7 @@ describe("parseRuleDraft", () => {
     expect(r).toEqual({
       ok: true,
       notes: [],
+      cooldownStated: false,
       draft: {
         name: "A dog on the sofa",
         label: "A dog on the sofa",
@@ -26,7 +27,7 @@ describe("parseRuleDraft", () => {
         sources: ["cam1"],
         severity: "info",
         actions: [{ type: "push" }],
-        cooldownSec: 30,
+        cooldownSec: 1800, // P105: nothing stated, so the Info default
         confirmInCloud: false,
         enabled: true,
       },
@@ -122,7 +123,7 @@ describe("parseRuleDraft", () => {
     expect(r.ok && r.draft.severity).toBe("info");
     expect(r.ok && r.notes).toEqual(expect.arrayContaining(["Cooldown adjusted to 86400 s.", "Severity set to Info."]));
     const m = parseRuleDraft(j({ ...sofa, cooldownSec: "soon" }), sources);
-    expect(m.ok && m.draft.cooldownSec).toBe(30);
+    expect(m.ok && m.draft.cooldownSec).toBe(1800);
   });
 
   it('fixes "An" before a consonant and keeps it before a vowel', () => {
@@ -200,7 +201,18 @@ describe("parseRuleDraft", () => {
     expect(cool("tell me if the TV is on, once every 2 hours")).toBe(7200);
     expect(cool("tell me if the dog barks, no more than once a day")).toBe(86_400);
     expect(cool("tell me if the dog is on the sofa every 30 seconds")).toBe(30);
-    expect(cool("tell me if the dog gets on the sofa")).toBe(30);
+    expect(cool("tell me if the dog gets on the sofa")).toBe(1800);
+    // P105: no stated cooldown takes the alert type's default.
+    const crit = parseRuleDraft(j({ ...sofa, severity: "critical", cooldownSec: 30 }), sources, "tell me if the stove smokes");
+    expect(crit.ok && crit.draft.cooldownSec).toBe(60);
+    // P105 review I1: whether the cooldown was stated travels with the draft.
+    const stated = (sentence: string, sec = 30) => {
+      const r = parseRuleDraft(j({ ...sofa, cooldownSec: sec }), sources, sentence);
+      return r.ok ? r.cooldownStated : null;
+    };
+    expect(stated("tell me if the dog gets on the sofa, at most once every 30 minutes")).toBe(true);
+    expect(stated("tell me if the dog gets on the sofa")).toBe(false);
+    expect(stated("tell me if the dog gets on the sofa", 600)).toBe(true);
     // A value the model chose itself is kept.
     expect(cool("tell me if the cat is on the counter, at most once an hour", 1800)).toBe(1800);
   });

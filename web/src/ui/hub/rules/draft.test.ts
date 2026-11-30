@@ -10,7 +10,7 @@ describe("draft helpers", () => {
       sources: "all",
       severity: "info",
       actions: [],
-      cooldownSec: 30,
+      cooldownSec: 1800,
       confirmInCloud: false,
       enabled: true,
     });
