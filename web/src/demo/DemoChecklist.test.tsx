@@ -4,7 +4,7 @@ import type { EventDoc, Source } from "../rules/model";
 import { event } from "../ui/hub/fixtures.test-util";
 import { HYBRID_DETAILS_OPENED, OPEN_HYBRID_DETAILS } from "../ui/hub/HybridPanel";
 import { DEMO_SOURCES } from "./catalog";
-import { resetDemoClips } from "./clips";
+import { loadManifest, resetDemoClips } from "./clips";
 import { DemoChecklist } from "./DemoChecklist";
 
 const src = (id: string): Source => DEMO_SOURCES.find((s) => s.id === id)!;
@@ -173,6 +173,15 @@ describe("DemoChecklist", () => {
     expect(within(card()).getByRole("button", { name: /Unattended fire/ })).toBeInTheDocument();
     expect(within(card()).queryByRole("button", { name: "Show steps" })).toBeNull();
     expect(within(card()).getByRole("status")).toHaveTextContent(/^$/);
+  });
+
+  it("P102: No clip yet turns to Waiting… when the manifest lists a clip, with no redraw from the hub", async () => {
+    render(<DemoChecklist uid="g1" consent={consent} sources={[src("demo-lab")]} events={[]} nano={false} cloudVision />);
+    const row = () => within(card()).getByRole("button", { name: /Lab bench.*Science lab/ });
+    expect(row()).toHaveTextContent("No clip yet");
+    const listing = { scenarios: { lab: [{ file: "lab/bench-84.mp4", sec: 64, title: "Bench" }] } };
+    await act(() => loadManifest(async () => new Response(JSON.stringify(listing), { status: 200 })));
+    expect(row()).toHaveTextContent("Waiting…");
   });
 
   it("complete shows all fired", () => {

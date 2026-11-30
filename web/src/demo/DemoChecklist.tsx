@@ -2,9 +2,10 @@
 // judge without Nano must make), then ticks one row per picked demo camera as its rule fires, then points at the
 // hybrid numbers. No overlay: the judge can explore while the alerts arrive.
 // Spec: docs/superpowers/specs/2026-11-29-p38-judge-path-checklist-design.md
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { EventDoc, Source } from "../rules/model";
 import { HYBRID_DETAILS_OPENED, OPEN_HYBRID_DETAILS } from "../ui/hub/HybridPanel";
+import { manifestVersion, subscribeManifest } from "./clips";
 import { checklistComplete, checklistRows, firedSourceIds, type ChecklistRow, type RowState } from "./checklist";
 import { useChecklistStatus } from "./checklistStore";
 import "./demo.css";
@@ -65,6 +66,8 @@ export function DemoChecklist({ uid, consent, consentReady = true, sources, even
   if (latch.current.uid !== uid) latch.current = { uid, ids: new Set() };
   for (const id of firedSourceIds(events)) latch.current.ids.add(id);
   const [showSteps, setShowSteps] = useState(false);
+  // "No clip yet" reads the clip manifest: redraw when it arrives, not only when the hub happens to.
+  useSyncExternalStore(subscribeManifest, manifestVersion);
   if (status !== "open") return null;
 
   const rows = checklistRows({ sources, events, nano, cloudVision, detailsOpened, fired: latch.current.ids });
