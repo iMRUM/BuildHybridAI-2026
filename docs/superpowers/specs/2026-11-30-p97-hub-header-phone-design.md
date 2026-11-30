@@ -38,7 +38,7 @@ On a 390px phone the hub page scrolls sideways (the document is 541px wide), inc
 1. **Status line squeezed to 107px beside the model pill** (the root cause): **applied**, own full row on phones; page width 541 -> 375 (viewport minus scrollbar), headline on one line.
 2. **"Turn sound on" was a 30px tap target** while the header's other phone controls are 44px (P43, P78): **applied**, `min-height: 44px; margin-block: -7px` on phones; the chip stays 31px tall.
 3. Checked, no change needed: a long alarm headline wraps inside 390px (no overflow); with sound on (no chip) the row holds only the headline; at 1280x800 the chip and status bar measure the same with and without the rule.
-4. Not checked: the compact path of light at 390px while cameras watch (the guest hub showed none at the time). It is `nowrap` but sits in the full row now, with about 366px.
+4. **The compact path of light in laptop mode** (raised by the final review): measured with injected laptop-mode markup at 390px, the real "How it decided" button and 4-digit counts widened the page to 391px. **Applied:** on phones `.path-compact .path-row` wraps (start-aligned), so the button drops under the counts; page back to 375.
 
 ## Left to the builder
 
