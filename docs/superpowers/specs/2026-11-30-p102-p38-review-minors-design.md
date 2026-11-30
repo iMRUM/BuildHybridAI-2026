@@ -1,6 +1,6 @@
 # P102: P38 review minors (design)
 
-Status: waiting for owner approval, 2026-11-30.
+Status: approved by the owner, 2026-11-30.
 
 ## Intent
 
