@@ -1345,6 +1345,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** `consentReady` is `snap.connected`, true exactly when `HubRouter.Consent` renders its control. The manifest listeners fire in `finally`, so failures notify too.
 - **Next / new work:** only the deferred minors in P102's Log. The most visible is that row 1 says "Getting ready…" forever in a second tab (locked hub).
 - **Owner owes:** OK to deploy hosting from master after the merge.
+
 ## 2026-11-30 — P98 done: clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts
 
 - **What changed:** both offline tools speak with `gemini-3.8-flash-lite-tts`, as the app does. The delivery note goes in `speechMetadata.style` and the text is read verbatim (clipgen splits its prompts at the first `": "`; `prompts.json` is unchanged). WAV replies are no longer wrapped or decoded as raw PCM. voiceeval prices the model at $0.50 in / $6.00 out per 1M.
