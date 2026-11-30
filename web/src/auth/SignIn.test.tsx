@@ -1,11 +1,11 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "./AuthProvider";
 import { SignIn } from "./SignIn";
-import { clearDemoError, demoExpired, expireDemo, startDemo } from "../demo/useDemo";
+import { clearDemoError, clearDemoExpired, demoExpired, expireDemo, startDemo } from "../demo/useDemo";
 
 function renderSignIn(codeError: string | null) {
   render(
@@ -130,6 +130,11 @@ describe("SignIn", () => {
     const fresh = { signIn: async () => ({ uid: "g2", isAnonymous: true }), signOut: async () => {}, prepare: async () => {} };
     // Earlier tests leave a demo error in the shared store, and an error hides the notice.
     beforeEach(() => clearDemoError());
+    // P104: reset the shared store here, not at the end of each test, so a failure cannot leak it.
+    afterEach(() => {
+      clearDemoError();
+      clearDemoExpired();
+    });
 
     it("says the demo ended, calmly, next to Try the demo", async () => {
       await expireDemo("g1", { currentUid: () => null, signOut: async () => {} });
@@ -137,7 +142,6 @@ describe("SignIn", () => {
       expect(screen.getByRole("status")).toHaveTextContent(EXPIRED);
       expect(screen.queryByRole("alert")).toBeNull();
       expect(screen.getByRole("button", { name: "Try the demo" })).toBeEnabled();
-      await act(() => startDemo(false, fresh));
     });
 
     it("drops the notice once a new demo starts", async () => {
@@ -159,8 +163,6 @@ describe("SignIn", () => {
       renderSignIn("That sign-in code has expired.");
       expect(screen.getByRole("alert")).toHaveTextContent("That sign-in code has expired.");
       expect(screen.queryByText(EXPIRED)).toBeNull();
-      await act(() => startDemo(false, fresh));
-      clearDemoError();
     });
 
     it("review: anyone signing in ends the notice, so a later sign-out does not show it again", async () => {
@@ -176,6 +178,10 @@ describe("SignIn", () => {
         </AuthProvider>,
       );
       expect(await screen.findByText("hub")).toBeInTheDocument();
+      expect(demoExpired()).toBe(false);
+    });
+
+    it("starts each test without a leftover notice, even after a failed test (P104)", () => {
       expect(demoExpired()).toBe(false);
     });
   });
