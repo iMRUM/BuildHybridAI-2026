@@ -23,7 +23,9 @@ describe("ruleWriterPrompt", () => {
     const p = ruleWriterPrompt("x", ["Beach", "Classroom"]);
     for (const s of ["home owner", "in a home", "Rooms in this home", "the whole home", "home-safety monitor"]) expect(p).not.toContain(s);
     expect(p).toContain("Places watched here (rooms or areas):\n- Beach\n- Classroom");
-    expect(p).toContain("indoors or outdoors");
+    // P121 Nano eval: "indoors or outdoors" made Nano accept "tell me if it rains in Paris".
+    expect(p).not.toContain("indoors or outdoors");
+    expect(p).toContain("the weather somewhere else");
     expect(p).toContain("covers every place");
     expect(ruleWriterPrompt("x", [])).toContain("(no places set up yet)");
   });
@@ -31,7 +33,7 @@ describe("ruleWriterPrompt", () => {
   // P121 review: "at one of these places" with an empty list could reject every sentence on a new hub.
   it("does not tie understood to the place list, so a hub with no sources still gets drafts", () => {
     const p = ruleWriterPrompt("x", []);
-    expect(p).toContain("could hear at a watched place, indoors or outdoors");
+    expect(p).toContain("could hear at a watched place;");
     expect(p).not.toContain("one of these places");
   });
 
