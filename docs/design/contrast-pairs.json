@@ -616,5 +616,11 @@
     "fg": "#6b5845",
     "bg": "#efe2cb",
     "min": 4.5
-  }
+  },
+  { "name": "P119 light: muted switch off ring on card (UI)", "fg": "#6b5845", "bg": "#fffaf0", "min": 3 },
+  { "name": "P119 dark: muted switch off ring on card (UI)", "fg": "#b8a690", "bg": "#241c15", "min": 3 },
+  { "name": "P119 light: muted switch off ring on bg (UI)", "fg": "#6b5845", "bg": "#f6ecd9", "min": 3 },
+  { "name": "P119 dark: muted switch off ring on bg (UI)", "fg": "#b8a690", "bg": "#1b1510", "min": 3 },
+  { "name": "P119 light: muted switch off knob on line track (UI)", "fg": "#6b5845", "bg": "#e0cfb3", "min": 3 },
+  { "name": "P119 dark: muted switch off knob on line track (UI)", "fg": "#b8a690", "bg": "#3a2e24", "min": 3 }
 ]
