@@ -233,7 +233,8 @@ export function cooldownLeft(sourceId: string, ruleId: string, events: EventDoc[
   const e = events.find((x) => x.sourceId === sourceId && x.ruleId === ruleId);
   const rule = rules.get(ruleId);
   const at = e?.createdAt?.toMillis();
-  if (rule === undefined || at === undefined) return null;
+  // No cooldown, no countdown: a `now` one tick old would otherwise show "0:00" after each fire.
+  if (rule === undefined || at === undefined || rule.cooldownSec <= 0) return null;
   const left = at + rule.cooldownSec * 1000 - now;
   if (left <= 0) return null;
   return Math.min(Math.ceil(left / (TICK_SEC * 1000)) * TICK_SEC, rule.cooldownSec);

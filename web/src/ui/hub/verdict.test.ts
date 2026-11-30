@@ -447,6 +447,9 @@ describe("cooldownLeft (P106)", () => {
     const odd = new Map([["odd", rule({ id: "odd", cooldownSec: 7 })]]);
     expect(cooldownLeft("s1", "odd", [ev({ ruleId: "odd" })], odd, 100_000)).toBe(7);
   });
+  it("a rule with no cooldown never counts down, even when now is a tick behind the event (final review I1)", () => {
+    expect(cooldownLeft("s1", "zero", [ev({ ruleId: "zero" })], withCat, 97_000)).toBeNull();
+  });
   it("null with no time yet, an unknown rule, or no cooldown", () => {
     expect(cooldownLeft("s1", "cat", [ev({ createdAt: null })], withCat, 150_000)).toBeNull();
     expect(cooldownLeft("s1", "gone", [ev({ ruleId: "gone" })], withCat, 150_000)).toBeNull();
