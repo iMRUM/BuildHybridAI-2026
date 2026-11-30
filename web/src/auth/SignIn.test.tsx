@@ -1,11 +1,11 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "./AuthProvider";
 import { SignIn } from "./SignIn";
-import { startDemo } from "../demo/useDemo";
+import { clearDemoError, expireDemo, startDemo } from "../demo/useDemo";
 
 function renderSignIn(codeError: string | null) {
   render(
@@ -123,5 +123,44 @@ describe("SignIn", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/Couldn't start the demo/);
     expect(screen.queryByText("picker")).toBeNull();
     expect(screen.getByRole("button", { name: "Try the demo" })).toBeEnabled();
+  });
+
+  describe("after the nightly cleanup removed the guest's demo (P82)", () => {
+    const EXPIRED = "Your demo has ended. Demos are cleared after 24 hours, so choose Try the demo to start a new one.";
+    const fresh = { signIn: async () => ({ uid: "g2", isAnonymous: true }), signOut: async () => {}, prepare: async () => {} };
+    // Earlier tests leave a demo error in the shared store, and an error hides the notice.
+    beforeEach(() => clearDemoError());
+
+    it("says the demo ended, calmly, next to Try the demo", async () => {
+      await expireDemo(async () => {});
+      renderSignIn(null);
+      expect(screen.getByRole("status")).toHaveTextContent(EXPIRED);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByRole("button", { name: "Try the demo" })).toBeEnabled();
+      await act(() => startDemo(false, fresh));
+    });
+
+    it("drops the notice once a new demo starts", async () => {
+      await expireDemo(async () => {});
+      render(
+        <AuthProvider value={{ user: null, loading: false }}>
+          <MemoryRouter initialEntries={["/signin"]}>
+            <SignIn signInGoogle={async () => {}} startDemo={() => startDemo(false, fresh)} unlockSound={() => {}} />
+          </MemoryRouter>
+        </AuthProvider>,
+      );
+      expect(screen.getByRole("status")).toHaveTextContent(EXPIRED);
+      await userEvent.click(screen.getByRole("button", { name: "Try the demo" }));
+      expect(screen.queryByText(EXPIRED)).toBeNull();
+    });
+
+    it("a sign-in error wins over the notice", async () => {
+      await expireDemo(async () => {});
+      renderSignIn("That sign-in code has expired.");
+      expect(screen.getByRole("alert")).toHaveTextContent("That sign-in code has expired.");
+      expect(screen.queryByText(EXPIRED)).toBeNull();
+      await act(() => startDemo(false, fresh));
+      clearDemoError();
+    });
   });
 });

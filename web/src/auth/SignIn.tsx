@@ -7,7 +7,7 @@ import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter } from "../ui/shell/FirstScreenFooter";
 import { sharedPlayer } from "../actions/player";
-import { clearDemoError, demoErrorMessage, startDemo as defaultStartDemo, useDemoError, useDemoRunning } from "../demo/useDemo";
+import { clearDemoError, demoErrorMessage, startDemo as defaultStartDemo, useDemoError, useDemoExpired, useDemoRunning } from "../demo/useDemo";
 import { PaintedScreen } from "../ui/shell/PaintedScreen";
 
 type Props = {
@@ -34,6 +34,8 @@ export function SignIn({
   // A failed demo can leave a signed-in guest with a half-seeded household: stay and say why.
   const demoFailed = useDemoError();
   const [demoBusy, setDemoBusy] = useState(false);
+  // P82: the nightly cleanup removed this tab's demo household and signed the guest out.
+  const demoExpired = useDemoExpired();
 
   if (!loading && user && !demoBusy && !demoRunning && !demoFailed) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 
@@ -84,6 +86,11 @@ export function SignIn({
         {(error ?? demoFailed ?? codeError) && (
           <p role="alert" className="banner error">
             {error ?? demoFailed ?? codeError}
+          </p>
+        )}
+        {demoExpired && !(error ?? demoFailed ?? codeError) && (
+          <p role="status" className="banner info">
+            Your demo has ended. Demos are cleared after 24 hours, so choose Try the demo to start a new one.
           </p>
         )}
         {hint && <SignInHint url={location.href} />}
