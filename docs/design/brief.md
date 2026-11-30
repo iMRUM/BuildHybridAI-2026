@@ -61,6 +61,15 @@ Amended 2026-11-29 (owner, P90; `docs/superpowers/specs/2026-11-29-p90-dark-ligh
 - Still dark in both themes: the live phone camera (night light), and what sits on footage: camera tiles
   (`--tile-bg`), person boxes and their labels, the demo picker's select circles. QR codes stay white.
 
+Amended 2026-11-30 (owner, P114; spec §12, copy table `docs/design/p114-copy.md`):
+- The audience is anyone with **a place they care about** (a kitchen, a beach, a field, a classroom), not only a
+  household caregiver. Pitch: "Turn any phone into a camera and tell it what to watch for." Custom rules lead.
+- The look does not change: the lamplit world, the lantern and "calm until it matters" stay. "Homely" describes the
+  feel (a lamp left on for you), not the only place it watches.
+- UI words: privacy says **your devices** ("Pictures stay on your devices unless something is probably wrong",
+  "frames left your devices"); the people screen and its menu item are **People**; the hub's quiet state is
+  "All quiet."
+
 ## 2. Palette
 
 Token names follow P15's `web/src/styles.css`. New tokens: `--soft`, `--accent-line`, `--flame`,
