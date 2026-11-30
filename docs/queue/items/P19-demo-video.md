@@ -14,7 +14,7 @@ Judges may score from the video alone, and only the first 3 minutes count.
 
 ## Decided
 
-- It opens with the friend's-house fire story; the cat scene is second.
+- ~~It opens with the friend's-house fire story; the cat scene is second.~~ Superseded 2026-11-30 (spec §12): three voiced showcases, custom rules lead.
 - It is in English, or has English subtitles.
 
 ## Open question
@@ -24,9 +24,8 @@ What are the script, the shot list, and the recording plan (screen capture plus 
 ## Done when
 
 - A public YouTube video, 3:00 or shorter, in English.
-- It shows the unattended-fire detection on-device and then in the cloud, the phone push, escalation to the second contact, the cat barked off the counter, and the on-device vs cloud counter.
+- It shows the three showcases (P115-P117) narrated in the owner's own voice, plus an intro and an end card on the new pitch (spec §12).
 - No third-party logos or unlicensed media appear.
-- It shows the fall voice check-in: the spoken "Are you OK?", no answer, then escalation to the second contact.
 
 ## Log
 
@@ -38,3 +37,4 @@ amendments, "premise wrong" corrections.
 - 2026-11-28: amended by `/add`: added dep P78 (owner's screen-by-screen UX/UI review) so the video is filmed on the final look.
 - 2026-11-28: amended by `/add`: added dep P83 (hub as a conversation, owner's chosen redesign) so the video is filmed on the final hub.
 - 2026-11-29: amended: removed dep P83 (owner parked P83); the video films the current hub unless P83 lands first.
+- 2026-11-30: amended by `/superbrainstorming` (spec §12): the script is replaced by three showcases narrated in the owner's own voice (P115 phone becomes a camera with a rubber-duck rule, P116 dangerous vs calm waves, P117 cat on the counter), plus a short intro and an end card on P114's new pitch. TTS narration is dropped, and fire, fall and escalation are no longer required beats. Added deps P114-P117. *Done when* replaced: a public YouTube video, 3:00 or shorter, in English, showing the three showcases with the owner's voice; no third-party logos or unlicensed media. The parked spec on the P19 branch needs revising to match before the edit.

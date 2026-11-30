@@ -47,7 +47,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 
 ## Settled — do not reopen
 
-- 2026-11-17: Fire is the main story, and the video opens with the friend's house; the cat is the second scene. *Reason: real stories score on impact.*
+- ~~2026-11-17: Fire is the main story, and the video opens with the friend's house; the cat is the second scene. *Reason: real stories score on impact.*~~ Superseded 2026-11-30 (spec §12).
 - 2026-11-17: Approach A: one web app, with the laptop hub running Chrome Nano. *Reason: the Pixel 7a cannot run Nano 4; one codebase in 13 days.*
 - 2026-11-17: Built-in and custom rules share one engine, and rules carry actions (sound on the detecting device, push, siren, escalate). *Reason: the owner's model.*
 - 2026-11-17: Escalation steps: trigger, then on-device check, then cloud confirmation. Audio always goes to the cloud. *Reason: on-device limits and the privacy promise.*
@@ -55,6 +55,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - 2026-11-17: "Unattended" means nobody has been seen in that room for 2 minutes. First alerts go to primary contacts; escalation goes to secondary after 60 s. *Reason: spec §5.2 and §5.4.*
 - 2026-11-17: Judges test through anonymous "Try the demo". *Reason: Rules §6 testing access without credentials.*
 - 2026-11-17: Fallback hub is the owner's Windows machine. *Reason: if Linux Nano fails by 2026-11-19.*
+- 2026-11-30: Full repositioning: a private AI camera for any place you care about; custom rules lead the pitch, home safety is one use; the name and mark stay. The demo video is three showcases narrated in the owner's own voice (phone becomes a camera with a rubber-duck rule, dangerous vs calm waves, cat on the counter). *Reason: owner's choice; spec §12.*
 
 ## Index
 
@@ -170,7 +171,11 @@ short label for grouping.
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
-| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78 | video/ | D |
+| P114 | [Reposition for any place you care about (Impeccable)](items/P114-reposition-for-any-place-you-care-about.md) | todo |  | PRODUCT.md, docs/design, web/src/ui/shell, web/src/demo, hosted:firebase | D |
+| P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | todo | P114 | video/, bench:screen-capture | D |
+| P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | todo | P114 | video/, bench:screen-capture | D |
+| P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | todo | P114 | video/, bench:screen-capture | D |
+| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78, P114, P115, P116, P117 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | done |  | web/src/demo, functions/ | D |
 | P84 | [Many long demo clips per scenario, with a shuffle button](items/P84-many-long-demo-clips-per-scenario-with.md) | done |  | tools/clipgen, tools/drive-upload, web/src/demo, hosted:quota | D |
