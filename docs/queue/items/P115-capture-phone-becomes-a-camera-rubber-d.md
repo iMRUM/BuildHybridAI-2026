@@ -15,7 +15,7 @@ First showcase of the new demo video (spec §12): any phone becomes a camera, an
 
 ## Decided
 
-- The owner records the Android part in the emulator. The emulator's camera shows the owner's rubber-duck video (the owner supplies the clip).
+- Claude records the Android part in the emulator too (amended 2026-11-30). The emulator's camera shows the owner's rubber-duck clip `rubber_duck_demo.mp4`.
 - Claude records the hub screen (Playwright or ffmpeg x11grab, with app audio), and the narration is an AI voice: Claude writes the timed transcript and renders it with Gemini TTS (`tools/clipgen` `tts` kind, `gemini-3.8-flash-lite-tts`, one prebuilt voice for the whole video), then lines it up with the take.
 - The new rule is the rubber duck, chosen from the live caption suggestion. If the suggestion does not name it, type it, or use a trivial condition such as "a person in a black shirt".
 - Outputs: `video/transcripts/P115.md` (timed narration and shot list), raw takes in `video/takes/P115/` (large media gitignored).
@@ -27,9 +27,11 @@ How is the emulator's camera fed the rubber-duck video (virtual webcam via v4l2l
 
 ## Done when
 
-- The owner has the rubber-duck clip in place and the emulator joins the hub as a camera.
+- The duck rule fires locally on the owner's clip (checked first; if it does not, stop and report before any filming).
+- The emulator joins the hub as a camera, fed the owner's rubber-duck clip.
 - One clean take: the phone joins, the new-rule box shows a live suggestion, the rule is saved, and it fires on the duck.
 - The transcript exists with per-shot timings, and the AI voice track is rendered and lined up with the take.
+- The take is the clip P19 uses for its "add your phone as a camera" showcase.
 
 ## Log
 
@@ -37,3 +39,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 - 2026-11-30: added by `/superbrainstorming`. Owner owes the rubber-duck video.
 - 2026-11-30: amended by `/superbrainstorming`: the owner has no time to record narration, so the voice is AI (Gemini TTS via `tools/clipgen`, one voice for the whole video, listed as synthetic in `assets/generated/LICENSES.md`). The owner no longer records anything for the voice track.
+- 2026-11-30: amended by `/add` (owner): the owner supplied the clip, `rubber_duck_demo.mp4` in the root (38 s, 1080p, silent; a duck on a floor, a hand picks it up from about 27 s). It moves to `video/takes/P115/` (gitignored). The owner has no time to film, so Claude does the whole capture, the emulator's Android part included. The first step is to check that the duck rule fires locally on this clip. The finished take is the clip P19 uses for its "add your phone as a camera" showcase. Owner chose to start it despite the overlap with the parked P19 in `video/`.
