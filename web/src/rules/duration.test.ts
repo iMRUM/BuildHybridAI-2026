@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { durationWords, splitDuration, toSeconds } from "./duration";
+import { durationWords, shortDuration, splitDuration, toSeconds } from "./duration";
 import { DEFAULT_COOLDOWN_SEC } from "./model";
 
 describe("cooldown defaults", () => {
@@ -42,5 +42,18 @@ describe("toSeconds", () => {
     expect(toSeconds("", "minutes")).toBeNull();
     expect(toSeconds("-1", "seconds")).toBeNull();
     expect(toSeconds("abc", "hours")).toBeNull();
+  });
+});
+
+describe("shortDuration (P106)", () => {
+  it.each([
+    [45, "45 s"],
+    [100, "1 min 40 s"],
+    [120, "2 min"],
+    [3900, "1 h 5 min"],
+    [3605, "1 h 5 s"],
+    [0, "0 s"],
+  ])("%i s reads %s", (sec, text) => {
+    expect(shortDuration(sec)).toBe(text);
   });
 });

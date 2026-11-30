@@ -26,6 +26,21 @@ export function durationWords(sec: number): string {
   return parts.join(" ");
 }
 
+const SHORT: Record<DurationUnit, string> = { hours: "h", minutes: "min", seconds: "s" };
+
+/** P106: compact words for a countdown chip: "45 s", "1 min 40 s", "1 h 5 min", "0 s". */
+export function shortDuration(sec: number): string {
+  if (sec <= 0) return "0 s";
+  const parts: string[] = [];
+  let rest = sec;
+  for (const u of LARGEST_FIRST) {
+    const n = Math.floor(rest / UNIT_SEC[u]);
+    if (n > 0) parts.push(`${n} ${SHORT[u]}`);
+    rest -= n * UNIT_SEC[u];
+  }
+  return parts.join(" ");
+}
+
 /** Whole seconds for a typed amount, or null when it is blank, not a number, negative or a fraction of a second. */
 export function toSeconds(amount: string, unit: DurationUnit): number | null {
   if (amount.trim() === "") return null;

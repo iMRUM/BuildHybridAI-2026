@@ -222,6 +222,20 @@ export function coolingEvent(sourceId: string, events: EventDoc[], rules: Map<st
   return events.find((e) => e.sourceId === sourceId && isCooling(e, rules, now));
 }
 
+/**
+ * P106: whole seconds until `ruleId` can fire again on this source, or null when it never fired here
+ * or its cooldown has ended. Counts from the newest event (events newest first), answered and dismissed
+ * ones too: the router's gate keeps the rule quiet after an answer. Agrees with `coolingEvent` while it holds.
+ */
+export function cooldownLeft(sourceId: string, ruleId: string, events: EventDoc[], rules: Map<string, Rule>, now: number): number | null {
+  const e = events.find((x) => x.sourceId === sourceId && x.ruleId === ruleId);
+  const rule = rules.get(ruleId);
+  const at = e?.createdAt?.toMillis();
+  if (rule === undefined || at === undefined) return null;
+  const left = at + rule.cooldownSec * 1000 - now;
+  return left > 0 ? Math.ceil(left / 1000) : null;
+}
+
 function isCooling(e: EventDoc, rules: Map<string, Rule>, now: number): boolean {
   if (e.status === "dismissed" || e.ack !== null) return false;
   const rule = rules.get(e.ruleId);

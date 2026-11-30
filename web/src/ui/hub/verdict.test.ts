@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import { Timestamp } from "firebase/firestore";
-import { coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
+import { cooldownLeft, coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -408,5 +408,39 @@ describe("what leads the card (P103)", () => {
   });
   it("leadEvent ignores other sources", () => {
     expect(leadEvent("s2", [event({ status: "pending" }), event({ id: "w", severity: "warning" })], rules)).toBeUndefined();
+  });
+});
+
+describe("cooldownLeft (P106)", () => {
+  const cat = rule({ id: "cat", name: "Cat on the kitchen counter", severity: "info", cooldownSec: 120 });
+  const withCat = new Map([...rules, ["cat", cat], ["zero", rule({ id: "zero", cooldownSec: 0 })]]);
+  const ev = (p: Partial<Parameters<typeof event>[0]> = {}) =>
+    event({ ruleId: "cat", ruleName: "Cat on the kitchen counter", severity: "info", createdAt: Timestamp.fromMillis(100_000), ...p });
+
+  it("seconds left while cooling, rounded up", () => {
+    expect(cooldownLeft("s1", "cat", [ev()], withCat, 150_000)).toBe(70);
+    expect(cooldownLeft("s1", "cat", [ev()], withCat, 150_500)).toBe(70);
+  });
+  it("null once the cooldown has ended", () => {
+    expect(cooldownLeft("s1", "cat", [ev()], withCat, 220_000)).toBeNull();
+    expect(cooldownLeft("s1", "cat", [ev()], withCat, 230_000)).toBeNull();
+  });
+  it("an answered or dismissed event still cools (the gate does)", () => {
+    expect(cooldownLeft("s1", "cat", [ev({ ack: { by: "u", at: {} as Timestamp, kind: "seen" } })], withCat, 150_000)).toBe(70);
+    expect(cooldownLeft("s1", "cat", [ev({ status: "dismissed" })], withCat, 150_000)).toBe(70);
+  });
+  it("null for a rule that never fired here", () => {
+    expect(cooldownLeft("s1", "cat", [], withCat, 150_000)).toBeNull();
+    expect(cooldownLeft("s1", "cat", [ev({ ruleId: "r1" })], withCat, 150_000)).toBeNull();
+    expect(cooldownLeft("s1", "cat", [ev({ sourceId: "s2" })], withCat, 150_000)).toBeNull();
+  });
+  it("the newest event decides", () => {
+    const events = [ev({ id: "new", createdAt: Timestamp.fromMillis(140_000) }), ev({ id: "old" })];
+    expect(cooldownLeft("s1", "cat", events, withCat, 150_000)).toBe(110);
+  });
+  it("null with no time yet, an unknown rule, or no cooldown", () => {
+    expect(cooldownLeft("s1", "cat", [ev({ createdAt: null })], withCat, 150_000)).toBeNull();
+    expect(cooldownLeft("s1", "gone", [ev({ ruleId: "gone" })], withCat, 150_000)).toBeNull();
+    expect(cooldownLeft("s1", "zero", [ev({ ruleId: "zero" })], withCat, 100_000)).toBeNull();
   });
 });
