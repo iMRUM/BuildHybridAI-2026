@@ -1324,3 +1324,16 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** `watchHousehold(..., (h, gone) => …)`: `gone` is true only for `!exists && !fromCache`. The expired flag lives in `web/src/demo/useDemo.ts` and is cleared by `startDemo` or any sign-in (SignIn effect).
 - **Next / new work:** only the deferred minors in P82's Log (uid check in `expireDemo`, test-store reset in `afterEach`, HEAD/If-Range in the dev clip server).
 - **Owner owes:** nothing.
+
+## 2026-11-30: P102 P38 review minors (done)
+
+- **What changed:** the demo hub's "What to watch" card fixes five P38 review minors:
+  - Row 1 shows a disabled "Getting ready…" until the consent control exists.
+  - A repeat row click restarts the camera highlight.
+  - The `role="status"` line stays mounted, so "All rules fired" is announced.
+  - When done, the card collapses to "All rules fired" with "Show steps" / "Hide steps" (Impeccable's call, delegated by the owner; P38 spec updated). Keyboard focus moves to "Show steps" when the card collapses.
+  - "No clip yet" follows the clip-manifest load (`subscribeManifest`/`manifestVersion` in `web/src/demo/clips.ts`).
+- **Blockers:** none. Client-only; the hosted app picks it up with the next hosting deploy from master. The card was only checked visually on a static page (no `.env.local` in the worktree): worth a look in the hosted demo after the deploy.
+- **Facts to keep true:** `consentReady` is `snap.connected`, true exactly when `HubRouter.Consent` renders its control. The manifest listeners fire in `finally`, so failures notify too.
+- **Next / new work:** only the deferred minors in P102's Log. The most visible is that row 1 says "Getting ready…" forever in a second tab (locked hub).
+- **Owner owes:** OK to deploy hosting from master after the merge.

@@ -171,7 +171,7 @@ short label for grouping.
 | P84 | [Many long demo clips per scenario, with a shuffle button](items/P84-many-long-demo-clips-per-scenario-with.md) | done |  | tools/clipgen, tools/drive-upload, web/src/demo, hosted:quota | D |
 | P87 | [Demo camera picker (3×3 scenario grid) and autoplaying shuffle cards](items/P87-demo-camera-picker-3x3-scenario-grid-an.md) | done | P84 | web/src/demo, web/src/ui/shell, web/src/ui/hub | D |
 | P93 | [P87 review minors](items/P93-p87-review-minors.md) | todo |  | web/src/demo, web/src/ui/hub | D |
-| P102 | [P38 review minors](items/P102-p38-review-minors.md) | todo |  | web/src/demo | D |
+| P102 | [P38 review minors](items/P102-p38-review-minors.md) | done |  | web/src/demo | D |
 | P104 | [P82 review minors](items/P104-p82-review-minors.md) | todo |  | web/src/demo, web/src/auth, web/vite | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | todo |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
