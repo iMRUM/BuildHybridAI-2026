@@ -2,7 +2,7 @@
 // judge without Nano must make), then ticks one row per picked demo camera as its rule fires, then points at the
 // hybrid numbers. No overlay: the judge can explore while the alerts arrive.
 // Spec: docs/superpowers/specs/2026-11-29-p38-judge-path-checklist-design.md
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { EventDoc, Source } from "../rules/model";
 import { HYBRID_DETAILS_OPENED, OPEN_HYBRID_DETAILS } from "../ui/hub/HybridPanel";
 import { manifestVersion, subscribeManifest } from "./clips";
@@ -68,16 +68,28 @@ export function DemoChecklist({ uid, consent, consentReady = true, sources, even
   const [showSteps, setShowSteps] = useState(false);
   // "No clip yet" reads the clip manifest: redraw when it arrives, not only when the hub happens to.
   useSyncExternalStore(subscribeManifest, manifestVersion);
-  if (status !== "open") return null;
-
   const rows = checklistRows({ sources, events, nano, cloudVision, detailsOpened, fired: latch.current.ids });
   const complete = checklistComplete(rows);
+  // Collapsing removes the rows; if one of them had keyboard focus, hand it to "Show steps" instead of the page.
+  // Read during render, before the commit removes the focused row.
+  const cardRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const wasComplete = useRef(complete);
+  const refocus = useRef(false);
+  if (complete && !wasComplete.current) refocus.current = !!cardRef.current?.contains(document.activeElement);
+  useLayoutEffect(() => {
+    if (complete && refocus.current) toggleRef.current?.focus();
+    refocus.current = false;
+    wasComplete.current = complete;
+  }, [complete]);
+  if (status !== "open") return null;
+
   // Done collapses the card to its one line; a card that is no longer done shows every row again.
   if (!complete && showSteps) setShowSteps(false);
   const rowsOpen = !complete || showSteps;
 
   return (
-    <section className="card demo-checklist" aria-labelledby="demo-checklist-title">
+    <section ref={cardRef} className="card demo-checklist" aria-labelledby="demo-checklist-title">
       <header className="demo-checklist-head">
         <h2 id="demo-checklist-title">What to watch</h2>
         {complete ? (
@@ -96,7 +108,7 @@ export function DemoChecklist({ uid, consent, consentReady = true, sources, even
       </p>
       {!complete && <p className="demo-checklist-intro">Each camera's rule fires within a few minutes. Click a row to find its camera.</p>}
       {complete && (
-        <button type="button" className="link demo-checklist-toggle" aria-expanded={showSteps} aria-controls={ROWS_ID} onClick={() => setShowSteps((v) => !v)}>
+        <button ref={toggleRef} type="button" className="link demo-checklist-toggle" aria-expanded={showSteps} aria-controls={ROWS_ID} onClick={() => setShowSteps((v) => !v)}>
           {showSteps ? "Hide steps" : "Show steps"}
         </button>
       )}

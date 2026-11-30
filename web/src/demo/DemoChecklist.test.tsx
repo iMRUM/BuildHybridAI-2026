@@ -184,6 +184,28 @@ describe("DemoChecklist", () => {
     expect(row()).toHaveTextContent("Waiting…");
   });
 
+  it("P102 review: completing the card from a row keeps keyboard focus on Show steps", () => {
+    show({ nano: true, events: both() });
+    const details = within(card()).getByRole("button", { name: /See how it decided/ });
+    details.focus();
+    openDetails();
+    expect(within(card()).getByRole("button", { name: "Show steps" })).toHaveFocus();
+  });
+
+  it("P102 review: re-completing after the card reopened starts collapsed again", async () => {
+    const lab = src("demo-lab");
+    const { rerender } = render(<DemoChecklist uid="g1" consent={consent} sources={[...sources, lab]} events={both()} nano cloudVision={false} />);
+    openDetails();
+    fireEvent.click(within(card()).getByRole("button", { name: "Show steps" }));
+    // The manifest lists a clip for the lab camera: its row now waits, so the card is no longer done.
+    const listing = { scenarios: { lab: [{ file: "lab/bench-84.mp4", sec: 64, title: "Bench" }] } };
+    await act(() => loadManifest(async () => new Response(JSON.stringify(listing), { status: 200 })));
+    expect(within(card()).queryByRole("button", { name: /Show steps|Hide steps/ })).toBeNull();
+    rerender(<DemoChecklist uid="g1" consent={consent} sources={[...sources, lab]} events={[...both(), event({ sourceId: "demo-lab" })]} nano cloudVision={false} />);
+    expect(within(card()).getByRole("button", { name: "Show steps" })).toHaveAttribute("aria-expanded", "false");
+    expect(within(card()).queryByRole("button", { name: /Lab bench/ })).toBeNull();
+  });
+
   it("complete shows all fired", () => {
     show({ nano: true, events: [event({ sourceId: "demo-living" }), event({ sourceId: "demo-counter" })] });
     act(() => void window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED)));
