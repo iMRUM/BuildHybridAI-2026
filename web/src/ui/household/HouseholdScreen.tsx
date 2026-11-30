@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import QRCode from "qrcode";
 import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
-import { updateSettings } from "../../household/household";
+import { setEmailAlerts, updateSettings } from "../../household/household";
 import { HouseholdError } from "../../household/HouseholdError";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import {
@@ -32,6 +32,7 @@ export type HouseholdDeps = {
   setMemberRole?: typeof setMemberRole;
   removeMember?: typeof removeMember;
   updateSettings?: (hid: string, patch: { escalateAfterSec: number }) => Promise<void>;
+  setEmailAlerts?: (hid: string, uid: string, on: boolean) => Promise<void>;
   toDataURL?: (text: string) => Promise<string>;
   navigate?: (to: string) => void;
   origin?: string;
@@ -62,6 +63,8 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const [link, setLink] = useState<{ inviteId: string; url: string; qr: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  /** P111: the switch's value while its save is in flight; null shows the stored value. */
+  const [emailPending, setEmailPending] = useState<boolean | null>(null);
   const undoable = useDeferredAction(deps.undoMs ?? 8000);
   const hidden = undoable.pending?.id ?? null;
 
@@ -175,6 +178,16 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
     await run(() => (deps.updateSettings ?? ((h, p) => updateSettings(db, h, p)))(household.id, { escalateAfterSec: sec }));
   };
 
+  // P111: each member's own email opt-in. Shows the new value while saving; a failed save falls back.
+  const emailStored = profiles.find((p) => p.uid === uid)?.emailAlerts === true;
+  const emailOn = emailPending ?? emailStored;
+  const address = user.email ?? null;
+  const onEmail = async (on: boolean) => {
+    setEmailPending(on);
+    await run(() => (deps.setEmailAlerts ?? ((h, u, v) => setEmailAlerts(db, h, u, v)))(household.id, uid, on));
+    setEmailPending(null);
+  };
+
   const openInvites = invites.filter(
     (i) => !i.usedBy && !i.revoked && i.expiresAt !== null && i.expiresAt.toMillis() > now(),
   );
@@ -245,6 +258,26 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
             );
           })}
         </ul>
+      </section>
+
+      <section className="panel" aria-labelledby="hh-alerts">
+        <h2 id="hh-alerts">Your alerts</h2>
+        <label className="email-alerts">
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            checked={emailOn}
+            disabled={busy || !address}
+            onChange={(e) => void onEmail(e.target.checked)}
+          />
+          Email me alerts
+        </label>
+        <p className="field-hint">
+          {address
+            ? `${household.myRole === "primary" ? "Confirmed alerts" : "Backup alerts"} also go to ${address}, as well as to your phone.`
+            : "Your account has no email address, so alerts can only reach your phone."}
+        </p>
       </section>
 
       {isPrimary && (

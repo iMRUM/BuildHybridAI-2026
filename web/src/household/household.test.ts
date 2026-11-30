@@ -14,7 +14,7 @@ vi.mock("firebase/firestore", () => ({
 import { getDoc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import type { Firestore } from "firebase/firestore";
 import { DEFAULT_SETTINGS } from "../rules/model";
-import { ensureHousehold, ensureProfile, normaliseRole, resolveHousehold, saveMemberProfile, updateSettings, watchHousehold } from "./household";
+import { ensureHousehold, ensureProfile, normaliseRole, resolveHousehold, saveMemberProfile, setEmailAlerts, updateSettings, watchHousehold } from "./household";
 
 const db = {} as Firestore;
 const missing = { exists: () => false, data: () => undefined };
@@ -105,6 +105,13 @@ describe("saveMemberProfile", () => {
   it("writes the caller's profile with a server timestamp", async () => {
     await saveMemberProfile(db, "h1", "u2", { displayName: "Sam" });
     expect(setDoc).toHaveBeenCalledWith({ path: "households/h1/members/u2" }, { displayName: "Sam", updatedAt: SENTINEL });
+  });
+});
+
+describe("setEmailAlerts", () => {
+  it("updates only the opt-in and the timestamp, keeping the name", async () => {
+    await setEmailAlerts(db, "h1", "u2", true);
+    expect(updateDoc).toHaveBeenCalledWith({ path: "households/h1/members/u2" }, { emailAlerts: true, updatedAt: SENTINEL });
   });
 });
 

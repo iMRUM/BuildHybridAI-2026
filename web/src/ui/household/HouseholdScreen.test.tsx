@@ -16,7 +16,7 @@ const invite = (o: Partial<InviteDoc> = {}): InviteDoc => ({
   usedBy: null, usedAt: null, revoked: false, ...o,
 });
 
-function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?: boolean; invites?: InviteDoc[]; fail?: unknown; undoMs?: number; escalateAfterSec?: number } = {}) {
+function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?: boolean; invites?: InviteDoc[]; fail?: unknown; undoMs?: number; escalateAfterSec?: number; emailAlerts?: boolean; email?: string | null; saveFail?: boolean } = {}) {
   const uid = opts.uid ?? "o";
   const role = opts.role ?? "primary";
   vi.mocked(useHousehold).mockReturnValue({
@@ -27,7 +27,10 @@ function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?:
       settings: { unattendedWindowSec: 120, escalateAfterSec: opts.escalateAfterSec ?? 60 },
     },
   });
-  const profiles: ProfileDoc[] = [{ uid: "o", displayName: "Ada" }, { uid: "s", displayName: "" }];
+  const profiles: ProfileDoc[] = [
+    { uid: "o", displayName: "Ada", emailAlerts: !!opts.emailAlerts },
+    { uid: "s", displayName: "", emailAlerts: !!opts.emailAlerts },
+  ];
   const rejecting = opts.fail ? vi.fn(async () => { throw opts.fail; }) : undefined;
   const deps = {
     watchProfiles: vi.fn((_d, _h, cb) => { cb(profiles); return () => {}; }),
@@ -37,13 +40,15 @@ function setup(opts: { uid?: string; role?: "primary" | "secondary"; anonymous?:
     setMemberRole: rejecting ?? vi.fn(async () => ({ ok: true as const })),
     removeMember: rejecting ?? vi.fn(async () => ({ ok: true as const })),
     updateSettings: vi.fn(async () => {}),
+    setEmailAlerts: opts.saveFail ? vi.fn(async () => { throw new Error("offline"); }) : vi.fn(async () => {}),
     toDataURL: vi.fn(async () => "data:image/png;base64,AAA"),
     navigate: vi.fn(),
     origin: "https://h.test",
     now: () => NOW,
     undoMs: opts.undoMs ?? 0,
   };
-  const user = { uid, isAnonymous: !!opts.anonymous } as User;
+  const email = opts.email === undefined ? `${uid}-person@example.com` : opts.email;
+  const user = { uid, isAnonymous: !!opts.anonymous, email } as User;
   render(
     <AuthProvider value={{ user, loading: false }}>
       <MemoryRouter><HouseholdScreen deps={deps as never} /></MemoryRouter>
@@ -149,12 +154,12 @@ describe("HouseholdScreen", () => {
     const d = setup();
     expect(retryHousehold).not.toHaveBeenCalled();
     const push = d.watchProfiles.mock.calls[0][2] as (p: ProfileDoc[]) => void;
-    const base: ProfileDoc[] = [{ uid: "o", displayName: "Ada" }, { uid: "s", displayName: "" }];
-    act(() => push([...base, { uid: "n", displayName: "Neo" }]));
+    const base: ProfileDoc[] = [{ uid: "o", displayName: "Ada", emailAlerts: false }, { uid: "s", displayName: "", emailAlerts: false }];
+    act(() => push([...base, { uid: "n", displayName: "Neo", emailAlerts: false }]));
     expect(retryHousehold).toHaveBeenCalledTimes(1);
-    act(() => push([...base, { uid: "n", displayName: "Neo R." }]));
+    act(() => push([...base, { uid: "n", displayName: "Neo R.", emailAlerts: false }]));
     expect(retryHousehold).toHaveBeenCalledTimes(1);
-    act(() => push([...base, { uid: "n", displayName: "Neo" }, { uid: "m", displayName: "Mo" }]));
+    act(() => push([...base, { uid: "n", displayName: "Neo", emailAlerts: false }, { uid: "m", displayName: "Mo", emailAlerts: false }]));
     expect(retryHousehold).toHaveBeenCalledTimes(2);
   });
 
@@ -196,7 +201,7 @@ describe("HouseholdScreen", () => {
     );
     act(() => fail());
     expect(screen.getByRole("alert")).toBeTruthy();
-    act(() => ok([{ uid: "o", displayName: "Ada" }]));
+    act(() => ok([{ uid: "o", displayName: "Ada", emailAlerts: false }]));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -256,5 +261,56 @@ describe("HouseholdScreen", () => {
 
 function setProfileName(d: ReturnType<typeof setup>, uid: string, name: string) {
   const push = d.watchProfiles.mock.calls[0][2] as (p: ProfileDoc[]) => void;
-  act(() => push([{ uid: "o", displayName: "Ada" }, { uid, displayName: name }]));
+  act(() => push([{ uid: "o", displayName: "Ada", emailAlerts: false }, { uid, displayName: name, emailAlerts: false }]));
 }
+
+describe("HouseholdScreen email alerts (P111)", () => {
+  const sw = () => screen.getByRole("switch", { name: "Email me alerts" }) as HTMLInputElement;
+
+  it("is off by default and names where and what a primary gets", () => {
+    setup();
+    expect(screen.getByRole("heading", { level: 2, name: "Your alerts" })).toBeTruthy();
+    expect(sw().checked).toBe(false);
+    const panel = screen.getByRole("region", { name: "Your alerts" });
+    expect(within(panel).getByText(/o-person@example\.com/)).toBeTruthy();
+    expect(within(panel).getByText(/confirmed alerts/i)).toBeTruthy();
+  });
+
+  it("tells a backup contact it is for backup alerts", () => {
+    setup({ uid: "s", role: "secondary" });
+    const panel = screen.getByRole("region", { name: "Your alerts" });
+    expect(within(panel).getByText(/backup alerts/i)).toBeTruthy();
+  });
+
+  it("shows the stored opt-in", () => {
+    setup({ emailAlerts: true });
+    expect(sw().checked).toBe(true);
+  });
+
+  it("saves the member's own opt-in", async () => {
+    const d = setup();
+    fireEvent.click(sw());
+    expect(sw().checked).toBe(true); // shows the new value while saving
+    await waitFor(() => expect(d.setEmailAlerts).toHaveBeenCalledWith("o", "o", true));
+    const echo = d.watchProfiles.mock.calls[0][2] as (p: ProfileDoc[]) => void;
+    act(() => echo([{ uid: "o", displayName: "Ada", emailAlerts: true }, { uid: "s", displayName: "", emailAlerts: false }]));
+    expect(sw().checked).toBe(true);
+  });
+
+  it("goes back to the stored value and says so when saving fails", async () => {
+    setup({ saveFail: true });
+    fireEvent.click(sw());
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(sw().checked).toBe(false);
+  });
+
+  it("is disabled when the account has no email address", () => {
+    setup({ email: null });
+    expect(sw().disabled).toBe(true);
+  });
+
+  it("a guest sees no email switch", () => {
+    setup({ anonymous: true });
+    expect(screen.queryByRole("switch", { name: "Email me alerts" })).toBeNull();
+  });
+});

@@ -96,7 +96,8 @@ export type InviteDoc = {
   revoked: boolean;
 };
 
-export type ProfileDoc = { uid: string; displayName: string };
+/** `emailAlerts`: the member opted in to alert emails (P111); off unless stored as true. */
+export type ProfileDoc = { uid: string; displayName: string; emailAlerts: boolean };
 
 /** Live list of a household's invites (primaries only, per the rules). */
 export function watchInvites(
@@ -136,7 +137,14 @@ export function watchProfiles(
 ): Unsubscribe {
   return onSnapshot(
     collection(db, `households/${hid}/members`),
-    (snap) => cb(snap.docs.map((d) => ({ uid: d.id, displayName: (d.data().displayName as string) ?? "" }))),
+    (snap) =>
+      cb(
+        snap.docs.map((d) => ({
+          uid: d.id,
+          displayName: (d.data().displayName as string) ?? "",
+          emailAlerts: d.data().emailAlerts === true,
+        })),
+      ),
     (e) => onError?.(e),
   );
 }
