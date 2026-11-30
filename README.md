@@ -2,7 +2,7 @@
 
 **Turn any phone into a camera and tell it what to watch for.** Hearthguard is a private AI camera for any place you care about (a kitchen, a beach, a field, a classroom), built from a laptop and the phones you already own. Describe in plain English what matters there, and it watches and listens for it, then acts: it pushes an alert to your phone, plays a sound on the device that saw it, sounds a siren, speaks, and calls a backup contact if nobody answers. It runs on Gemini Nano in Chrome and asks cloud Gemini only when something is probably wrong, all through **Firebase AI Logic**.
 
-> Built for #BuildHybridAI 2026. Platform: **Web (Chrome)**. Licence: [Apache-2.0](LICENSE).
+> Built for #BuildHybridAI 2026. Platform: **Web (Chrome)**. Licence: [GPL-3.0](LICENSE).
 
 ## Why it exists
 
@@ -200,4 +200,4 @@ bash tools/check-secrets.sh --staged   # before every commit
 
 ## License
 
-[Apache License 2.0](LICENSE).
+[GNU General Public License v3.0](LICENSE).
