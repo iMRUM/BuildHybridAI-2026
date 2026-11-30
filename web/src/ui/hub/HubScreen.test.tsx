@@ -135,7 +135,11 @@ describe("HubScreen", () => {
   });
 
   describe("P100: keyboard path to answer an alarm", () => {
-    const setup = (withDigest = false, status: EventDoc["status"] = "confirmed") => {
+    const setup = (
+      withDigest = false,
+      status: EventDoc["status"] = "confirmed",
+      ack: (id: string, k: string) => Promise<void> = vi.fn(async () => {}),
+    ) => {
       const live = src("s1", "Kitchen cam", "idle");
       const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
       const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
@@ -143,7 +147,6 @@ describe("HubScreen", () => {
       const unattended = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000), status });
       const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => (cb([unattended]), () => {}));
       const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
-      const ack = vi.fn(async () => {});
       const digest = withDigest
         ? {
             assistant: { ask: vi.fn(async () => ({ text: '{"answer":"none"}', source: "device" as const, latencyMs: 1 })) },
@@ -153,7 +156,7 @@ describe("HubScreen", () => {
         : undefined;
       render(
         <HubScreen
-          deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack, digest: digest as never }}
+          deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack: ack as never, digest: digest as never }}
         />,
       );
       return { router, ack };
@@ -185,6 +188,50 @@ describe("HubScreen", () => {
       const band = within(tile).getByRole("alert");
       const hint = within(band).getByText("Press A to answer");
       expect(hint).toHaveAttribute("aria-hidden", "true");
+      router.stop();
+    });
+
+    it("P107: the hint hides while the answer saves", async () => {
+      const { router } = setup(false, "confirmed", vi.fn(() => new Promise<void>(() => {})));
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      expect(within(tile).getByText("Press A to answer")).toBeInTheDocument();
+      fireEvent.click(within(tile).getByRole("button", { name: "Seen it" }));
+      await waitFor(() => expect(within(tile).queryByText("Press A to answer")).toBeNull());
+      router.stop();
+    });
+
+    it("P107: A then Enter leaves focus on the answered card", async () => {
+      const { router, ack } = setup();
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      fireEvent.keyDown(document.body, { key: "a" });
+      expect(document.activeElement).toBe(within(tile).getByRole("button", { name: "Seen it" }));
+      fireEvent.click(document.activeElement!);
+      expect(document.activeElement).toBe(tile);
+      await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "seen"));
+      router.stop();
+    });
+
+    it("P107: False alarm from the keyboard leaves focus on the card too", async () => {
+      const { router, ack } = setup();
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      const falseAlarm = within(tile).getByRole("button", { name: "False alarm" });
+      falseAlarm.focus();
+      fireEvent.click(falseAlarm);
+      expect(document.activeElement).toBe(tile);
+      await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "false_alarm"));
+      router.stop();
+    });
+
+    it("P107: from the answered card, A reaches Seen it again after a failed save", async () => {
+      const { router } = setup(false, "confirmed", vi.fn(async () => { throw new Error("offline"); }));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      const seen = within(tile).getByRole("button", { name: "Seen it" });
+      fireEvent.keyDown(document.body, { key: "a" });
+      fireEvent.click(document.activeElement!);
+      await waitFor(() => expect(seen).not.toBeDisabled());
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "a" });
+      expect(document.activeElement).toBe(seen);
       router.stop();
     });
 
