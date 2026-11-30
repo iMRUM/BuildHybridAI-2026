@@ -170,8 +170,10 @@ short label for grouping.
 | P125 | [Demo hub offers the hub's own camera (Impeccable)](items/P125-demo-hub-offers-the-hubs-own-camera.md) | done |  | web/src/demo, web/src/sources, hosted:firebase | D |
 | P130 | [Last check against the Devpost pages](items/P130-last-check-against-the-devpost-pages.md) | deferred |  | docs/evidence | D |
 | P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | todo | P114 | video/, bench:screen-capture | D |
-| P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | todo | P114 | video/, bench:screen-capture | D |
-| P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | todo | P114 | video/, bench:screen-capture | D |
+| P131 | [Record all demo takes on the submission build](items/P131-record-all-demo-takes-on-the-submission.md) | todo | P115 | video/, bench:screen-capture | D |
+| P132 | [Edit the professional technical demo video](items/P132-edit-the-professional-technical-demo-vi.md) | todo | P131 | video/ | D |
+| P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | dropped | P114 | video/, bench:screen-capture | D |
+| P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | dropped | P114 | video/, bench:screen-capture | D |
 | P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | done |  | web/src/ui/hub | D |
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | done |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | done |  | functions/, web/src/ui/household, web/src/household, firestore.rules, hosted:firebase | D |
@@ -183,8 +185,8 @@ short label for grouping.
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
-| P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78, P114, P115, P116, P117 | video/ | D |
-| P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
+| P19 | [Demo video](items/P19-demo-video.md) | dropped | P13, P14, P15, P34, P43, P78, P114, P115, P116, P117 | video/ | D |
+| P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P132 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | done |  | web/src/demo, functions/ | D |
 | P84 | [Many long demo clips per scenario, with a shuffle button](items/P84-many-long-demo-clips-per-scenario-with.md) | done |  | tools/clipgen, tools/drive-upload, web/src/demo, hosted:quota | D |
 | P87 | [Demo camera picker (3×3 scenario grid) and autoplaying shuffle cards](items/P87-demo-camera-picker-3x3-scenario-grid-an.md) | done | P84 | web/src/demo, web/src/ui/shell, web/src/ui/hub | D |
