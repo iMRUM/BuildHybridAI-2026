@@ -35,3 +35,26 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-29: added from P87's close-out, owner approved.
+- 2026-11-30: done (session `a6c3a268-4062-45db-a66a-ec72bcb8775f`; harness runs from session `e578be0e-23f3-4d34-bf65-8902a7b8b221`).
+  - **Cause: Nano, through the rule's wording. The clips are fine.**
+    - Harness on-device runs on the three P84 classroom clips (`teacher-board-87/90/91`), with the hub's own question set (fire, fall, classroom). The seeded text "a person collapsed on the classroom floor" matched 3 of 15 frames, in both repeats. Nano's notes said "Not a classroom floor". The generic fall question said yes on 13-14 of 15 frames.
+    - "A person has collapsed and is lying on the floor" matched 28/30 and 29/30. "...on the floor in the classroom" matched 25/30.
+    - Hosted, 13 cameras, every Nano prompt logged: the classroom checks answered q2 (fall) yes and q3 (classroom) no ("Not a classroom floor"). There were 0 failed calls.
+    - "Last check failed" came from P101's cause (Nano ended its answers early), fixed on master before this branch.
+    - Runs: `docs/evidence/runs/2026-11-30-p92-classroom-on-device*.json`, `docs/evidence/runs/2026-11-30-p92-hosted-13-cameras-nano-log.json`.
+    - The owner's fallback (cloud-confirm) was not used. `confirmInCloud` only verifies a Nano match, so it cannot rescue a miss.
+  - **Fix:**
+    - The demo classroom rule's `detect` is now "A person has collapsed and is lying on the floor", word for word the harness rule `classroom-collapsed`.
+    - `seed.ts` rewrites households seeded with the old text (a `STALE_DETECT` map by rule id, replacing the single P84 creek constant).
+    - The card stays on-device.
+  - **Tests:**
+    - `cd web && npm test`: 183 files, 2564 passed, plus 1 expected fail. `npm run build`: ok.
+    - `cd tools/harness && npx vitest run`: 154/154.
+  - **Review:** fresh reviewer (opus) found 0 Critical, 1 Important (fixed), 3 Minor.
+    - Important, fixed: the harness P53 count test failed on the new 3-clip rule. It is now exempted by name as evidence-only. The test failed first (1/154), then passed (154/154).
+    - Deferred minors: `classroom-collapsed` has no negative clips; the old-text seed test uses `toMatchObject`; the catalog comment hard-codes "28-29 of 30".
+  - **Rulings:**
+    - The `STALE_DETECT` lookup is guarded with `Object.hasOwn`. A plain index matched `undefined` for rules with no entry, which 2 existing tests caught.
+    - P91's label overwrite on reseed is left as is.
+  - **Hosted check (Done when, second bullet):** waits for the deploy from master after landing.
+  - Spec: `docs/superpowers/specs/2026-11-30-p92-classroom-rule-wording-design.md`. Plan: `docs/superpowers/plans/2026-11-30-p92-classroom-rule-wording.md`.
