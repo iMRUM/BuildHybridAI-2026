@@ -1279,3 +1279,17 @@ Dated entries, newest last. Grep, do not read whole.
   - Deferred minors are in P38's Log.
 - **For P19/P20:** the judge path is Try the demo → pick cards → Start → follow "What to watch". Without Nano, the one click is "Check cameras in the cloud…" in the card. Testing instructions can say exactly that.
 - **Owner owes:** nothing.
+
+## 2026-11-30: P101 On-device check failures with many demo cameras (done)
+
+- **What changed:** Nano's on-device check now must answer every question. Its JSON constraint pins `answers` to the camera's question count (`deviceJsonSchema(n)`, one cached model per count). A reply that repeats a `q` is read by position, only when the labels agree with the positions.
+- **Cause:** Nano sometimes ended its `answers` list early (2 of 58 checks locally; 3 of 18 in P38's hosted run), so the router recorded `unanswered: qN` and "Check failed". Not timeouts, load, or image size.
+- **Facts to keep true:**
+  - Chrome enforces `minItems`/`maxItems` in `responseConstraint` (tested 2026-11-30).
+  - `@firebase/ai` 3.1.0 reads `responseConstraint` from the model, not per call. A different constraint needs a different model.
+  - `FrameRunner` args carry `questions`. Any new on-device caller should pass it.
+  - The SDK opens a new Nano session for each check.
+- **Blockers:** none. The hosted 7-camera check waits for the deploy from master.
+- **Next / new work:** Nano timeouts under load. On a loaded laptop Nano took 4-26 s per check with 7 cameras, and 1 of 62 checks hit the 30 s `DEVICE_TIMEOUT_MS` ("Check failed"). Options: a longer timeout, fewer cameras checked while slow, or a clearer label for a timeout.
+- **Owner owes:** nothing.
+
