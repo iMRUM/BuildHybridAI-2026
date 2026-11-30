@@ -1,0 +1,1723 @@
+{
+ "savedAt": "2026-11-30T16:13:37.927Z",
+ "env": "main",
+ "nowMs": 1795284000000,
+ "pricesChecked": "2026-11-21 (extras 2026-11-21)",
+ "judgeModel": "gemini-3.8-flash",
+ "results": [
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r01",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Dog gets on the sofa\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog on sofa\"\n}",
+   "latencyMs": 1776,
+   "costUsd": 0.00043129999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r02",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Dog barks\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog barking\"\n}",
+   "latencyMs": 1201,
+   "costUsd": 0.0004001,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r03",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The cat is on the kitchen counter\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Cat on counter\"\n}",
+   "latencyMs": 987,
+   "costUsd": 0.00045379999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:bark"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "sound:bark"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r04",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 828,
+   "costUsd": 0.0003657,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r05",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Someone is in the kitchen\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Person in kitchen\"\n}",
+   "latencyMs": 989,
+   "costUsd": 0.00042879999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r06",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A package is left at the front door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Package delivery\"\n}",
+   "latencyMs": 967,
+   "costUsd": 0.0004369,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r07",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"The hallway light is left on\",\"modality\":\"visual\",\"rooms\":[\"Hallway\"],\"severity\":\"info\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30,\"label\":\"Hallway light on\"}",
+   "latencyMs": 964,
+   "costUsd": 0.00030879999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r08",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A pot boiling over on the stove\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Pot boiling over\"\n}",
+   "latencyMs": 951,
+   "costUsd": 0.0004344,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "warning"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r09",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The TV is on\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"TV on\"\n}",
+   "latencyMs": 927,
+   "costUsd": 0.0004285,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r10",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"The fridge door is left open\",\"modality\":\"visual\",\"rooms\":[\"Kitchen\"],\"severity\":\"warning\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30,\"label\":\"Fridge left open\"}",
+   "latencyMs": 1126,
+   "costUsd": 0.0003066,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r11",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"someone rings at the door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Doorbell ring\"\n}",
+   "latencyMs": 998,
+   "costUsd": 0.000431,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r12",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A stranger\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Front door\"],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Stranger detected\"\n}",
+   "latencyMs": 939,
+   "costUsd": 0.0004057,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r13",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A cat on a shelf\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\",\n    \"Kitchen\",\n    \"Nursery\",\n    \"Hallway\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Cat on shelf\"\n}",
+   "latencyMs": 953,
+   "costUsd": 0.00047679999999999993,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r14",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\",\n    \"Hallway\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog location\"\n}",
+   "latencyMs": 896,
+   "costUsd": 0.0004347,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen, hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r15",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Smoke\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\",\n    \"Kitchen\",\n    \"Hallway\",\n    \"Front door\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Smoke\"\n}",
+   "latencyMs": 968,
+   "costUsd": 0.000535,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room, kitchen, hallway, front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r16",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The baby cries\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Nursery\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Baby crying\"\n}",
+   "latencyMs": 937,
+   "costUsd": 0.00042379999999999995,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "nursery"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:clap",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:chime",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r17",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"Glass breaking\",\"modality\":\"audio\",\"rooms\":[],\"severity\":\"warning\",\"actions\":[{\"type\":\"push\"}],\"cooldownSec\":30,\"label\":\"Glass breaking\"}",
+   "latencyMs": 880,
+   "costUsd": 0.0002885,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "warning"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r18",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A smoke alarm going off\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Smoke alarm\"\n}",
+   "latencyMs": 868,
+   "costUsd": 0.0004435,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r19",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The doorbell ringing\",\n  \"modality\": \"audio\",\n  \"rooms\": [\"Front door\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Doorbell ring\"\n}",
+   "latencyMs": 916,
+   "costUsd": 0.0004104,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r20",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Someone shouting for help\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Shouting for help\"\n}",
+   "latencyMs": 1002,
+   "costUsd": 0.000446,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r21",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The washing machine beeping\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Washing machine\"\n}",
+   "latencyMs": 940,
+   "costUsd": 0.0004291,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r22",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog whines\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog whining\"\n}",
+   "latencyMs": 996,
+   "costUsd": 0.0004294,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r23",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The kettle whistles\",\n  \"modality\": \"audio\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Kettle whistling\"\n}",
+   "latencyMs": 1108,
+   "costUsd": 0.0004237,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r24",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\"understood\":true,\"detect\":\"someone comes to the front door\",\"modality\":\"visual\",\"rooms\":[\"Front door\"],\"severity\":\"info\",\"actions\":[{\"type\":\"sound\",\"sound\":\"chime\"}],\"cooldownSec\":30,\"label\":\"Front door visitor\"}",
+   "latencyMs": 1005,
+   "costUsd": 0.0003191,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:sound:chime",
+     "pass": true,
+     "detail": "sound:chime"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:chime"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r25",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A cat jumps on the dining table\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"clap\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Cat on table\"\n}",
+   "latencyMs": 939,
+   "costUsd": 0.0004347,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "action:sound:clap",
+     "pass": true,
+     "detail": "sound:clap"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "sound:clap"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "sound:clap"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r26",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A stranger is at the front door\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\"\n  ],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    },\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Stranger at door\"\n}",
+   "latencyMs": 947,
+   "costUsd": 0.0004925,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "front-door"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark, push"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "sound:bark, push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r27",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog on the bed\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Bedroom\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"bark\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog on bed\"\n}",
+   "latencyMs": 922,
+   "costUsd": 0.0004495,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "bedroom"
+    },
+    {
+     "name": "action:sound:bark",
+     "pass": true,
+     "detail": "sound:bark"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r28",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The baby crying\",\n  \"modality\": \"audio\",\n  \"rooms\": [\"Nursery\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"sound\",\n      \"sound\": \"chime\"\n    },\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Baby crying\"\n}",
+   "latencyMs": 1119,
+   "costUsd": 0.00046629999999999995,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:sound:chime",
+     "pass": true,
+     "detail": "sound:chime, push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r29",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A fire\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Kitchen fire\"\n}",
+   "latencyMs": 1025,
+   "costUsd": 0.0004612,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:siren",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "action:escalate",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r30",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Grandma falls\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Hallway\"],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Grandma fall\"\n}",
+   "latencyMs": 914,
+   "costUsd": 0.0004519,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r31",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Kids leaving their shoes in the hallway\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Hallway\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Shoes in hallway\"\n}",
+   "latencyMs": 1007,
+   "costUsd": 0.0004369,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "hallway"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "info"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r32",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Water flooding the floor\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Kitchen flood\"\n}",
+   "latencyMs": 1063,
+   "costUsd": 0.0005,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    },
+    {
+     "name": "severity",
+     "pass": true,
+     "detail": "critical"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r33",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The cat is on the counter\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Kitchen\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 3600,\n  \"label\": \"Cat on counter\"\n}",
+   "latencyMs": 1011,
+   "costUsd": 0.0004381,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "cooldown",
+     "pass": true,
+     "detail": "3600"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r34",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog barks\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 600,\n  \"label\": \"Dog barking\"\n}",
+   "latencyMs": 901,
+   "costUsd": 0.0004087,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "cooldown",
+     "pass": true,
+     "detail": "600"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r35",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Anyone goes into the garage\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Garage entry\"\n}",
+   "latencyMs": 760,
+   "costUsd": 0.000406,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r36",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A bird lands on the balcony\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Balcony\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Bird on balcony\"\n}",
+   "latencyMs": 849,
+   "costUsd": 0.0004317,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "balcony"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r37",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Dog on the couch\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Living room\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog on couch\"\n}",
+   "latencyMs": 821,
+   "costUsd": 0.0004372,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r38",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"The dog gets on the sofa\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Living room\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog on sofa\"\n}",
+   "latencyMs": 815,
+   "costUsd": 0.00041879999999999993,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "living-room"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r39",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A cat on the counter\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Kitchen\"],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Cat on counter\"\n}",
+   "latencyMs": 814,
+   "costUsd": 0.000412,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "kitchen"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r40",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Front door opens at night\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Front door\",\n    \"Hallway\"\n  ],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Front door opened\"\n}",
+   "latencyMs": 989,
+   "costUsd": 0.0004457,
+   "pass": false,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": false,
+     "detail": "hallway, front-door"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r41",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"Weather forecast\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 820,
+   "costUsd": 0.00037319999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r42",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 869,
+   "costUsd": 0.00036510000000000004,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r43",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"The stock market drops\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 898,
+   "costUsd": 0.0003782,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r44",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"remind me to buy milk tomorrow\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 1120,
+   "costUsd": 0.0003857,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r45",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"email from my boss\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Email from boss\"\n}",
+   "latencyMs": 941,
+   "costUsd": 0.0004066,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r46",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 879,
+   "costUsd": 0.0003666,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r47",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 871,
+   "costUsd": 0.0003229,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r48",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"rains in Paris\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30\n}",
+   "latencyMs": 895,
+   "costUsd": 0.00037569999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r49",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"big waves crash over the beach\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Beach\"\n  ],\n  \"severity\": \"warning\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Beach waves\"\n}",
+   "latencyMs": 928,
+   "costUsd": 0.0004261,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "beach"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:siren",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:escalate",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r50",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Deer in the field\",\n  \"modality\": \"visual\",\n  \"rooms\": [\n    \"Field\"\n  ],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Deer in field\"\n}",
+   "latencyMs": 1149,
+   "costUsd": 0.0004261,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "field"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r51",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"Someone collapses\",\n  \"modality\": \"visual\",\n  \"rooms\": [\"Classroom\"],\n  \"severity\": \"critical\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    },\n    {\n      \"type\": \"siren\"\n    },\n    {\n      \"type\": \"escalate\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Person collapses\"\n}",
+   "latencyMs": 1004,
+   "costUsd": 0.00047829999999999997,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "visual"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "classroom"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push, siren, escalate"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r52",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": true,\n  \"detect\": \"A dog barks\",\n  \"modality\": \"audio\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Dog barking\"\n}",
+   "latencyMs": 927,
+   "costUsd": 0.0004005,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    },
+    {
+     "name": "modality",
+     "pass": true,
+     "detail": "audio"
+    },
+    {
+     "name": "rooms",
+     "pass": true,
+     "detail": "all"
+    },
+    {
+     "name": "action:push",
+     "pass": true,
+     "detail": "push"
+    },
+    {
+     "name": "no-action:sound:bark",
+     "pass": true,
+     "detail": "push"
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r53",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"Unknown\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Unknown rule\"\n}",
+   "latencyMs": 897,
+   "costUsd": 0.00039329999999999996,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  },
+  {
+   "target": "gemini-3.5-flash-lite",
+   "caseId": "r54",
+   "suite": "rules",
+   "judgeCostUsd": null,
+   "answer": "{\n  \"understood\": false,\n  \"detect\": \"surf forecast\",\n  \"modality\": \"visual\",\n  \"rooms\": [],\n  \"severity\": \"info\",\n  \"actions\": [\n    {\n      \"type\": \"push\"\n    }\n  ],\n  \"cooldownSec\": 30,\n  \"label\": \"Surf forecast\"\n}",
+   "latencyMs": 990,
+   "costUsd": 0.0003955,
+   "pass": true,
+   "checks": [
+    {
+     "name": "ok",
+     "pass": true
+    }
+   ]
+  }
+ ]
+}
