@@ -166,6 +166,7 @@ short label for grouping.
 | P103 | [Verdict line leads with an open warning alert, like the badge](items/P103-verdict-line-leads-with-an-open-warning.md) | done |  | web/src/ui/hub | D |
 | P105 | [Cooldown chooser in the new-rule Advanced fold (Impeccable)](items/P105-cooldown-chooser-in-the-new-rule-advanc.md) | done |  | web/src/ui/hub/rules, web/src/rules | D |
 | P114 | [Reposition for any place you care about (Impeccable)](items/P114-reposition-for-any-place-you-care-about.md) | done |  | PRODUCT.md, docs/design, web/src/ui/shell, web/src/demo, hosted:firebase | D |
+| P121 | [Rule writer understands places beyond home](items/P121-rule-writer-understands-places-beyond-h.md) | todo |  | web/src/inference/text, hosted:firebase | D |
 | P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | todo | P114 | video/, bench:screen-capture | D |
 | P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | todo | P114 | video/, bench:screen-capture | D |
 | P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | todo | P114 | video/, bench:screen-capture | D |
@@ -190,6 +191,7 @@ short label for grouping.
 | P108 | [Fix stale p53 prompt tests](items/P108-fix-stale-p53-prompt-tests.md) | done |  | tools/clipgen | D |
 | P109 | [P98 review minors](items/P109-p98-review-minors.md) | done |  | tools/clipgen, tools/mediagen, tools/voiceeval | D |
 | P112 | [P105 review minors](items/P112-p105-review-minors.md) | todo |  | web/src/ui/hub/rules, web/src/rules | D |
+| P122 | [P114 review minors](items/P122-p114-review-minors.md) | deferred |  | web/src/ui/hub, web/src/ui/node, README.md | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | done |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
