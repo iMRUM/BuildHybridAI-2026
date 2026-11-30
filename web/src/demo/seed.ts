@@ -88,8 +88,9 @@ export async function currentDemoSelection(db: Firestore, hid: string): Promise<
 async function run(db: Firestore, hid: string, picked: Set<string>): Promise<void> {
   if (await exists(db, `households/${hid}/rules/${FIRST_RUN_MARKER}`)) {
     // P14/P84 households predate the den and smoke cards' cooldowns.
-    for (const id of DEMO_BUILTINS)
+    await all(DEMO_BUILTINS, async (id) => {
       if (!(await exists(db, `households/${hid}/rules/${id}`))) await setBuiltinOverride(db, hid, id, { cooldownSec: DEMO_COOLDOWN_SEC });
+    });
   } else {
     await firstRun(db, hid);
   }
@@ -110,29 +111,37 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
       await write(rest as T);
     }
   };
+  // P93: each phase sends its writes together; the phases keep their order.
   // Rules for the picked groups first, so a camera never runs a moment without its rule.
-  for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
+  await all(Object.entries(DEMO_RULE_GROUPS), async ([group, spec]) => {
     const picked = selected.filter((s) => s.ruleGroup === group).map((s) => s.id);
-    if (!picked.length) continue;
+    if (!picked.length) return;
     const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
     const sources = ruleSources(snap.exists() ? snap.data()?.sources : undefined, picked);
     if (!snap.exists()) await labelOptional({ ...spec.input, sources }, (input) => createCustomRule(db, hid, input, spec.id));
     else if (isStale(spec.id, snap.data()?.detect)) await labelOptional({ ...spec.input, sources }, (patch) => updateCustomRule(db, hid, spec.id, patch));
     // P91: rules seeded before short labels pick theirs up here.
     else await labelOptional({ sources, label: spec.input.label }, (patch) => updateCustomRule(db, hid, spec.id, patch));
-  }
-  for (const s of selected) if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
-  for (const id of have) if (!picked.has(id)) await deleteSource(db, hid, id);
-  for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
-    if (selected.some((s) => s.ruleGroup === group)) continue;
+  });
+  await all(selected, async (s) => {
+    if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
+  });
+  await all([...have].filter((id) => !picked.has(id)), (id) => deleteSource(db, hid, id));
+  await all(Object.entries(DEMO_RULE_GROUPS), async ([group, spec]) => {
+    if (selected.some((s) => s.ruleGroup === group)) return;
     const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
-    if (!snap.exists()) continue;
+    if (!snap.exists()) return;
     // P93: a rule the guest also put their own cameras on stays, watching only theirs.
     const sources = ruleSources(snap.data()?.sources, []);
-    if (sources === "all") continue;
+    if (sources === "all") return;
     if (sources.length) await updateCustomRule(db, hid, spec.id, { sources });
     else await deleteCustomRule(db, hid, spec.id);
-  }
+  });
+}
+
+/** Runs `f` on every item at once and waits for all of them (the first failure rejects). */
+async function all<T>(items: Iterable<T>, f: (item: T) => Promise<unknown>): Promise<void> {
+  await Promise.all([...items].map(f));
 }
 
 /** Not a demo camera (current or retired): one the guest added themselves. */
@@ -152,7 +161,11 @@ function ruleSources(existing: unknown, picked: string[]): string[] | "all" {
 }
 
 async function firstRun(db: Firestore, hid: string): Promise<void> {
-  await updateSettings(db, hid, { unattendedWindowSec: DEMO_UNATTENDED_SEC });
-  await savePresence(db, hid, [{ room: FIRE_ROOM, lastPersonSeenAt: Date.now() - DEMO_EMPTY_FOR_MS, lastSourceId: null }]);
-  for (const id of DEMO_BUILTINS) await setBuiltinOverride(db, hid, id, { cooldownSec: DEMO_COOLDOWN_SEC });
+  // P93: everything at once, then the marker, so a seed cut off here runs its first-run part again (P82).
+  await Promise.all([
+    updateSettings(db, hid, { unattendedWindowSec: DEMO_UNATTENDED_SEC }),
+    savePresence(db, hid, [{ room: FIRE_ROOM, lastPersonSeenAt: Date.now() - DEMO_EMPTY_FOR_MS, lastSourceId: null }]),
+    ...DEMO_BUILTINS.filter((id) => id !== FIRST_RUN_MARKER).map((id) => setBuiltinOverride(db, hid, id, { cooldownSec: DEMO_COOLDOWN_SEC })),
+  ]);
+  await setBuiltinOverride(db, hid, FIRST_RUN_MARKER, { cooldownSec: DEMO_COOLDOWN_SEC });
 }

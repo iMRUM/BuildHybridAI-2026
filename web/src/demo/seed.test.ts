@@ -29,7 +29,7 @@ import { updateSettings } from "../household/household";
 import { createCustomRule, deleteCustomRule, setBuiltinOverride, updateCustomRule } from "../rules/rulesRepo";
 import { deleteSource, saveSource } from "../rules/sourcesRepo";
 import { savePresence } from "../rules/presenceRepo";
-import { DEFAULT_DEMO_SELECTION } from "./catalog";
+import { DEFAULT_DEMO_SELECTION, DEMO_SOURCES } from "./catalog";
 import { applyDemoSelection, currentDemoSelection, seedDemo } from "./seed";
 
 const db = {} as Firestore;
@@ -46,8 +46,12 @@ function oldSeed() {
   for (const id of EIGHT) add(`sources/${id}`);
 }
 
+/** The fakes' own implementations, put back before each test (a failed gated test must not leak its gate). */
+const fakes = [saveSource, deleteSource, createCustomRule, updateCustomRule, deleteCustomRule, setBuiltinOverride].map((f) => [f, vi.mocked(f).getMockImplementation()] as const);
+
 describe("applyDemoSelection (P87)", () => {
   beforeEach(() => {
+    for (const [f, impl] of fakes) vi.mocked(f).mockImplementation(impl as never);
     existing.clear();
     docData.clear();
     vi.clearAllMocks();
@@ -84,17 +88,80 @@ describe("applyDemoSelection (P87)", () => {
     const real = vi.mocked(saveSource).getMockImplementation()!;
     vi.mocked(saveSource).mockImplementationOnce(real).mockRejectedValueOnce(new Error("offline"));
     await expect(seedDemo(db, "g1")).rejects.toThrow("offline");
-    const first = savedIds()[0];
+    const failed = savedIds()[1];
     vi.mocked(saveSource).mockClear();
     vi.mocked(createCustomRule).mockClear();
 
     await seedDemo(db, "g1");
     for (const id of ["demo-counter", "demo-den", "demo-hallway", "demo-living"]) expect(has(`sources/${id}`)).toBe(true);
-    expect(savedIds()).not.toContain(first);
-    expect(savedIds()).toHaveLength(3);
+    // P93: the cameras are saved together, so only the one that failed is missing.
+    expect(savedIds()).toEqual([failed]);
     expect(createCustomRule).not.toHaveBeenCalled();
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(deleteSource).not.toHaveBeenCalled();
+  });
+
+  /** A promise and its resolver: a write held until the test opens it. */
+  function gate() {
+    let open!: () => void;
+    const p = new Promise<void>((r) => (open = r));
+    return { p, open };
+  }
+
+  it("P93: all picked cameras are saved at once", async () => {
+    const g = gate();
+    const real = vi.mocked(saveSource).getMockImplementation()!;
+    let settled = 0;
+    vi.mocked(saveSource).mockImplementation(async (...a) => {
+      await g.p;
+      settled++;
+      return real(...a);
+    });
+    const all = DEMO_SOURCES.map((s) => s.id);
+    const done = applyDemoSelection(db, "g1", all);
+    try {
+      await vi.waitFor(() => expect(saveSource).toHaveBeenCalledTimes(all.length));
+      expect(settled).toBe(0);
+    } finally {
+      g.open(); // never leave the household's apply hanging for the next test
+      await done;
+    }
+  });
+
+  it("P93: rules are all written before any camera is saved", async () => {
+    const order: string[] = [];
+    type AnyMock = { getMockImplementation(): ((...a: unknown[]) => unknown) | undefined; mockImplementation(f: (...a: unknown[]) => unknown): unknown };
+    const wrap = (fn: unknown, tag: string) => {
+      const m = fn as AnyMock;
+      const real = m.getMockImplementation()!;
+      m.mockImplementation((...a) => (order.push(tag), real(...a)));
+    };
+    wrap(createCustomRule, "rule");
+    wrap(updateCustomRule, "rule");
+    wrap(saveSource, "camera");
+    oldSeed();
+    await applyDemoSelection(db, "g1", DEMO_SOURCES.map((s) => s.id));
+    expect(order.lastIndexOf("rule")).toBeLessThan(order.indexOf("camera"));
+    expect(order).toContain("camera");
+  });
+
+  it("P93: the first-run marker is written after the other overrides finish", async () => {
+    const g = gate();
+    const real = vi.mocked(setBuiltinOverride).getMockImplementation()!;
+    vi.mocked(setBuiltinOverride).mockImplementation(async (...a) => {
+      if (a[2] !== "baby-crying") await g.p;
+      return real(...a);
+    });
+    const done = seedDemo(db, "g1");
+    try {
+      await vi.waitFor(() => expect(setBuiltinOverride).toHaveBeenCalledTimes(4));
+      await new Promise((r) => setTimeout(r, 5));
+      expect(vi.mocked(setBuiltinOverride).mock.calls.map((c) => c[2])).not.toContain("baby-crying");
+    } finally {
+      g.open();
+      await done;
+    }
+    expect(vi.mocked(setBuiltinOverride).mock.calls.at(-1)?.[2]).toBe("baby-crying");
   });
 
   it("writes only Source fields for each camera", async () => {
