@@ -14,8 +14,11 @@ import {
   localDay,
   VISION_INTERVAL_MS,
   VisionConsent,
+  guestCaps,
+  setGuestCaps,
   type KV,
 } from "./cap";
+import { OWN_CAMERA_ID } from "../../sources/ownCamera";
 
 function memKV(): KV {
   const m = new Map<string, string>();
@@ -117,7 +120,7 @@ describe("configurable limits (P50)", () => {
   afterEach(() => setCapLimits(DEFAULT_CAP_LIMITS));
 
   it("starts at today's limits", () => {
-    expect(capLimits()).toEqual({ dailyCalls: DAILY_CLOUD_CALLS, dailyFrames: DAILY_CLOUD_FRAMES, enabled: true });
+    expect(capLimits()).toEqual({ dailyCalls: DAILY_CLOUD_CALLS, dailyFrames: DAILY_CLOUD_FRAMES, enabled: true, guestClipFrames: 10, guestOwnFrames: 10 });
   });
 
   it("takes the daily call limit from setCapLimits", () => {
@@ -213,5 +216,90 @@ describe("CapReachedError kinds (P58)", () => {
     setCapLimits({ ...DEFAULT_CAP_LIMITS, enabled: false });
     const c = new CloudCaps(memKV());
     await expect(guardCall(c, () => DAY, async () => "x")).rejects.toMatchObject({ kind: "paused" });
+  });
+});
+
+describe("demo guest frame budgets (P125)", () => {
+  afterEach(() => {
+    setGuestCaps(false);
+    setCapLimits(DEFAULT_CAP_LIMITS);
+  });
+
+  /** n frames from one camera, 10 s apart; returns how many the cap let through. */
+  const send = (c: CloudCaps, id: string, n: number, from = DAY) => {
+    let ok = 0;
+    for (let i = 0; i < n; i++) if (c.tryVisionFrame(id, from + i * VISION_INTERVAL_MS)) ok++;
+    return ok;
+  };
+
+  it("lets 10 clip frames and 10 own-camera frames through, each budget on its own", () => {
+    setGuestCaps(true);
+    const c = new CloudCaps(memKV());
+    expect(send(c, "demo-waves", 11)).toBe(10);
+    const later = DAY + 11 * VISION_INTERVAL_MS;
+    expect(c.visionStop(later, "demo-waves")).toBe("limit");
+    expect(c.visionStop(later, OWN_CAMERA_ID)).toBeNull();
+    expect(c.visionStop(later)).toBeNull();
+    expect(send(c, OWN_CAMERA_ID, 11, later)).toBe(10);
+    expect(c.visionStop(later + 11 * VISION_INTERVAL_MS)).toBe("limit");
+  });
+
+  it("all clip cameras share the clips budget", () => {
+    setGuestCaps(true);
+    const c = new CloudCaps(memKV());
+    expect(send(c, "demo-waves", 6) + send(c, "demo-counter", 6)).toBe(10);
+  });
+
+  it("keeps guest frames out of the signed-in frame count, but counts their calls", () => {
+    setGuestCaps(true);
+    const c = new CloudCaps(memKV());
+    send(c, "demo-waves", 3);
+    expect(c.counts(DAY + 30_000)).toEqual({ frames: 0, calls: 3 });
+    expect(c.guestFrames(DAY + 30_000)).toEqual({ clips: { used: 3, limit: 10 }, own: { used: 0, limit: 10 } });
+  });
+
+  it("is not blocked by the signed-in frame count", () => {
+    const kv = memKV();
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, dailyFrames: 1 });
+    const owner = new CloudCaps(kv);
+    expect(send(owner, "A", 2)).toBe(1);
+    setGuestCaps(true);
+    expect(send(new CloudCaps(kv), "demo-waves", 2, DAY + 60_000)).toBe(2);
+  });
+
+  it("starts both budgets again on a new day", () => {
+    setGuestCaps(true);
+    const c = new CloudCaps(memKV());
+    send(c, "demo-waves", 10);
+    send(c, OWN_CAMERA_ID, 10);
+    const tomorrow = DAY + 24 * 3600_000;
+    expect(c.visionStop(tomorrow)).toBeNull();
+    expect(c.tryVisionFrame("demo-waves", tomorrow)).toBe(true);
+  });
+
+  it("uses Remote Config's guest limits", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, guestClipFrames: 2, guestOwnFrames: 1 });
+    setGuestCaps(true);
+    const c = new CloudCaps(memKV());
+    expect(send(c, "demo-waves", 5)).toBe(2);
+    expect(send(c, OWN_CAMERA_ID, 5, DAY + 60_000)).toBe(1);
+  });
+
+  it("still stops on the shared daily call cap", () => {
+    setCapLimits({ ...DEFAULT_CAP_LIMITS, dailyCalls: 2 });
+    setGuestCaps(true);
+    const c = new CloudCaps(memKV());
+    expect(send(c, "demo-waves", 5)).toBe(2);
+    expect(c.visionStop(DAY + 60_000, OWN_CAMERA_ID)).toBe("limit");
+  });
+
+  it("off again, a signed-in household uses the daily frame cap and has no guest budgets", () => {
+    setGuestCaps(true);
+    setGuestCaps(false);
+    expect(guestCaps()).toBe(false);
+    const c = new CloudCaps(memKV());
+    send(c, "demo-waves", 3);
+    expect(c.counts(DAY + 30_000).frames).toBe(3);
+    expect(c.guestFrames(DAY)).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ import type { CloudVerdict, EventInput, PresenceDoc, Rule } from "../../rules/mo
 import type { LiveSource } from "../../sources/types";
 import type { AudioTriggerEvent, FrameCandidate, Pipeline } from "../../triggers";
 import type { CloudResult, CloudVerifier, VisualInput } from "../cloud";
-import { DEFAULT_CAP_LIMITS, setCapLimits, type KV } from "./cap";
+import { DEFAULT_CAP_LIMITS, setCapLimits, setGuestCaps, type KV } from "./cap";
 import { DEVICE_TIMEOUT_MS, type FrameRunner, type NanoAvailability } from "./deviceModel";
 import type { ClipRecorder } from "./clipRecorder";
 import { createRouter, VISION_CONCURRENCY, SCENE_FRESH_MS, SCENE_TIMEOUT_MS, SCENE_WAIT_MS, type RouterRepos } from "./router";
@@ -565,6 +565,25 @@ describe("createRouter: without Nano", () => {
     await t.flush();
     expect(t.cloudVision).not.toHaveBeenCalled();
     expect(t.router.stats.snapshot().log.find((d) => d.outcome === "capped")).toMatchObject({ reason: "daily cloud cap" });
+  });
+
+  it("a demo guest's clip camera past its 10 frames is logged as the cap while their own camera still has frames (P125)", async () => {
+    setGuestCaps(true);
+    try {
+      const kv = memKV();
+      kv.set("hearthguard.guestCloudCaps", JSON.stringify({ day: new Date(200_000).toLocaleDateString("sv"), clips: 10, own: 0 }));
+      const t = setup({ avail: "unavailable", kv });
+      await t.router.start();
+      t.attach();
+      t.router.consent.give();
+      t.setNow(t.getNow() + 2 * WINDOW_MS);
+      t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+      await t.flush();
+      expect(t.cloudVision).not.toHaveBeenCalled();
+      expect(t.router.stats.snapshot().log.find((d) => d.outcome === "capped")).toMatchObject({ reason: "daily cloud cap" });
+    } finally {
+      setGuestCaps(false);
+    }
   });
 
   it("cloud vision while the cloud is paused is logged as paused (P58)", async () => {
