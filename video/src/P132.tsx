@@ -1,7 +1,7 @@
 // P132: the submission demo cut. Title, duck (cloud only vs hybrid side by side), cat, waves, end card.
 // Media lives in public/media/p132 (gitignored): seg/*.mp4 from p132/extract.sh, vo/*.wav from tts.py.
-import { Audio, Video } from "@remotion/media";
-import { AbsoluteFill, Img, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
+import { Audio } from "@remotion/media";
+import { AbsoluteFill, Img, OffthreadVideo as Video, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { C, SANS, SERIF } from "./theme";
 
 const FPS = 30;
