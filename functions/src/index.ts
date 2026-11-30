@@ -22,8 +22,8 @@ import type { GetUserFn, MailFn } from "./email.js";
 initializeApp();
 
 /** P111: the Gmail account alert emails come from, and its app password. Values live only in Secret Manager. */
-const smtpUser = defineSecret("smtp-user");
-const smtpPass = defineSecret("smtp-app-password");
+const smtpUser = defineSecret("SMTP_USER");
+const smtpPass = defineSecret("SMTP_APP_PASSWORD");
 
 let transport: { user: string; mailer: Transporter } | null = null;
 

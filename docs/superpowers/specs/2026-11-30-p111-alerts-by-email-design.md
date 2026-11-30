@@ -37,7 +37,7 @@ Alerts reach people only as FCM web push. A member with no paired phone, blocked
 
 **Message.** From the Gmail account, `Hearthguard <address>`. Subject = the push title (`<rule> — <room>`, or `Backup alert: …`). Plain text + simple HTML body: the push body text, the time, and a button/link to `https://hearthguard-2026.web.app/alerts/{hid}/{eventId}`. One email per recipient (no shared To list).
 
-**Secrets.** `defineSecret("smtp-user")`, `defineSecret("smtp-app-password")` bound to `onEventWritten` and `escalateSweep`. Owner creates the Gmail app password and sets both with `firebase functions:secrets:set`. Recorded in `docs/firebase.md` without values.
+**Secrets.** `defineSecret("SMTP_USER")`, `defineSecret("SMTP_APP_PASSWORD")` (firebase-tools stores new secret names in upper case) bound to `onEventWritten` and `escalateSweep`. Owner creates the Gmail app password and sets both with `firebase functions:secrets:set`. Recorded in `docs/firebase.md` without values.
 
 **UI (Household screen, through Impeccable).** A "Your alerts" panel for every signed-in, non-anonymous member: a switch "Also email me alerts", a hint naming where (the signed-in address, shown from the client's own `user.email`) and when (primary: confirmed alerts; backup: escalations). Saves on change, with the screen's existing error state. Guests see nothing new. Impeccable critique then polish on this control.
 
