@@ -37,6 +37,8 @@ export function ruleLabel(rule: { name: string; label?: string }): string {
   return name.length <= MAX_LABEL ? name : `${name.slice(0, MAX_LABEL - 1).trimEnd()}…`;
 }
 export const MAX_COOLDOWN_SEC = 86_400;
+/** P105: a custom rule's cooldown when the user keeps "Default for this alert type". */
+export const DEFAULT_COOLDOWN_SEC: Record<Severity, number> = { critical: 60, warning: 300, info: 1800 };
 
 export type SourceSelector = string[] | "all";
 

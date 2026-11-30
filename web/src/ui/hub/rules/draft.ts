@@ -1,4 +1,4 @@
-import { MAX_LABEL, MAX_NAME, validateCooldown, validateCustomRule, type CustomRuleInput } from "../../../rules/model";
+import { DEFAULT_COOLDOWN_SEC, MAX_LABEL, MAX_NAME, validateCooldown, validateCustomRule, type CustomRuleInput } from "../../../rules/model";
 
 export type DraftField = "name" | "detect" | "sources" | "actions" | "cooldownSec";
 
@@ -10,7 +10,7 @@ export function newDraft(): CustomRuleInput {
     sources: "all",
     severity: "info",
     actions: [],
-    cooldownSec: 30,
+    cooldownSec: DEFAULT_COOLDOWN_SEC.info,
     confirmInCloud: false,
     enabled: true,
   };
