@@ -137,19 +137,29 @@ export function parseDeviceReply(
     return { ok: false, message: "peopleVisible missing" };
   if (!Array.isArray(raw.answers)) return { ok: false, message: "answers is not a list" };
   const valid = new Set(questions.map((x) => x.q));
-  const answers = new Map<number, DeviceAnswer>();
-  const ruleBoxes: Box[] = [];
-  for (const a of raw.answers) {
-    if (!isObj(a) || typeof a.q !== "number" || typeof a.match !== "boolean" || typeof a.confidence !== "number")
-      continue;
-    if (!valid.has(a.q) || answers.has(a.q)) continue;
-    const confidence = Number.isFinite(a.confidence) ? Math.min(1, Math.max(0, a.confidence)) : 0;
-    const note = typeof a.note === "string" ? a.note.slice(0, MAX_NOTE) : "";
-    const answer = { q: a.q, match: a.match, confidence, note };
-    answers.set(a.q, answer);
-    // Only an answer the router counts as a match draws a rule box (P72 review).
-    if (opts.boxes && isDeviceMatch(answer)) ruleBoxes.push(...parseBoxes(a.boxes, "rule", questions.find((x) => x.q === a.q)?.ruleIds[0]));
-  }
+  type Item = Record<string, unknown> & { q: number; match: boolean; confidence: number };
+  const wellFormed = (raw.answers as unknown[]).filter(
+    (a): a is Item => isObj(a) && typeof a.q === "number" && typeof a.match === "boolean" && typeof a.confidence === "number",
+  );
+  const read = (pairs: [number, Item][]) => {
+    const answers = new Map<number, DeviceAnswer>();
+    const ruleBoxes: Box[] = [];
+    for (const [q, a] of pairs) {
+      if (!valid.has(q) || answers.has(q)) continue;
+      const confidence = Number.isFinite(a.confidence) ? Math.min(1, Math.max(0, a.confidence)) : 0;
+      const note = typeof a.note === "string" ? a.note.slice(0, MAX_NOTE) : "";
+      const answer = { q, match: a.match, confidence, note };
+      answers.set(q, answer);
+      // Only an answer the router counts as a match draws a rule box (P72 review).
+      if (opts.boxes && isDeviceMatch(answer)) ruleBoxes.push(...parseBoxes(a.boxes, "rule", questions.find((x) => x.q === q)?.ruleIds[0]));
+    }
+    return { answers, ruleBoxes };
+  };
+  let { answers, ruleBoxes } = read(wellFormed.map((a) => [a.q, a]));
+  // P101: one answer per question but a repeated q (Nano wrote q1 twice, no q3): the prompt
+  // numbers questions in order, so read the answers by position instead.
+  if (wellFormed.length === questions.length && answers.size < questions.length)
+    ({ answers, ruleBoxes } = read(wellFormed.map((a, i) => [questions[i].q, a])));
   const unanswered = questions.map((x) => x.q).filter((q) => !answers.has(q));
   const value: ParsedDevice = { personPresent: people > 0, answers };
   if (opts.boxes) value.boxes = capBoxes([...ruleBoxes, ...parseBoxes(raw.people, "person")]);

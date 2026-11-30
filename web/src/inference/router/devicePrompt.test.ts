@@ -229,3 +229,36 @@ describe("boxes off matches the pre-P72 text (P75)", () => {
     expect(JSON.stringify(DEVICE_JSON_SCHEMA)).toBe(pre.deviceJsonSchema);
   });
 });
+
+describe("parseDeviceReply position fallback (P101)", () => {
+  const qs3 = buildQuestions([...visual, byId("stove-left-on")]);
+  const a = (q: number, match: boolean, confidence = match ? 0.9 : 0.05) => ({ q, match, confidence, note: "" });
+
+  it("reads a repeated q by position", () => {
+    const r = parseDeviceReply(reply({ answers: [a(1, false), a(2, false), a(1, true)], peopleVisible: 0 }), qs3);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.unanswered).toEqual([]);
+    expect(r.value.answers.get(3)).toMatchObject({ q: 3, match: true });
+    expect(r.value.answers.get(1)?.match).toBe(false);
+  });
+
+  it("keeps q order when every q is present", () => {
+    const r = parseDeviceReply(reply({ answers: [a(2, true), a(1, false), a(3, true, 0.7)], peopleVisible: 0 }), qs3);
+    expect(r.ok && r.unanswered).toEqual([]);
+    if (!r.ok) return;
+    expect(r.value.answers.get(1)?.match).toBe(false);
+    expect(r.value.answers.get(2)?.match).toBe(true);
+    expect(r.value.answers.get(3)?.confidence).toBe(0.7);
+  });
+
+  it("does not position-map a malformed item", () => {
+    const r = parseDeviceReply(reply({ answers: [a(1, false), a(1, false), { q: 2, confidence: 0.5, note: "" }], peopleVisible: 0 }), qs3);
+    expect(r.ok && r.unanswered).toEqual([2, 3]);
+  });
+
+  it("leaves a short reply short", () => {
+    const r = parseDeviceReply(reply({ answers: [a(1, false)], peopleVisible: 0 }), qs3);
+    expect(r.ok && r.unanswered).toEqual([2, 3]);
+  });
+});
