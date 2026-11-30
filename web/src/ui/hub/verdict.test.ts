@@ -438,6 +438,15 @@ describe("cooldownLeft (P106)", () => {
     const events = [ev({ id: "new", createdAt: Timestamp.fromMillis(140_000) }), ev({ id: "old" })];
     expect(cooldownLeft("s1", "cat", events, withCat, 150_000)).toBe(110);
   });
+  it("rounds up to the hub's 5 s tick, so the last seconds never sit at 1 s (critique P2)", () => {
+    expect(cooldownLeft("s1", "cat", [ev()], withCat, 151_000)).toBe(70); // 69 s left
+    expect(cooldownLeft("s1", "cat", [ev()], withCat, 217_000)).toBe(5); // 3 s left
+  });
+  it("never more than the rule's cooldown: a server clock ahead of this laptop cannot count up (critique P1)", () => {
+    expect(cooldownLeft("s1", "cat", [ev({ createdAt: Timestamp.fromMillis(103_000) })], withCat, 100_000)).toBe(120);
+    const odd = new Map([["odd", rule({ id: "odd", cooldownSec: 7 })]]);
+    expect(cooldownLeft("s1", "odd", [ev({ ruleId: "odd" })], odd, 100_000)).toBe(7);
+  });
   it("null with no time yet, an unknown rule, or no cooldown", () => {
     expect(cooldownLeft("s1", "cat", [ev({ createdAt: null })], withCat, 150_000)).toBeNull();
     expect(cooldownLeft("s1", "gone", [ev({ ruleId: "gone" })], withCat, 150_000)).toBeNull();

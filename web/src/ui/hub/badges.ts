@@ -48,10 +48,11 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
   const source = view.source;
   const applicable = rulesForSource(source, rules);
   const byId = new Map(rules.map((r) => [r.id, r] as const));
-  const chips = (stateOf: (id: string) => ChipState): Chip[] => {
+  const chips = (stateOf: (id: string) => ChipState, watching = true): Chip[] => {
     const all = applicable.map((r): Chip => {
       // P106: the rule can't fire again until its cooldown ends, even after an answer (the router's gate).
-      const left = cooldownLeft(source.id, r.id, events, byId, now);
+      // A card that is not watching shows none: nothing will check then anyway (critique).
+      const left = watching ? cooldownLeft(source.id, r.id, events, byId, now) : null;
       const given = stateOf(r.id);
       const state = left !== null && (given === "idle" || given === "grayed") ? "cooling" : given;
       return { ruleId: r.id, label: ruleLabel(r), name: r.name, severity: r.severity, state, cooldownLeft: left };
@@ -65,7 +66,7 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
     const hit = new Set(ids);
     return { badge: { kind: "alert", severity, label }, chips: chips((id) => (hit.has(id) ? "matched" : "grayed")) };
   };
-  const off = (reason: OffReason): CardBadges => ({ badge: { kind: "off", reason }, chips: idle() });
+  const off = (reason: OffReason): CardBadges => ({ badge: { kind: "off", reason }, chips: chips(() => "idle", false) });
 
   // An alert still waiting on, or for, an answer comes first: the band and the answers say so too.
   // A match also stands until its rule's cooldown ends, even past a later "no" (seen live: the cat,

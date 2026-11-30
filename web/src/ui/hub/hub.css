@@ -287,7 +287,9 @@
 /* Grayed by colour, never opacity: muted text keeps its contrast. */
 .chip-grayed { border-color: var(--soft); }
 .chip-grayed .chip-label { color: var(--muted); font-weight: 400; }
-/* P106: a rule cooling down after it fired; the countdown takes the caption's place. */
+/* P106: a rule cooling down after it fired; the countdown takes the caption's place. Dotted, not
+   dashed (checking) or solid (idle): quiet, but not mistaken for a rule that can alert now. */
+.chip-cooling { border-style: dotted; border-color: var(--muted); }
 .chip-countdown { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rule-more { display: inline-flex; align-items: center; }
 .rule-more button.link { min-height: 28px; font-size: var(--t-sm); white-space: nowrap; }

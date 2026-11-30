@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { BadgeState, CardBadges, Chip } from "./badges";
 import { SevMark } from "./SourceTile";
-import { durationWords, shortDuration } from "../../rules/duration";
+import { clockDuration, durationWords } from "../../rules/duration";
 
 type Props = {
   badges: CardBadges;
@@ -38,25 +38,20 @@ function StatusText({ badge }: { badge: BadgeState }) {
   }
 }
 
-/** P106: spoken once in the label, on the hub's 5 s tick, never as a live region. */
-const againIn = (sec: number) => `, can alert again in ${durationWords(Math.ceil(sec / 5) * 5)}`;
-
 function ChipItem({ chip }: { chip: Chip }) {
-  const state = chip.state === "idle" ? "" : `, ${chip.state}`;
   const left = chip.cooldownLeft;
+  // P106: one phrase for eyes and ears, read from the label (no live region, so no per-tick chatter).
+  // It names what the chip means instead of the state ("matched", "cooling").
+  const state = left !== null ? `, can re-alert in ${durationWords(left)}` : chip.state === "idle" ? "" : `, ${chip.state}`;
   return (
-    <li
-      className={`rule-chip chip-${chip.state} chip-sev-${chip.severity}`}
-      title={chip.name}
-      aria-label={`Rule: ${chip.label}${state}${left !== null ? againIn(left) : ""}`}
-    >
+    <li className={`rule-chip chip-${chip.state} chip-sev-${chip.severity}`} title={chip.name} aria-label={`Rule: ${chip.label}${state}`}>
       <span className="chip-label">
         {chip.state === "matched" && chip.severity !== "info" && <SevMark severity={chip.severity} />}
         {chip.label}
       </span>
       {left !== null ? (
         <span className="chip-caption chip-countdown" aria-hidden="true">
-          again in {shortDuration(left)}
+          can re-alert in {clockDuration(left)}
         </span>
       ) : (
         <span className="chip-caption" aria-hidden="true">
@@ -73,7 +68,8 @@ export function RuleBadges({ badges, critical, maxVisible }: Props) {
   // Measured limit: Infinity renders every chip so the next layout pass can count two rows of them.
   const [measured, setMeasured] = useState(Infinity);
   const list = useRef<HTMLUListElement>(null);
-  const key = chips.map((c) => `${c.ruleId}:${c.state}`).join("|");
+  // P106: a countdown widens its chip (and "9:55" → "10:00" would not), so its digit count re-measures the row.
+  const key = chips.map((c) => `${c.ruleId}:${c.state}:${c.cooldownLeft === null ? "" : clockDuration(c.cooldownLeft).length}`).join("|");
 
   useLayoutEffect(() => {
     if (maxVisible !== undefined || expanded) return;

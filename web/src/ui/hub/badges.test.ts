@@ -347,6 +347,14 @@ describe("cooldown countdown on the chips (P106)", () => {
     expect(chip(r, "cat")).toMatchObject({ state: "idle", cooldownLeft: null });
   });
 
+  it("a card that is not watching shows no countdown: nothing will check then anyway (critique P2)", () => {
+    const events = [ev({ severity: "info", createdAt: at, ack: seen })];
+    for (const r of [run({ events, now: 120_000, h: hub({ videoPaused: true }) }), run({ events, now: 120_000, v: view(camSrc, { status: "ended" }) })]) {
+      expect(r.badge).toMatchObject({ kind: "off" });
+      expect(chip(r, "cat")).toMatchObject({ state: "idle", cooldownLeft: null });
+    }
+  });
+
   it("never fired: no chip has a countdown", () => {
     expect(run({}).chips.every((c) => c.cooldownLeft === null)).toBe(true);
   });

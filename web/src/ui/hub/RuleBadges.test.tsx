@@ -102,16 +102,18 @@ describe("RuleBadges", () => {
 describe("RuleBadges: cooldown countdown (P106)", () => {
   const card = (chips: Chip[]): CardBadges => ({ badge: { kind: "ready" }, chips });
 
-  it("a matched chip shows when it can alert again, in its label too", () => {
+  it("a matched chip says when it can re-alert, and the label says the same (critique P1, P3)", () => {
     render(<RuleBadges badges={card([chip("cat", "Cat on counter", "matched", { cooldownLeft: 100 })])} critical={false} />);
-    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, matched, can alert again in 1 minute 40 seconds" });
-    expect(cat).toHaveTextContent("again in 1 min 40 s");
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, can re-alert in 1 minute 40 seconds" });
+    expect(cat).toHaveTextContent("can re-alert in 1:40");
+    expect(cat).toHaveClass("chip-matched");
   });
 
-  it("a cooling chip counts down; its label rounds to the 5 s tick", () => {
-    render(<RuleBadges badges={card([chip("cat", "Cat on counter", "cooling", { cooldownLeft: 67 })])} critical={false} />);
-    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, cooling, can alert again in 1 minute 10 seconds" });
-    expect(cat).toHaveTextContent("again in 1 min 7 s");
+  it("a cooling chip counts down in the same words", () => {
+    render(<RuleBadges badges={card([chip("cat", "Cat on counter", "cooling", { cooldownLeft: 70 })])} critical={false} />);
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, can re-alert in 1 minute 10 seconds" });
+    expect(cat).toHaveTextContent("can re-alert in 1:10");
+    expect(cat).toHaveClass("chip-cooling");
   });
 
   it("an idle chip keeps its plain caption", () => {
