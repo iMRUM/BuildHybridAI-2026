@@ -158,6 +158,20 @@ describe("CustomEditor", () => {
       expect(customUnit()).toHaveValue("hours");
     });
 
+    it("the cooldown error is in a live region before it appears (P112)", () => {
+      setup(null);
+      const live = document.getElementById("rule-cooldown-error");
+      expect(live).not.toBeNull();
+      expect(live).toHaveAttribute("aria-live", "polite");
+      expect(live).toHaveTextContent("");
+      fireEvent.click(customRadio());
+      fireEvent.change(customAmount(), { target: { value: "-1" } });
+      expect(document.getElementById("rule-cooldown-error")).toBe(live);
+      expect(live).toHaveTextContent("Enter a number of minutes, 0 or more.");
+      fireEvent.click(screen.getByRole("radio", { name: "Default for Info: 30 minutes" }));
+      expect(live).toHaveTextContent("");
+    });
+
     it("scientific or hex amounts ask for a number, not whole seconds (P112)", () => {
       setup(null);
       fireEvent.click(customRadio());

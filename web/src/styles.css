@@ -183,6 +183,8 @@ textarea { resize: vertical; min-height: 4.5rem; width: 100%; }
 .field > label, .field > legend, .field-label { font-weight: 600; font-size: var(--t-sm); padding: 0; }
 .field-hint { color: var(--muted); font-size: var(--t-sm); margin: 0; }
 .field-error { color: var(--error); font-size: var(--t-sm); margin: 0; }
+/* P112: an empty live region stays in the accessibility tree but out of the flex gap. */
+.field-error:empty { position: absolute; }
 .field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--error); }
 
 /* Switch: <input type="checkbox" role="switch" class="switch">

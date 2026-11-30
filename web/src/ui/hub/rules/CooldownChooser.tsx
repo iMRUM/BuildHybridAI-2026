@@ -113,11 +113,10 @@ export function CooldownChooser({
           ))}
         </select>
       </div>
-      {showError && (
-        <p id="rule-cooldown-error" className="field-error">
-          {error}
-        </p>
-      )}
+      {/* P112: always mounted, so a screen reader hears the error as it appears while typing. */}
+      <p id="rule-cooldown-error" className="field-error" aria-live="polite">
+        {showError ? error : null}
+      </p>
     </fieldset>
   );
 }
