@@ -1543,3 +1543,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next / new work:** P131 decides whether to reuse this take (local build) or re-record on hosted. Possible app nit: the rule draft card says "On this laptop" when cameras are checked in the cloud.
 - **Owner owes:** a Sunday 21:52 "Person fallen" alarm is still open in the real household (could not be acknowledged from P19's hub profile).
 
+
+## 2026-11-30 — P130 Devpost last check
+- Checklist: `docs/evidence/devpost-last-check.md`. Blocker was the private repo; owner OK'd making it public as-is. README licence now GPL-3.0 to match LICENSE.
+- Owner still owes: Devpost form fields, public YouTube link (≤3 min, English), Submit before 14:00 PT.

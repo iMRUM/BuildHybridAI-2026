@@ -168,7 +168,7 @@ short label for grouping.
 | P114 | [Reposition for any place you care about (Impeccable)](items/P114-reposition-for-any-place-you-care-about.md) | done |  | PRODUCT.md, docs/design, web/src/ui/shell, web/src/demo, hosted:firebase | D |
 | P121 | [Rule writer understands places beyond home](items/P121-rule-writer-understands-places-beyond-h.md) | done |  | web/src/inference/text, hosted:firebase | D |
 | P125 | [Demo hub offers the hub's own camera (Impeccable)](items/P125-demo-hub-offers-the-hubs-own-camera.md) | done |  | web/src/demo, web/src/sources, hosted:firebase | D |
-| P130 | [Last check against the Devpost pages](items/P130-last-check-against-the-devpost-pages.md) | deferred |  | docs/evidence | D |
+| P130 | [Last check against the Devpost pages](items/P130-last-check-against-the-devpost-pages.md) | done |  | docs/evidence | D |
 | P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | done | P114 | video/, bench:screen-capture | D |
 | P131 | [Record all demo takes on the submission build](items/P131-record-all-demo-takes-on-the-submission.md) | todo | P115 | video/, bench:screen-capture | D |
 | P132 | [Edit the professional technical demo video](items/P132-edit-the-professional-technical-demo-vi.md) | todo | P131 | video/ | D |
