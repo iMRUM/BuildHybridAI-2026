@@ -867,5 +867,18 @@
   "expect": {
    "ok": false
   }
+ },
+ {
+  "id": "r55",
+  "tag": "p121-no-sources",
+  "sentence": "tell me if the cat jumps on the table",
+  "home": "empty",
+  "expect": {
+   "ok": true,
+   "modality": "visual",
+   "actionsInclude": [
+    "push"
+   ]
+  }
  }
 ]

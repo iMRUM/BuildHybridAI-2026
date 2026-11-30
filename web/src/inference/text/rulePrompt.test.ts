@@ -28,6 +28,13 @@ describe("ruleWriterPrompt", () => {
     expect(ruleWriterPrompt("x", [])).toContain("(no places set up yet)");
   });
 
+  // P121 review: "at one of these places" with an empty list could reject every sentence on a new hub.
+  it("does not tie understood to the place list, so a hub with no sources still gets drafts", () => {
+    const p = ruleWriterPrompt("x", []);
+    expect(p).toContain("could hear at a watched place, indoors or outdoors");
+    expect(p).not.toContain("one of these places");
+  });
+
   it("caps a long sentence", () => {
     const p = ruleWriterPrompt("a".repeat(400), []);
     expect(p).toContain(`<sentence>${"a".repeat(MAX_SENTENCE_CHARS)}</sentence>`);

@@ -15,7 +15,7 @@ export function ruleWriterPrompt(sentence: string, rooms: string[]): string {
     `Places watched here (rooms or areas):\n${roomList}`,
     [
       "Fill these fields:",
-      "- understood: true if the sentence describes something a camera could see or a microphone could hear at one of these places, indoors or outdoors; false for anything else: random letters, questions, greetings and chit-chat, reminders ('remind me to…'), and things no camera or microphone there can sense (the weather forecast, the stock market, emails, the news).",
+      "- understood: true if the sentence describes something a camera could see or a microphone could hear at a watched place, indoors or outdoors; false for anything else: random letters, questions, greetings and chit-chat, reminders ('remind me to…'), and things no camera or microphone there can sense (the weather forecast, the stock market, emails, the news).",
       '- detect: what to watch or listen for, as a short phrase, e.g. "A cat on the table" or "A smoke alarm beeping". Leave out "tell me if" and similar.',
       '- label: 2 or 3 words naming what is watched for, e.g. "Cat on counter" or "Smoke alarm".',
       '- modality: "visual" for something a camera would see, "audio" for something a microphone would hear (barking, crying, alarms, glass breaking).',
