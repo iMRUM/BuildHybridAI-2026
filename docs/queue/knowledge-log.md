@@ -1353,3 +1353,14 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** `tools/clipgen/test_p53_prompts.py` has 2 failures from before P98 (P92 renamed the classroom rule; p53 counts 0 `classroom-collapsed` prompts). Deferred minors are in P98's Log. `web/src/inference/cost/prices.ts` still keeps the 3.1 TTS row (P95's deferred minor).
 - **Owner owes:** nothing (optional: listen to the two files in `assets/generated/P98/`).
+
+## 2026-11-30: P104 P82 review minors (done)
+
+- **What changed:**
+  - `expireDemo(sweptUid)` acts only for the swept guest: it never signs out or shows the notice to someone else (e.g. the new guest of "Restart the demo").
+  - The P82 SignIn tests reset the demo store in `afterEach`.
+  - The dev clip server streams only the requested range, answers HEAD, honours `If-Range` (weak `ETag` + `Last-Modified`), and closes the file when the browser drops a request.
+- **Blockers:** none. Points 1 and 2 are client code and tests; point 3 is dev-only. The hosted app picks up point 1 with the next hosting deploy from master.
+- **Facts to keep true:** `expireDemo`'s caller must pass the uid of the user whose household vanished. The dev clip middleware must use `stream.pipeline`, not `.pipe`, so aborted video requests don't leak file handles.
+- **Next / new work:** only the deferred minors in P104's Log (all dev-only or cosmetic).
+- **Owner owes:** OK to deploy hosting from master after the merge.

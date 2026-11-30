@@ -1,8 +1,9 @@
 /// <reference types="node" />
 // P14: serves the bundled demo clips (assets/demo/) at /demo/ in dev and emits them into
 // dist/demo/ at build, so the hosted app plays them without keeping a second copy in git.
-import { readFileSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { pipeline } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { DEMO_CLIPS } from "../src/demo/catalog.ts";
@@ -45,20 +46,36 @@ export function demoClips(dir = resolve(here, "../../assets/demo"), p53Dir = res
         const path = (req.url ?? "").split("?")[0];
         const name = path.startsWith("/demo/") ? decodeURIComponent(path.slice("/demo/".length)) : "";
         if (!DEMO_CLIPS.includes(name)) return next();
-        const body = readFileSync(fileOf(name, dir, p53Dir));
-        const common = { "Content-Type": typeOf(name), "Accept-Ranges": "bytes", "Cache-Control": "no-cache" };
-        const range = parseRange(req.headers.range, body.byteLength);
+        // P104: stat, then stream only the bytes asked for; HEAD gets the headers alone.
+        const file = fileOf(name, dir, p53Dir);
+        const { size, mtime, mtimeMs } = statSync(file);
+        const etag = `W/"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
+        const lastModified = mtime.toUTCString();
+        const common = {
+          "Content-Type": typeOf(name),
+          "Accept-Ranges": "bytes",
+          "Cache-Control": "no-cache",
+          ETag: etag,
+          "Last-Modified": lastModified,
+        };
+        // If-Range naming another version of the file: answer with the whole file, not a range.
+        const ifRange = req.headers["if-range"];
+        const rangeHeader = ifRange === undefined || ifRange === etag || ifRange === lastModified ? req.headers.range : undefined;
+        const range = parseRange(rangeHeader, size);
         if (range === "unsatisfiable") {
-          res.writeHead(416, { ...common, "Content-Range": `bytes */${body.byteLength}` });
+          res.writeHead(416, { ...common, "Content-Range": `bytes */${size}` });
           return res.end();
         }
-        const part = range ? body.subarray(range.start, range.end + 1) : body;
+        const start = range ? range.start : 0;
+        const end = range ? range.end : size - 1;
         res.writeHead(range ? 206 : 200, {
           ...common,
-          "Content-Length": part.byteLength,
-          ...(range && { "Content-Range": `bytes ${range.start}-${range.end}/${body.byteLength}` }),
+          "Content-Length": end - start + 1,
+          ...(range && { "Content-Range": `bytes ${start}-${end}/${size}` }),
         });
-        res.end(part);
+        if (req.method === "HEAD" || size === 0) return res.end();
+        // pipeline, not pipe: a dropped request (browsers abort video requests all the time) closes the file.
+        pipeline(createReadStream(file, { start, end }), res, (e) => e && res.destroy());
       });
     },
     generateBundle() {

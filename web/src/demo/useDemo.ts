@@ -63,15 +63,23 @@ export function clearDemoExpired(): void {
   notify();
 }
 
+export type ExpireDeps = { currentUid(): string | null | undefined; signOut(): Promise<void> };
+const defaultExpireDeps: ExpireDeps = { currentUid: () => auth.currentUser?.uid, signOut: () => fbSignOut(auth) };
+
 /**
- * P82: the guest's household was swept (guest households last 24 h). Remember why, then sign the
- * guest out (their Auth user is already gone), so SignIn says the demo expired next to "Try the demo".
+ * P82: the guest `sweptUid`'s household was swept (guest households last 24 h). Remember why, then
+ * sign that guest out (their Auth user is already gone), so SignIn says the demo expired next to
+ * "Try the demo". P104: only for that guest. With nobody signed in (a restart signed them out) the
+ * notice still shows; with someone else signed in (the restart's new guest, an owner) it does nothing.
  */
-export async function expireDemo(signOut: () => Promise<void> = () => fbSignOut(auth)): Promise<void> {
+export async function expireDemo(sweptUid: string, deps: ExpireDeps = defaultExpireDeps): Promise<void> {
+  const current = deps.currentUid();
+  if (current && current !== sweptUid) return;
   expired = true;
   notify();
+  if (current !== sweptUid) return;
   try {
-    await signOut();
+    await deps.signOut();
   } catch (e) {
     console.warn("expireDemo: sign-out failed", e);
   }

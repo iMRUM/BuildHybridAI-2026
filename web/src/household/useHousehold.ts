@@ -65,7 +65,7 @@ export function useHousehold(user: User | null): HouseholdState {
           if (h) setEntry({ uid, attempt: tries, state: { status: "ready", household: h } });
           // P82: a guest's own household is only deleted by the nightly sweep; recreating it would leave an
           // empty hub. Say the demo expired instead. A denied listener (e.g. App Check) just resolves again.
-          else if (gone && isAnonymous && household.id === uid) void expireDemo();
+          else if (gone && isAnonymous && household.id === uid) void expireDemo(uid);
           else retryHousehold();
         });
         ensureProfile(db, household.id, { uid, displayName, isAnonymous }).catch((e: unknown) =>
