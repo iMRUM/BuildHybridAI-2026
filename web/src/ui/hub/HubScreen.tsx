@@ -505,7 +505,7 @@ function HubBody({
                   })
                 }
                 alarm={(() => {
-                  const e = alarmFor(v.source.id, evs);
+                  const e = alarmFor(v.source.id, evs, now);
                   if (!e) return null;
                   return {
                     at: e.createdAt ? e.createdAt.toMillis() : null,

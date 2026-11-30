@@ -20,6 +20,27 @@ export function isOpenAlert(e: EventDoc): boolean {
   return e.ack === null && e.status !== "dismissed" && (e.severity === "warning" || e.severity === "critical");
 }
 
+/** P110: an open warning leads the card, and colours its tile, only this long; a critical alarm never drops until answered. */
+export const ALERT_WINDOW_MS = 10 * 60_000;
+
+/**
+ * P110 (final review): a cloud check normally answers in seconds. A pending event older than this was
+ * orphaned (the hub tab closed mid-check, so the router never confirmed or failed open), and the hub
+ * fails open the same way: it becomes an alarm someone can answer, never a "Checking" stuck for good.
+ */
+export const CHECK_STALE_MS = 2 * 60_000;
+
+/** With `now`, a pending event past CHECK_STALE_MS; an event with no server time yet is never stale. */
+const staleCheck = (e: EventDoc, now?: number): boolean => now !== undefined && e.createdAt != null && now - e.createdAt.toMillis() > CHECK_STALE_MS;
+
+/**
+ * P110: an alarm someone can answer: critical, open, and past the cloud's check (or, with `now`, a
+ * check stuck past CHECK_STALE_MS). A pending one has alerted nobody yet (no push, siren or escalation
+ * until it is confirmed), so it is only "Checking".
+ */
+export const isAlarm = (e: EventDoc, now?: number): boolean =>
+  e.severity === "critical" && isOpenAlert(e) && (e.status !== "pending" || staleCheck(e, now));
+
 const NONE: TileVerdict = { text: "No checks yet", tone: "muted", badge: null, at: null, lastCheckFailed: false };
 
 const severityTone = (s: Severity | undefined): TileVerdict["tone"] => (s === "critical" ? "critical" : s === "info" ? "ok" : "warning");
@@ -172,13 +193,14 @@ export const PATH_BADGE: Record<PathKind, TileBadge> = {
   "cloud-vision": "cloud vision",
 };
 
-function fromEvent(e: EventDoc, rules: Map<string, Rule>): TileVerdict {
+function fromEvent(e: EventDoc, rules: Map<string, Rule>, now?: number): TileVerdict {
   const path = decisionPath(e, rules.get(e.ruleId));
   const at = e.createdAt ? e.createdAt.toMillis() : null;
   const base = { badge: PATH_BADGE[path.kind], at, lastCheckFailed: false };
   if (path.kind === "dismissed") return { ...base, text: "Cloud said no — false alarm avoided", tone: "muted" };
   // P103: any pending event is still being checked, a cloud-vision or audio one too (the badge says "Checking").
-  if (e.status === "pending") return { ...base, text: "Checking in the cloud…", tone: severityTone(e.severity) };
+  // P110: a pending critical is amber like the band and tile: nobody has been alerted yet.
+  if (e.status === "pending" && !isAlarm(e, now)) return { ...base, text: "Checking in the cloud…", tone: e.severity === "critical" ? "warning" : severityTone(e.severity) };
   return { ...base, text: `⚠ ${e.ruleName}`, tone: severityTone(e.severity) };
 }
 
@@ -253,18 +275,22 @@ function isCooling(e: EventDoc, rules: Map<string, Rule>, now: number): boolean 
 /** A check still waiting for the cloud's answer that nobody has answered. */
 export const isPendingCheck = (e: EventDoc): boolean => e.status === "pending" && e.ack === null;
 
+/** P110: a critical event still waiting for the cloud: amber "Checking" on the band, tile and card. */
+export const isCheckingAlarm = (e: EventDoc, now?: number): boolean => e.severity === "critical" && isPendingCheck(e) && !staleCheck(e, now);
+
 /**
  * P103: the event that leads a camera card (events newest first), shared by the verdict line and the
- * P91 badge so both agree. The newest open critical alarm comes first (P43: a newer warning or
- * non-critical pending check never hides the fire); it is the one the tile's answer buttons answer
- * (`alarmFor`), and reads "Checking" while it is still pending. Otherwise the newest event that is
- * pending, an open alert, or a match still cooling (P99, only with `now`).
+ * P91 badge so both agree. The newest alarm comes first (P43: a newer warning or pending check never
+ * hides the fire); it is the one the tile's answer buttons answer (`alarmFor`). Then a critical still
+ * pending the cloud (P110: "Checking", amber). Otherwise the newest event that is pending, an open alert
+ * (with `now`, a warning only within ALERT_WINDOW_MS, P110), or a match still cooling (P99, only with `now`).
  */
 export function leadEvent(sourceId: string, events: EventDoc[], rules: Map<string, Rule>, now?: number): EventDoc | undefined {
   const mine = events.filter((e) => e.sourceId === sourceId);
-  const alarm = mine.find((e) => e.severity === "critical" && isOpenAlert(e));
+  const alarm = mine.find((e) => isAlarm(e, now)) ?? mine.find((e) => isCheckingAlarm(e, now));
   if (alarm) return alarm;
-  return mine.find((e) => isPendingCheck(e) || isOpenAlert(e) || (now !== undefined && isCooling(e, rules, now)));
+  const fresh = (e: EventDoc) => now === undefined || e.severity === "critical" || now - (e.createdAt?.toMillis() ?? now) <= ALERT_WINDOW_MS;
+  return mine.find((e) => isPendingCheck(e) || (isOpenAlert(e) && fresh(e)) || (now !== undefined && isCooling(e, rules, now)));
 }
 
 /**
@@ -282,12 +308,12 @@ export function tileVerdict(
 ): TileVerdict {
   // An open alert, a pending check or a cooling match leads, even past a later "no" (brief §7, P43, P99, P103).
   const lead = leadEvent(source.id, events, rules, now);
-  if (lead) return fromEvent(lead, rules);
+  if (lead) return fromEvent(lead, rules, now);
   if (decisions) {
     const { decision, failed } = verdictDecision(source, decisions);
     if (decision) return fromDecision(decision, rules, failed);
     return failed ? { ...NONE, text: "Last check failed", lastCheckFailed: true } : NONE;
   }
   const e = events.find((x) => x.sourceId === source.id);
-  return e ? fromEvent(e, rules) : NONE;
+  return e ? fromEvent(e, rules, now) : NONE;
 }

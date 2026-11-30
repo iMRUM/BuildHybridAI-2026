@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import { Timestamp } from "firebase/firestore";
-import { cooldownLeft, coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
+import { ALERT_WINDOW_MS, CHECK_STALE_MS, cooldownLeft, coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -404,10 +404,51 @@ describe("what leads the card (P103)", () => {
     const fallPending = event({ id: "new", ruleName: "Person fallen", status: "pending", createdAt: Timestamp.fromMillis(200_000) });
     const events = [fallPending, fireOpen];
     expect(leadEvent("s1", events, rules)).toBe(alarmFor("s1", events));
-    expect(tileVerdict(src, newer, events, rules)).toMatchObject({ text: "Checking in the cloud…", tone: "critical" });
+    // P110: a pending critical is not an alarm yet, so the confirmed fire leads and the buttons answer it.
+    expect(leadEvent("s1", events, rules)?.id).toBe("old");
+    expect(tileVerdict(src, newer, events, rules)).toMatchObject({ text: "⚠ Unattended fire", tone: "critical" });
   });
   it("leadEvent ignores other sources", () => {
     expect(leadEvent("s2", [event({ status: "pending" }), event({ id: "w", severity: "warning" })], rules)).toBeUndefined();
+  });
+});
+
+describe("a pending alarm and an old warning (P110)", () => {
+  const NOW = 10_000_000;
+  const newer = [d({ at: 300 })];
+  const warnRule = (cooldownSec: number) => new Map([["r1", rule({ severity: "warning", cooldownSec })]]);
+  it("a pending critical reads Checking in amber", () => {
+    expect(tileVerdict(src, newer, [event({ status: "pending" })], rules)).toMatchObject({ text: "Checking in the cloud…", tone: "warning" });
+  });
+  it("a pending critical leads over a newer open warning (P43)", () => {
+    const events = [
+      event({ id: "w", severity: "warning", ruleName: "Door", createdAt: Timestamp.fromMillis(200_000) }),
+      event({ id: "p", status: "pending", createdAt: Timestamp.fromMillis(100_000) }),
+    ];
+    expect(leadEvent("s1", events, rules)?.id).toBe("p");
+  });
+  it("an open warning leaves the card after the window", () => {
+    const w = (ms: number) => event({ id: "w", severity: "warning", ruleName: "Door", createdAt: Timestamp.fromMillis(ms) });
+    expect(leadEvent("s1", [w(NOW - ALERT_WINDOW_MS - 1)], warnRule(0), NOW)).toBeUndefined();
+    expect(leadEvent("s1", [w(NOW - ALERT_WINDOW_MS + 1000)], warnRule(0), NOW)?.id).toBe("w");
+    expect(tileVerdict(src, newer, [w(NOW - ALERT_WINDOW_MS - 1)], warnRule(0), NOW).text).not.toBe("⚠ Door");
+  });
+  it("a critical alarm never leaves the card", () => {
+    const old = event({ createdAt: Timestamp.fromMillis(NOW - 6 * ALERT_WINDOW_MS) });
+    expect(leadEvent("s1", [old], rules, NOW)).toBe(old);
+  });
+  it("a check stuck past CHECK_STALE_MS reads as the alarm, red (final review)", () => {
+    const stuck = event({ status: "pending", createdAt: Timestamp.fromMillis(NOW - CHECK_STALE_MS - 1) });
+    expect(tileVerdict(src, newer, [stuck], rules, NOW)).toMatchObject({ text: "⚠ Unattended fire", tone: "critical" });
+    expect(tileVerdict(src, newer, [stuck], rules)).toMatchObject({ text: "Checking in the cloud…", tone: "warning" });
+  });
+  it("disconnected, no now: an old open warning still leads (no window)", () => {
+    const w = event({ id: "w", severity: "warning", ruleName: "Door", createdAt: Timestamp.fromMillis(1) });
+    expect(leadEvent("s1", [w], warnRule(0))?.id).toBe("w");
+  });
+  it("a cooling warning past the window still holds (P99)", () => {
+    const w = event({ id: "w", severity: "warning", createdAt: Timestamp.fromMillis(NOW - ALERT_WINDOW_MS - 1) });
+    expect(leadEvent("s1", [w], warnRule(3600), NOW)?.id).toBe("w");
   });
 });
 

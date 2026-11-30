@@ -3,11 +3,11 @@
 import { inRoom } from "../../rules/inRoom";
 import type { EventDoc, Severity } from "../../rules/model";
 import type { HubRouterSnapshot } from "./routerPort";
-import { isOpenAlert } from "./verdict";
+import { ALERT_WINDOW_MS, isAlarm, isCheckingAlarm, isOpenAlert } from "./verdict";
 import { atTime } from "./format";
 
-/** A warning stops colouring its tile after this; a critical alarm never does until it is answered. */
-export const ALERT_WINDOW_MS = 10 * 60_000;
+// A warning stops colouring its tile after ALERT_WINDOW_MS; a critical alarm never does until it is answered.
+export { ALERT_WINDOW_MS, CHECK_STALE_MS } from "./verdict";
 
 const ATTENDED_FIRE = "fire-attended";
 const UNATTENDED_FIRE = "unattended-fire";
@@ -31,17 +31,20 @@ export function supersededFires(events: EventDoc[]): Map<string, EventDoc> {
   return out;
 }
 
-/** The open critical alarm on a source (newest first), or null. */
-export function alarmFor(sourceId: string, events: EventDoc[]): EventDoc | null {
-  return events.find((x) => x.sourceId === sourceId && x.severity === "critical" && isOpenAlert(x)) ?? null;
+/** The open critical alarm on a source (newest first), or null. P110: never one still pending the cloud, unless (with `now`) it is stuck past CHECK_STALE_MS. */
+export function alarmFor(sourceId: string, events: EventDoc[], now?: number): EventDoc | null {
+  return events.find((x) => x.sourceId === sourceId && isAlarm(x, now)) ?? null;
 }
 
 /**
- * The colour of a tile: critical while its alarm is unanswered, however long ago it started;
+ * The colour of a tile: critical while its alarm is unanswered, however long ago it started; a warning
+ * while a critical event is still pending the cloud (P110);
  * a warning only while its event is the source's newest and less than ALERT_WINDOW_MS old.
  */
 export function tileAlert(sourceId: string, events: EventDoc[], now: number): Severity | null {
-  if (alarmFor(sourceId, events)) return "critical";
+  if (alarmFor(sourceId, events, now)) return "critical";
+  // P110: a critical still pending the cloud has alerted nobody yet: amber, like the card's "Checking".
+  if (events.some((x) => x.sourceId === sourceId && isCheckingAlarm(x, now))) return "warning";
   const e = events.find((x) => x.sourceId === sourceId);
   if (!e || !isOpenAlert(e)) return null;
   const at = e.createdAt ? e.createdAt.toMillis() : now;
@@ -77,7 +80,8 @@ export function watchingLine(sources: SourceLike[], vision: "laptop" | "cloud" |
 }
 
 /**
- * The status strip's sentence. Order: an unanswered alarm, then whether the hub runs at all,
+ * The status strip's sentence. Order: an unanswered alarm, a critical event still pending the cloud
+ * (P110), then whether the hub runs at all,
  * then an empty home, a recent warning, paused cameras, and finally "All quiet".
  */
 export function hubStatus(args: {
@@ -91,13 +95,18 @@ export function hubStatus(args: {
   const at = (e: EventDoc) => atTime(e.createdAt ? e.createdAt.toMillis() : null, now);
   const onTile = (e: EventDoc) => sources.some((v) => v.source.id === e.sourceId);
 
-  const alarms = events.filter((e) => e.severity === "critical" && isOpenAlert(e));
+  const alarms = events.filter((e) => isAlarm(e, now));
   if (alarms.length > 0) {
     const e = alarms[0]!;
     const more = alarms.length > 1 ? ` and ${alarms.length - 1} more ${alarms.length === 2 ? "alarm" : "alarms"}` : "";
     const answer = onTile(e) ? `Answer it on the ${e.room} tile, or on a phone.` : "Answer it on a phone.";
     return { tone: "alarm", headline: `${inRoom(e.ruleName, e.room)}${more}.`, detail: `Started ${at(e)}. ${answer}` };
   }
+
+  // P110: a critical event the cloud is still checking has reached no phone yet, so nothing to answer.
+  const checking = events.find((e) => isCheckingAlarm(e, now));
+  if (checking)
+    return { tone: "warn", headline: `${inRoom(checking.ruleName, checking.room)}?`, detail: `Started ${at(checking)}. Checking in the cloud before alerting your phones.` };
 
   if (snap.state === "off" && snap.error) return { tone: "warn", headline: "The hub didn't start.", detail: "Reload the page to try again." };
   if (snap.state === "starting") return { tone: "idle", headline: "Starting the hub…", detail: "Checking what this laptop can run." };

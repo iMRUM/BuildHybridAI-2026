@@ -4,7 +4,7 @@ import type { CloudStop } from "../../inference/router/cap";
 import { ruleLabel, type EventDoc, type Rule, type Severity, type Source } from "../../rules/model";
 import type { HubDecision } from "./routerPort";
 import type { HubSourceView } from "./useHubSources";
-import { cooldownLeft, isPendingCheck, leadEvent, verdictDecision } from "./verdict";
+import { cooldownLeft, isAlarm, isPendingCheck, leadEvent, verdictDecision } from "./verdict";
 
 export type OffReason = "Offline" | "Connecting" | "Checks stopped" | "Checks paused" | "Cloud paused" | "Cloud limit" | "No rules";
 export type BadgeState = { kind: "ready" } | { kind: "checking" } | { kind: "alert"; severity: Severity; label: string } | { kind: "off"; reason: OffReason };
@@ -72,7 +72,8 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
   // A match also stands until its rule's cooldown ends, even past a later "no" (seen live: the cat,
   // an info rule, went Ready on a Nano miss; P99). One rule shared with the verdict line (P103).
   const lead = leadEvent(source.id, events, byId, now);
-  if (lead && isPendingCheck(lead)) return { badge: { kind: "checking" }, chips: chips((id) => (id === lead.ruleId ? "checking" : "idle")) };
+  // P110: a critical check stuck past CHECK_STALE_MS is the alarm again, as on the line and the buttons.
+  if (lead && isPendingCheck(lead) && !isAlarm(lead, now)) return { badge: { kind: "checking" }, chips: chips((id) => (id === lead.ruleId ? "checking" : "idle")) };
   if (lead) {
     const rule = byId.get(lead.ruleId);
     return alert([lead.ruleId], lead.severity, rule ? ruleLabel(rule) : lead.ruleName);
