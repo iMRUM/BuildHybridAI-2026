@@ -39,6 +39,12 @@
   background: var(--warn-bg); color: var(--fg); font-size: var(--t-sm);
 }
 .status-sound button.link { color: var(--fg); min-height: 30px; padding: 0 var(--s2); }
+/* Phones (P97): the status line takes its own full row under the logo, instead of a sliver beside the
+   model pill, and the chip may wrap rather than widen the page. */
+@media (max-width: 480px) {
+  .hub-statusbar { flex-basis: 100%; }
+  .status-sound { white-space: normal; flex: 0 1 auto; min-width: 0; max-height: none; }
+}
 .status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .status-actions > p { margin: 0; }
 .status-actions .error { color: var(--crit-text); flex-basis: 100%; }
