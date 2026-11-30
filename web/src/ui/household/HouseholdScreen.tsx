@@ -65,6 +65,8 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const [copyFailed, setCopyFailed] = useState(false);
   /** P111: the switch's value while its save is in flight; null shows the stored value. */
   const [emailPending, setEmailPending] = useState<boolean | null>(null);
+  /** P111: the switch's own save result, shown under it. */
+  const [emailSave, setEmailSave] = useState<"saved" | "failed" | null>(null);
   const undoable = useDeferredAction(deps.undoMs ?? 8000);
   const hidden = undoable.pending?.id ?? null;
 
@@ -178,15 +180,32 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
     await run(() => (deps.updateSettings ?? ((h, p) => updateSettings(db, h, p)))(household.id, { escalateAfterSec: sec }));
   };
 
-  // P111: each member's own email opt-in. Shows the new value while saving; a failed save falls back.
+  // P111: each member's own email opt-in. It has its own save state (not the screen's busy flag), shows the
+  // new value while saving, says Saved or Couldn't save under the switch, and falls back on a failed save.
   const emailStored = profiles.find((p) => p.uid === uid)?.emailAlerts === true;
   const emailOn = emailPending ?? emailStored;
   const address = user.email ?? null;
   const onEmail = async (on: boolean) => {
     setEmailPending(on);
-    await run(() => (deps.setEmailAlerts ?? ((h, u, v) => setEmailAlerts(db, h, u, v)))(household.id, uid, on));
-    setEmailPending(null);
+    setEmailSave(null);
+    try {
+      await (deps.setEmailAlerts ?? ((h, u, v) => setEmailAlerts(db, h, u, v)))(household.id, uid, on);
+      setEmailSave("saved");
+    } catch {
+      setEmailSave("failed");
+    } finally {
+      setEmailPending(null);
+    }
   };
+  const emailWhen =
+    household.myRole === "primary"
+      ? "when the hub confirms an alert, like smoke or a fall"
+      : "when nobody at home answers a critical alert in time";
+  const emailHint = !address
+    ? "Your Google account has no email address, so alerts reach only your phone."
+    : emailOn
+      ? `On. An email also goes to ${address} ${emailWhen}.`
+      : `Off. Alerts reach only your phone. Turn this on to also get an email at ${address} ${emailWhen}.`;
 
   const openInvites = invites.filter(
     (i) => !i.usedBy && !i.revoked && i.expiresAt !== null && i.expiresAt.toMillis() > now(),
@@ -206,6 +225,29 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
           </button>
         </p>
       )}
+      <section className="panel" aria-labelledby="hh-alerts">
+        <h2 id="hh-alerts">Your alerts</h2>
+        <label className="email-alerts">
+          <input
+            type="checkbox"
+            role="switch"
+            className="switch"
+            aria-describedby="hh-alerts-hint"
+            checked={emailOn}
+            disabled={emailPending !== null || !address}
+            onChange={(e) => void onEmail(e.target.checked)}
+          />
+          Email me alerts
+        </label>
+        <p id="hh-alerts-hint" className="muted">{emailHint}</p>
+        {emailSave === "saved" && (
+          <p className="email-save" role="status">Saved.</p>
+        )}
+        {emailSave === "failed" && (
+          <p className="field-error" role="alert">Couldn't save. Check your connection and try again.</p>
+        )}
+      </section>
+
       <section className="panel" aria-labelledby="hh-members">
         <h2 id="hh-members">Members</h2>
         <ul className="members">
@@ -258,26 +300,6 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
             );
           })}
         </ul>
-      </section>
-
-      <section className="panel" aria-labelledby="hh-alerts">
-        <h2 id="hh-alerts">Your alerts</h2>
-        <label className="email-alerts">
-          <input
-            type="checkbox"
-            role="switch"
-            className="switch"
-            checked={emailOn}
-            disabled={busy || !address}
-            onChange={(e) => void onEmail(e.target.checked)}
-          />
-          Email me alerts
-        </label>
-        <p className="field-hint">
-          {address
-            ? `${household.myRole === "primary" ? "Confirmed alerts" : "Backup alerts"} also go to ${address}, as well as to your phone.`
-            : "Your account has no email address, so alerts can only reach your phone."}
-        </p>
       </section>
 
       {isPrimary && (

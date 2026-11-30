@@ -15,6 +15,13 @@
 .household li button { padding: 0.4rem 0.85rem; }
 .household label { display: flex; flex-direction: column; gap: var(--s1); font-weight: 700; font-size: var(--t-sm); }
 .household label input { max-width: 8rem; min-height: 44px; font-weight: 400; }
+/* P111: the email switch sits inline with its label like the app's other switches; the label carries the 44px target. */
+.household label.email-alerts {
+  flex-direction: row; align-items: center; gap: var(--s3); min-height: 44px;
+  font-weight: 600; font-size: var(--t-md); cursor: pointer;
+}
+.household label.email-alerts input.switch { min-height: 0; max-width: none; }
+.household .email-save { color: var(--ok); font-size: var(--t-sm); margin: 0; }
 .invite { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3); width: 100%; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--soft); }
 .invite-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); flex: 1 1 10rem; }
 .member-menu .menu-button { min-height: 44px; min-width: 44px; padding: 0; font-size: 1.2rem; }
