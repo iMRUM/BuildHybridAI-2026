@@ -2,19 +2,23 @@
 // judge without Nano must make), then ticks one row per picked demo camera as its rule fires, then points at the
 // hybrid numbers. No overlay: the judge can explore while the alerts arrive.
 // Spec: docs/superpowers/specs/2026-11-29-p38-judge-path-checklist-design.md
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { EventDoc, Source } from "../rules/model";
 import { HYBRID_DETAILS_OPENED, OPEN_HYBRID_DETAILS } from "../ui/hub/HybridPanel";
+import { manifestVersion, subscribeManifest } from "./clips";
 import { checklistComplete, checklistRows, firedSourceIds, type ChecklistRow, type RowState } from "./checklist";
 import { useChecklistStatus } from "./checklistStore";
 import "./demo.css";
 
 export const SPOTLIGHT_MS = 2000;
+const ROWS_ID = "demo-checklist-rows";
 
 type Props = {
   uid: string;
   /** The hub's cloud-vision consent control (HubRouter.Consent). */
   consent: ReactNode;
+  /** False until the hub's router is ready to show the consent control (it renders nothing before). */
+  consentReady?: boolean;
   sources: Source[];
   events: EventDoc[];
   nano: boolean;
@@ -30,15 +34,25 @@ const CAMERA_STATE: Record<RowState, string> = {
   "no-clip": "No clip yet",
 };
 
+/** One pending un-highlight per camera, so a repeat click restarts the full highlight instead of cutting it short. */
+const spotlightTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
 function spotlight(sourceId: string) {
   const tile = document.querySelector<HTMLElement>(`[data-source-id="${CSS.escape(sourceId)}"]`);
   if (!tile) return;
   tile.scrollIntoView?.({ block: "center", behavior: "smooth" });
   tile.classList.add("tile-spotlight");
-  setTimeout(() => tile.classList.remove("tile-spotlight"), SPOTLIGHT_MS);
+  clearTimeout(spotlightTimers.get(sourceId));
+  spotlightTimers.set(
+    sourceId,
+    setTimeout(() => {
+      spotlightTimers.delete(sourceId);
+      tile.classList.remove("tile-spotlight");
+    }, SPOTLIGHT_MS),
+  );
 }
 
-export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision, storage }: Props) {
+export function DemoChecklist({ uid, consent, consentReady = true, sources, events, nano, cloudVision, storage }: Props) {
   const [status, setStatus] = useChecklistStatus(uid, storage);
   const [detailsOpened, setDetailsOpened] = useState(false);
   useEffect(() => {
@@ -51,13 +65,31 @@ export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision
   const latch = useRef({ uid, ids: new Set<string>() });
   if (latch.current.uid !== uid) latch.current = { uid, ids: new Set() };
   for (const id of firedSourceIds(events)) latch.current.ids.add(id);
-  if (status !== "open") return null;
-
+  const [showSteps, setShowSteps] = useState(false);
+  // "No clip yet" reads the clip manifest: redraw when it arrives, not only when the hub happens to.
+  useSyncExternalStore(subscribeManifest, manifestVersion);
   const rows = checklistRows({ sources, events, nano, cloudVision, detailsOpened, fired: latch.current.ids });
   const complete = checklistComplete(rows);
+  // Collapsing removes the rows; if one of them had keyboard focus, hand it to "Show steps" instead of the page.
+  // Read during render, before the commit removes the focused row.
+  const cardRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const wasComplete = useRef(complete);
+  const refocus = useRef(false);
+  if (complete && !wasComplete.current) refocus.current = !!cardRef.current?.contains(document.activeElement);
+  useLayoutEffect(() => {
+    if (complete && refocus.current) toggleRef.current?.focus();
+    refocus.current = false;
+    wasComplete.current = complete;
+  }, [complete]);
+  if (status !== "open") return null;
+
+  // Done collapses the card to its one line; a card that is no longer done shows every row again.
+  if (!complete && showSteps) setShowSteps(false);
+  const rowsOpen = !complete || showSteps;
 
   return (
-    <section className="card demo-checklist" aria-labelledby="demo-checklist-title">
+    <section ref={cardRef} className="card demo-checklist" aria-labelledby="demo-checklist-title">
       <header className="demo-checklist-head">
         <h2 id="demo-checklist-title">What to watch</h2>
         {complete ? (
@@ -70,18 +102,23 @@ export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision
           </button>
         )}
       </header>
-      {complete ? (
-        <p className="demo-checklist-done" role="status">
-          All rules fired
-        </p>
-      ) : (
-        <p className="demo-checklist-intro">Each camera's rule fires within a few minutes. Click a row to find its camera.</p>
+      {/* Mounted from the first render, so screen readers announce the text when it arrives. */}
+      <p className="demo-checklist-done" role="status">
+        {complete ? "All rules fired" : ""}
+      </p>
+      {!complete && <p className="demo-checklist-intro">Each camera's rule fires within a few minutes. Click a row to find its camera.</p>}
+      {complete && (
+        <button ref={toggleRef} type="button" className="link demo-checklist-toggle" aria-expanded={showSteps} aria-controls={ROWS_ID} onClick={() => setShowSteps((v) => !v)}>
+          {showSteps ? "Hide steps" : "Show steps"}
+        </button>
       )}
-      <ol className="demo-checklist-rows">
-        {rows.map((r) => (
-          <Row key={r.kind === "camera" ? r.sourceId : r.kind} row={r} consent={consent} />
-        ))}
-      </ol>
+      {rowsOpen && (
+        <ol className="demo-checklist-rows" id={ROWS_ID}>
+          {rows.map((r) => (
+            <Row key={r.kind === "camera" ? r.sourceId : r.kind} row={r} consent={consentReady ? consent : <GettingReady />} />
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
@@ -106,6 +143,15 @@ function Mark({ state }: { state: RowState }) {
         <circle cx="12" cy="12" r="9" strokeDasharray="3 3.2" />
       )}
     </svg>
+  );
+}
+
+/** Holds row 1's place while the router starts, so the row never asks for a click it cannot take. */
+function GettingReady() {
+  return (
+    <button type="button" disabled>
+      Getting ready…
+    </button>
   );
 }
 

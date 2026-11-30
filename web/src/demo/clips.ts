@@ -35,9 +35,26 @@ export function loadManifest(fetchFn: typeof fetch = fetch): Promise<void> {
       manifest = out;
     } catch {
       // bundled clips only
+    } finally {
+      version++;
+      for (const cb of [...manifestListeners]) cb();
     }
   })();
   return loading;
+}
+
+let version = 0;
+const manifestListeners = new Set<() => void>();
+
+/** P102: called once the manifest load settles (listed or failed), so "No clip yet" can change without a redraw. */
+export function subscribeManifest(cb: () => void): () => void {
+  manifestListeners.add(cb);
+  return () => void manifestListeners.delete(cb);
+}
+
+/** Goes up each time a manifest load settles; a `useSyncExternalStore` snapshot. */
+export function manifestVersion(): number {
+  return version;
 }
 
 export function clipsFor(sourceId: string): DemoClip[] {
@@ -107,4 +124,6 @@ export function resetDemoClips(): void {
   manifest = {};
   loading = null;
   listeners.clear();
+  version = 0;
+  manifestListeners.clear();
 }

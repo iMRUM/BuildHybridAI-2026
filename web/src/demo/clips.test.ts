@@ -1,5 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { advance, clipsFor, currentClip, demoClipUrl, loadManifest, manifestUrl, onDemoClipChange, resetDemoClips, shuffle } from "./clips";
+import {
+  advance,
+  clipsFor,
+  currentClip,
+  demoClipUrl,
+  loadManifest,
+  manifestUrl,
+  manifestVersion,
+  onDemoClipChange,
+  resetDemoClips,
+  shuffle,
+  subscribeManifest,
+} from "./clips";
 
 const MANIFEST = {
   version: 1,
@@ -22,6 +34,15 @@ describe("demo clips (P84)", () => {
   beforeEach(() => {
     resetDemoClips();
     sessionStorage.clear();
+  });
+
+  it("P102: tells subscribers once the manifest load settles, even on failure", async () => {
+    const heard = vi.fn();
+    subscribeManifest(heard);
+    expect(manifestVersion()).toBe(0);
+    await loadManifest(async () => new Response("nope", { status: 500 }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(manifestVersion()).toBe(1);
   });
 
   it("reads the manifest from the judged project's public demo-clips folder", () => {
