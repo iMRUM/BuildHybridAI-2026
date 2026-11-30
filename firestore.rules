@@ -36,6 +36,9 @@ rules_version = '2';
 // households/{hid}/pushClaims/{eventId}   Admin SDK only (push dedupe); no client rule,
 //   so the default deny applies.
 //
+// households/{hid}/emailTests/{uid}   Admin SDK only (P118 test-email rate limit); no client
+//   rule, so the default deny applies.
+//
 // households/{hid}/sources/{sourceId}
 //   - name: string 1..60, room: string 1..40,
 //     kind: "local" | "webrtc" | "rtsp" | "file",
@@ -552,6 +555,7 @@ service cloud.firestore {
 
       // households/{hid}/pushClaims/{eventId} is Admin-only: no rule here, so the
       // default deny below applies to every client.
+      // households/{hid}/emailTests/{uid} (P118) is Admin-only in the same way.
 
       match /sources/{sourceId} {
         allow read: if isMemberOf(hid);

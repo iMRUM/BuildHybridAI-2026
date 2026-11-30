@@ -352,7 +352,7 @@ Chosen by the owner on 2026-11-30 through `/superbrainstorming`. It reverses the
 - **Lead story.** Custom rules lead: "turn any phone into a camera and tell it what to watch for". The friend's-house fire is no longer the opener.
 - **Kept.** The name Hearthguard, the lantern mark, the calm-until-it-matters personality, the hybrid on-device/cloud mechanism and the privacy promise (§5.3, §8). Built-in home rules stay in the product.
 - **Wording and UI.** PRODUCT.md, `docs/design/brief.md` (audience), the first screen, the demo picker, the hub and the household screens, and the README pitch are reworded through Impeccable. The UI changes only where the new wording needs it.
-- **Demo video (replaces P19's script).** Three showcases, screen recorded by Claude and narrated afterwards in the owner's own voice from a timed transcript, plus a short intro and an end card:
+- **Demo video (replaces P19's script).** Three showcases, screen recorded by Claude and narrated afterwards by an AI voice (Gemini TTS, amended 2026-11-30: the owner has no time to record) from a timed transcript, plus a short intro and an end card:
   1. An Android phone (the Pixel 9 emulator, its camera fed the owner's rubber-duck video, recorded by the owner) joins as a camera. A new rule is made from the live caption suggestion (P85), e.g. the rubber duck. A trivial condition such as "a person in a black shirt" is the fallback.
   2. Dangerous waves alert while calm waves stay quiet under the same rule (P87's waves pair).
   3. The cat on the kitchen counter, with the bark played on the device that saw it.

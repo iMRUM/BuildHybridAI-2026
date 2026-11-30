@@ -1494,3 +1494,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Hosted (deployed from master `6408685`):** a fresh guest's select-all apply takes about 4.1 s (was 11.6 s), over the 3 s target. The owner accepted it on deadline day; the Start button's "Setting up the cameras…" covers the wait.
 - **Next:** if it matters after the deadline, a camera-count label on Start or fewer round trips (`saveSource` reads before every write). Deferred minors in P93's Log.
 - **Owner owes:** nothing.
+
+## 2026-11-30 — P118 done: send a test email
+
+- **What changed:** People → "Your alerts" has "Send a test email". The callable `sendTestEmail` emails the signed-in member at their own verified address, whether email alerts are on or off. Limit: 1 per minute and 5 per 24 h per member (`households/{hid}/emailTests/{uid}`, Admin-only). Live on hosted. The owner received the test email (log 17:34:53Z `email-test sent`, no address logged).
+- **Learned:** the Firebase JS SDK appends " [status]" to HttpsError messages ("email-off [503]"), so a client that maps the server's reason must read the first word, or the reason should travel in `details`.
+- **Hazard:** the local functions emulator reads the real SMTP secrets from Secret Manager when `functions/.secret.local` has no non-empty value for them. Any emulator run of `sendTestEmail`, `onEventWritten` or `escalateSweep` on this laptop sends real Gmail (two P118 test emails went to a made-up example.com address). Before using the functions emulator, write an untracked `functions/.secret.local` with `SMTP_USER=emulator-off` and `SMTP_APP_PASSWORD="   "`.
+- **Blockers:** none.
+- **Next / new work:** deferred minors in P118's Log (client timeout under the SMTP timeouts, countdown after a failed send, removed-member message, reason in `details`).
+- **Owner owes:** nothing. Expect up to two bounce notices in the alerts Gmail.

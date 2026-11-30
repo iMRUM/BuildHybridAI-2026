@@ -55,7 +55,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - 2026-11-17: "Unattended" means nobody has been seen in that room for 2 minutes. First alerts go to primary contacts; escalation goes to secondary after 60 s. *Reason: spec §5.2 and §5.4.*
 - 2026-11-17: Judges test through anonymous "Try the demo". *Reason: Rules §6 testing access without credentials.*
 - 2026-11-17: Fallback hub is the owner's Windows machine. *Reason: if Linux Nano fails by 2026-11-19.*
-- 2026-11-30: Full repositioning: a private AI camera for any place you care about; custom rules lead the pitch, home safety is one use; the name and mark stay. The demo video is three showcases narrated in the owner's own voice (phone becomes a camera with a rubber-duck rule, dangerous vs calm waves, cat on the counter). *Reason: owner's choice; spec §12.*
+- 2026-11-30: Full repositioning: a private AI camera for any place you care about; custom rules lead the pitch, home safety is one use; the name and mark stay. The demo video is three showcases narrated by an AI voice, amended the same day since the owner has no time to record (phone becomes a camera with a rubber-duck rule, dangerous vs calm waves, cat on the counter). *Reason: owner's choice; spec §12.*
 
 ## Index
 
@@ -175,7 +175,7 @@ short label for grouping.
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | done |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | done |  | functions/, web/src/ui/household, web/src/household, firestore.rules, hosted:firebase | D |
 | P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
-| P118 | [Send a test email (Impeccable)](items/P118-send-a-test-email-impeccable.md) | todo |  | functions/, web/src/ui/household, hosted:firebase | D |
+| P118 | [Send a test email (Impeccable)](items/P118-send-a-test-email-impeccable.md) | done |  | functions/, web/src/ui/household, hosted:firebase | D |
 | P119 | [Switch off state meets 3:1 contrast (Impeccable)](items/P119-switch-off-state-meets-3-1-contrast-impe.md) | done |  | web/src/styles.css | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
@@ -195,6 +195,7 @@ short label for grouping.
 | P122 | [P114 review minors](items/P122-p114-review-minors.md) | deferred |  | web/src/ui/hub, web/src/ui/node, README.md | D |
 | P123 | [P119 review minors](items/P123-p119-review-minors.md) | deferred |  | web/src/styles.css, web/src/ui/hub/rules | D |
 | P124 | [P121 review minors](items/P124-p121-review-minors.md) | deferred |  | tools/texteval, web/src/ui/hub/rules | D |
+| P126 | [P118 review minors](items/P126-p118-review-minors.md) | deferred |  | functions/, web/src/household, web/src/ui/household | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | done |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
