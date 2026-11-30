@@ -97,6 +97,10 @@
 .demo-checklist-head h2 { margin: 0; font-family: var(--font-serif); font-size: var(--t-lg); font-weight: 600; }
 .demo-checklist-head .link { min-height: 44px; }
 .demo-checklist-done { margin: 0; color: var(--ok); font-weight: 600; }
+/* P102: the status line stays mounted (screen readers announce its text); empty, it gives back the gap it sits in. */
+.demo-checklist-done:empty { margin-bottom: calc(-1 * var(--s2)); }
+/* Keeps the 44px hit area but lines its text up with "All rules fired" (the link's own padding would indent it). */
+.demo-checklist-toggle { align-self: flex-start; min-height: 44px; margin: calc(-1 * var(--s1)) 0 calc(-1 * var(--s1)) calc(-1 * var(--s1)); }
 .demo-checklist-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .demo-checklist-row { border-top: 1px solid var(--line); padding: var(--s1) 0; display: flex; flex-direction: column; gap: var(--s1); }
 .demo-checklist-row:first-child { border-top: 0; }

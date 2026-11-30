@@ -10,6 +10,7 @@ import { useChecklistStatus } from "./checklistStore";
 import "./demo.css";
 
 export const SPOTLIGHT_MS = 2000;
+const ROWS_ID = "demo-checklist-rows";
 
 type Props = {
   uid: string;
@@ -63,10 +64,14 @@ export function DemoChecklist({ uid, consent, consentReady = true, sources, even
   const latch = useRef({ uid, ids: new Set<string>() });
   if (latch.current.uid !== uid) latch.current = { uid, ids: new Set() };
   for (const id of firedSourceIds(events)) latch.current.ids.add(id);
+  const [showSteps, setShowSteps] = useState(false);
   if (status !== "open") return null;
 
   const rows = checklistRows({ sources, events, nano, cloudVision, detailsOpened, fired: latch.current.ids });
   const complete = checklistComplete(rows);
+  // Done collapses the card to its one line; a card that is no longer done shows every row again.
+  if (!complete && showSteps) setShowSteps(false);
+  const rowsOpen = !complete || showSteps;
 
   return (
     <section className="card demo-checklist" aria-labelledby="demo-checklist-title">
@@ -82,18 +87,23 @@ export function DemoChecklist({ uid, consent, consentReady = true, sources, even
           </button>
         )}
       </header>
-      {complete ? (
-        <p className="demo-checklist-done" role="status">
-          All rules fired
-        </p>
-      ) : (
-        <p className="demo-checklist-intro">Each camera's rule fires within a few minutes. Click a row to find its camera.</p>
+      {/* Mounted from the first render, so screen readers announce the text when it arrives. */}
+      <p className="demo-checklist-done" role="status">
+        {complete ? "All rules fired" : ""}
+      </p>
+      {!complete && <p className="demo-checklist-intro">Each camera's rule fires within a few minutes. Click a row to find its camera.</p>}
+      {complete && (
+        <button type="button" className="link demo-checklist-toggle" aria-expanded={showSteps} aria-controls={ROWS_ID} onClick={() => setShowSteps((v) => !v)}>
+          {showSteps ? "Hide steps" : "Show steps"}
+        </button>
       )}
-      <ol className="demo-checklist-rows">
-        {rows.map((r) => (
-          <Row key={r.kind === "camera" ? r.sourceId : r.kind} row={r} consent={consentReady ? consent : <GettingReady />} />
-        ))}
-      </ol>
+      {rowsOpen && (
+        <ol className="demo-checklist-rows" id={ROWS_ID}>
+          {rows.map((r) => (
+            <Row key={r.kind === "camera" ? r.sourceId : r.kind} row={r} consent={consentReady ? consent : <GettingReady />} />
+          ))}
+        </ol>
+      )}
     </section>
   );
 }

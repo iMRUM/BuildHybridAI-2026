@@ -139,6 +139,42 @@ describe("DemoChecklist", () => {
     expect(localStorage.getItem("hearthguard.p38.checklist.g1")).toBe("skipped");
   });
 
+  const both = () => [event({ sourceId: "demo-living" }), event({ sourceId: "demo-counter" })];
+  const openDetails = () => act(() => void window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED)));
+
+  it("P102: the status region is there before completion and gets the text when done", () => {
+    const { rerender } = show({ nano: true });
+    const status = within(card()).getByRole("status");
+    expect(status).toHaveTextContent(/^$/);
+    rerender(<DemoChecklist uid="g1" consent={consent} sources={sources} events={both()} nano cloudVision={false} />);
+    openDetails();
+    expect(within(card()).getByRole("status")).toBe(status);
+    expect(status).toHaveTextContent("All rules fired");
+  });
+
+  it("P102: done collapses to one line, Show steps reopens the rows", () => {
+    show({ nano: true, events: both() });
+    openDetails();
+    expect(within(card()).queryByRole("button", { name: /Unattended fire/ })).toBeNull();
+    const toggle = within(card()).getByRole("button", { name: "Show steps" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(within(card()).getByRole("button", { name: /Unattended fire/ })).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: "Hide steps" })).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(within(card()).getByRole("button", { name: "Hide steps" }));
+    expect(within(card()).queryByRole("button", { name: /Unattended fire/ })).toBeNull();
+  });
+
+  it("P102: a card that is no longer complete shows its rows again", () => {
+    const { rerender } = show({ nano: true, events: both() });
+    openDetails();
+    expect(within(card()).getByRole("button", { name: "Show steps" })).toBeInTheDocument();
+    rerender(<DemoChecklist uid="g2" consent={consent} sources={sources} events={[]} nano cloudVision={false} />);
+    expect(within(card()).getByRole("button", { name: /Unattended fire/ })).toBeInTheDocument();
+    expect(within(card()).queryByRole("button", { name: "Show steps" })).toBeNull();
+    expect(within(card()).getByRole("status")).toHaveTextContent(/^$/);
+  });
+
   it("complete shows all fired", () => {
     show({ nano: true, events: [event({ sourceId: "demo-living" }), event({ sourceId: "demo-counter" })] });
     act(() => void window.dispatchEvent(new Event(HYBRID_DETAILS_OPENED)));

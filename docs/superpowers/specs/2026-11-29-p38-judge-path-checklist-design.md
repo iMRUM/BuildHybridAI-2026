@@ -30,7 +30,7 @@ A judge opens `hearthguard-2026.web.app` with only Chrome and a few minutes. In 
 - **One row per picked demo camera** (from the demo selection in the hub's sources), "<title> · <room>". It ticks on that source's first event. Clicking the row scrolls to that camera card and briefly highlights it.
 - **Calm camera** (`calm: true`, "Calm waves"): reads "should stay quiet"; it does not wait for an alert and does not block completion.
 - **Last row:** "See what stayed on this laptop" opens the ⓘ hybrid numbers on the Events card; ticks once opened.
-- **Done:** when every row is ticked the card says "All rules fired" and collapses.
+- **Done:** when every row is ticked the card says "All rules fired" and collapses to that line; "Show steps" reopens the rows (P102).
 - **Skip / state:** "Skip" hides it. Skip and done are kept in `localStorage` keyed by the guest uid, so "Restart the demo" (new uid) shows it again.
 - **Look and copy:** go through Impeccable (craft for the card, clarify for the copy), in the hub's Lamplight look.
 
