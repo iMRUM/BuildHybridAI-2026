@@ -14,7 +14,8 @@ import {
 } from "../../../rules/model";
 import { EyeIcon, MicIcon } from "../../shell/icons";
 import { ActionsPicker } from "./ActionsPicker";
-import { cooldownError, fieldErrors, nameFromDetect, newDraft } from "./draft";
+import { CooldownChooser, choiceError, choiceFor, choiceSeconds, customChoice, type CooldownChoice } from "./CooldownChooser";
+import { fieldErrors, nameFromDetect, newDraft } from "./draft";
 import type { RulesRepo } from "./rulesRepoPort";
 import { SourcesPicker } from "./SourcesPicker";
 import { describeActions, describeSources } from "./describe";
@@ -84,7 +85,8 @@ export function CustomEditor({
   const [d, setD] = useState<CustomRuleInput>(initial);
   // A new rule's name follows the sentence until the user types their own.
   const [nameTouched, setNameTouched] = useState(rule !== null);
-  const [cooldown, setCooldown] = useState(String(initial.cooldownSec));
+  // P105: Default (follows the alert type) or a custom duration; the rule stores seconds.
+  const [cooldown, setCooldown] = useState<CooldownChoice>(() => choiceFor(initial.cooldownSec, initial.severity));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -101,14 +103,14 @@ export function CustomEditor({
   const surprise = useSurprise(collection ?? []);
   const example = useLiveExample(rule === null && writer ? liveExample : undefined, describe === "");
 
-  const cdError = cooldownError(cooldown);
-  const draft: CustomRuleInput = { ...d, cooldownSec: cdError ? d.cooldownSec : Number(cooldown) };
+  const cdError = choiceError(cooldown, d.severity);
+  const draft: CustomRuleInput = { ...d, cooldownSec: cdError ? d.cooldownSec : (choiceSeconds(cooldown, d.severity) ?? d.cooldownSec) };
   const errs = fieldErrors(draft);
   const valid = Object.keys(errs).length === 0 && !cdError;
   const patch: Partial<CustomRuleInput> = {};
   if (rule) for (const k of KEYS) if (!same(draft[k], initial[k])) (patch as Record<string, unknown>)[k] = draft[k];
   const canSave = valid && !busy && (rule === null || Object.keys(patch).length > 0);
-  const dirty = KEYS.some((k) => !same(draft[k], initial[k])) || cooldown !== String(initial.cooldownSec) || describe.trim() !== "";
+  const dirty = KEYS.some((k) => !same(draft[k], initial[k])) || (cdError !== null && cooldown.mode === "custom") || describe.trim() !== "";
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
   useEffect(() => {
     if (written) cardHeading.current?.focus();
@@ -160,7 +162,8 @@ export function CustomEditor({
         for (const k of kept) (keep as Record<string, unknown>)[k] = x[k];
         return { ...draftIn, ...keep };
       });
-      if (!kept.has("cooldownSec")) setCooldown(String(draftIn.cooldownSec));
+      // P105 review I1: a stated cooldown is Custom even when it equals a default; an unstated one follows Severity.
+      if (!kept.has("cooldownSec")) setCooldown(r.cooldownStated ? customChoice(draftIn.cooldownSec) : { mode: "default" });
       setNameTouched(kept.has("name"));
       setWritten({ text: `${DRAFTED[r.source]} Check it, then save.`, notes: r.notes, from: sentence });
     } else {
@@ -380,21 +383,15 @@ export function CustomEditor({
             ))}
           </select>
         </div>
-        <div className="field">
-          <label htmlFor="rule-cooldown">Cooldown (seconds)</label>
-          <input name="cooldownSec" inputMode="numeric" autoComplete="off"
-            id="rule-cooldown"
-            type="number"
-            min={0}
-            value={cooldown}
-            aria-invalid={cdError ? true : undefined}
-            onChange={(e) => {
-              touched.current.add("cooldownSec");
-              setCooldown(e.target.value);
-            }}
-          />
-          {cdError && <p className="field-error">{cdError}</p>}
-        </div>
+        <CooldownChooser
+          severity={d.severity}
+          value={cooldown}
+          error={cdError}
+          onChange={(c) => {
+            touched.current.add("cooldownSec");
+            setCooldown(c);
+          }}
+        />
       </div>
       <div className="rule-form-toggles">
         <label>

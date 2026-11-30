@@ -1380,3 +1380,34 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** `custom-rules.json` is shared: adding a rule there (as P92 did with `classroom-collapsed`) no longer touches P53. Changing P53's rule set means updating `P53_RULES` in `tools/clipgen/test_p53_prompts.py`.
 - **Next / new work:** none.
 - **Owner owes:** nothing.
+
+## 2026-11-30 — P105 done: cooldown chooser in the rule form
+
+- **What changed:** custom rules choose "Default for <alert type>" (Critical 1 min, Warning 5 min, Info 30 min, `DEFAULT_COOLDOWN_SEC`) or a custom duration in seconds/minutes/hours, always shown in words. New rules and writer drafts with no stated cooldown now default to the type's value (Info 30 min instead of 30 s); a stated cooldown lands as Custom (`WriteResult.cooldownStated`). Stored `cooldownSec` is unchanged in shape.
+- **Blockers:** none. Client-only; hosting picks it up with the next deploy from master.
+- **Facts to keep true:** the writer prompt's 30 means "not stated"; `parseRuleDraft` maps it to the severity default. Built-ins keep their own cooldowns and the old number box.
+- **Next / new work:** deferred minors in P105's Log (aria-live on the error, stricter number parsing, "every hour" phrasing, built-ins could get the same chooser).
+- **Owner owes:** OK to deploy hosting from master after the merge. Note the behaviour change: a writer-drafted Info rule (e.g. cat → bark) now repeats at most every 30 minutes by default.
+
+## 2026-11-30 — P109 done: P98 review minors
+
+- **What changed:** clipgen/mediagen `--i-know-its-billed` help names non-quota projects; clipgen refuses a TTS prompt with empty spoken text (exit 2); voiceeval reports the phrases it actually ran and drops a trailing ":" from styles; voiceeval README notes that Generate keeps old 3.1 clips. Mediagen tests now strip `CLIPGEN_PROJECT` from the environment and `test_deadline_refuses` uses a post-deadline date (was red).
+- **Facts to keep true:** mediagen already refuses billed projects: every request goes through `cg.Vertex.send`, which runs `check_all` (deadline, project, stop time, disk).
+- **Next / new work:** none queued. Pre-existing gap: `check_all`'s disk floor checks `tools/clipgen/.out` even for mediagen (`MEDIAGEN_OUT`). Only matters on the Pi with `CLIPGEN_MIN_FREE_GB` set.
+- **Owner owes:** nothing.
+
+## 2026-11-30 — P106 done: cooldown countdown on the camera card's rule chips
+
+- **What changed:** after a rule fires, its chip on the hub card reads "can re-alert in 1:40" until the rule's cooldown ends. The value comes from the newest event for that rule and camera (`cooldownLeft`, `web/src/ui/hub/verdict.ts`), including answered and dismissed events, because the router's gate keeps cooling either way. It is rounded up to the 5 s tick and capped at the cooldown. A chip still cooling after an answer is the new `cooling` state (dotted border). A card that is not watching shows no countdown. Screen readers get the same words once, in the label.
+- **Blockers:** none. Client-only; hosting picks it up with the next deploy from master.
+- **Facts to keep true:**
+  - The countdown, the P91 badge and the P99 verdict hold share an end time (`createdAt + cooldownSec`).
+  - After an answer, only the countdown keeps going.
+  - A hub reload clears the router's in-memory gate, while the countdown still shows (accepted gap).
+- **Next / new work:**
+  - New item queued from the owner's critique answer: buttons on a rule chip to turn a rule off for a while ("off for X time").
+  - Deferred minors in P106's Log.
+  - Seen in the critique, predating P106:
+    - Warning and info alerts have no answer on the card, so they rarely reach `cooling`.
+    - After "Seen it", the where-badge flipped from "Checked in the cloud" to "On this laptop".
+- **Owner owes:** OK to deploy hosting from master after the merge, then the Kitchen cat check on the hosted demo.

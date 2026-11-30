@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { BadgeState, CardBadges, Chip } from "./badges";
 import { SevMark } from "./SourceTile";
+import { clockDuration, durationWords } from "../../rules/duration";
 
 type Props = {
   badges: CardBadges;
@@ -38,16 +39,25 @@ function StatusText({ badge }: { badge: BadgeState }) {
 }
 
 function ChipItem({ chip }: { chip: Chip }) {
-  const state = chip.state === "idle" ? "" : `, ${chip.state}`;
+  const left = chip.cooldownLeft;
+  // P106: one phrase for eyes and ears, read from the label (no live region, so no per-tick chatter).
+  // It names what the chip means instead of the state ("matched", "cooling").
+  const state = left !== null ? `, can re-alert in ${durationWords(left)}` : chip.state === "idle" ? "" : `, ${chip.state}`;
   return (
     <li className={`rule-chip chip-${chip.state} chip-sev-${chip.severity}`} title={chip.name} aria-label={`Rule: ${chip.label}${state}`}>
       <span className="chip-label">
         {chip.state === "matched" && chip.severity !== "info" && <SevMark severity={chip.severity} />}
         {chip.label}
       </span>
-      <span className="chip-caption" aria-hidden="true">
-        rule
-      </span>
+      {left !== null ? (
+        <span className="chip-caption chip-countdown" aria-hidden="true">
+          can re-alert in {clockDuration(left)}
+        </span>
+      ) : (
+        <span className="chip-caption" aria-hidden="true">
+          rule
+        </span>
+      )}
     </li>
   );
 }
@@ -58,7 +68,8 @@ export function RuleBadges({ badges, critical, maxVisible }: Props) {
   // Measured limit: Infinity renders every chip so the next layout pass can count two rows of them.
   const [measured, setMeasured] = useState(Infinity);
   const list = useRef<HTMLUListElement>(null);
-  const key = chips.map((c) => `${c.ruleId}:${c.state}`).join("|");
+  // P106: a countdown widens its chip (and "9:55" → "10:00" would not), so its digit count re-measures the row.
+  const key = chips.map((c) => `${c.ruleId}:${c.state}:${c.cooldownLeft === null ? "" : clockDuration(c.cooldownLeft).length}`).join("|");
 
   useLayoutEffect(() => {
     if (maxVisible !== undefined || expanded) return;
@@ -91,7 +102,8 @@ export function RuleBadges({ badges, critical, maxVisible }: Props) {
 
   const limit = expanded ? Infinity : (maxVisible ?? measured);
   // What fired or is being checked is never folded away (badges.ts puts those first).
-  const lead = chips.filter((c) => c.state === "matched" || c.state === "checking").length;
+  // P106: nor is a rule still cooling down (it comes right after them).
+  const lead = chips.filter((c) => c.state === "matched" || c.state === "checking" || c.state === "cooling").length;
   const shown = chips.slice(0, Math.max(limit, lead));
   const hidden = chips.length - shown.length;
 

@@ -44,6 +44,17 @@
 .rule-form .readonly { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--info-bg); font-size: var(--t-sm); }
 .rule-form .counter { align-self: flex-end; }
 .rule-form-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s3); }
+/* P105: Default for the alert type, or a custom duration. */
+.cooldown-chooser { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--s1); }
+/* Both options read as choices in body text; .field > label would make Default a bold heading. */
+.cooldown-chooser > label.cooldown-option { font-weight: 400; font-size: inherit; }
+.cooldown-option, .cooldown-custom label { display: flex; align-items: center; gap: var(--s2); min-height: 2.25rem; cursor: pointer; }
+.cooldown-option input[type="radio"] { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent-line); flex: none; }
+.cooldown-custom { flex-wrap: wrap; }
+.cooldown-custom input[type="text"] { width: 5rem; font-variant-numeric: tabular-nums; }
+.cooldown-custom select { width: auto; }
+/* Under Default the custom duration waits, muted; focusing it chooses Custom. */
+.cooldown-custom.is-idle input[type="text"], .cooldown-custom.is-idle select { color: var(--muted); background: var(--soft); border-style: dashed; }
 .rule-form-toggles { display: flex; flex-direction: column; gap: var(--s2); }
 .rule-form-toggles label { display: flex; align-items: center; gap: var(--s2); }
 .rule-form-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }

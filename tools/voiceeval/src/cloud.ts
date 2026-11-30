@@ -45,7 +45,8 @@ const NON_ENGLISH = /in (spanish|french|german|italian|portuguese)/i;
 
 /** The 3.8 TTS request (P98): the text is read verbatim, so the style rides in speechMetadata, as in createFirebaseSynth. */
 export function ttsParts(text: string, style: string) {
-  return [{ type: "text" as const, text, speechMetadata: { style } }];
+  // Case styles end in ":" ("Say calmly:"); the style field takes the note alone, as clipgen sends it (P109).
+  return [{ type: "text" as const, text, speechMetadata: { style: style.replace(/\s*:\s*$/, "") } }];
 }
 
 /** 3.8 unary replies are already a WAV file; raw PCM is still wrapped. */

@@ -9,6 +9,7 @@ const chip = (ruleId: string, label: string, state: Chip["state"] = "idle", over
   name: `${label} (full name)`,
   severity: "warning",
   state,
+  cooldownLeft: null,
   ...over,
 });
 const ready: CardBadges = { badge: { kind: "ready" }, chips: [chip("cat", "Cat on counter"), chip("fire", "Unattended fire", "idle", { severity: "critical" })] };
@@ -95,5 +96,44 @@ describe("RuleBadges", () => {
     render(<RuleBadges badges={{ badge: { kind: "off", reason: "No rules" }, chips: [] }} critical={false} />);
     expect(screen.queryByRole("list")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("No rules");
+  });
+});
+
+describe("RuleBadges: cooldown countdown (P106)", () => {
+  const card = (chips: Chip[]): CardBadges => ({ badge: { kind: "ready" }, chips });
+
+  it("a matched chip says when it can re-alert, and the label says the same (critique P1, P3)", () => {
+    render(<RuleBadges badges={card([chip("cat", "Cat on counter", "matched", { cooldownLeft: 100 })])} critical={false} />);
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, can re-alert in 1 minute 40 seconds" });
+    expect(cat).toHaveTextContent("can re-alert in 1:40");
+    expect(cat).toHaveClass("chip-matched");
+  });
+
+  it("a cooling chip counts down in the same words", () => {
+    render(<RuleBadges badges={card([chip("cat", "Cat on counter", "cooling", { cooldownLeft: 70 })])} critical={false} />);
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, can re-alert in 1 minute 10 seconds" });
+    expect(cat).toHaveTextContent("can re-alert in 1:10");
+    expect(cat).toHaveClass("chip-cooling");
+  });
+
+  it("an idle chip keeps its plain caption", () => {
+    render(<RuleBadges badges={card([chip("cat", "Cat on counter")])} critical={false} />);
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter" });
+    expect(cat).toHaveTextContent("rule");
+    expect(cat).not.toHaveTextContent("again");
+  });
+
+  it("a cooling chip is never folded behind +N more", () => {
+    const chips = [chip("fire", "Fire", "matched", { cooldownLeft: 50 }), chip("cat", "Cat", "cooling", { cooldownLeft: 20 }), chip("x", "X"), chip("y", "Y")];
+    render(<RuleBadges badges={card(chips)} critical={false} maxVisible={1} />);
+    expect(screen.getByRole("listitem", { name: /^Rule: Fire/ })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: /^Rule: Cat/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+2 more" })).toBeInTheDocument();
+  });
+
+  it("no live region ticks with the countdown", () => {
+    const { container } = render(<RuleBadges badges={card([chip("cat", "Cat on counter", "cooling", { cooldownLeft: 20 })])} critical={false} />);
+    expect(container.querySelectorAll("[aria-live]")).toHaveLength(0);
+    expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
   });
 });

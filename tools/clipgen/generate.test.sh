@@ -241,6 +241,16 @@ d="$tmp/bp"; CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_NOW=2026-11-30T12:00:00Z p
 if [ $rc -eq 3 ] && grep -q -- "--i-know-its-billed" "$d/err" && [ "$(calls "$d" :generateContent)" = "0" ]; then ok billed_project_refused; else bad billed_project_refused "rc $rc"; fi
 d="$tmp/bpo"; CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_NOW=2026-11-30T12:00:00Z prun "$d" --i-know-its-billed t1; rc=$?
 if [ $rc -eq 0 ] && [ "$(calls "$d" :generateContent)" = "1" ] && grep -q "projects/hearthguard-2026/" "$d/urls"; then ok billed_project_override; else bad billed_project_override "rc $rc"; fi
+# tts_empty_text_refused: a style with nothing after it ("Shout: ") is refused before any request (P109)
+cat > "$tmp/empty.json" <<'EOF'
+{"clips": [{"name": "t4", "kind": "tts", "voice": "Kore", "prompt": "Shout: "}]}
+EOF
+d="$tmp/tet"; CLIPGEN_PROMPTS="$tmp/empty.json" run "$d" t4; rc=$?
+d2="$tmp/tetd"; CLIPGEN_PROMPTS="$tmp/empty.json" run "$d2" --dry-run t4; rc2=$?
+if [ $rc -eq 2 ] && [ $rc2 -eq 2 ] && grep -q "t4" "$d/err" && grep -q "nothing to say" "$d/err" && [ "$(calls "$d" :generateContent)" = "0" ]; then
+  ok tts_empty_text_refused; else bad tts_empty_text_refused "rc $rc dry $rc2: $(head -c 200 "$d/err")"; fi
+# billed_help: the flag's help says it also unlocks any project but the quota one (P109)
+if python3 "$script" --help | tr -s ' \n' ' ' | grep -q "any project but the quota one"; then ok billed_help; else bad billed_help; fi
 
 # tts_region_global: TTS goes to the global endpoint by default (the only one serving 3.8 TTS); other kinds keep us-central1
 d="$tmp/trg"; prun "$d" t1 a1; rc=$?

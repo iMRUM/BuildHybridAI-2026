@@ -25,7 +25,7 @@ export function ruleWriterPrompt(sentence: string, rooms: string[]): string {
         `A sound action is a sound Hearthguard plays, never the sound it hears: "if the dog barks" listens for barking and pushes. ` +
         `{"type":"sound","sound":one of ${BUILTIN_SOUNDS.join(", ")},"on":one of ${SOUND_TARGETS.join(", ")}} plays a sound ("detecting" is the device that saw or heard it); use it when the sentence asks for a sound, e.g. "bark if…" means {"type":"sound","sound":"bark","on":"detecting"} and no push unless it also says tell me. ` +
         `{"type":"siren"} and {"type":"escalate"} only for emergencies the sentence describes. {"type":"escalate"} calls the owner's backup contacts: use it whenever the sentence asks to call, text or tell the backup contacts.`,
-      "- cooldownSec: seconds before the rule can fire again; 30 unless the sentence says how often, e.g. \"at most once an hour\" is 3600, \"not more than every 10 minutes\" is 600, \"once a day\" is 86400.",
+      "- cooldownSec: seconds before the rule can fire again; 30 (meaning the default for the severity) unless the sentence says how often, e.g. \"at most once an hour\" is 3600, \"not more than every 10 minutes\" is 600, \"once a day\" is 86400.",
     ].join("\n"),
     "Reply with JSON only.",
   ].join("\n\n");

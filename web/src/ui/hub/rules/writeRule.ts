@@ -4,6 +4,7 @@ import { CapReachedError } from "../../../inference/router/cap";
 import { RULE_DRAFT_JSON_SCHEMA, ruleDraftCloudSchema, ruleWriterPrompt, type AnswerSource, type TextAssistant } from "../../../inference/text";
 import {
   BUILTIN_SOUNDS,
+  DEFAULT_COOLDOWN_SEC,
   MAX_ACTIONS,
   MAX_COOLDOWN_SEC,
   MAX_DETECT,
@@ -22,12 +23,14 @@ import { labelFrom, nameFromDetect } from "./draft";
 /** Why a draft failed (P88): an unreachable model is not the owner's wording, and the form takes over. */
 export type WriteFailCause = "unreachable" | "unparsed" | "cap";
 export type WriteResult =
-  | { ok: true; draft: CustomRuleInput; notes: string[]; source: AnswerSource }
+  | { ok: true; draft: CustomRuleInput; notes: string[]; source: AnswerSource; cooldownStated: boolean }
   | { ok: false; message: string; cause: WriteFailCause };
 
 export const UNREACHABLE_MESSAGE = "Gemini couldn't be reached. Your sentence is in Advanced below: pick where and what happens, then save.";
-type Parsed = { ok: true; draft: CustomRuleInput; notes: string[] } | { ok: false; reason: string };
+/** `cooldownStated` (P105): the sentence or the model set a cooldown, so the form shows Custom, not Default. */
+type Parsed = { ok: true; draft: CustomRuleInput; notes: string[]; cooldownStated: boolean } | { ok: false; reason: string };
 
+/** The prompt's "not stated" value; P105 turns it into the alert type's default. */
 const DEFAULT_COOLDOWN = 30;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -126,14 +129,15 @@ const UNIT_SEC: Record<string, number> = { second: 1, sec: 1, minute: 60, min: 6
 const STATED_COOLDOWN =
   /\bonce\s+(?:an?|per|every)\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(\d+)\s*(second|sec|minute|min|hour|hr|day)s?\b/i;
 
-/** A cooldown the owner stated replaces the default; a value the model chose itself is kept. */
-function cooldownFromSentence(sentence: string, cooldown: number): number {
-  if (cooldown !== DEFAULT_COOLDOWN) return cooldown;
+/** A cooldown the owner stated replaces the default; a value the model chose itself is kept.
+ *  Nothing stated: the alert type's default (P105). */
+function cooldownFromSentence(sentence: string, cooldown: number, severity: Severity): { sec: number; stated: boolean } {
+  if (cooldown !== DEFAULT_COOLDOWN) return { sec: cooldown, stated: true };
   const m = sentence.match(STATED_COOLDOWN);
-  if (!m) return cooldown;
+  if (!m) return { sec: DEFAULT_COOLDOWN_SEC[severity], stated: false };
   const n = Number(m[1] ?? m[3] ?? 1);
   const unit = UNIT_SEC[(m[2] ?? m[4]).toLowerCase()];
-  return Math.min(MAX_COOLDOWN_SEC, Math.max(0, n * unit));
+  return { sec: Math.min(MAX_COOLDOWN_SEC, Math.max(0, n * unit)), stated: true };
 }
 
 // Questions, greetings and reminders are not rules, whatever the model says. "Can you tell me if…"
@@ -164,6 +168,7 @@ export function parseRuleDraft(text: string, sources: Source[], sentence = ""): 
   if (SEVERITIES.includes(raw.severity as Severity)) severity = raw.severity as Severity;
   else notes.push("Severity set to Info.");
 
+  const cooldown = cooldownFromSentence(sentence, parseCooldown(raw.cooldownSec, notes), severity);
   const draft: CustomRuleInput = {
     name: nameFromDetect(detect),
     // P91: the camera card's chip text; the model's 2-3 words, else cut from what to watch for.
@@ -173,13 +178,13 @@ export function parseRuleDraft(text: string, sources: Source[], sentence = ""): 
     sources: mapRooms(raw.rooms, raw.modality === "visual", sources, notes),
     severity,
     actions: pushBeforeEscalate(escalateFromSentence(sentence, soundFromSentence(sentence, parseActions(raw.actions, notes)))),
-    cooldownSec: cooldownFromSentence(sentence, parseCooldown(raw.cooldownSec, notes)),
+    cooldownSec: cooldown.sec,
     confirmInCloud: false,
     enabled: true,
   };
   const errs = validateCustomRule(draft);
   if (errs.length) return { ok: false, reason: errs[0] };
-  return { ok: true, draft, notes };
+  return { ok: true, draft, notes, cooldownStated: cooldown.stated };
 }
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));

@@ -218,7 +218,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="print the request bodies; send nothing")
     ap.add_argument("--force", action="store_true", help="regenerate outputs that already exist")
-    ap.add_argument("--i-know-its-billed", action="store_true", help="allow quota calls after the deadline")
+    ap.add_argument("--i-know-its-billed", action="store_true", help="allow billed calls: after the quota deadline, or on any project but the quota one")
     ap.add_argument("names", nargs="*")
     a = ap.parse_args()
     cg.BILLED_OK = a.i_know_its_billed

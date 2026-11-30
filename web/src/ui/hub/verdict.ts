@@ -222,6 +222,27 @@ export function coolingEvent(sourceId: string, events: EventDoc[], rules: Map<st
   return events.find((e) => e.sourceId === sourceId && isCooling(e, rules, now));
 }
 
+/**
+ * P106: whole seconds until `ruleId` can fire again on this source, or null when it never fired here
+ * or its cooldown has ended. Counts from the newest event (events newest first), answered and dismissed
+ * ones too: the router's gate keeps the rule quiet after an answer. Agrees with `coolingEvent` while it holds.
+ * Rounded up to the hub's 5 s tick and capped at the cooldown: a server timestamp a little ahead of this
+ * laptop's clock must not start the count above the cooldown or make it rise (P106 critique).
+ */
+export function cooldownLeft(sourceId: string, ruleId: string, events: EventDoc[], rules: Map<string, Rule>, now: number): number | null {
+  const e = events.find((x) => x.sourceId === sourceId && x.ruleId === ruleId);
+  const rule = rules.get(ruleId);
+  const at = e?.createdAt?.toMillis();
+  // No cooldown, no countdown: a `now` one tick old would otherwise show "0:00" after each fire.
+  if (rule === undefined || at === undefined || rule.cooldownSec <= 0) return null;
+  const left = at + rule.cooldownSec * 1000 - now;
+  if (left <= 0) return null;
+  return Math.min(Math.ceil(left / (TICK_SEC * 1000)) * TICK_SEC, rule.cooldownSec);
+}
+
+/** The hub re-renders every 5 s (`useNow` in HubScreen); the countdown steps with it. */
+const TICK_SEC = 5;
+
 function isCooling(e: EventDoc, rules: Map<string, Rule>, now: number): boolean {
   if (e.status === "dismissed" || e.ack !== null) return false;
   const rule = rules.get(e.ruleId);

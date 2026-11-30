@@ -289,7 +289,7 @@ describe("SourceTile", () => {
     expect(screen.getByRole("article")).toHaveAttribute("aria-label", "Kitchen cam, Kitchen");
   });
   it("the badge row sits under the identity row; on an alarm, under the answers (P91)", () => {
-    const badges = { badge: { kind: "ready" as const }, chips: [{ ruleId: "cat", label: "Cat on counter", name: "Cat", severity: "info" as const, state: "idle" as const }] };
+    const badges = { badge: { kind: "ready" as const }, chips: [{ ruleId: "cat", label: "Cat on counter", name: "Cat", severity: "info" as const, state: "idle" as const, cooldownLeft: null }] };
     tile(view("live"), { badges });
     expect(screen.getByRole("list", { name: "Rules on this camera" })).toBeInTheDocument();
     cleanup();

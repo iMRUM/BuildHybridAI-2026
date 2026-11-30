@@ -76,10 +76,13 @@ class MediagenTest(unittest.TestCase):
         self.prompts.write_text(json.dumps({"negativePrompt": "text, logos", "musicNegativePrompt": "vocals",
                                             "entries": entries}))
 
-    def run_gen(self, *args, now=NOW_OK):
+    def run_gen(self, *args, now=NOW_OK, project=None):
         env = dict(os.environ, FAKE_DIR=str(self.d), CLIPGEN_CURL=str(self.d / "curl"),
                    CLIPGEN_TOKEN_CMD="echo faketoken", CLIPGEN_POLL_S="0", CLIPGEN_NOW=now,
                    MEDIAGEN_OUT=str(self.out), MEDIAGEN_PROMPTS=str(self.prompts))
+        env.pop("CLIPGEN_PROJECT", None)
+        if project:
+            env["CLIPGEN_PROJECT"] = project
         return subprocess.run([sys.executable, str(SCRIPT), *args], env=env, capture_output=True, text=True)
 
     def urls(self):
@@ -134,8 +137,30 @@ class MediagenTest(unittest.TestCase):
         self.assertEqual(self.urls(), [])
 
     def test_deadline_refuses(self):
-        r = self.run_gen("m1", now="2026-11-24T00:00:00-08:00")
+        r = self.run_gen("m1", now="2026-12-01T00:00:00-08:00")
         self.assertEqual(r.returncode, 3)
+        self.assertEqual(self.urls(), [])
+
+    # --- P109: any project but the quota one is billed, as in clipgen ---
+
+    def test_help_names_billed_projects(self):
+        r = self.run_gen("--help")
+        self.assertIn("any project but the quota one", " ".join(r.stdout.split()))
+
+    def test_billed_project_refused(self):
+        r = self.run_gen("m1", project="hearthguard-2026")
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertIn("--i-know-its-billed", r.stderr)
+        self.assertEqual(self.urls(), [])
+
+    def test_billed_project_override(self):
+        r = self.run_gen("--i-know-its-billed", "m1", project="hearthguard-2026")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(any("projects/hearthguard-2026/" in u for u in self.urls()), self.urls())
+
+    def test_billed_project_dry_run(self):
+        r = self.run_gen("--dry-run", "m1", project="hearthguard-2026")
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.urls(), [])
 
     def test_dry_run_sends_nothing(self):

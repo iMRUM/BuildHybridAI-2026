@@ -162,10 +162,11 @@ short label for grouping.
 | P99 | [Verdict line keeps a match while its rule cools](items/P99-verdict-line-keeps-a-match-while-its-r.md) | done |  | web/src/ui/hub, web/src/inference/router | D |
 | P100 | [Keyboard path to answer an alarm](items/P100-keyboard-path-to-answer-an-alarm.md) | done |  | web/src/ui/hub | D |
 | P103 | [Verdict line leads with an open warning alert, like the badge](items/P103-verdict-line-leads-with-an-open-warning.md) | done |  | web/src/ui/hub | D |
-| P105 | [Cooldown chooser in the new-rule Advanced fold (Impeccable)](items/P105-cooldown-chooser-in-the-new-rule-advanc.md) | todo |  | web/src/ui/hub/rules, web/src/rules | D |
-| P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | todo |  | web/src/ui/hub | D |
+| P105 | [Cooldown chooser in the new-rule Advanced fold (Impeccable)](items/P105-cooldown-chooser-in-the-new-rule-advanc.md) | done |  | web/src/ui/hub/rules, web/src/rules | D |
+| P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | done |  | web/src/ui/hub | D |
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | todo |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | todo |  | functions/, web/src/ui/household, hosted:firebase | D |
+| P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
@@ -179,7 +180,8 @@ short label for grouping.
 | P104 | [P82 review minors](items/P104-p82-review-minors.md) | done |  | web/src/demo, web/src/auth, web/vite | D |
 | P107 | [P100 review minors](items/P107-p100-review-minors.md) | todo |  | web/src/ui/hub | D |
 | P108 | [Fix stale p53 prompt tests](items/P108-fix-stale-p53-prompt-tests.md) | done |  | tools/clipgen | D |
-| P109 | [P98 review minors](items/P109-p98-review-minors.md) | todo |  | tools/clipgen, tools/mediagen, tools/voiceeval | D |
+| P109 | [P98 review minors](items/P109-p98-review-minors.md) | done |  | tools/clipgen, tools/mediagen, tools/voiceeval | D |
+| P112 | [P105 review minors](items/P112-p105-review-minors.md) | todo |  | web/src/ui/hub/rules, web/src/rules | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | done |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
