@@ -125,20 +125,32 @@ function escalateFromSentence(sentence: string, actions: Action[]): Action[] {
 }
 
 const UNIT_SEC: Record<string, number> = { second: 1, sec: 1, minute: 60, min: 60, hour: 3600, hr: 3600, day: 86_400 };
-// "once an hour", "once every 2 hours", "no more than once a day", "not more than every 10 minutes",
-// "every hour", "every half hour" (P112).
-const STATED_COOLDOWN =
-  /\bonce\s+(?:an?|per|every)\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(half)\s+(?:an\s+)?hour\b/i;
+const UNIT = "(second|sec|minute|min|hour|hr|day)s?";
+// "once an hour", "once every 2 hours", "no more than once a day". Tried first, so it wins over an
+// earlier "every day" (P112 review).
+const ONCE_COOLDOWN = new RegExp(`\\bonce\\s+(?:an?|per|every)\\s+(?:(\\d+)\\s*)?${UNIT}\\b`, "i");
+// "not more than every 10 minutes", "every hour", "every half hour" (P112). A bare "every second",
+// "every minute" or "every day" says how often the event happens, so only "every hour" stands alone.
+const EVERY_COOLDOWN = new RegExp(`\\bevery\\s+(?:(\\d+)\\s*${UNIT}|(hour|hr)s?|(half)\\s+(?:an\\s+)?hour)\\b`, "i");
+
+/** Seconds a sentence states as a cooldown, or null when it states none. */
+function statedSeconds(sentence: string): number | null {
+  const once = sentence.match(ONCE_COOLDOWN);
+  if (once) return Number(once[1] ?? 1) * UNIT_SEC[once[2].toLowerCase()];
+  const every = sentence.match(EVERY_COOLDOWN);
+  if (!every) return null;
+  if (every[4]) return UNIT_SEC.hour / 2;
+  if (every[3]) return UNIT_SEC.hour;
+  return Number(every[1]) * UNIT_SEC[every[2].toLowerCase()];
+}
 
 /** A cooldown the owner stated replaces the default; a value the model chose itself is kept.
  *  Nothing stated: the alert type's default (P105). */
 function cooldownFromSentence(sentence: string, cooldown: number, severity: Severity): { sec: number; stated: boolean } {
   if (cooldown !== DEFAULT_COOLDOWN) return { sec: cooldown, stated: true };
-  const m = sentence.match(STATED_COOLDOWN);
-  if (!m) return { sec: DEFAULT_COOLDOWN_SEC[severity], stated: false };
-  const n = m[5] ? 0.5 : Number(m[1] ?? m[3] ?? 1);
-  const unit = m[5] ? UNIT_SEC.hour : UNIT_SEC[(m[2] ?? m[4]).toLowerCase()];
-  return { sec: Math.min(MAX_COOLDOWN_SEC, Math.max(0, n * unit)), stated: true };
+  const sec = statedSeconds(sentence);
+  if (sec === null) return { sec: DEFAULT_COOLDOWN_SEC[severity], stated: false };
+  return { sec: Math.min(MAX_COOLDOWN_SEC, Math.max(0, sec)), stated: true };
 }
 
 // Questions, greetings and reminders are not rules, whatever the model says. "Can you tell me if…"

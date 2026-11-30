@@ -219,7 +219,13 @@ describe("parseRuleDraft", () => {
     expect(cool("tell me if the cat is on the counter, every hour")).toBe(3600);
     expect(cool("tell me if the dog barks, at most every half hour")).toBe(1800);
     expect(cool("tell me if the dog barks, every half an hour")).toBe(1800);
-    expect(cool("tell me if the TV is on, every minute")).toBe(60);
+    // P112 review: a "once …" cooldown wins over an earlier bare "every day"; a bare "every second",
+    // "every minute" or "every day" says how often the event happens, not a cooldown.
+    expect(cool("every day, tell me if the dog is on the sofa, at most once an hour")).toBe(3600);
+    expect(cool("tell me if the door opens every day at most once every 2 hours")).toBe(7200);
+    expect(stated("tell me if the dog barks every second")).toBe(false);
+    expect(stated("tell me if the dog barks every minute or so")).toBe(false);
+    expect(stated("tell me if the cat eats, every day at 5pm")).toBe(false);
     expect(stated("tell me if the cat is on the counter, every hour")).toBe(true);
     expect(stated("tell me if the dog barks, every half an hour")).toBe(true);
     expect(stated("tell me if the dog gets on the sofa every other day")).toBe(false);
