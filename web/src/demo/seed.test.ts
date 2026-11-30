@@ -57,15 +57,15 @@ describe("applyDemoSelection (P87)", () => {
     vi.clearAllMocks();
   });
 
-  it("first run with the default selection: settings and presence once, the baby-crying override last, the four home cameras, the cat rule", async () => {
+  it("first run with the default selection: settings and presence once, the baby-crying override last, the showcase cameras, the cat and wave rules", async () => {
     await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(savePresence).toHaveBeenCalledTimes(1);
     const overrides = vi.mocked(setBuiltinOverride).mock.calls.map((c) => c[2]);
     expect(overrides.at(-1)).toBe("baby-crying");
     expect(overrides).toEqual(expect.arrayContaining(["unattended-fire", "person-fallen", "fire-attended", "smoke-alarm"]));
-    expect(savedIds().sort()).toEqual(["demo-counter", "demo-den", "demo-hallway", "demo-living"]);
-    expect(ruleIds()).toEqual(["demo-cat-counter"]);
+    expect(savedIds().sort()).toEqual(["demo-counter", "demo-waves", "demo-waves-calm"]);
+    expect(ruleIds().sort()).toEqual(["demo-cat-counter", "demo-waves"]);
     expect(sourcesOf(vi.mocked(createCustomRule).mock.calls[0])).toEqual(["demo-counter"]);
   });
 
@@ -79,8 +79,8 @@ describe("applyDemoSelection (P87)", () => {
     await seedDemo(db, "g1");
     expect(has("rules/baby-crying")).toBe(true);
     for (const id of ["unattended-fire", "fire-attended", "person-fallen", "smoke-alarm"]) expect(has(`rules/${id}`)).toBe(true);
-    expect(savedIds().sort()).toEqual(["demo-counter", "demo-den", "demo-hallway", "demo-living"]);
-    expect(ruleIds()).toEqual(["demo-cat-counter"]);
+    expect(savedIds().sort()).toEqual(["demo-counter", "demo-waves", "demo-waves-calm"]);
+    expect(ruleIds().sort()).toEqual(["demo-cat-counter", "demo-waves"]);
     expect(deleteSource).not.toHaveBeenCalled();
   });
 
@@ -93,7 +93,7 @@ describe("applyDemoSelection (P87)", () => {
     vi.mocked(createCustomRule).mockClear();
 
     await seedDemo(db, "g1");
-    for (const id of ["demo-counter", "demo-den", "demo-hallway", "demo-living"]) expect(has(`sources/${id}`)).toBe(true);
+    for (const id of ["demo-counter", "demo-waves", "demo-waves-calm"]) expect(has(`sources/${id}`)).toBe(true);
     // P93: the cameras are saved together, so only the one that failed is missing.
     expect(savedIds()).toEqual([failed]);
     expect(createCustomRule).not.toHaveBeenCalled();
@@ -218,7 +218,7 @@ describe("applyDemoSelection (P87)", () => {
 
   it("a pre-P87 household shows its eight cameras, and trimming it writes no settings or overrides it already has", async () => {
     oldSeed();
-    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-living", "demo-hallway", "demo-counter", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-counter", "demo-living", "demo-hallway", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
     await applyDemoSelection(db, "g1", ["demo-living", "demo-hallway", "demo-counter", "demo-nursery"]);
     expect(updateSettings).not.toHaveBeenCalled();
     expect(savePresence).not.toHaveBeenCalled();
@@ -341,7 +341,7 @@ describe("applyDemoSelection (P87)", () => {
   it("joins a call already running for the same household", async () => {
     await Promise.all([applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION), applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION)]);
     expect(updateSettings).toHaveBeenCalledTimes(1);
-    expect(savedIds()).toHaveLength(4);
+    expect(savedIds()).toHaveLength(3);
   });
 
   it("P93: a second apply with a different pick runs after the first, and its pick wins", async () => {

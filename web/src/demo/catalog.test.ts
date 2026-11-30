@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { validateCustomRule } from "../rules/model";
-import { DEFAULT_DEMO_SELECTION, DEMO_CLIPS, DEMO_GROUPS, DEMO_RULE_GROUPS, DEMO_SOURCES, bundledClipUrls, isDemoSource } from "./catalog";
+import { DEFAULT_DEMO_SELECTION, DEMO_CLIPS, DEMO_GROUPS, DEMO_RULE_GROUPS, DEMO_SOURCES, OWN_CAMERA_ID, bundledClipUrls, isDemoManaged, isDemoSource, ownCameraDoc } from "./catalog";
 
 const ids = DEMO_SOURCES.map((s) => s.id);
 const byId = (id: string) => DEMO_SOURCES.find((s) => s.id === id)!;
@@ -20,14 +20,26 @@ describe("demo catalogue (P87)", () => {
 
   it("groups the cards as the spec's table, in order", () => {
     const of = (g: string) => DEMO_SOURCES.filter((s) => s.group === g).map((s) => s.id);
-    expect(of("home")).toEqual(["demo-living", "demo-den", "demo-hallway", "demo-counter"]);
+    // P125: the showcase (the video's scenes) leads; its cameras left "At home" and "Science & outdoors".
+    expect(of("showcase")).toEqual(["demo-waves", "demo-waves-calm", "demo-counter"]);
+    expect(of("home")).toEqual(["demo-living", "demo-den", "demo-hallway"]);
     expect(of("sounds")).toEqual(["demo-nursery", "demo-smoke", "demo-chainsaw"]);
-    expect(of("outdoors")).toEqual(["demo-lab", "demo-classroom", "demo-hillside", "demo-creek", "demo-waves", "demo-waves-calm"]);
-    expect(DEMO_GROUPS.map((g) => g.label)).toEqual(["At home", "Sounds", "Science & outdoors"]);
+    expect(of("outdoors")).toEqual(["demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
+    expect(DEMO_GROUPS.map((g) => g.label)).toEqual(["Start here", "At home", "Sounds", "Science & outdoors"]);
   });
 
-  it("starts a new demo with the four home cameras", () => {
-    expect(DEFAULT_DEMO_SELECTION).toEqual(["demo-living", "demo-den", "demo-hallway", "demo-counter"]);
+  it("starts a new demo with the showcase cameras (P125, owner)", () => {
+    expect(DEFAULT_DEMO_SELECTION).toEqual(["demo-waves", "demo-waves-calm", "demo-counter"]);
+  });
+
+  it("describes the guest's own camera as a live local video source, managed by the demo but not a clip camera (P125)", () => {
+    expect(OWN_CAMERA_ID).toBe("demo-own-camera");
+    expect(ownCameraDoc()).toEqual({ id: "demo-own-camera", name: "Your camera", room: "Your room", kind: "local", modalities: ["video"] });
+    expect(isDemoSource(OWN_CAMERA_ID)).toBe(false);
+    expect(isDemoManaged(OWN_CAMERA_ID)).toBe(true);
+    expect(isDemoManaged("demo-creek-calm")).toBe(true);
+    expect(isDemoManaged("demo-living")).toBe(true);
+    expect(isDemoManaged("abc")).toBe(false);
   });
 
   it("finds every bundled clip on disk", () => {
