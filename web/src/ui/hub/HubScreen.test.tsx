@@ -134,6 +134,63 @@ describe("HubScreen", () => {
     router.stop();
   });
 
+  describe("P100: keyboard path to answer an alarm", () => {
+    const setup = (withDigest = false) => {
+      const live = src("s1", "Kitchen cam", "idle");
+      const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
+      const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+      const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+      const unattended = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000) });
+      const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => (cb([unattended]), () => {}));
+      const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
+      const ack = vi.fn(async () => {});
+      const digest = withDigest
+        ? {
+            assistant: { ask: vi.fn(async () => ({ text: '{"answer":"none"}', source: "device" as const, latencyMs: 1 })) },
+            list: vi.fn(async () => []),
+            storage: { getItem: () => null, setItem: () => {} } as unknown as Storage,
+          }
+        : undefined;
+      render(
+        <HubScreen
+          deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack, digest: digest as never }}
+        />,
+      );
+      return { router, ack };
+    };
+
+    it("A then Enter answers the alarm from the keyboard", async () => {
+      const { router, ack } = setup();
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      const seen = within(tile).getByRole("button", { name: "Seen it" });
+      expect(seen).toHaveAttribute("aria-keyshortcuts", "A");
+      fireEvent.keyDown(document.body, { key: "a" });
+      expect(document.activeElement).toBe(seen);
+      fireEvent.click(document.activeElement!);
+      await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "seen"));
+      router.stop();
+    });
+
+    it("the band shows the hint, hidden from screen readers", async () => {
+      const { router } = setup();
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      const band = within(tile).getByRole("alert");
+      const hint = within(band).getByText("Press A to answer");
+      expect(hint).toHaveAttribute("aria-hidden", "true");
+      router.stop();
+    });
+
+    it('typing "a" in the Ask box stays in the Ask box', async () => {
+      const { router } = setup(true);
+      await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      const ask = await screen.findByRole("textbox", { name: "Ask about your home" });
+      ask.focus();
+      expect(fireEvent.keyDown(ask, { key: "a" })).toBe(true);
+      expect(document.activeElement).toBe(ask);
+      router.stop();
+    });
+  });
+
   it("a tile's Show boxes switch reaches the router and is remembered (P72)", async () => {
     localStorage.clear();
     const live = src("s1", "Kitchen cam", "idle");
