@@ -33,6 +33,17 @@ describe("DemoChecklist", () => {
     expect(within(card()).getByText("Gemini Nano isn't ready in this Chrome")).toBeInTheDocument();
   });
 
+  it("P102: row 1 shows a disabled Getting ready… until the consent control is ready", () => {
+    const { rerender } = render(
+      <DemoChecklist uid="g1" consent={null} consentReady={false} sources={sources} events={[]} nano={false} cloudVision={false} />,
+    );
+    expect(within(card()).getByRole("button", { name: "Getting ready…" })).toBeDisabled();
+    expect(within(card()).queryByRole("button", { name: "Check cameras in the cloud…" })).toBeNull();
+    rerender(<DemoChecklist uid="g1" consent={consent} consentReady sources={sources} events={[]} nano={false} cloudVision={false} />);
+    expect(within(card()).getByRole("button", { name: "Check cameras in the cloud…" })).toBeInTheDocument();
+    expect(within(card()).queryByRole("button", { name: "Getting ready…" })).toBeNull();
+  });
+
   it("a fired row stays ticked after its event leaves the newest-50 list", () => {
     const { rerender } = show({ cloudVision: true, events: [event({ sourceId: "demo-living" })] });
     rerender(<DemoChecklist uid="g1" consent={consent} sources={sources} events={[]} nano={false} cloudVision />);

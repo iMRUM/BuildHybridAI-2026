@@ -15,6 +15,8 @@ type Props = {
   uid: string;
   /** The hub's cloud-vision consent control (HubRouter.Consent). */
   consent: ReactNode;
+  /** False until the hub's router is ready to show the consent control (it renders nothing before). */
+  consentReady?: boolean;
   sources: Source[];
   events: EventDoc[];
   nano: boolean;
@@ -38,7 +40,7 @@ function spotlight(sourceId: string) {
   setTimeout(() => tile.classList.remove("tile-spotlight"), SPOTLIGHT_MS);
 }
 
-export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision, storage }: Props) {
+export function DemoChecklist({ uid, consent, consentReady = true, sources, events, nano, cloudVision, storage }: Props) {
   const [status, setStatus] = useChecklistStatus(uid, storage);
   const [detailsOpened, setDetailsOpened] = useState(false);
   useEffect(() => {
@@ -79,7 +81,7 @@ export function DemoChecklist({ uid, consent, sources, events, nano, cloudVision
       )}
       <ol className="demo-checklist-rows">
         {rows.map((r) => (
-          <Row key={r.kind === "camera" ? r.sourceId : r.kind} row={r} consent={consent} />
+          <Row key={r.kind === "camera" ? r.sourceId : r.kind} row={r} consent={consentReady ? consent : <GettingReady />} />
         ))}
       </ol>
     </section>
@@ -106,6 +108,15 @@ function Mark({ state }: { state: RowState }) {
         <circle cx="12" cy="12" r="9" strokeDasharray="3 3.2" />
       )}
     </svg>
+  );
+}
+
+/** Holds row 1's place while the router starts, so the row never asks for a click it cannot take. */
+function GettingReady() {
+  return (
+    <button type="button" disabled>
+      Getting ready…
+    </button>
   );
 }
 

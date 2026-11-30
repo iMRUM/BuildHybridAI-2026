@@ -414,6 +414,7 @@ function HubBody({
             <DemoChecklist
               uid={hid}
               consent={Consent ? <Consent /> : null}
+              consentReady={snap.connected}
               sources={hub.sources.map((v) => v.source)}
               events={evs}
               nano={snap.model.state === "available"}
