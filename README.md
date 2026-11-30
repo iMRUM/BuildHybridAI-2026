@@ -1,8 +1,36 @@
 # Hearthguard
 
+![Hearthguard: a private AI camera from the phones you already own](docs/gallery/01.jpg)
+
 **Turn any phone into a camera and tell it what to watch for.** Hearthguard is a private AI camera for any place you care about (a kitchen, a beach, a field, a classroom), built from a laptop and the phones you already own. Describe in plain English what matters there, and it watches and listens for it, then acts: it pushes an alert to your phone, plays a sound on the device that saw it, sounds a siren, speaks, and calls a backup contact if nobody answers. It runs on Gemini Nano in Chrome and asks cloud Gemini only when something is probably wrong, all through **Firebase AI Logic**.
 
 > Built for #BuildHybridAI 2026. Platform: **Web (Chrome)**. Licence: [GPL-3.0](LICENSE).
+
+## See it in action
+
+**1. Use your spare phone as a camera.** A phone joins in seconds, you describe the rule in plain English, and Gemini Nano on the laptop spots the duck before one frame goes to the cloud to confirm.
+
+| | | |
+|---|---|---|
+| ![A spare Android phone joins as a camera](docs/gallery/02.jpg) | ![Rule saved: on this laptop first, the cloud confirms](docs/gallery/05.jpg) | ![Gemini Nano matches on-device, one frame goes to the cloud](docs/gallery/06.jpg) |
+
+**Cloud only vs hybrid, side by side.** Same clip, same rule. Without Nano every check goes to the cloud; with Nano the laptop decides first.
+
+| | |
+|---|---|
+| ![Cloud only vs hybrid, side by side](docs/gallery/03.jpg) | ![Both modes fire; hybrid sends far less away](docs/gallery/07.jpg) |
+
+**2. The cat on the counter.** Try the demo with no login. Nano decides on the laptop, no frame leaves the device, and the bark plays on the camera that saw it.
+
+| | | |
+|---|---|---|
+| ![Try the demo, no login](docs/gallery/08.jpg) | ![Cat on the counter: decided on the laptop, 0 frames left the device](docs/gallery/09.jpg) | ![The bark plays on the device that saw it](docs/gallery/10.jpg) |
+
+**3. Dangerous vs calm waves.** One rule, two beaches: the dangerous surf alerts after a cloud confirmation, the calm beach stays quiet.
+
+| | | |
+|---|---|---|
+| ![One rule, two beaches](docs/gallery/11.jpg) | ![Dangerous waves: Nano on-device, then Cloud confirmed](docs/gallery/12.jpg) | ![Calm waves stay quiet under the same rule](docs/gallery/13.jpg) |
 
 ## Why it exists
 
@@ -24,6 +52,8 @@ Most camera products send your video to a server around the clock. Hearthguard k
 With the cameras picked by default (the home ones) plus the Nursery mic from Sounds, within about three minutes: the unattended fire fires in seconds, then the cat (~20 s, with a bark), the fall (~45 s, the person must stay still), and the baby crying (~75 s). Open the alerts view to see the alert and mark it "Seen it" or "False alarm".
 
 ## How the hybrid works
+
+![Every decision shows where it ran and how many frames left](docs/gallery/14.jpg)
 
 ```mermaid
 flowchart LR
