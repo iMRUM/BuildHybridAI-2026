@@ -35,3 +35,4 @@ Which form fields and requirements the pages state that P20 doesn't already cove
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 - 2026-11-30: added via `/add`; deferred by the owner until they judge everything else ready.
+- 2026-11-30: done (owner started it at 12:50 PT; claim forced past the deferral). Read all four pages in Chrome; 24 requirements in `docs/evidence/devpost-last-check.md`. One NOT MET: repo private. Owner chose "public as-is" (personal Gmail stays in commit history). Fixed the README licence (said Apache-2.0; LICENSE is GPL-3.0 since c94a531). Live URL 200. Owner-only: platform, description, video public ≤3 min English, Submit. No spec/plan: check-only item with a fixed design, done under deadline.

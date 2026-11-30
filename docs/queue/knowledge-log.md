@@ -1550,3 +1550,7 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** P132 edits from these takes. No new items.
 - **Owner owes:** nothing new (the Sunday "Person fallen" alarm from P115 is still open in the real household).
+
+## 2026-11-30 — P130 Devpost last check
+- Checklist: `docs/evidence/devpost-last-check.md`. Blocker was the private repo; owner OK'd making it public as-is. README licence now GPL-3.0 to match LICENSE.
+- Owner still owes: Devpost form fields, public YouTube link (≤3 min, English), Submit before 14:00 PT.
