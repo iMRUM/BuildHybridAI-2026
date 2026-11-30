@@ -1388,3 +1388,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** the writer prompt's 30 means "not stated"; `parseRuleDraft` maps it to the severity default. Built-ins keep their own cooldowns and the old number box.
 - **Next / new work:** deferred minors in P105's Log (aria-live on the error, stricter number parsing, "every hour" phrasing, built-ins could get the same chooser).
 - **Owner owes:** OK to deploy hosting from master after the merge. Note the behaviour change: a writer-drafted Info rule (e.g. cat → bark) now repeats at most every 30 minutes by default.
+
+## 2026-11-30 — P109 done: P98 review minors
+
+- **What changed:** clipgen/mediagen `--i-know-its-billed` help names non-quota projects; clipgen refuses a TTS prompt with empty spoken text (exit 2); voiceeval reports the phrases it actually ran and drops a trailing ":" from styles; voiceeval README notes that Generate keeps old 3.1 clips. Mediagen tests now strip `CLIPGEN_PROJECT` from the environment and `test_deadline_refuses` uses a post-deadline date (was red).
+- **Facts to keep true:** mediagen already refuses billed projects: every request goes through `cg.Vertex.send`, which runs `check_all` (deadline, project, stop time, disk).
+- **Next / new work:** none queued. Pre-existing gap: `check_all`'s disk floor checks `tools/clipgen/.out` even for mediagen (`MEDIAGEN_OUT`). Only matters on the Pi with `CLIPGEN_MIN_FREE_GB` set.
+- **Owner owes:** nothing.
