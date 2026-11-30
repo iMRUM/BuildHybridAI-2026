@@ -277,3 +277,40 @@ describe("cardBadges", () => {
     expect(r.badge).toMatchObject({ kind: "alert", severity: "critical" });
   });
 });
+
+describe("badge and line agree on what leads (P103)", () => {
+  const byId = new Map(RULES.map((r) => [r.id, r] as const));
+  const src = { id: "cam", name: "Kitchen camera", room: "Kitchen" };
+  const at = (ms: number) => ({ toMillis: () => ms }) as Timestamp;
+  const TONE = { info: "ok", warning: "warning", critical: "critical" } as const;
+  /** Returns the badge after checking the verdict line says the same thing. */
+  const agree = (events: EventDoc[], decisions: HubDecision[] = [dec({ at: 9_000 })], now = 10_000_000) => {
+    const { badge } = run({ events, decisions, now });
+    const line = tileVerdict(src, decisions, events, byId, now);
+    expect(badge.kind === "checking").toBe(line.text === "Checking in the cloud…");
+    expect(badge.kind === "alert").toBe(line.text.startsWith("⚠"));
+    if (badge.kind === "alert") expect(line.tone).toBe(TONE[badge.severity]);
+    return badge;
+  };
+
+  it("an open warning with a newer no-match", () => {
+    expect(agree([ev({ severity: "warning" })])).toEqual({ kind: "alert", severity: "warning", label: "Cat on counter" });
+  });
+  it("a pending event, with or without a server time", () => {
+    expect(agree([ev({ status: "pending" })])).toEqual({ kind: "checking" });
+    expect(agree([ev({ status: "pending", createdAt: null as never })])).toEqual({ kind: "checking" });
+  });
+  it("a pending cloud-vision fire check alone reads Checking on both", () => {
+    expect(agree([ev({ status: "pending", severity: "critical", ruleId: "unattended-fire", ruleName: "Unattended fire", device: null })])).toEqual({ kind: "checking" });
+  });
+  it("an old stuck pending event loses to a newer cooling match", () => {
+    const stuck = ev({ id: "old", status: "pending", createdAt: at(50_000) });
+    const match = ev({ id: "new", severity: "info", createdAt: at(100_000) });
+    expect(agree([match, stuck], [dec({ at: 105_000 })], 110_000)).toEqual({ kind: "alert", severity: "info", label: "Cat on counter" });
+  });
+  it("a newer pending check never hides an open fire alarm", () => {
+    const pending = ev({ id: "p", status: "pending" });
+    const fireOpen = ev({ id: "f", ruleId: "unattended-fire", ruleName: "Unattended fire", severity: "critical" });
+    expect(agree([pending, fireOpen])).toMatchObject({ kind: "alert", severity: "critical" });
+  });
+});

@@ -4,7 +4,7 @@ import type { CloudStop } from "../../inference/router/cap";
 import { ruleLabel, type EventDoc, type Rule, type Severity, type Source } from "../../rules/model";
 import type { HubDecision } from "./routerPort";
 import type { HubSourceView } from "./useHubSources";
-import { coolingEvent, isOpenAlert, verdictDecision } from "./verdict";
+import { isPendingCheck, leadEvent, verdictDecision } from "./verdict";
 
 export type OffReason = "Offline" | "Connecting" | "Checks stopped" | "Checks paused" | "Cloud paused" | "Cloud limit" | "No rules";
 export type BadgeState = { kind: "ready" } | { kind: "checking" } | { kind: "alert"; severity: Severity; label: string } | { kind: "off"; reason: OffReason };
@@ -61,19 +61,14 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
   const off = (reason: OffReason): CardBadges => ({ badge: { kind: "off", reason }, chips: idle() });
 
   // An alert still waiting on, or for, an answer comes first: the band and the answers say so too.
-  const mine = events.filter((e) => e.sourceId === source.id);
-  // The newest event that still wants something decides (an old stuck pending never hides a newer alarm).
-  const live = mine.find((e) => (e.status === "pending" && e.ack === null) || isOpenAlert(e));
-  if (live?.status === "pending") return { badge: { kind: "checking" }, chips: chips((id) => (id === live.ruleId ? "checking" : "idle")) };
-  const open = live;
-  if (open) {
-    const rule = byId.get(open.ruleId);
-    return alert([open.ruleId], open.severity, rule ? ruleLabel(rule) : open.ruleName);
+  // A match also stands until its rule's cooldown ends, even past a later "no" (seen live: the cat,
+  // an info rule, went Ready on a Nano miss; P99). One rule shared with the verdict line (P103).
+  const lead = leadEvent(source.id, events, byId, now);
+  if (lead && isPendingCheck(lead)) return { badge: { kind: "checking" }, chips: chips((id) => (id === lead.ruleId ? "checking" : "idle")) };
+  if (lead) {
+    const rule = byId.get(lead.ruleId);
+    return alert([lead.ruleId], lead.severity, rule ? ruleLabel(rule) : lead.ruleName);
   }
-  // A match stands until its rule's cooldown ends, even past a later "no" (seen live: the cat, an
-  // info rule, went Ready on a Nano miss). Shared with the verdict line (P99).
-  const cooling = coolingEvent(source.id, events, byId, now);
-  if (cooling) return alert([cooling.ruleId], cooling.severity, ruleLabel(byId.get(cooling.ruleId)!));
 
   if (view.status === "ended" || view.status === "error" || view.status === "needs-input") return off("Offline");
   if (view.status !== "live") return off("Connecting");
