@@ -33,3 +33,10 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-29: added via /superbrainstorming extend, from the P89 Impeccable critique (finding 4).
+- 2026-11-30: done (pending landing and the live check). Spec `docs/superpowers/specs/2026-11-30-p97-hub-header-phone-design.md`, plan `docs/superpowers/plans/2026-11-30-p97-hub-header-phone.md`.
+  - Cause: at 390px the status bar sat in a 107px column beside the model pill; the no-wrap "Sound is off" chip (286px) widened the page to 541px.
+  - Change (`web/src/ui/hub/hub.css`, `@media (max-width: 480px)` only): the status line takes its own row; the chip may wrap; "Turn sound on" gets a 44px tap target (Impeccable `adapt`) without the chip growing; the compact path of light wraps so "How it decided" drops under long laptop-mode counts (final review, measured 391px before).
+  - Verified on the hosted guest hub with the branch CSS injected: 390x844 page width 375 (viewport minus scrollbar), chip on one line, button 44px inside the viewport; long alarm headline and sound-on cases fit; 1280x800 measures the same with and without the rule.
+  - Tests: `web/src/ui/hub/hubPhone.test.ts` 3/3. `npm --prefix web test`: 182/183 files, 2548 passed, 1 failed: `router.test.ts` P79 "in cloud vision, each hallway frame is checked at once" timed out at 5 s under load average 190 from other sessions; the file passes 112/112 alone (three runs). Rerun at `ca2c7a0` with `npm --prefix web test -- --testTimeout=20000`: 183/183 files, 2549 passed, 1 expected fail. `tsc --noEmit` OK.
+  - Final review (fresh, opus): one Important (path of light) fixed. Deferred minors: the tap area overlaps the headline by about 3px when the chip sits below it (not clickable); the test helper ignores comments and `screen and` media forms; the test uses `process.cwd()` (could move into `hubCss.test.ts`); `hubCss.test.ts`'s `rule()` now also sees the phone-block selectors.
+  - Session: 60620a55-7586-4173-a366-1f1687661142.

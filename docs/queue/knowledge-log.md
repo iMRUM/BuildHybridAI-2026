@@ -1293,3 +1293,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next / new work:** Nano timeouts under load. On a loaded laptop Nano took 4-26 s per check with 7 cameras, and 1 of 62 checks hit the 30 s `DEVICE_TIMEOUT_MS` ("Check failed"). Options: a longer timeout, fewer cameras checked while slow, or a clearer label for a timeout.
 - **Owner owes:** nothing.
 
+## 2026-11-30: P97 Hub header fits a phone (done)
+
+- **What changed:** on phones (≤480px) the hub's status line takes its own row under the logo instead of a 107px sliver. The "Sound is off" chip may wrap, "Turn sound on" is a 44px target, and the compact path of light wraps. The hub at 390px no longer scrolls sideways (541px → 375px). CSS only, in `web/src/ui/hub/hub.css`; desktop unchanged.
+- **Blockers:** none. The live check at 390x844 and 1280x800 follows the deploy from master.
+- **Facts to keep true:** the phone rules live in one `@media (max-width: 480px)` block in `hub.css`, pinned by `hubPhone.test.ts`.
+- **Next / new work:** the `router.test.ts` P79 hallway tests time out at 5 s when the machine is heavily loaded (they pass alone). Worth a longer timeout if they keep failing suites.
+- **Owner owes:** nothing.
