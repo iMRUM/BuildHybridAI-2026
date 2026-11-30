@@ -132,7 +132,7 @@ describe("SignIn", () => {
     beforeEach(() => clearDemoError());
 
     it("says the demo ended, calmly, next to Try the demo", async () => {
-      await expireDemo(async () => {});
+      await expireDemo("g1", { currentUid: () => null, signOut: async () => {} });
       renderSignIn(null);
       expect(screen.getByRole("status")).toHaveTextContent(EXPIRED);
       expect(screen.queryByRole("alert")).toBeNull();
@@ -141,7 +141,7 @@ describe("SignIn", () => {
     });
 
     it("drops the notice once a new demo starts", async () => {
-      await expireDemo(async () => {});
+      await expireDemo("g1", { currentUid: () => null, signOut: async () => {} });
       render(
         <AuthProvider value={{ user: null, loading: false }}>
           <MemoryRouter initialEntries={["/signin"]}>
@@ -155,7 +155,7 @@ describe("SignIn", () => {
     });
 
     it("a sign-in error wins over the notice", async () => {
-      await expireDemo(async () => {});
+      await expireDemo("g1", { currentUid: () => null, signOut: async () => {} });
       renderSignIn("That sign-in code has expired.");
       expect(screen.getByRole("alert")).toHaveTextContent("That sign-in code has expired.");
       expect(screen.queryByText(EXPIRED)).toBeNull();
@@ -164,7 +164,7 @@ describe("SignIn", () => {
     });
 
     it("review: anyone signing in ends the notice, so a later sign-out does not show it again", async () => {
-      await expireDemo(async () => {});
+      await expireDemo("g1", { currentUid: () => null, signOut: async () => {} });
       render(
         <AuthProvider value={{ user: { uid: "u1", isAnonymous: false } as User, loading: false }}>
           <MemoryRouter initialEntries={["/signin"]}>

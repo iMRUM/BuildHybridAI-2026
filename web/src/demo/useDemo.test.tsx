@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "../auth/AuthProvider";
@@ -9,10 +9,12 @@ import { clearDemoError, demoError, demoExpired, expireDemo, startDemo, useResta
 
 describe("expireDemo (P82)", () => {
   const deps = { signIn: async () => ({ uid: "g2", isAnonymous: true }), signOut: async () => {}, prepare: async () => {} };
+  const as = (uid: string | null, signOut: () => Promise<void> = async () => {}) => ({ currentUid: () => uid, signOut });
+  afterEach(() => startDemo(false, deps));
 
   it("marks the demo expired and signs the guest out, until the next demo starts", async () => {
     const signOut = vi.fn(async () => {});
-    await expireDemo(signOut);
+    await expireDemo("g1", as("g1", signOut));
     expect(demoExpired()).toBe(true);
     expect(signOut).toHaveBeenCalledTimes(1);
     clearDemoError();
@@ -23,10 +25,23 @@ describe("expireDemo (P82)", () => {
 
   it("keeps the notice when signing out fails, and does not throw", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(expireDemo(async () => Promise.reject(new Error("offline")))).resolves.toBeUndefined();
+    await expect(expireDemo("g1", as("g1", async () => Promise.reject(new Error("offline"))))).resolves.toBeUndefined();
     expect(demoExpired()).toBe(true);
     warn.mockRestore();
-    await startDemo(false, deps);
+  });
+
+  it("with nobody signed in, shows the notice without signing out (P104)", async () => {
+    const signOut = vi.fn(async () => {});
+    await expireDemo("g1", as(null, signOut));
+    expect(demoExpired()).toBe(true);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("leaves someone else alone: no notice, no sign-out (P104)", async () => {
+    const signOut = vi.fn(async () => {});
+    await expireDemo("g1", as("g2", signOut));
+    expect(demoExpired()).toBe(false);
+    expect(signOut).not.toHaveBeenCalled();
   });
 });
 

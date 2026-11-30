@@ -159,6 +159,7 @@ describe("a guest household that disappears (P82)", () => {
   it("a swept guest household ends the demo instead of being recreated", async () => {
     await gone(guest("g1"), { ...hh("g1"), anonymous: true });
     expect(expireDemo).toHaveBeenCalledTimes(1);
+    expect(expireDemo).toHaveBeenCalledWith("g1");
     expect(ensureHousehold).toHaveBeenCalledTimes(1);
   });
 
