@@ -4,6 +4,7 @@ import { BUILTINS } from "../../rules/builtins";
 import type { CustomRule, EventDoc, Rule, Source } from "../../rules/model";
 import { cardBadges, rulesForSource, type HubBadgeState } from "./badges";
 import type { HubDecision } from "./routerPort";
+import { tileVerdict } from "./verdict";
 import type { HubSourceView } from "./useHubSources";
 
 const builtin = (id: string) => BUILTINS.find((b) => b.id === id)!;
@@ -170,13 +171,29 @@ describe("cardBadges", () => {
     expect(run({ decisions: [later, match] }).badge).toEqual({ kind: "ready" });
   });
 
-  it("a match stays lit while its rule cools down: the router does not ask about it then (seen live: the cat)", () => {
+  it("a match stays lit while its rule cools down: a no-match during the cooldown does not clear it (seen live: the cat, P99)", () => {
     const e = ev({ severity: "info", status: "confirmed", createdAt: { toMillis: () => 100_000 } as Timestamp });
-    const later = dec({ at: 110_000 }); // a no-match that never asked about the cooling cat rule
+    const later = dec({ at: 110_000 }); // asked about the cat; Nano said no (a miss, the cat still there)
     expect(run({ decisions: [later], events: [e], now: 120_000 }).badge).toEqual({ kind: "alert", severity: "info", label: "Cat on counter" });
     expect(run({ decisions: [later], events: [e], now: 120_000 }).chips[0]).toMatchObject({ ruleId: "cat", state: "matched" });
     // Past its 30 s cooldown the rule is asked again, so a later no-match counts.
     expect(run({ decisions: [later], events: [e], now: 131_000 }).badge).toEqual({ kind: "ready" });
+  });
+
+  it("badge and verdict line agree while a matched rule cools (P99)", () => {
+    const byId = new Map(RULES.map((r) => [r.id, r] as const));
+    const src = { id: "cam", name: "Kitchen camera", room: "Kitchen" };
+    const e = ev({ severity: "info", createdAt: { toMillis: () => 100_000 } as Timestamp });
+    const decisions = [dec({ at: 110_000 })];
+    for (const now of [120_000, 131_000]) {
+      const lit = run({ decisions, events: [e], now }).badge.kind === "alert";
+      expect(tileVerdict(src, decisions, [e], byId, now).text.startsWith("⚠")).toBe(lit);
+    }
+    // Two cooling events: the newest one leads both.
+    const newer = ev({ id: "e2", severity: "info", createdAt: { toMillis: () => 115_000 } as Timestamp });
+    const older = ev({ id: "e1", severity: "info", ruleId: "unattended-fire", ruleName: "Unattended fire", createdAt: { toMillis: () => 100_000 } as Timestamp });
+    expect(run({ decisions, events: [newer, older], now: 120_000 }).badge).toEqual({ kind: "alert", severity: "info", label: "Cat on counter" });
+    expect(tileVerdict(src, decisions, [newer, older], byId, 120_000)).toMatchObject({ text: "⚠ Cat on the kitchen counter", at: 115_000 });
   });
 
   it("an answered alarm does not hold the badge while its rule cools (final review I2)", () => {

@@ -1309,6 +1309,14 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next / new work:** none beyond the deferred minors in P92's Log.
 - **Owner owes:** nothing.
 
+## 2026-11-30: P99 Verdict line keeps a match while its rule cools (done)
+
+- **What changed:** the hub card's verdict line and its P91 badge now share one hold (`coolingEvent` in `web/src/ui/hub/verdict.ts`): a matched rule's event leads both until its cooldown ends (120 s for demo rules) or it is answered or dismissed. A later "no" during the cooldown does not clear it.
+- **Facts to keep true:** camera frame checks *do* ask Nano about a cooling rule; only the new event is held back (`decisions.ts`). The live "Nothing to report" was a Nano miss. Audio is different: P57 leaves cooling rules out of the cloud call.
+- **Blockers:** none. The hosted-demo check (Kitchen cat card holds through its cooldown) waits on the merge and a hosting deploy from master.
+- **Next / new work:** an open *warning* alert leads the badge but not the verdict line (the line only leads with open critical ones, P43), so those can still disagree. Deferred minors in P99's Log.
+- **Owner owes:** OK to deploy hosting from master after the merge.
+
 ## 2026-11-30 — P82 done: demo expired notice, seed resume test, dev Range
 
 - **What changed:** a guest whose household the nightly sweep deletes while the tab is open is signed out and sees "Your demo has ended. Demos are cleared after 24 hours, so choose Try the demo to start a new one." on sign-in, instead of getting a silent empty household. Only a server-confirmed delete counts (`watchHousehold`'s new `gone` flag); permission-denied and cached snapshots still just resolve again. Two tests prove an interrupted demo seed finishes on rerun. The Vite dev clip server answers Range requests (Safari dev).
