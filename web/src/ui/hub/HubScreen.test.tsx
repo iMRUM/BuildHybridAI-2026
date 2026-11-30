@@ -235,6 +235,53 @@ describe("HubScreen", () => {
       router.stop();
     });
 
+    it("P107 review: focus stays on the answered card when the tiles re-sort after the save", async () => {
+      const hall = src("s0", "Hall cam", "idle");
+      const kitchen = src("s1", "Kitchen cam", "idle");
+      const manager = { load: vi.fn(async () => [hall, kitchen]), list: () => [hall, kitchen] } as unknown as HubSourceManager;
+      const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+      const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+      const open = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000) });
+      let push: (e: EventDoc[]) => void = () => {};
+      const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => ((push = cb), cb([open]), () => {}));
+      const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
+      const ack = vi.fn(async () => {});
+      render(<HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack }} />);
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      await screen.findByRole("article", { name: "Hall cam, Kitchen" });
+      // The alarming Kitchen card sorts first.
+      expect(screen.getAllByRole("article")[0]).toBe(tile);
+      fireEvent.keyDown(document.body, { key: "a" });
+      fireEvent.click(document.activeElement!);
+      expect(document.activeElement).toBe(tile);
+      await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "seen"));
+      // Chromium drops focus to <body> when a node holding it is moved (React moves the Kitchen card
+      // with appendChild); jsdom keeps it. Do as Chromium does for this test.
+      const append = Node.prototype.appendChild;
+      const insert = Node.prototype.insertBefore;
+      const dropFocus = (n: Node) => {
+        if (n.isConnected && n.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      };
+      Node.prototype.appendChild = function <T extends Node>(this: Node, n: T): T {
+        dropFocus(n);
+        return append.call(this, n) as T;
+      };
+      Node.prototype.insertBefore = function <T extends Node>(this: Node, n: T, ref: Node | null): T {
+        dropFocus(n);
+        return insert.call(this, n, ref) as T;
+      };
+      try {
+        // The answer lands: Kitchen stops alarming and goes back after Hall.
+        act(() => push([{ ...open, ack: { by: "h1", at: Timestamp.fromMillis(Date.now()), kind: "seen" } }]));
+        await waitFor(() => expect(screen.getAllByRole("article")[1]).toBe(tile));
+        expect(document.activeElement).toBe(tile);
+      } finally {
+        Node.prototype.appendChild = append;
+        Node.prototype.insertBefore = insert;
+      }
+      router.stop();
+    });
+
     it('typing "a" in the Ask box stays in the Ask box', async () => {
       const { router } = setup(true);
       await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
