@@ -1,0 +1,11 @@
+{
+  "clips": [
+    {"name": "vo-intro", "kind": "tts", "voice": "Kore", "text": "Hearthguard turns the phones and the laptop you already own into a private AI camera. You tell it, in plain English, what to watch for."},
+    {"name": "vo-duck1", "kind": "tts", "voice": "Kore", "text": "A spare Android phone joins as a camera in seconds. On the left, a laptop without Gemini Nano. On the right, the same app with Nano on board."},
+    {"name": "vo-duck2", "kind": "tts", "voice": "Kore", "text": "I describe a rule in plain English: a yellow rubber duck on a tiled floor. Gemini drafts the rule right on the laptop, and I save it."},
+    {"name": "vo-duck3", "kind": "tts", "voice": "Kore", "text": "Without Nano, every check goes to Gemini in the cloud. With Nano, the laptop spots the duck on-device first, and sends a single frame to the cloud, only to confirm. Both catch it. One sends far less of your space away."},
+    {"name": "vo-cat", "kind": "tts", "voice": "Kore", "text": "Try the demo needs no login. The cat on the kitchen counter is decided entirely on the laptop by Gemini Nano. No frame leaves the device, and the bark plays on the camera that saw it."},
+    {"name": "vo-waves", "kind": "tts", "voice": "Kore", "text": "One rule, two beaches. Nano flags the dangerous waves on-device, and the cloud confirms with a short description. The calm beach, under the very same rule, stays quiet."},
+    {"name": "vo-end", "kind": "tts", "voice": "Kore", "text": "Hearthguard. Built with Firebase AI Logic: on-device first, and the cloud only when it matters. Try the demo, no login needed."}
+  ]
+}
