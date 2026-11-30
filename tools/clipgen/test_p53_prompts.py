@@ -20,6 +20,10 @@ class P53Prompts(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         self.assertTrue(all(n.startswith("p53-") for n in names))
 
+    def test_p53_rules_are_known(self):
+        # P53 keys on its own rules (p.RULES); other items add rules to the shared file (P92: classroom-collapsed).
+        self.assertLessEqual(set(p.RULES), set(RULES))
+
     def test_one_known_label_each(self):
         for x in self.e:
             self.assertEqual(len(x["labels"]), 1, x["name"])
@@ -32,7 +36,7 @@ class P53Prompts(unittest.TestCase):
             allp[rid].add(x["prompt"])
             if x["batch"].startswith("p53-"):
                 r1[rid][0 if v else 1] += 1
-        for rid in RULES:
+        for rid in p.RULES:
             self.assertGreaterEqual(r1[rid][0], 14, rid)
             self.assertGreaterEqual(r1[rid][1], 20, rid)
             self.assertGreaterEqual(len(allp[rid]), 34, rid)
@@ -51,7 +55,7 @@ class P53Prompts(unittest.TestCase):
         per = defaultdict(lambda: defaultdict(set))
         for x in self.e:
             per[next(iter(x["labels"]))][x["batch"].split("-")[0]].add(x["prompt"])
-        for rid in RULES:
+        for rid in p.RULES:
             self.assertGreaterEqual(len(per[rid]["p53r3"]), 12 * 17, rid)
             self.assertGreater(len(per[rid]["p53r3"]), len(per[rid]["p53"]) + len(per[rid]["p53r2"]), rid)
 
