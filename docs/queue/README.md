@@ -173,7 +173,7 @@ short label for grouping.
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | done |  | functions/, web/src/ui/household, web/src/household, firestore.rules, hosted:firebase | D |
 | P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P118 | [Send a test email (Impeccable)](items/P118-send-a-test-email-impeccable.md) | todo |  | functions/, web/src/ui/household, hosted:firebase | D |
-| P119 | [Switch off state meets 3:1 contrast (Impeccable)](items/P119-switch-off-state-meets-3-1-contrast-impe.md) | todo |  | web/src/styles.css | D |
+| P119 | [Switch off state meets 3:1 contrast (Impeccable)](items/P119-switch-off-state-meets-3-1-contrast-impe.md) | done |  | web/src/styles.css | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |

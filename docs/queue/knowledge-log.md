@@ -1450,3 +1450,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:**
   - OK to deploy hosting from master after the merge.
   - A look at the band wording "Unattended fire in the Kitchen?" (changed from the spec draft by Impeccable clarify).
+
+## 2026-11-30 — P119 done: switch off state meets 3:1
+
+- **What changed:** every `input.switch` shows off as an outlined track (2px inset `--muted` ring, `--muted` knob); on stays filled `--accent-line` with a white knob. Off went from 1.47:1 (light) / 1.27:1 (dark) to 6.50 / 7.11. Forced colours now draw the switch in system colours. Pairs in `docs/design/contrast-pairs.json`, pin test `web/src/ui/shell/switch.test.ts`.
+- **Blockers:** none. CSS only; hosting picks it up with the next deploy from master.
+- **Facts to keep true:** transitions stay opacity/transform only (`tokens.test.ts`), so the knob colour snaps; `input.switch` must keep `box-shadow: none` when checked.
+- **Next / new work:** deferred minors in P119's Log (faded off rule row pair, forced-colors focus outline colour, disabled in forced colours).
+- **Owner owes:** OK to deploy hosting from master after the merge.
