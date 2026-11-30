@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
+import { createServer, get } from "node:http";
+import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { demoClips, parseRange } from "./demoClips";
 import { DEMO_CLIPS } from "../src/demo/catalog";
@@ -8,7 +10,7 @@ import { DEMO_CLIPS } from "../src/demo/catalog";
 // P104: lets a test see whether the dev server reads a whole clip into memory.
 vi.mock("node:fs", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs")>();
-  return { ...fs, readFileSync: vi.fn(fs.readFileSync) };
+  return { ...fs, readFileSync: vi.fn(fs.readFileSync), createReadStream: vi.fn(fs.createReadStream) };
 });
 
 type Emitted = { type: string; fileName: string; source: Uint8Array };
@@ -158,6 +160,30 @@ describe("dev clip server Range requests (P82, Safari)", () => {
     const res = await serve("bytes=0-99");
     expect(res.body).toBe(100);
     expect(readFileSync).not.toHaveBeenCalled();
+  });
+
+  it("closes the clip file when the browser drops the request (P104 review)", async () => {
+    const plugin = demoClips();
+    let mw!: Parameters<ReturnType<typeof createServer>["on"]>[1];
+    const configure = plugin.configureServer as unknown as (s: { middlewares: { use(f: typeof mw): void } }) => void;
+    configure({ middlewares: { use: (f) => (mw = f) } });
+    const server = createServer((req, res) => (mw as (...a: unknown[]) => void)(req, res, () => res.end()));
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    vi.mocked(createReadStream).mockClear();
+    try {
+      const { port } = server.address() as AddressInfo;
+      await new Promise<void>((done) => {
+        const req = get({ port, host: "127.0.0.1", path: "/demo/fall-hold.mp4" }, (res) => {
+          res.once("data", () => (req.destroy(), done()));
+        });
+        req.on("error", () => {});
+      });
+      const stream = vi.mocked(createReadStream).mock.results[0].value as ReturnType<typeof createReadStream>;
+      await vi.waitFor(() => expect(stream.destroyed).toBe(true), { timeout: 2000 });
+    } finally {
+      server.closeAllConnections();
+      await new Promise((r) => server.close(r));
+    }
   });
 });
 

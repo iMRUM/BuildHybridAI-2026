@@ -3,6 +3,7 @@
 // dist/demo/ at build, so the hosted app plays them without keeping a second copy in git.
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { pipeline } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { DEMO_CLIPS } from "../src/demo/catalog.ts";
@@ -73,9 +74,8 @@ export function demoClips(dir = resolve(here, "../../assets/demo"), p53Dir = res
           ...(range && { "Content-Range": `bytes ${start}-${end}/${size}` }),
         });
         if (req.method === "HEAD" || size === 0) return res.end();
-        createReadStream(file, { start, end })
-          .on("error", (e) => res.destroy(e))
-          .pipe(res);
+        // pipeline, not pipe: a dropped request (browsers abort video requests all the time) closes the file.
+        pipeline(createReadStream(file, { start, end }), res, (e) => e && res.destroy());
       });
     },
     generateBundle() {
