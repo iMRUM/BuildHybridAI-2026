@@ -67,6 +67,8 @@
 .demo-picker-note:empty { visibility: hidden; }
 .demo-picker-start { margin-left: auto; min-height: 48px; padding-inline: var(--s5); }
 .demo-picker-error { margin: var(--s2) 0 0; }
+/* P93: focus and scroll-into-view stop above the sticky bar (78px tall here) instead of behind it. */
+html:has(.demo-picker) { scroll-padding-bottom: 6rem; }
 
 @media (max-width: 64rem) {
   .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -80,6 +82,8 @@
   .demo-picker-note { flex-basis: 100%; order: -1; font-size: 0.8125rem; }
   .demo-picker-note:empty { display: none; }
   .demo-picker-start { padding-inline: var(--s4); }
+  /* The note wraps above the buttons here: the bar grows to about 120px. */
+  html:has(.demo-picker) { scroll-padding-bottom: 8.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .demo-card, .demo-card-poster video { transition: none; }
