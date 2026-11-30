@@ -20,17 +20,35 @@ The current master (after P129: new app icon and mark) is the build that is subm
 - Raw takes in `video/takes/P131/` (gitignored), each with a timed shot list (key moments) in `video/transcripts/P131.md`.
 - Deadline: 2026-11-30 14:00 PT (22:00 UTC).
 
+- **Duck showcase = two modes of the same duck clip, shown side by side** (owner, 2026-11-30). Same clip (`rubber_duck_demo.mp4`), same rule ("Tell me when the rubber duck is on the floor"), same phone-camera setup, two takes:
+  1. **Cloud only:** done in P115 (`video/takes/P115/showcase1.mp4` and raw files, shot list `video/transcripts/P115.md`): no Nano, the hub's "Check cameras in the cloud" consent on; the match says "Checked in the cloud". Reuse it as is.
+  2. **Hybrid:** Nano ready, the rule's *Double-check in the cloud before acting* on (in the rule editor's Advanced); Nano matches on the laptop first, then the cloud confirms ("Cloud confirmed"). The take must show both steps: the on-device match, then the confirmation.
+  Record 2 in the same layout and length as 1 so P132 can line them up: phone joins, rule typed or taken from the live suggestion, saved, fires. In take 2 the live suggestion (P85) works, so take the rule from it if it names the duck, and type the same sentence otherwise.
+- **Nano:** ready since 2026-11-30 20:28 UTC in P19's hub profile (`.worktrees/P19/video/.profiles/hub`, about 4 GB model). Open that profile with `--enable-features=OptimizationGuideOnDeviceModel:BypassPerfRequirement/true,PromptAPIForGeminiNano,PromptAPIForGeminiNanoMultimodalInput`; check `LanguageModel.availability()` with image input says `available` before recording take 2.
+
+## Pitfalls (learned in P115, 2026-11-30)
+
+- **Disk space decides Nano.** Chrome needs about 22 GB free on the profile's drive to download Nano and deletes an installed model when space runs low. With 5 GB free, Chrome said "downloading" for 30 minutes and wrote nothing; it also deleted P19's old model. Check `df -h /` (keep 25 GB or more free) before and during filming; the raw takes are large.
+- **Don't switch Chrome flags on a profile whose model you need** without checking space first: P115 turning the on-device flags on is what made Chrome discard P19's old model.
+- **The Android emulator's camera is unreliable** (v4l2loopback): only `/dev/video0`-`/dev/video9` are listed (`video_nr` must be below 10), the format locks while the emulator holds the device (a resolution change garbles the picture until everything closes), colours come out red/blue-swapped, the frame is cropped to a strip, and the picture breaks when the screen rotates or a second tab asks for the camera. The default `Pixel_9_API_35` image has no Chrome (use `Pixel_9`, Play Store image) and its Chrome first run needs the owner's yes. P115 spent about 30 minutes there. Use the dependable stand-in unless the owner insists: desktop Chrome with `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-video-capture=<clip>.y4m` (yuv420p y4m, a portrait crop centred on the duck: `crop=810:1080:651:0,scale=540:720`; the first 26 s only, since a hand picks the duck up at about 27 s), plus a CDP `Emulation.setDeviceMetricsOverride` of 411x731 mobile held by a live script. A blurred frame shows at each loop.
+- **Chrome session restore:** P19's hub profile reopens its old hub tab with video-file cameras, which runs real checks in the owner's household. Close restored tabs before anything else. An unanswered Sunday 21:52 "Person fallen" alarm sits in that household and cannot be acknowledged from that profile (`Missing or insufficient permissions`): it shows in the hub banner, so deal with it (or film elsewhere) before a hosted take.
+- **Film the current build.** Re-check `git log origin/master -1` right before recording, and theme (`localStorage['hearthguard.theme']='light'`); P115's first minutes were in dark theme on a build without P129's mark and had to be thrown away. A vite reload drops the phone's camera back to its Start screen.
+- **Recording:** this laptop is X11 with three monitors (HDMI-0 2560x1440+2560+514 primary, DP-4 2560x1600+0+514, DP-2 portrait 1440x2560+5120+0). `--kiosk` with `--window-position` lands on the right monitor for the hub; the phone window needs `wmctrl` fullscreen on DP-2 plus the viewport override. Record each monitor with `ffmpeg -f x11grab` and stop it with SIGINT. The terminal can be raised over the phone window mid-take: raise the phone window with `wmctrl -a`.
+- **The phone dims** to "Watching the hallway · tap to wake" about 25 s after Start (the app's idle dim): plan shots around it.
+- **Tooling guards:** worktree sessions refuse shell commands that `cd` or `git -C` elsewhere, heredocs and the word `eval`; write scripts with the file tool and call them with plain arguments.
+
 ## Open question
 
 Which parts of P115's take can be kept as is?
 
 ## Done when
 
-- One clean take of each of the three showcases, on the submission build, readable at 1080p.
-- `video/transcripts/P131.md` lists the timestamps of each key moment (phone joins, rule saved, rule fires, bark, waves alert, calm stays quiet).
+- One clean take of each of the three showcases, on the submission build, readable at 1080p; for the duck showcase, a hybrid take beside P115's cloud-only take, same layout and length.
+- `video/transcripts/P131.md` lists the timestamps of each key moment (phone joins, rule saved, rule fires in both duck modes with where it was decided, bark, waves alert, calm stays quiet).
 
 ## Log
 
 Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 - 2026-11-30: added by `/add` (owner: this is the submission version; re-record all takes). Supersedes P116 and P117 (dropped). Depends on P115, which the owner kept because it is almost done and its output may be reused.
+- 2026-11-30: amended (owner, after P115): the duck showcase becomes two takes of the same clip shown side by side: cloud only (P115's take, reused) and hybrid (to record, Nano now ready in P19's hub profile). Pitfalls section added from P115.
