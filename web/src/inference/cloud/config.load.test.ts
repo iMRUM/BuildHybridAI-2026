@@ -39,12 +39,21 @@ describe("loadCloudConfig", () => {
   it("applies the cap limits and kill switch from Remote Config (P50)", async () => {
     mocks.getRemoteConfig.mockReturnValue(rc);
     mocks.fetchAndActivate.mockResolvedValue(true);
-    const remote: Record<string, string> = { cloud_daily_calls: "40", cloud_daily_frames: "25", cloud_enabled: "false" };
+    const remote: Record<string, string> = {
+      cloud_daily_calls: "40",
+      cloud_daily_frames: "25",
+      cloud_enabled: "false",
+      cloud_guest_clip_frames: "6",
+      cloud_guest_own_frames: "4",
+    };
     mocks.getValue.mockImplementation((_rc: unknown, key: string) => value(remote[key] ?? "", "remote"));
     await loadCloudConfig(app);
-    expect(capLimits()).toEqual({ dailyCalls: 40, dailyFrames: 25, enabled: false });
+    expect(capLimits()).toEqual({ dailyCalls: 40, dailyFrames: 25, enabled: false, guestClipFrames: 6, guestOwnFrames: 4 });
     expect(rc.defaultConfig.cloud_daily_calls).toBe("500");
     expect(rc.defaultConfig.cloud_enabled).toBe("true");
+    // P125: the guest budgets default to 10 each.
+    expect(rc.defaultConfig.cloud_guest_clip_frames).toBe("10");
+    expect(rc.defaultConfig.cloud_guest_own_frames).toBe("10");
     setCapLimits(DEFAULT_CAP_LIMITS);
   });
 

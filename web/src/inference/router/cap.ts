@@ -1,4 +1,5 @@
 // Hard caps on cloud use (spec §5.3) and the cloud-vision consent, kept per hub browser.
+import { OWN_CAMERA_ID } from "../../sources/ownCamera";
 
 export type KV = { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void };
 
@@ -33,15 +34,34 @@ export const VISION_INTERVAL_MS = 10_000;
 export const DAILY_CLOUD_FRAMES = 300;
 export const DAILY_CLOUD_CALLS = 500;
 
+/** P125: a demo guest's daily cloud-vision frames per browser: the clip cameras share one budget, their own camera has one. */
+export const GUEST_CLIP_FRAMES = 10;
+export const GUEST_OWN_FRAMES = 10;
+
 /** Daily limits per browser and the cloud kill switch (P50); Remote Config sets them via loadCloudConfig. */
-export type CapLimits = { dailyCalls: number; dailyFrames: number; enabled: boolean };
-export const DEFAULT_CAP_LIMITS: CapLimits = { dailyCalls: DAILY_CLOUD_CALLS, dailyFrames: DAILY_CLOUD_FRAMES, enabled: true };
+export type CapLimits = { dailyCalls: number; dailyFrames: number; enabled: boolean; guestClipFrames: number; guestOwnFrames: number };
+export const DEFAULT_CAP_LIMITS: CapLimits = {
+  dailyCalls: DAILY_CLOUD_CALLS,
+  dailyFrames: DAILY_CLOUD_FRAMES,
+  enabled: true,
+  guestClipFrames: GUEST_CLIP_FRAMES,
+  guestOwnFrames: GUEST_OWN_FRAMES,
+};
 let limits: CapLimits = DEFAULT_CAP_LIMITS;
 export function setCapLimits(l: CapLimits): void {
   limits = { ...l };
 }
 export function capLimits(): CapLimits {
   return { ...limits };
+}
+
+/** P125: whether this tab's hub is a demo guest's (set by the hub from its household); off by default. */
+let guest = false;
+export function setGuestCaps(on: boolean): void {
+  guest = on;
+}
+export function guestCaps(): boolean {
+  return guest;
 }
 
 /** Why cloud calls are not being made (P58): the daily limit, or the owner's kill switch. */
@@ -79,6 +99,8 @@ export async function guardCall<T>(
   return fn();
 }
 const CAPS_KEY = "hearthguard.cloudCaps";
+/** P125: a demo guest's two frame budgets, apart from the signed-in frame count. */
+const GUEST_KEY = "hearthguard.guestCloudCaps";
 const CONSENT_KEY = "hearthguard.cloudVision";
 
 export function localDay(atMs: number): string {
@@ -88,6 +110,13 @@ export function localDay(atMs: number): string {
 }
 
 type Counts = { day: string; frames: number; calls: number };
+type GuestCounts = { day: string; clips: number; own: number };
+type Bucket = "clips" | "own";
+const bucketOf = (sourceId: string): Bucket => (sourceId === OWN_CAMERA_ID ? "own" : "clips");
+const bucketLimit = (b: Bucket) => (b === "own" ? limits.guestOwnFrames : limits.guestClipFrames);
+
+/** P125: a demo guest's frames used and allowed today, per budget. */
+export type GuestFrames = { clips: { used: number; limit: number }; own: { used: number; limit: number } };
 
 export class CloudCaps {
   private lastVision = new Map<string, number>();
@@ -110,9 +139,40 @@ export class CloudCaps {
     this.kv.set(CAPS_KEY, JSON.stringify(c));
   }
 
+  private loadGuest(atMs: number): GuestCounts {
+    const day = localDay(atMs);
+    try {
+      const raw = JSON.parse(this.kv.get(GUEST_KEY) ?? "null") as Partial<GuestCounts> | null;
+      if (raw && raw.day === day && Number.isInteger(raw.clips) && Number.isInteger(raw.own))
+        return { day, clips: raw.clips as number, own: raw.own as number };
+    } catch {
+      /* corrupt: start fresh */
+    }
+    return { day, clips: 0, own: 0 };
+  }
+
+  /** P125: a demo guest's frame, counted in its camera's budget (and as a call), never in the signed-in frame count. */
+  private tryGuestFrame(sourceId: string, atMs: number): boolean {
+    const b = bucketOf(sourceId);
+    const g = this.loadGuest(atMs);
+    if (!limits.enabled || g[b] >= bucketLimit(b) || !this.canCall(atMs)) return false;
+    this.lastVision.set(sourceId, atMs);
+    this.kv.set(GUEST_KEY, JSON.stringify({ ...g, [b]: g[b] + 1 }));
+    this.countCall(atMs);
+    return true;
+  }
+
+  /** P125: a demo guest's frames used and allowed today, or null when this hub is not a guest's. */
+  guestFrames(atMs: number): GuestFrames | null {
+    if (!guest) return null;
+    const g = this.loadGuest(atMs);
+    return { clips: { used: g.clips, limit: limits.guestClipFrames }, own: { used: g.own, limit: limits.guestOwnFrames } };
+  }
+
   tryVisionFrame(sourceId: string, atMs: number): boolean {
     const last = this.lastVision.get(sourceId);
     if (last !== undefined && atMs - last < VISION_INTERVAL_MS) return false;
+    if (guest) return this.tryGuestFrame(sourceId, atMs);
     const c = this.load(atMs);
     if (!limits.enabled || c.frames >= limits.dailyFrames || c.calls >= limits.dailyCalls) return false;
     this.lastVision.set(sourceId, atMs);
@@ -128,9 +188,17 @@ export class CloudCaps {
   /**
    * Why cloud vision is refused today (P58): paused, or a daily frame/call limit reached.
    * Null when only the per-camera interval held a frame back, which is not a stop.
+   * P125: for a demo guest, with `sourceId` it is that camera's budget; without, both budgets must be spent.
    */
-  visionStop(atMs: number): CloudStop | null {
+  visionStop(atMs: number, sourceId?: string): CloudStop | null {
     if (!limits.enabled) return "paused";
+    if (guest) {
+      if (!this.canCall(atMs)) return "limit";
+      const g = this.loadGuest(atMs);
+      const out = (b: Bucket) => g[b] >= bucketLimit(b);
+      if (sourceId !== undefined) return out(bucketOf(sourceId)) ? "limit" : null;
+      return out("clips") && out("own") ? "limit" : null;
+    }
     const c = this.load(atMs);
     return c.frames >= limits.dailyFrames || c.calls >= limits.dailyCalls ? "limit" : null;
   }

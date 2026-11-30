@@ -27,6 +27,8 @@ export function resolveCloudConfig(raw: {
 const CALLS_KEY = "cloud_daily_calls";
 const FRAMES_KEY = "cloud_daily_frames";
 const ENABLED_KEY = "cloud_enabled";
+const GUEST_CLIP_KEY = "cloud_guest_clip_frames";
+const GUEST_OWN_KEY = "cloud_guest_own_frames";
 
 function positiveInt(v: string | undefined, fallback: number): number {
   const s = v?.trim() ?? "";
@@ -34,11 +36,14 @@ function positiveInt(v: string | undefined, fallback: number): number {
 }
 
 /** P50: only a positive whole number counts as a limit; only "false" turns the cloud off. */
-export function resolveCapLimits(raw: { calls?: string; frames?: string; enabled?: string }): CapLimits {
+export function resolveCapLimits(raw: { calls?: string; frames?: string; enabled?: string; guestClip?: string; guestOwn?: string }): CapLimits {
   return {
     dailyCalls: positiveInt(raw.calls, DEFAULT_CAP_LIMITS.dailyCalls),
     dailyFrames: positiveInt(raw.frames, DEFAULT_CAP_LIMITS.dailyFrames),
     enabled: raw.enabled?.trim() !== "false",
+    // P125: a demo guest's daily cloud-vision frames.
+    guestClipFrames: positiveInt(raw.guestClip, DEFAULT_CAP_LIMITS.guestClipFrames),
+    guestOwnFrames: positiveInt(raw.guestOwn, DEFAULT_CAP_LIMITS.guestOwnFrames),
   };
 }
 
@@ -54,6 +59,8 @@ function applyCapLimits(rc: RC): void {
       calls: getValue(rc, CALLS_KEY).asString(),
       frames: getValue(rc, FRAMES_KEY).asString(),
       enabled: getValue(rc, ENABLED_KEY).asString(),
+      guestClip: getValue(rc, GUEST_CLIP_KEY).asString(),
+      guestOwn: getValue(rc, GUEST_OWN_KEY).asString(),
     }),
   );
 }
@@ -91,6 +98,8 @@ export async function loadCloudConfig(app: FirebaseApp): Promise<CloudConfig> {
       [CALLS_KEY]: String(DEFAULT_CAP_LIMITS.dailyCalls),
       [FRAMES_KEY]: String(DEFAULT_CAP_LIMITS.dailyFrames),
       [ENABLED_KEY]: String(DEFAULT_CAP_LIMITS.enabled),
+      [GUEST_CLIP_KEY]: String(DEFAULT_CAP_LIMITS.guestClipFrames),
+      [GUEST_OWN_KEY]: String(DEFAULT_CAP_LIMITS.guestOwnFrames),
     };
     try {
       await fetchAndActivate(rc);

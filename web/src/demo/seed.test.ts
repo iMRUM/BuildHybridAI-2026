@@ -29,7 +29,8 @@ import { updateSettings } from "../household/household";
 import { createCustomRule, deleteCustomRule, setBuiltinOverride, updateCustomRule } from "../rules/rulesRepo";
 import { deleteSource, saveSource } from "../rules/sourcesRepo";
 import { savePresence } from "../rules/presenceRepo";
-import { DEFAULT_DEMO_SELECTION, DEMO_SOURCES } from "./catalog";
+import { loadBindings, saveBinding } from "../sources/bindings";
+import { DEFAULT_DEMO_SELECTION, DEMO_SOURCES, OWN_CAMERA_ID, ownCameraDoc } from "./catalog";
 import { applyDemoSelection, currentDemoSelection, seedDemo } from "./seed";
 
 const db = {} as Firestore;
@@ -57,15 +58,15 @@ describe("applyDemoSelection (P87)", () => {
     vi.clearAllMocks();
   });
 
-  it("first run with the default selection: settings and presence once, the baby-crying override last, the four home cameras, the cat rule", async () => {
+  it("first run with the default selection: settings and presence once, the baby-crying override last, the showcase cameras, the cat and wave rules", async () => {
     await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(savePresence).toHaveBeenCalledTimes(1);
     const overrides = vi.mocked(setBuiltinOverride).mock.calls.map((c) => c[2]);
     expect(overrides.at(-1)).toBe("baby-crying");
     expect(overrides).toEqual(expect.arrayContaining(["unattended-fire", "person-fallen", "fire-attended", "smoke-alarm"]));
-    expect(savedIds().sort()).toEqual(["demo-counter", "demo-den", "demo-hallway", "demo-living"]);
-    expect(ruleIds()).toEqual(["demo-cat-counter"]);
+    expect(savedIds().sort()).toEqual(["demo-counter", "demo-waves", "demo-waves-calm"]);
+    expect(ruleIds().sort()).toEqual(["demo-cat-counter", "demo-waves"]);
     expect(sourcesOf(vi.mocked(createCustomRule).mock.calls[0])).toEqual(["demo-counter"]);
   });
 
@@ -79,8 +80,8 @@ describe("applyDemoSelection (P87)", () => {
     await seedDemo(db, "g1");
     expect(has("rules/baby-crying")).toBe(true);
     for (const id of ["unattended-fire", "fire-attended", "person-fallen", "smoke-alarm"]) expect(has(`rules/${id}`)).toBe(true);
-    expect(savedIds().sort()).toEqual(["demo-counter", "demo-den", "demo-hallway", "demo-living"]);
-    expect(ruleIds()).toEqual(["demo-cat-counter"]);
+    expect(savedIds().sort()).toEqual(["demo-counter", "demo-waves", "demo-waves-calm"]);
+    expect(ruleIds().sort()).toEqual(["demo-cat-counter", "demo-waves"]);
     expect(deleteSource).not.toHaveBeenCalled();
   });
 
@@ -93,7 +94,7 @@ describe("applyDemoSelection (P87)", () => {
     vi.mocked(createCustomRule).mockClear();
 
     await seedDemo(db, "g1");
-    for (const id of ["demo-counter", "demo-den", "demo-hallway", "demo-living"]) expect(has(`sources/${id}`)).toBe(true);
+    for (const id of ["demo-counter", "demo-waves", "demo-waves-calm"]) expect(has(`sources/${id}`)).toBe(true);
     // P93: the cameras are saved together, so only the one that failed is missing.
     expect(savedIds()).toEqual([failed]);
     expect(createCustomRule).not.toHaveBeenCalled();
@@ -218,7 +219,7 @@ describe("applyDemoSelection (P87)", () => {
 
   it("a pre-P87 household shows its eight cameras, and trimming it writes no settings or overrides it already has", async () => {
     oldSeed();
-    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-living", "demo-hallway", "demo-counter", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-counter", "demo-living", "demo-hallway", "demo-nursery", "demo-lab", "demo-classroom", "demo-hillside", "demo-creek"]);
     await applyDemoSelection(db, "g1", ["demo-living", "demo-hallway", "demo-counter", "demo-nursery"]);
     expect(updateSettings).not.toHaveBeenCalled();
     expect(savePresence).not.toHaveBeenCalled();
@@ -341,7 +342,7 @@ describe("applyDemoSelection (P87)", () => {
   it("joins a call already running for the same household", async () => {
     await Promise.all([applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION), applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION)]);
     expect(updateSettings).toHaveBeenCalledTimes(1);
-    expect(savedIds()).toHaveLength(4);
+    expect(savedIds()).toHaveLength(3);
   });
 
   it("P93: a second apply with a different pick runs after the first, and its pick wins", async () => {
@@ -369,5 +370,55 @@ describe("applyDemoSelection (P87)", () => {
   it("seedDemo seeds the default selection", async () => {
     await seedDemo(db, "g1");
     expect(savedIds().sort()).toEqual([...DEFAULT_DEMO_SELECTION].sort());
+  });
+});
+
+describe("the guest's own camera (P125)", () => {
+  beforeEach(() => {
+    for (const [f, impl] of fakes) vi.mocked(f).mockImplementation(impl as never);
+    existing.clear();
+    docData.clear();
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  const ruleSourceLists = () =>
+    [...vi.mocked(createCustomRule).mock.calls.map((c) => c[2]), ...vi.mocked(updateCustomRule).mock.calls.map((c) => c[3])].map(
+      (input) => (input as { sources?: unknown }).sources,
+    );
+
+  it("picked: writes its live local doc, and no demo rule watches it", async () => {
+    await applyDemoSelection(db, "g1", [...DEFAULT_DEMO_SELECTION, OWN_CAMERA_ID]);
+    expect(vi.mocked(saveSource).mock.calls.map((c) => c[2])).toContainEqual(ownCameraDoc());
+    for (const s of ruleSourceLists()) expect(s).not.toContain(OWN_CAMERA_ID);
+  });
+
+  it("picked again: does not write its doc a second time", async () => {
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID]);
+    vi.mocked(saveSource).mockClear();
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID, "demo-waves"]);
+    expect(savedIds()).toEqual(["demo-waves"]);
+  });
+
+  it("unpicked: deletes its doc and forgets its device on this browser, leaving the clip cameras", async () => {
+    await applyDemoSelection(db, "g1", ["demo-waves", OWN_CAMERA_ID]);
+    saveBinding(OWN_CAMERA_ID, { videoDeviceId: "cam-a" });
+    await applyDemoSelection(db, "g1", ["demo-waves"]);
+    expect(deleteSource).toHaveBeenCalledWith(db, "g1", OWN_CAMERA_ID);
+    expect(has(`sources/${OWN_CAMERA_ID}`)).toBe(false);
+    expect(loadBindings()[OWN_CAMERA_ID]).toBeUndefined();
+    expect(has("sources/demo-waves")).toBe(true);
+  });
+
+  it("still never touches a camera the guest added through Add a camera", async () => {
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID]);
+    add("sources/g-cam");
+    await applyDemoSelection(db, "g1", []);
+    expect(has("sources/g-cam")).toBe(true);
+  });
+
+  it("is part of the current selection, after the clip cameras", async () => {
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID, "demo-waves"]);
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-waves", OWN_CAMERA_ID]);
   });
 });

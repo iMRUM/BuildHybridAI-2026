@@ -12,6 +12,45 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("CloudStopBanner for a demo guest (P125)", () => {
+  /** A guest's caps: calls allowed, and the two budgets as given. */
+  const guest = (clips: number, own: number) => ({
+    canCall: () => true,
+    visionStop: () => (clips >= 10 && own >= 10 ? ("limit" as const) : null),
+    guestFrames: () => ({ clips: { used: clips, limit: 10 }, own: { used: own, limit: 10 } }),
+  });
+
+  it("says the demo clips used their 10 frames while the guest's camera keeps going", () => {
+    render(<CloudStopBanner caps={guest(10, 3)} vision ownCamera />);
+    expect(screen.getByRole("status")).toHaveTextContent("The demo clips have used today's 10 cloud frames");
+    expect(screen.getByRole("status")).toHaveTextContent("Your camera is still checked");
+  });
+
+  it("does not mention the guest's camera when there is none", () => {
+    render(<CloudStopBanner caps={guest(10, 0)} vision />);
+    expect(screen.getByRole("status")).toHaveTextContent("The demo clips have used today's 10 cloud frames");
+    expect(screen.getByRole("status").textContent).not.toMatch(/your camera/i);
+  });
+
+  it("says the guest's camera used its 10 frames while the clips keep going", () => {
+    render(<CloudStopBanner caps={guest(2, 10)} vision ownCamera />);
+    expect(screen.getByRole("status")).toHaveTextContent("Your camera has used today's 10 cloud frames");
+  });
+
+  it("names both budgets and when they come back once both are spent", () => {
+    render(<CloudStopBanner caps={guest(10, 10)} vision ownCamera />);
+    const text = screen.getByRole("status").textContent ?? "";
+    expect(text).toMatch(/10 for the clips/);
+    expect(text).toMatch(/10 for your camera/);
+    expect(text).toMatch(/resume at midnight/);
+  });
+
+  it("stays away while both budgets have frames left", () => {
+    const { container } = render(<CloudStopBanner caps={guest(4, 4)} vision ownCamera />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
 describe("CloudStopBanner (P58)", () => {
   it("renders nothing while cloud calls are allowed", () => {
     const { container } = render(<CloudStopBanner caps={caps(true)} />);

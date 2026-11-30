@@ -10,6 +10,7 @@ import { listSources } from "../src/rules/sourcesRepo";
 import { loadPresence } from "../src/rules/presenceRepo";
 import { PresenceTracker } from "../src/rules/presence";
 import { DEMO_CAT_RULE_ID, DEMO_COOLDOWN_SEC, DEMO_UNATTENDED_SEC, applyDemoSelection, currentDemoSelection, seedDemo } from "../src/demo/seed";
+import { DEFAULT_DEMO_SELECTION, OWN_CAMERA_ID } from "../src/demo/catalog";
 import { authHost, firestoreHost } from "./emulatorHosts";
 
 const app = initializeApp({ apiKey: "demo-key", projectId: "hearthguard-2026" }, "demo-seed-test");
@@ -25,13 +26,13 @@ afterAll(async () => {
 });
 
 describe("seedDemo (emulators, real rules)", () => {
-  it("gives a guest the four home cameras, the cat rule, short cooldowns and a 30 s unattended window", async () => {
+  it("gives a guest the showcase cameras (P125), the cat rule, short cooldowns and a 30 s unattended window", async () => {
     const { user } = await signInAnonymously(auth);
     await ensureHousehold(db, user);
     await seedDemo(db, user.uid);
 
     const sources = await listSources(db, user.uid);
-    expect(sources.map((s) => s.id).sort()).toEqual(["demo-counter", "demo-den", "demo-hallway", "demo-living"]);
+    expect(sources.map((s) => s.id).sort()).toEqual(["demo-counter", "demo-waves", "demo-waves-calm"]);
     expect(sources.every((s) => s.kind === "file")).toBe(true);
 
     const rules = await listRules(db, user.uid);
@@ -81,15 +82,15 @@ describe("seedDemo (emulators, real rules)", () => {
     await ensureHousehold(db, user);
     await Promise.all([seedDemo(db, user.uid), seedDemo(db, user.uid)]);
     await seedDemo(db, user.uid);
-    expect((await listSources(db, user.uid)).length).toBe(4);
-    expect((await listRules(db, user.uid)).filter((r) => r.kind === "custom").length).toBe(1);
+    expect((await listSources(db, user.uid)).length).toBe(3);
+    expect((await listRules(db, user.uid)).filter((r) => r.kind === "custom").length).toBe(2); // the cat and wave rules
   });
 
   it("P87: adds a contrast pair with one shared rule, then removes one camera and the other camera keeps the rule", async () => {
     const { user } = await signInAnonymously(auth);
     await ensureHousehold(db, user);
     await applyDemoSelection(db, user.uid, ["demo-waves", "demo-waves-calm", "demo-chainsaw"]);
-    expect(await currentDemoSelection(db, user.uid)).toEqual(["demo-chainsaw", "demo-waves", "demo-waves-calm"]);
+    expect(await currentDemoSelection(db, user.uid)).toEqual(["demo-waves", "demo-waves-calm", "demo-chainsaw"]);
     let waves = (await listRules(db, user.uid)).find((r) => r.id === "demo-waves");
     expect(waves).toMatchObject({ kind: "custom", sources: ["demo-waves", "demo-waves-calm"], confirmInCloud: true });
 
@@ -103,5 +104,17 @@ describe("seedDemo (emulators, real rules)", () => {
     await applyDemoSelection(db, user.uid, []);
     expect(await listSources(db, user.uid)).toEqual([]);
     expect((await listRules(db, user.uid)).filter((r) => r.kind === "custom")).toEqual([]);
+  });
+
+  it("P125: the real rules accept the guest's own camera, and unpicking it deletes it", async () => {
+    const { user } = await signInAnonymously(auth);
+    await ensureHousehold(db, user);
+    await applyDemoSelection(db, user.uid, [...DEFAULT_DEMO_SELECTION, OWN_CAMERA_ID]);
+    const own = (await listSources(db, user.uid)).find((s) => s.id === OWN_CAMERA_ID);
+    expect(own).toMatchObject({ name: "Your camera", room: "Your room", kind: "local", modalities: ["video"] });
+    expect(await currentDemoSelection(db, user.uid)).toEqual([...DEFAULT_DEMO_SELECTION, OWN_CAMERA_ID]);
+
+    await applyDemoSelection(db, user.uid, DEFAULT_DEMO_SELECTION);
+    expect((await listSources(db, user.uid)).map((s) => s.id)).not.toContain(OWN_CAMERA_ID);
   });
 });

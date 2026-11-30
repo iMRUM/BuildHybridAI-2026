@@ -20,6 +20,16 @@
       "description": "Daily cloud-vision frames per browser when Nano is missing (P50)",
       "valueType": "NUMBER"
     },
+    "cloud_guest_clip_frames": {
+      "defaultValue": { "value": "10" },
+      "description": "Daily cloud-vision frames per browser for a demo guest's clip cameras (P125)",
+      "valueType": "NUMBER"
+    },
+    "cloud_guest_own_frames": {
+      "defaultValue": { "value": "10" },
+      "description": "Daily cloud-vision frames per browser for a demo guest's own camera (P125)",
+      "valueType": "NUMBER"
+    },
     "cloud_enabled": {
       "defaultValue": { "value": "true" },
       "description": "Kill switch: false stops every cloud model call in the app (P50)",

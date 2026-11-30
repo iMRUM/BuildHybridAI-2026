@@ -53,6 +53,13 @@ describe("resolveCapLimits (P50)", () => {
     expect(resolveCapLimits({ frames: "x" }).dailyFrames).toBe(300);
   });
 
+  it("reads the demo guest's two frame budgets, 10 each unless a positive whole number is set (P125)", () => {
+    expect(resolveCapLimits({})).toMatchObject({ guestClipFrames: 10, guestOwnFrames: 10 });
+    expect(resolveCapLimits({ guestClip: "abc", guestOwn: "0" })).toMatchObject({ guestClipFrames: 10, guestOwnFrames: 10 });
+    expect(resolveCapLimits({ guestClip: "", guestOwn: "-3" })).toMatchObject({ guestClipFrames: 10, guestOwnFrames: 10 });
+    expect(resolveCapLimits({ guestClip: "25", guestOwn: "4" })).toMatchObject({ guestClipFrames: 25, guestOwnFrames: 4 });
+  });
+
   it("is disabled only by the exact value false", () => {
     expect(resolveCapLimits({ enabled: "false" }).enabled).toBe(false);
     expect(resolveCapLimits({ enabled: "no" }).enabled).toBe(true);

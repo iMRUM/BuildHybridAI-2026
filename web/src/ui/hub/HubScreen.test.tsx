@@ -8,7 +8,7 @@ import { fakePlayer, fakeSoundsRepo, resolveBuiltin } from "./soundFakes.test-ut
 import type { LiveSource, LiveSourceStatus } from "../../sources/types";
 import type { EventDoc, Rule } from "../../rules/model";
 import { MemoryRouter } from "react-router";
-import { DEFAULT_CAP_LIMITS, setCapLimits } from "../../inference/router/cap";
+import { DEFAULT_CAP_LIMITS, guestCaps, setCapLimits, setGuestCaps } from "../../inference/router/cap";
 import { HubScreen } from "./HubScreen";
 import { disconnectedRouter } from "./disconnectedRouter";
 import { emptySnapshot, type HubRouter } from "./routerPort";
@@ -702,6 +702,33 @@ describe("HubScreen ICE servers (P81)", () => {
   });
   afterEach(() => {
     mocks.noRouter = false;
+  });
+});
+
+describe("HubScreen guest cloud budgets (P125)", () => {
+  const renderHub = (anonymous: boolean) => {
+    mocks.noRouter = true;
+    mocks.household = { status: "ready", household: { id: "s", anonymous } };
+    return render(
+      <MemoryRouter>
+        <HubScreen />
+      </MemoryRouter>,
+    );
+  };
+  afterEach(() => {
+    mocks.noRouter = false;
+    setGuestCaps(false);
+  });
+  it("a guest hub counts cloud frames in the demo budgets, and stops when it closes", () => {
+    const { unmount } = renderHub(true);
+    expect(guestCaps()).toBe(true);
+    unmount();
+    expect(guestCaps()).toBe(false);
+  });
+  it("a signed-in hub keeps the daily frame cap", () => {
+    setGuestCaps(true);
+    renderHub(false);
+    expect(guestCaps()).toBe(false);
   });
 });
 

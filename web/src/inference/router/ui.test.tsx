@@ -72,6 +72,10 @@ describe("NanoPauseBanner in the demo (P14)", () => {
     render(as(true, router));
     expect(screen.getByText(DEMO_BANNER_LINE)).toBeInTheDocument();
   });
+  it("P125: stays true when the guest added their own camera (never says the cameras are not theirs)", () => {
+    expect(DEMO_BANNER_LINE).not.toMatch(/not your camera/i);
+    expect(DEMO_BANNER_LINE).toMatch(/cloud/);
+  });
   it("keeps the demo line in the hub's compact status strip", async () => {
     const { router } = await makeRouter("unavailable");
     render(

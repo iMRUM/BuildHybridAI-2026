@@ -355,7 +355,7 @@ export function createRouter(deps: RouterDeps): Router {
       return;
     }
     if (vision && !caps.tryVisionFrame(a.source.id, c.at)) {
-      const stop = caps.visionStop(c.at);
+      const stop = caps.visionStop(c.at, a.source.id); // P125: a demo guest's budgets are per camera
       record({ ...base(c), where: "cloud", kind: "vision", ruleIds: [], outcome: "capped", latencyMs: null, framesSent: 0, ...(stop ? { reason: STOP_REASON[stop] } : {}) });
       return;
     }
