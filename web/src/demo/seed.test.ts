@@ -128,6 +128,29 @@ describe("applyDemoSelection (P87)", () => {
     }
   });
 
+  it("P93 final review: a failed write settles the apply only after its sibling writes stop", async () => {
+    const g = gate();
+    const real = vi.mocked(saveSource).getMockImplementation()!;
+    let n = 0;
+    vi.mocked(saveSource).mockImplementation(async (...a) => {
+      n++;
+      if (n === 1) throw new Error("denied");
+      await g.p; // a sibling save still in flight
+      return real(...a);
+    });
+    let settled = false;
+    const done = applyDemoSelection(db, "g1", ["demo-living", "demo-hallway"]).catch(() => void (settled = true));
+    try {
+      await vi.waitFor(() => expect(saveSource).toHaveBeenCalledTimes(2));
+      await new Promise((r) => setTimeout(r, 5));
+      expect(settled).toBe(false);
+    } finally {
+      g.open();
+      await done;
+    }
+    expect(settled).toBe(true);
+  });
+
   it("P93: rules are all written before any camera is saved", async () => {
     const order: string[] = [];
     type AnyMock = { getMockImplementation(): ((...a: unknown[]) => unknown) | undefined; mockImplementation(f: (...a: unknown[]) => unknown): unknown };

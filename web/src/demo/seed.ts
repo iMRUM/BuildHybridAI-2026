@@ -139,9 +139,17 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
   });
 }
 
-/** Runs `f` on every item at once and waits for all of them (the first failure rejects). */
+/**
+ * Runs `f` on every item at once and waits until every write has stopped, then throws the first failure.
+ * P93 final review: settling on the first failure would let a queued apply start while sibling writes still land.
+ */
 async function all<T>(items: Iterable<T>, f: (item: T) => Promise<unknown>): Promise<void> {
-  await Promise.all([...items].map(f));
+  await settleAll([...items].map(f));
+}
+
+async function settleAll(writes: Promise<unknown>[]): Promise<void> {
+  const failed = (await Promise.allSettled(writes)).find((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 /** Not a demo camera (current or retired): one the guest added themselves. */
@@ -162,7 +170,7 @@ function ruleSources(existing: unknown, picked: string[]): string[] | "all" {
 
 async function firstRun(db: Firestore, hid: string): Promise<void> {
   // P93: everything at once, then the marker, so a seed cut off here runs its first-run part again (P82).
-  await Promise.all([
+  await settleAll([
     updateSettings(db, hid, { unattendedWindowSec: DEMO_UNATTENDED_SEC }),
     savePresence(db, hid, [{ room: FIRE_ROOM, lastPersonSeenAt: Date.now() - DEMO_EMPTY_FOR_MS, lastSourceId: null }]),
     ...DEMO_BUILTINS.filter((id) => id !== FIRST_RUN_MARKER).map((id) => setBuiltinOverride(db, hid, id, { cooldownSec: DEMO_COOLDOWN_SEC })),
