@@ -9,7 +9,7 @@ const s = (sec: number) => Math.round(sec * FPS);
 const m = (p: string) => staticFile(`media/p132/${p}`);
 
 // Section lengths in seconds; the narration lines fit inside each.
-const T = { title: 17, duck: 58, cat: 28, waves: 30, end: 15 };
+const T = { title: 11, duck: 58, cat: 28, waves: 30, end: 12 };
 const DUCK = [{ k: "a", d: 16 }, { k: "b", d: 14 }, { k: "c", d: 6 }, { k: "d", d: 22 }];
 export const P132_FRAMES = s(T.title + T.duck + T.cat + T.waves + T.end);
 
@@ -17,6 +17,12 @@ const Fade: React.FC<{ len: number; children: React.ReactNode }> = ({ len, child
   const f = useCurrentFrame();
   const o = interpolate(f, [0, 10, s(len) - 10, s(len)], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return <AbsoluteFill style={{ opacity: o }}>{children}</AbsoluteFill>;
+};
+
+/** Fades its content in over 8 frames: soft cuts instead of jump cuts. */
+const In: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const f = useCurrentFrame();
+  return <AbsoluteFill style={{ opacity: interpolate(f, [0, 8], [0, 1], { extrapolateRight: "clamp" }) }}>{children}</AbsoluteFill>;
 };
 
 const Chip: React.FC<{ children: React.ReactNode; tone?: "accent" | "plain"; style?: React.CSSProperties }> = ({ children, tone = "plain", style }) => (
@@ -46,7 +52,7 @@ const Clips: React.FC<{ clips: { src: string; d: number; audio?: boolean }[] }> 
         at += c.d;
         return (
           <Sequence key={c.src} from={from} durationInFrames={s(c.d)}>
-            <Video src={m(`seg/${c.src}.mp4`)} muted={!c.audio} style={{ width: 1920, height: 1080 }} />
+            <In><Video src={m(`seg/${c.src}.mp4`)} muted={!c.audio} style={{ width: 1920, height: 1080 }} /></In>
           </Sequence>
         );
       })}
@@ -84,8 +90,8 @@ const Duck: React.FC = () => {
         at += d;
         return (
           <Sequence key={k} from={from} durationInFrames={s(d)}>
-            <Panel src={`seg/cloud_${k}.mp4`} x={20} tone="plain" label="Cloud only (no Gemini Nano)" sub="Every check sends a frame to Gemini in the cloud" />
-            <Panel src={`seg/hyb_${k}.mp4`} x={970} tone="accent" label="Hybrid (Gemini Nano on this laptop)" sub="Nano checks on-device first · 1 frame to the cloud to confirm" />
+            <In><Panel src={`seg/cloud_${k}.mp4`} x={20} tone="plain" label="Cloud only (no Gemini Nano)" sub="Every check sends a frame to Gemini in the cloud" />
+            <Panel src={`seg/hyb_${k}.mp4`} x={970} tone="accent" label="Hybrid (Gemini Nano on this laptop)" sub="Nano checks on-device first · 1 frame to the cloud to confirm" /></In>
           </Sequence>
         );
       })}

@@ -20,7 +20,8 @@ URL = (f"https://aiplatform.googleapis.com/v1/projects/{PROJECT}/locations/globa
 
 
 def body(clip: dict) -> dict:
-    prompt = clip.get("prompt") or f"Read in a calm, clear, friendly product-demo voice: {clip['text']}"
+    # Plain text only: a style instruction in front gets read aloud by the TTS model.
+    prompt = clip.get("prompt") or clip["text"]
     return {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": clip["voice"]}}}}}
