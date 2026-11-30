@@ -1324,3 +1324,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** `watchHousehold(..., (h, gone) => …)`: `gone` is true only for `!exists && !fromCache`. The expired flag lives in `web/src/demo/useDemo.ts` and is cleared by `startDemo` or any sign-in (SignIn effect).
 - **Next / new work:** only the deferred minors in P82's Log (uid check in `expireDemo`, test-store reset in `afterEach`, HEAD/If-Range in the dev clip server).
 - **Owner owes:** nothing.
+
+## 2026-11-30 — P100 done: A key answers an alarm
+
+- **What changed:** on the hub, **A** jumps to the newest open alarm's "Seen it" (Enter answers; A again cycles). It never fires while typing, in a dialog or the Rules drawer, or with a modifier. The band says "Press A to answer" (`aria-hidden`; the alert is still announced once). Focus never moves on its own when an alarm arrives (owner's choice).
+- **Blockers:** none. The hosted keyboard-only check waits on the merge and a hosting deploy from master.
+- **Facts to keep true:** answer buttons are found by `data-alarm-seen` and `data-alarm-at` (`useAlarmShortcut.ts`); any new overlay should be `aria-modal="true"`, or a `.drawer[role=dialog]`, so A stays out of it.
+- **Next / new work:** only the deferred minors in P100's Log.
+- **Owner owes:** OK to deploy hosting from master after the merge.
