@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Hearthguard lantern (P40), single colour: dark amber on light tab strips, lamp amber on dark ones. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" data-icon="phone-arcs">
+  <!-- Hearthguard app icon, simplified for tabs (P128, from assets/generated/P128/appIcon.png): a phone camera under two signal arcs.
+       Single colour, thick strokes for 16-32 px: dark amber on light tab strips, lamp amber on dark ones. -->
   <style>.m{stroke:#a85b0c}.f{fill:#a85b0c}@media (prefers-color-scheme: dark){.m{stroke:#f2a54a}.f{fill:#f2a54a}}</style>
-  <path class="m" d="M12.6 8.2a3.4 3.4 0 0 1 6.8 0" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-  <path class="f" d="M11 8.5h10l1.6 2.5H9.4Z"/>
-  <rect class="m" x="8.5" y="11" width="15" height="15.5" rx="4.5" fill="none" stroke-width="2.4"/>
-  <path class="m" d="M10.5 28.6h11" stroke-width="2.4" stroke-linecap="round"/>
-  <path class="f" d="M16 13.8c2.3 2 3.4 3.7 3.4 5.6a3.4 3.4 0 0 1-6.8 0c0-1.2.5-2.3 1.3-3.1.2.9.7 1.5 1.3 1.8-.2-1.6.1-3 .8-4.3Z"/>
+  <g class="m" fill="none" stroke-linecap="round" stroke-width="2.4">
+    <path d="M8.64 21.75A8.5 8.5 0 1 1 23.36 21.75"/>
+    <path d="M4.31 24.25A13.5 13.5 0 1 1 27.69 24.25"/>
+    <rect x="12.2" y="15.2" width="7.6" height="14.8" rx="2.2"/>
+  </g>
+  <circle class="f" cx="16" cy="18.9" r="1.4"/>
 </svg>

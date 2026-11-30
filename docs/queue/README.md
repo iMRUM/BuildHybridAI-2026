@@ -55,7 +55,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - 2026-11-17: "Unattended" means nobody has been seen in that room for 2 minutes. First alerts go to primary contacts; escalation goes to secondary after 60 s. *Reason: spec §5.2 and §5.4.*
 - 2026-11-17: Judges test through anonymous "Try the demo". *Reason: Rules §6 testing access without credentials.*
 - 2026-11-17: Fallback hub is the owner's Windows machine. *Reason: if Linux Nano fails by 2026-11-19.*
-- 2026-11-30: Full repositioning: a private AI camera for any place you care about; custom rules lead the pitch, home safety is one use; the name and mark stay. The demo video is three showcases narrated by an AI voice, amended the same day since the owner has no time to record (phone becomes a camera with a rubber-duck rule, dangerous vs calm waves, cat on the counter). *Reason: owner's choice; spec §12.*
+- 2026-11-30: Full repositioning: a private AI camera for any place you care about; custom rules lead the pitch, home safety is one use; the name and mark stay (mark amended the same day, P129: the owner replaced the lantern with the new app icon, a phone camera under signal arcs). The demo video is three showcases narrated by an AI voice, amended the same day since the owner has no time to record (phone becomes a camera with a rubber-duck rule, dangerous vs calm waves, cat on the counter). *Reason: owner's choice; spec §12.*
 
 ## Index
 
@@ -168,13 +168,15 @@ short label for grouping.
 | P114 | [Reposition for any place you care about (Impeccable)](items/P114-reposition-for-any-place-you-care-about.md) | done |  | PRODUCT.md, docs/design, web/src/ui/shell, web/src/demo, hosted:firebase | D |
 | P121 | [Rule writer understands places beyond home](items/P121-rule-writer-understands-places-beyond-h.md) | done |  | web/src/inference/text, hosted:firebase | D |
 | P125 | [Demo hub offers the hub's own camera (Impeccable)](items/P125-demo-hub-offers-the-hubs-own-camera.md) | done |  | web/src/demo, web/src/sources, hosted:firebase | D |
+| P130 | [Last check against the Devpost pages](items/P130-last-check-against-the-devpost-pages.md) | deferred |  | docs/evidence | D |
 | P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | todo | P114 | video/, bench:screen-capture | D |
 | P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | todo | P114 | video/, bench:screen-capture | D |
 | P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | todo | P114 | video/, bench:screen-capture | D |
 | P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | done |  | web/src/ui/hub | D |
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | done |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | done |  | functions/, web/src/ui/household, web/src/household, firestore.rules, hosted:firebase | D |
-| P128 | [New app icon from appIcon.png](items/P128-new-app-icon-from-appicon-png.md) | todo |  | web/public, web/index.html, assets/generated | D |
+| P128 | [New app icon from appIcon.png](items/P128-new-app-icon-from-appicon-png.md) | done |  | web/public, web/index.html, assets/generated | D |
+| P129 | [In-app mark becomes the new app icon (Impeccable)](items/P129-in-app-mark-becomes-the-new-app-icon-im.md) | done |  | web/src/ui/shell, web/src/ui/node, docs/design, PRODUCT.md | D |
 | P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P118 | [Send a test email (Impeccable)](items/P118-send-a-test-email-impeccable.md) | done |  | functions/, web/src/ui/household, hosted:firebase | D |
 | P119 | [Switch off state meets 3:1 contrast (Impeccable)](items/P119-switch-off-state-meets-3-1-contrast-impe.md) | done |  | web/src/styles.css | D |

@@ -38,3 +38,13 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-30: added via /add from an owner request.
+- 2026-11-30: Built (session 6263c478, `/add` then native plan execution).
+  - **Spec:** `docs/superpowers/specs/2026-11-30-p128-new-app-icon-design.md`. **Plan:** `docs/superpowers/plans/2026-11-30-p128-new-app-icon.md`.
+  - **Icons:** `tools/icons/make_icons.py` (Pillow) makes `icon-512.png` / `icon-192.png` (the tile, transparent rounded corners), `icon-512-maskable.png` (artwork inside the 0.4 safe circle) and `apple-touch-icon.png` (180, full-bleed, opaque) from `assets/generated/P128/appIcon.png`; `--check` verifies the safe zone and corners. The manifest's maskable entry and `index.html`'s apple-touch link point to the new files. The push icon (`icon-192.png`) changes with them.
+  - **Favicon:** owner chose the new icon, simplified: hand-drawn `favicon.svg` (phone, camera dot, two arcs; amber `#a85b0c`, dark `#f2a54a`), `favicon-32.png` rendered by headless Chrome.
+  - **Provenance:** `assets/generated/P128/LICENSES.md`: Synthetic (generated), Codex CLI / OpenAI image model, 2026-11-30, prompt not kept.
+  - **Impeccable:** ran as `polish` (critique's page rubric and detector do not apply to icons). Findings: favicon keeps the contrast-tested amber rather than the icon's orange (turned down: keeps the tab tied to the app accent); flash lines and side buttons dropped at 16 px (applied); maskable / any / apple framing correct (no change).
+  - **Tests:** `cd web && npm test` → 191 files, 2846 passed + 1 expected fail; `npm run build` ok; `python3 -I tools/icons/make_icons.py --check` → OK. New: `web/src/ui/shell/appIcons.test.ts`.
+  - **Final review** (fresh reviewer): no Critical/Important. Deferred minors: any-icon crop squashed ~2% to square and radius measured at one corner; faint 1 px fringe on icon-512's top-left curve when magnified; `--check` corner test skips icon-192; apple-touch test depends on attribute order.
+  - **Owner:** delete the untracked root `appIcon.png` after the merge.
+- 2026-11-30: Hosted check passed. Hosting deployed from master `67d25d1`. The six icon files on https://hearthguard-2026.web.app are byte-identical to the build. In Chrome (Playwright, CDP `Page.getAppManifest`) the manifest parses with no errors, and the maskable entry is `/icons/icon-512-maskable.png`. Every icon decodes at its declared size (512, 192, 512, apple 180), and the head links `/favicon.svg`, `/favicon-32.png` and `/icons/apple-touch-icon.png`.
