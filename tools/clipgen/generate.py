@@ -30,7 +30,7 @@ QUOTA_PROJECT = "fb-ailogic26vrt-3323"
 PROJECT = os.environ.get("CLIPGEN_PROJECT", QUOTA_PROJECT)
 REGION = "us-central1"
 # Vertex serves gemini-3.8-flash-lite-tts only on the global endpoint (P98, checked 2026-11-30: 404 in us-central1).
-TTS_REGION = os.environ.get("CLIPGEN_TTS_REGION", REGION)
+TTS_REGION = os.environ.get("CLIPGEN_TTS_REGION", "global")
 # The Sprint 3 quota is free only until this moment; later calls are billed.
 DEADLINE = datetime(2026, 11, 30, 14, 0, 0, tzinfo=ZoneInfo("America/Los_Angeles"))
 SCREEN_TERMS = ("screens", "television", "phone")

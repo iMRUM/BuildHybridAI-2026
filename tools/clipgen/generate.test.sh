@@ -242,8 +242,8 @@ if [ $rc -eq 3 ] && grep -q -- "--i-know-its-billed" "$d/err" && [ "$(calls "$d"
 d="$tmp/bpo"; CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_NOW=2026-11-30T12:00:00Z prun "$d" --i-know-its-billed t1; rc=$?
 if [ $rc -eq 0 ] && [ "$(calls "$d" :generateContent)" = "1" ] && grep -q "projects/hearthguard-2026/" "$d/urls"; then ok billed_project_override; else bad billed_project_override "rc $rc"; fi
 
-# tts_region_global: CLIPGEN_TTS_REGION=global sends TTS to the global endpoint; other kinds keep us-central1
-d="$tmp/trg"; CLIPGEN_TTS_REGION=global prun "$d" t1 a1; rc=$?
+# tts_region_global: TTS goes to the global endpoint by default (the only one serving 3.8 TTS); other kinds keep us-central1
+d="$tmp/trg"; prun "$d" t1 a1; rc=$?
 if [ $rc -eq 0 ] && grep -q "^https://aiplatform.googleapis.com/v1/projects/[^/]*/locations/global/publishers/google/models/gemini-3.8-flash-lite-tts:generateContent$" "$d/urls" \
    && grep -q "^https://us-central1-aiplatform.googleapis.com/.*/locations/us-central1/.*:predictLongRunning$" "$d/urls"; then
   ok tts_region_global; else bad tts_region_global "rc $rc: $(cat "$d/urls" 2>/dev/null | head -3)"; fi

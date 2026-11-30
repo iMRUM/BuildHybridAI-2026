@@ -51,8 +51,8 @@ Each entry in `prompts.json` has a `kind` (default `video`). P45 added the other
 - `labels`, `room`, `unattended`, `batch` and `frames` are not sent to a model: the harness build and the review page read them.
 - **TTS prompts (P98):** the 3.8 TTS models read the text verbatim, so the delivery note before the first `": "` is sent as `speechMetadata.style` and only the rest is spoken (`"Shout loudly: Help!"` says "Help!", shouted). A prompt without `": "` is spoken whole. The P45 clips were made with `gemini-3.1-flash-tts-preview`, which shut down on 2026-11-17 (history).
 - **Deadline guard:** every quota request is refused after 2026-11-30 14:00 PT (exit 3), unless `--i-know-its-billed` is given.
-- **TTS region (P98):** Vertex serves `gemini-3.8-flash-lite-tts` only on the global endpoint (404 in `us-central1`, 2026-11-30): set `CLIPGEN_TTS_REGION=global`. Other kinds stay in `us-central1`.
-- **Billed projects (P98):** the default project is the Sprint 3 quota (`fb-ailogic26vrt-3323`, deleted 2026-11-29). Any other `CLIPGEN_PROJECT` is billed and is refused (exit 3) without `--i-know-its-billed`. Example: `CLIPGEN_TTS_REGION=global CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_TOKEN_CMD="gcloud auth print-access-token --account <you>" python3 tools/clipgen/generate.py --i-know-its-billed p45-help-kore`.
+- **TTS region (P98):** Vertex serves `gemini-3.8-flash-lite-tts` only on the global endpoint (404 in `us-central1`, 2026-11-30): so TTS goes there by default (`CLIPGEN_TTS_REGION` overrides). Other kinds stay in `us-central1`.
+- **Billed projects (P98):** the default project is the Sprint 3 quota (`fb-ailogic26vrt-3323`, deleted 2026-11-29). Any other `CLIPGEN_PROJECT` is billed and is refused (exit 3) without `--i-know-its-billed`. Example: `CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_TOKEN_CMD="gcloud auth print-access-token --account <you>" python3 tools/clipgen/generate.py --i-know-its-billed p45-help-kore`.
 - `CLIPGEN_PROMPTS` points at another prompts file (tests, smoke runs).
 
 ## Review on the Pi (P45)
