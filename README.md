@@ -1,6 +1,8 @@
 # Hearthguard
 
-![Hearthguard: a private AI camera from the phones you already own](docs/gallery/01.jpg)
+[![Watch the Hearthguard demo on YouTube (2:19)](https://img.youtube.com/vi/DAlT8fX-cOY/maxresdefault.jpg)](https://www.youtube.com/watch?v=DAlT8fX-cOY)
+
+▶️ **[Watch the 2-minute demo on YouTube](https://www.youtube.com/watch?v=DAlT8fX-cOY)**
 
 **Turn any phone into a camera and tell it what to watch for.** Hearthguard is a private AI camera for any place you care about (a kitchen, a beach, a field, a classroom), built from a laptop and the phones you already own. Describe in plain English what matters there, and it watches and listens for it, then acts: it pushes an alert to your phone, plays a sound on the device that saw it, sounds a siren, speaks, and calls a backup contact if nobody answers. It runs on Gemini Nano in Chrome and asks cloud Gemini only when something is probably wrong, all through **Firebase AI Logic**.
 
