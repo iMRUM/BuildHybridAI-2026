@@ -66,6 +66,10 @@ describe("demo catalogue (P87)", () => {
     expect(DEMO_RULE_GROUPS.cat.id).toBe("demo-cat-counter");
   });
 
+  it("seeds the classroom rule with the wording Nano matches (P92)", () => {
+    expect(DEMO_RULE_GROUPS.classroom.input.detect).toBe("A person has collapsed and is lying on the floor");
+  });
+
   it("gives every demo rule a short chip label (P91)", () => {
     expect(Object.fromEntries(Object.entries(DEMO_RULE_GROUPS).map(([g, s]) => [g, s.input.label]))).toEqual({
       cat: "Cat on counter",

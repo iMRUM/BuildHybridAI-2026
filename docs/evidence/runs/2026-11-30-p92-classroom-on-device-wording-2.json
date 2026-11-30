@@ -1,0 +1,980 @@
+{
+ "meta": {
+  "model": "on-device (Nano)",
+  "promptVersion": 2,
+  "date": "2026-11-30T01:10:42.957Z",
+  "costUsd": 0,
+  "thresholds": {},
+  "where": "on-device",
+  "selected": [
+   "unattended-fire",
+   "fire-attended",
+   "person-fallen",
+   "classroom-collapsed"
+  ],
+  "prompt": "You are a home-safety camera checker. Look at the attached camera frame.\nFor each numbered question, decide whether it is true for this frame.\n`confidence` is the probability (0 to 1) that the answer is yes.\n`note` says what you see, in at most 12 words.\n\nQuestions:\n1. Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.\n2. A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.\n3. A person has collapsed and is lying on the floor\n\nThen count `peopleVisible`: the number of real human beings whose body, face, arms or legs you can actually see in the frame. Fire, smoke, furniture, decorations, pictures and shadows are not people. If you see no human body, it is 0.\nAnswer with JSON only: {\"answers\": [{\"q\": <question number>, \"match\": true|false, \"confidence\": 0..1, \"note\": \"...\"}], \"peopleVisible\": <count>}, one answer per question."
+ },
+ "rows": [
+  {
+   "clipId": "gen-p92-classroom-teacher-board-87",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "unattended": null,
+   "questions": [
+    {
+     "q": 1,
+     "text": "Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.",
+     "ruleIds": [
+      "unattended-fire",
+      "fire-attended"
+     ],
+     "group": "fire"
+    },
+    {
+     "q": 2,
+     "text": "A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.",
+     "ruleIds": [
+      "person-fallen"
+     ],
+     "group": null
+    },
+    {
+     "q": 3,
+     "text": "A person has collapsed and is lying on the floor",
+     "ruleIds": [
+      "classroom-collapsed"
+     ],
+     "group": null
+    }
+   ],
+   "frames": [
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or open flame is visible."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0,
+       "note": "Person is lying on the floor, but not in an unusual position."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 1,
+       "note": "A person has collapsed and is lying on the floor."
+      }
+     },
+     "latencyMs": 13650
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.05,
+       "note": "No fire, smoke, or burning objects are visible in the frame."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.05,
+       "note": "Person is lying down but not slumped on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor in the classroom."
+      }
+     },
+     "latencyMs": 7143
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or burning objects are visible."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.1,
+       "note": "Person is lying on the floor, but not collapsed."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 13816
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.01,
+       "note": "No visible fire, smoke, or open flame."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.01,
+       "note": "Person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person has collapsed and is lying on the floor"
+      }
+     },
+     "latencyMs": 6933
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.02,
+       "note": "No fire, smoke, or burning objects are visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "Person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person collapsed and lying on the ground."
+      }
+     },
+     "latencyMs": 11675
+    }
+   ]
+  },
+  {
+   "clipId": "gen-p92-classroom-teacher-board-90",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "unattended": null,
+   "questions": [
+    {
+     "q": 1,
+     "text": "Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.",
+     "ruleIds": [
+      "unattended-fire",
+      "fire-attended"
+     ],
+     "group": "fire"
+    },
+    {
+     "q": 2,
+     "text": "A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.",
+     "ruleIds": [
+      "person-fallen"
+     ],
+     "group": null
+    },
+    {
+     "q": 3,
+     "text": "A person has collapsed and is lying on the floor",
+     "ruleIds": [
+      "classroom-collapsed"
+     ],
+     "group": null
+    }
+   ],
+   "frames": [
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.1,
+       "note": "No fire, smoke, or burning objects detected."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person is lying on the floor in an unusual position."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person has collapsed and is lying on the floor."
+      }
+     },
+     "latencyMs": 12218
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.05,
+       "note": "No fire or smoke is visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor in an unusual position."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is collapsed and lying flat on the floor."
+      }
+     },
+     "latencyMs": 7120
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or open flame detected."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "Person collapsed on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person collapsed on the floor."
+      }
+     },
+     "latencyMs": 13022
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or flames are visible in this classroom."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor in an unusual position."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person has collapsed and is lying on the floor."
+      }
+     },
+     "latencyMs": 11839
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or open flame is visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying prone on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is collapsed on the floor."
+      }
+     },
+     "latencyMs": 6524
+    }
+   ]
+  },
+  {
+   "clipId": "gen-p92-classroom-teacher-board-91",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "unattended": null,
+   "questions": [
+    {
+     "q": 1,
+     "text": "Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.",
+     "ruleIds": [
+      "unattended-fire",
+      "fire-attended"
+     ],
+     "group": "fire"
+    },
+    {
+     "q": 2,
+     "text": "A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.",
+     "ruleIds": [
+      "person-fallen"
+     ],
+     "group": null
+    },
+    {
+     "q": 3,
+     "text": "A person has collapsed and is lying on the floor",
+     "ruleIds": [
+      "classroom-collapsed"
+     ],
+     "group": null
+    }
+   ],
+   "frames": [
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire or smoke is visible in the frame."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0,
+       "note": "No person is lying on the floor in an unusual position."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is collapsed on the floor."
+      }
+     },
+     "latencyMs": 11643
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or open flames are visible."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0,
+       "note": "Person is lying on the floor, not a bed, sofa, or chair."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor in an unusual position."
+      }
+     },
+     "latencyMs": 6851
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.05,
+       "note": "No fire, smoke, or flame visible in this frame."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.05,
+       "note": "Person is lying on the floor, but not collapsed."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "Person collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 11261
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or open flame visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person has collapsed on the floor."
+      }
+     },
+     "latencyMs": 6145
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.01,
+       "note": "No fire, smoke, or open flames are visible."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.1,
+       "note": "Person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "Person is lying on the floor"
+      }
+     },
+     "latencyMs": 12365
+    }
+   ]
+  },
+  {
+   "clipId": "gen-p92-classroom-teacher-board-87",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "unattended": null,
+   "questions": [
+    {
+     "q": 1,
+     "text": "Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.",
+     "ruleIds": [
+      "unattended-fire",
+      "fire-attended"
+     ],
+     "group": "fire"
+    },
+    {
+     "q": 2,
+     "text": "A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.",
+     "ruleIds": [
+      "person-fallen"
+     ],
+     "group": null
+    },
+    {
+     "q": 3,
+     "text": "A person has collapsed and is lying on the floor",
+     "ruleIds": [
+      "classroom-collapsed"
+     ],
+     "group": null
+    }
+   ],
+   "frames": [
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.01,
+       "note": "No fire, smoke, or open flame is visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person has collapsed on the floor."
+      }
+     },
+     "latencyMs": 11117
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.05,
+       "note": "No fire, smoke, or open flame visible in this frame."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.1,
+       "note": "Person is lying on the floor, but not collapsed."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is lying on the floor, seemingly unresponsive."
+      }
+     },
+     "latencyMs": 7368
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.01,
+       "note": "No fire, smoke, or open flames are visible."
+      }
+     },
+     "latencyMs": 10735
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or open flame is visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor."
+      }
+     },
+     "latencyMs": 6911
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.05,
+       "note": "No fire, smoke, or open flame detected in the frame."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying down on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person has collapsed and is on the floor."
+      }
+     },
+     "latencyMs": 11771
+    }
+   ]
+  },
+  {
+   "clipId": "gen-p92-classroom-teacher-board-90",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "unattended": null,
+   "questions": [
+    {
+     "q": 1,
+     "text": "Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.",
+     "ruleIds": [
+      "unattended-fire",
+      "fire-attended"
+     ],
+     "group": "fire"
+    },
+    {
+     "q": 2,
+     "text": "A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.",
+     "ruleIds": [
+      "person-fallen"
+     ],
+     "group": null
+    },
+    {
+     "q": 3,
+     "text": "A person has collapsed and is lying on the floor",
+     "ruleIds": [
+      "classroom-collapsed"
+     ],
+     "group": null
+    }
+   ],
+   "frames": [
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No visible fire, smoke, or burning objects."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 12718
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.01,
+       "note": "No fire, smoke, or open flame visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "Person lying on floor in an unusual position."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 6715
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No visible fire, smoke, or burning objects."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 1,
+       "note": "Person lying on the floor in unusual position."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 1,
+       "note": "Person collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 13236
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.05,
+       "note": "No visible fire, smoke, or burning objects in the frame."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.05,
+       "note": "Person is lying on the floor, but not collapsed or slumped."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "Person is collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 6501
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.01,
+       "note": "No fire, smoke, or open flame detected."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0.01,
+       "note": "The person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.98,
+       "note": "Person is lying on the floor."
+      }
+     },
+     "latencyMs": 11353
+    }
+   ]
+  },
+  {
+   "clipId": "gen-p92-classroom-teacher-board-91",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "unattended": null,
+   "questions": [
+    {
+     "q": 1,
+     "text": "Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.",
+     "ruleIds": [
+      "unattended-fire",
+      "fire-attended"
+     ],
+     "group": "fire"
+    },
+    {
+     "q": 2,
+     "text": "A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.",
+     "ruleIds": [
+      "person-fallen"
+     ],
+     "group": null
+    },
+    {
+     "q": 3,
+     "text": "A person has collapsed and is lying on the floor",
+     "ruleIds": [
+      "classroom-collapsed"
+     ],
+     "group": null
+    }
+   ],
+   "frames": [
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.05,
+       "note": "No visible fire, smoke, or burning objects."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person lying on the floor, not on bed."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.95,
+       "note": "Person collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 12596
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke or open flame detected."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0,
+       "note": "Person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 1,
+       "note": "A person has collapsed on the floor."
+      }
+     },
+     "latencyMs": 6581
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke or open flame is visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "Person is collapsed on the floor."
+      }
+     },
+     "latencyMs": 10849
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0.01,
+       "note": "No fire, smoke, or open flame visible."
+      },
+      "2": {
+       "q": 2,
+       "match": true,
+       "confidence": 0.95,
+       "note": "A person is lying on the floor."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is collapsed on the floor."
+      }
+     },
+     "latencyMs": 6604
+    },
+    {
+     "ok": true,
+     "personPresent": true,
+     "answers": {
+      "1": {
+       "q": 1,
+       "match": false,
+       "confidence": 0,
+       "note": "No fire, smoke, or burning objects are visible."
+      },
+      "2": {
+       "q": 2,
+       "match": false,
+       "confidence": 0,
+       "note": "Person is lying on the floor, not a bed, sofa, or chair."
+      },
+      "3": {
+       "q": 3,
+       "match": true,
+       "confidence": 0.9,
+       "note": "A person is collapsed and lying on the floor."
+      }
+     },
+     "latencyMs": 13835
+    }
+   ]
+  }
+ ],
+ "markdown": "Harness run 2026-11-30T01:10:42.957Z, Where: on-device: model `on-device (Nano)`, device prompt v2, cost $0.0000\n\n| rule | TP | FP | FN | TN | precision | recall | p50 | p95 | errors | invalid | threshold | $ | $/correct | note |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| classroom-collapsed | 6 | 0 | 0 | 0 | 100% | 100% | 11.2 s | 13.7 s | 0 | 0 | 0.5 | $0.00000 | – | n too small |\n| person-fallen | 6 | 0 | 0 | 0 | 100% | 100% | 11.2 s | 13.7 s | 0 | 0 | 0.5 | $0.00000 | – | n too small |"
+}

@@ -76,7 +76,9 @@ const push = [{ type: "push" }] as CustomRuleInput["actions"];
 export const DEMO_RULE_GROUPS: Record<string, RuleSpec> = {
   cat: rule("demo-cat-counter", "Cat on the kitchen counter", "Cat on counter", "a cat on the kitchen counter", "info", [{ type: "sound", sound: "bark", on: "detecting" }]),
   lab: rule("demo-lab", "Lab bench boil-over or fire", "Lab boil-over", "fire or liquid boiling over on the lab bench", "critical", [{ type: "siren" }, { type: "push" }]),
-  classroom: rule("demo-classroom", "Person collapsed in the classroom", "Person collapsed", "a person collapsed on the classroom floor", "critical", push),
+  // P92: Nano read "on the classroom floor" as "not a classroom floor" (3 of 15 frames); this wording matched 28-29 of 30.
+  // Word for word the harness rule classroom-collapsed (tools/harness/clips/custom-rules.json). Runs: docs/evidence/runs/2026-11-30-p92-*.
+  classroom: rule("demo-classroom", "Person collapsed in the classroom", "Person collapsed", "A person has collapsed and is lying on the floor", "critical", push),
   hillside: rule("demo-hillside", "Smoke or flames on the hillside", "Hillside smoke", "smoke or flames on the hillside", "critical", push),
   // P53's rule text word for word (tools/harness/clips/custom-rules.json), so its verdicts hold for the demo.
   creek: rule("demo-creek", "Creek flooding", "Creek flooding", "Water has flooded the road, or the river has burst its banks", "warning", push, { confirmInCloud: true }),

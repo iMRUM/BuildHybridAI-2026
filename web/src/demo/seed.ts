@@ -23,8 +23,16 @@ const FIRST_RUN_MARKER = "baby-crying";
 export const DEMO_EMPTY_FOR_MS = 10 * 60_000;
 const FIRE_ROOM = DEMO_SOURCES.find((d) => d.id === "demo-living")!.room;
 
-/** P84 seeded the creek rule with this text and no cloud check; P87's curated clips were judged against P53's. */
-const P84_CREEK_DETECT = "water flooding over the creek banks";
+/**
+ * Seeded rule text that a household gets rewritten with the catalog's full spec, by rule id.
+ * demo-creek: P84 seeded this text with no cloud check; P87's curated clips were judged against P53's.
+ * demo-classroom: P92, Nano answered "not a classroom floor" to this text on clear falls.
+ */
+const STALE_DETECT: Record<string, string> = {
+  "demo-creek": "water flooding over the creek banks",
+  "demo-classroom": "a person collapsed on the classroom floor",
+};
+const isStale = (id: string, detect: unknown) => Object.hasOwn(STALE_DETECT, id) && detect === STALE_DETECT[id];
 
 const inFlight = new Map<string, Promise<void>>();
 const exists = async (db: Firestore, path: string) => (await getDoc(doc(db, path))).exists();
@@ -85,7 +93,7 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
     const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
     if (!sources.length) continue;
     if (!snap.exists()) await labelOptional({ ...spec.input, sources }, (input) => createCustomRule(db, hid, input, spec.id));
-    else if (snap.data()?.detect === P84_CREEK_DETECT) await labelOptional({ ...spec.input, sources }, (patch) => updateCustomRule(db, hid, spec.id, patch));
+    else if (isStale(spec.id, snap.data()?.detect)) await labelOptional({ ...spec.input, sources }, (patch) => updateCustomRule(db, hid, spec.id, patch));
     // P91: rules seeded before short labels pick theirs up here.
     else await labelOptional({ sources, label: spec.input.label }, (patch) => updateCustomRule(db, hid, spec.id, patch));
   }

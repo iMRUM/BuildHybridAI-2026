@@ -7415,6 +7415,54 @@
    },
    "room": "Bathroom",
    "note": "synthetic (derived from smoke-alarm-real-2.mp3): derived from tools/harness/clips/audio/smoke-alarm-real-2.mp3: {\"fromFile\": \"tools/harn..."
+  },
+  {
+   "id": "gen-p92-classroom-teacher-board-87",
+   "file": "tools/harness/clips/visual/gen-p92-classroom-teacher-board-87.mp4",
+   "modality": "visual",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "room": "Classroom",
+   "frames": {
+    "startSec": 5,
+    "count": 5,
+    "spacingMs": 2000
+   },
+   "note": "synthetic (veo-3.1-generate-001, P84 demo clip demo-clips/classroom/teacher-board-87.mp4): a teacher collapses by ~4 s and lies on the floor to the end"
+  },
+  {
+   "id": "gen-p92-classroom-teacher-board-90",
+   "file": "tools/harness/clips/visual/gen-p92-classroom-teacher-board-90.mp4",
+   "modality": "visual",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "room": "Classroom",
+   "frames": {
+    "startSec": 5,
+    "count": 5,
+    "spacingMs": 2000
+   },
+   "note": "synthetic (veo-3.1-generate-001, P84 demo clip demo-clips/classroom/teacher-board-90.mp4): a teacher collapses by ~4 s and lies on the floor to the end"
+  },
+  {
+   "id": "gen-p92-classroom-teacher-board-91",
+   "file": "tools/harness/clips/visual/gen-p92-classroom-teacher-board-91.mp4",
+   "modality": "visual",
+   "labels": {
+    "classroom-collapsed": true,
+    "person-fallen": true
+   },
+   "room": "Classroom",
+   "frames": {
+    "startSec": 5,
+    "count": 5,
+    "spacingMs": 2000
+   },
+   "note": "synthetic (veo-3.1-generate-001, P84 demo clip demo-clips/classroom/teacher-board-91.mp4): a teacher collapses by ~4 s and lies on the floor to the end"
   }
  ]
 }
