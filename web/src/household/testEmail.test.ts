@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { testEmailOutcome } from "./testEmail";
+import { testEmailOutcome, testEmailRetryAfter } from "./testEmail";
 
 const err = (code: string, message: string) => Object.assign(new Error(message), { code });
 
@@ -35,5 +35,14 @@ describe("testEmailOutcome", () => {
 
   it("treats a non-Firebase error as failed", () => {
     expect(testEmailOutcome("boom")).toBe("failed");
+  });
+});
+
+describe("testEmailRetryAfter", () => {
+  it("reads the server's wait", () => {
+    expect(testEmailRetryAfter(Object.assign(new Error("too-soon [429]"), { details: { retryAfterSec: 42 } }))).toBe(42);
+  });
+  it("falls back to a minute", () => {
+    expect(testEmailRetryAfter(new Error("too-soon"))).toBe(60);
   });
 });

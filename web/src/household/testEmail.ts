@@ -9,6 +9,12 @@ export async function sendTestEmail(hid: string): Promise<void> {
   await httpsCallable<{ hid: string }, { ok: true }>(functions, "sendTestEmail", { timeout: 30_000 })({ hid });
 }
 
+/** How long to wait after a too-soon answer: the server's retryAfterSec, else a minute. */
+export function testEmailRetryAfter(e: unknown): number {
+  const s = (e as { details?: { retryAfterSec?: unknown } } | null)?.details?.retryAfterSec;
+  return typeof s === "number" && s > 0 ? Math.ceil(s) : 60;
+}
+
 /** The server's reason (the HttpsError message) for a failed call, or offline / failed. */
 export function testEmailOutcome(e: unknown): Exclude<TestEmailOutcome, "sent"> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";

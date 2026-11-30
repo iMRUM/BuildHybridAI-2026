@@ -332,20 +332,22 @@ describe("HouseholdScreen email alerts (P111)", () => {
 });
 
 describe("HouseholdScreen test email (P118)", () => {
-  const btn = () => screen.getByRole("button", { name: "Send a test email" }) as HTMLButtonElement;
   const panel = () => screen.getByRole("region", { name: "Your alerts" });
-  const fail = (code: string, message: string) => async () => {
-    throw Object.assign(new Error(message), { code });
+  const btn = () => within(panel()).getByRole("button", { name: /test email|Sending|Send again/ }) as HTMLButtonElement;
+  const fail = (code: string, message: string, details?: unknown) => async () => {
+    throw Object.assign(new Error(message), { code, details });
   };
+  afterEach(() => vi.useRealTimers());
 
-  it("shows the button whether the switch is on or off", () => {
+  it("is a full-size button (44 px), not a compact one", () => {
     setup();
-    expect(btn()).toBeTruthy();
+    expect(btn().textContent).toBe("Send a test email");
+    expect(btn().classList.contains("compact")).toBe(false);
   });
 
   it("shows the button with email alerts on too", () => {
     setup({ emailAlerts: true });
-    expect(btn()).toBeTruthy();
+    expect(btn().textContent).toBe("Send a test email");
   });
 
   it("hides the button when the account has no email address", () => {
@@ -358,28 +360,67 @@ describe("HouseholdScreen test email (P118)", () => {
     expect(screen.queryByRole("button", { name: /test email/ })).toBeNull();
   });
 
-  it("sends to the household and says where it went", async () => {
+  it("sends, names the subject to look for, then waits a minute before the next", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     let finish: () => void = () => {};
     const d = setup({ testEmail: () => new Promise<void>((r) => { finish = r; }) });
     fireEvent.click(btn());
-    const sending = screen.getByRole("button", { name: "Sending…" }) as HTMLButtonElement;
-    expect(sending.disabled).toBe(true);
+    expect(btn().textContent).toBe("Sending…");
+    expect(btn().disabled).toBe(true);
     expect(d.sendTestEmail).toHaveBeenCalledWith("o");
     await act(async () => finish());
-    expect((await within(panel()).findByRole("status")).textContent).toBe(
-      "Sent to o-person@example.com. Check your inbox and spam folder.",
+    expect(within(panel()).getByRole("status").textContent).toBe(
+      'Sent to o-person@example.com. Look for "Hearthguard test email" in your inbox or spam folder.',
     );
+    expect(btn().textContent).toBe("Send again in 60 s");
+    expect(btn().disabled).toBe(true);
+    await act(async () => { vi.advanceTimersByTime(59_000); });
+    expect(btn().textContent).toBe("Send again in 1 s");
+    await act(async () => { vi.advanceTimersByTime(1_000); });
+    expect(btn().textContent).toBe("Send a test email");
     expect(btn().disabled).toBe(false);
   });
 
+  it("too soon: counts down from the server's wait, in quiet text", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setup({ testEmail: fail("functions/resource-exhausted", "too-soon [429]", { retryAfterSec: 42 }) });
+    fireEvent.click(btn());
+    const note = await within(panel()).findByText("You can send one test email a minute.");
+    expect(note.className).toContain("muted");
+    expect(within(panel()).queryByRole("alert")).toBeNull();
+    expect(btn().textContent).toBe("Send again in 42 s");
+    expect(btn().disabled).toBe(true);
+  });
+
+  it("daily limit: quiet text and the button stays off", async () => {
+    setup({ testEmail: fail("functions/resource-exhausted", "daily-limit [429]") });
+    fireEvent.click(btn());
+    const note = await within(panel()).findByText("You've sent 5 test emails today. Try again tomorrow.");
+    expect(note.className).toContain("muted");
+    expect(btn().disabled).toBe(true);
+  });
+
+  it("unverified address: quiet text with the fix", async () => {
+    setup({ testEmail: fail("functions/failed-precondition", "no-verified-email [400]") });
+    fireEvent.click(btn());
+    const note = await within(panel()).findByText(/isn't verified/);
+    expect(note.textContent).toBe("Your Google account's email isn't verified, so Hearthguard can't email it. Verify it in your Google account, then try again.");
+    expect(note.className).toContain("muted");
+  });
+
+  it("email not set up: says alerts reach the phone only and hides the button", async () => {
+    setup({ testEmail: fail("functions/unavailable", "email-off [503]") });
+    fireEvent.click(btn());
+    const note = await within(panel()).findByText("Email isn't set up on this hub yet, so alerts reach only your phone.");
+    expect(note.className).toContain("muted");
+    expect(within(panel()).queryByText(/Turn this on/)).toBeNull();
+    expect(within(panel()).queryByRole("button", { name: /test email/ })).toBeNull();
+  });
+
   it.each([
-    ["functions/resource-exhausted", "too-soon", "Wait a minute before sending another."],
-    ["functions/resource-exhausted", "daily-limit", "You've sent 5 test emails today. Try again tomorrow."],
-    ["functions/failed-precondition", "no-verified-email", "Your Google account's email isn't verified, so Hearthguard can't email it."],
-    ["functions/unavailable", "email-off", "Email isn't set up on this Hearthguard yet."],
     ["functions/unavailable", "unavailable", "Couldn't send. Check your connection and try again."],
-    ["functions/internal", "send-failed", "Couldn't send the test email. Try again in a minute."],
-  ])("explains %s %s", async (code, message, text) => {
+    ["functions/internal", "send-failed [500]", "Couldn't send the test email. Try again in a minute."],
+  ])("real failures stay as alerts: %s %s", async (code, message, text) => {
     setup({ testEmail: fail(code, message) });
     fireEvent.click(btn());
     expect((await within(panel()).findByRole("alert")).textContent).toBe(text);
@@ -387,17 +428,18 @@ describe("HouseholdScreen test email (P118)", () => {
   });
 
   it("clears the last message when sending again", async () => {
-    setup({ testEmail: fail("functions/resource-exhausted", "too-soon") });
+    setup({ testEmail: fail("functions/internal", "send-failed") });
     fireEvent.click(btn());
     await within(panel()).findByRole("alert");
     fireEvent.click(btn());
     expect(within(panel()).queryByRole("alert")).toBeNull();
   });
 
-  it("is independent of the switch's save message", async () => {
+  it("clears the sent line when the switch changes", async () => {
     setup();
+    fireEvent.click(btn());
+    await within(panel()).findByText(/^Sent to/);
     fireEvent.click(screen.getByRole("switch", { name: "Email me alerts" }));
-    expect((await within(panel()).findByRole("status")).textContent).toBe("Saved.");
-    expect(btn().disabled).toBe(false);
+    expect(within(panel()).queryByText(/^Sent to/)).toBeNull();
   });
 });
