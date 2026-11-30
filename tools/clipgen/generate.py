@@ -4,7 +4,7 @@
   python3 tools/clipgen/generate.py [--dry-run] [--force] [--deliver DIR] [name ...]
 
 Writes tools/clipgen/.out/<name>.mp4 with the audio stripped (kind "audio": <name>.mp3, the
-soundtrack only). Refuses to call the quota after 2026-11-30 14:00 PT (Sprint 3) unless --i-know-its-billed. --deliver DIR copies each clip
+soundtrack only). Refuses billed calls (after 2026-11-30 14:00 PT, the Sprint 3 quota end, or on any project but the quota one) unless --i-know-its-billed. --deliver DIR copies each clip
 to DIR/assets/.cache/owner/<name>.mp4 (P04's owner-footage folder). Existing outputs are
 skipped unless --force, so a rerun never pays twice. Exits 0 only if every named clip exists.
 """
@@ -298,7 +298,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="print the request bodies; send nothing")
     ap.add_argument("--force", action="store_true", help="regenerate clips that already exist")
     ap.add_argument("--deliver", metavar="DIR", help="copy clips to DIR/assets/.cache/owner/")
-    ap.add_argument("--i-know-its-billed", action="store_true", help="allow quota calls after the deadline")
+    ap.add_argument("--i-know-its-billed", action="store_true", help="allow billed calls: after the quota deadline, or on any project but the quota one")
     ap.add_argument("names", nargs="*")
     a = ap.parse_args()
     global BILLED_OK

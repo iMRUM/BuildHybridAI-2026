@@ -241,6 +241,8 @@ d="$tmp/bp"; CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_NOW=2026-11-30T12:00:00Z p
 if [ $rc -eq 3 ] && grep -q -- "--i-know-its-billed" "$d/err" && [ "$(calls "$d" :generateContent)" = "0" ]; then ok billed_project_refused; else bad billed_project_refused "rc $rc"; fi
 d="$tmp/bpo"; CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_NOW=2026-11-30T12:00:00Z prun "$d" --i-know-its-billed t1; rc=$?
 if [ $rc -eq 0 ] && [ "$(calls "$d" :generateContent)" = "1" ] && grep -q "projects/hearthguard-2026/" "$d/urls"; then ok billed_project_override; else bad billed_project_override "rc $rc"; fi
+# billed_help: the flag's help says it also unlocks any project but the quota one (P109)
+if python3 "$script" --help | tr -s ' \n' ' ' | grep -q "any project but the quota one"; then ok billed_help; else bad billed_help; fi
 
 # tts_region_global: TTS goes to the global endpoint by default (the only one serving 3.8 TTS); other kinds keep us-central1
 d="$tmp/trg"; prun "$d" t1 a1; rc=$?
