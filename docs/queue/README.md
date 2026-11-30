@@ -55,7 +55,7 @@ Then read only what your item's *Sources* name. Do not read the whole `docs/` tr
 - 2026-11-17: "Unattended" means nobody has been seen in that room for 2 minutes. First alerts go to primary contacts; escalation goes to secondary after 60 s. *Reason: spec §5.2 and §5.4.*
 - 2026-11-17: Judges test through anonymous "Try the demo". *Reason: Rules §6 testing access without credentials.*
 - 2026-11-17: Fallback hub is the owner's Windows machine. *Reason: if Linux Nano fails by 2026-11-19.*
-- 2026-11-30: Full repositioning: a private AI camera for any place you care about; custom rules lead the pitch, home safety is one use; the name and mark stay. The demo video is three showcases narrated in the owner's own voice (phone becomes a camera with a rubber-duck rule, dangerous vs calm waves, cat on the counter). *Reason: owner's choice; spec §12.*
+- 2026-11-30: Full repositioning: a private AI camera for any place you care about; custom rules lead the pitch, home safety is one use; the name and mark stay. The demo video is three showcases narrated by an AI voice, amended the same day since the owner has no time to record (phone becomes a camera with a rubber-duck rule, dangerous vs calm waves, cat on the counter). *Reason: owner's choice; spec §12.*
 
 ## Index
 

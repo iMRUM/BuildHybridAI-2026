@@ -14,6 +14,8 @@ Judges may score from the video alone, and only the first 3 minutes count.
 
 ## Decided
 
+- 2026-11-30: the narration is an AI voice (Gemini TTS via `tools/clipgen`, `gemini-3.8-flash-lite-tts`), not the owner's; the intro and end card use the same voice. It is listed as synthetic in `assets/generated/LICENSES.md`.
+
 - ~~It opens with the friend's-house fire story; the cat scene is second.~~ Superseded 2026-11-30 (spec §12): three voiced showcases, custom rules lead.
 - It is in English, or has English subtitles.
 
@@ -24,7 +26,7 @@ What are the script, the shot list, and the recording plan (screen capture plus 
 ## Done when
 
 - A public YouTube video, 3:00 or shorter, in English.
-- It shows the three showcases (P115-P117) narrated in the owner's own voice, plus an intro and an end card on the new pitch (spec §12).
+- It shows the three showcases (P115-P117) narrated by one AI voice (Gemini TTS), plus an intro and an end card on the new pitch (spec §12).
 - No third-party logos or unlicensed media appear.
 
 ## Log
@@ -38,3 +40,4 @@ amendments, "premise wrong" corrections.
 - 2026-11-28: amended by `/add`: added dep P83 (hub as a conversation, owner's chosen redesign) so the video is filmed on the final hub.
 - 2026-11-29: amended: removed dep P83 (owner parked P83); the video films the current hub unless P83 lands first.
 - 2026-11-30: amended by `/superbrainstorming` (spec §12): the script is replaced by three showcases narrated in the owner's own voice (P115 phone becomes a camera with a rubber-duck rule, P116 dangerous vs calm waves, P117 cat on the counter), plus a short intro and an end card on P114's new pitch. TTS narration is dropped, and fire, fall and escalation are no longer required beats. Added deps P114-P117. *Done when* replaced: a public YouTube video, 3:00 or shorter, in English, showing the three showcases with the owner's voice; no third-party logos or unlicensed media. The parked spec on the P19 branch needs revising to match before the edit.
+- 2026-11-30: amended by `/superbrainstorming`: the owner has no time to record narration, so the voice is AI (Gemini TTS via `tools/clipgen`, one voice for the whole video, listed as synthetic in `assets/generated/LICENSES.md`). The owner no longer records anything for the voice track. Supersedes "TTS narration is dropped" in the entry above. Rendering on `hearthguard-2026` needs `--i-know-its-billed` (about 3 min of speech, cents).
