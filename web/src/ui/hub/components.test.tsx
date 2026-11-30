@@ -83,7 +83,7 @@ describe("HybridPanel", () => {
   it("connected: counter, and medians that leave out a side with no timing yet", () => {
     render(<HybridPanel snap={connected()} />);
     expect(
-      screen.getByText("312 checks on this laptop · 4 double-checks in the cloud · 5 frames left the home, all with a reason · 1 sound checked in the cloud"),
+      screen.getByText("312 checks on this laptop · 4 double-checks in the cloud · 5 frames left your devices, all with a reason · 1 sound checked in the cloud"),
     ).toBeInTheDocument();
     expect(screen.getByText("Median: 5.4 s on this laptop")).toBeInTheDocument();
     expect(screen.queryByText(/—/)).toBeNull();
@@ -100,12 +100,12 @@ describe("HybridPanel", () => {
   });
   it("frames sum confirm, vision and snapshot", () => {
     render(<HybridPanel snap={{ ...connected(), framesUploaded: { confirm: 1, vision: 1, snapshot: 1 } }} />);
-    expect(screen.getByText(/3 frames left the home, all with a reason/)).toBeInTheDocument();
+    expect(screen.getByText(/3 frames left your devices, all with a reason/)).toBeInTheDocument();
   });
   it("never claims 'all with a reason' when some frames had none", () => {
     render(<HybridPanel snap={{ ...connected(), framesUploadedWithoutCause: 3 }} />);
     expect(
-      screen.getByText("312 checks on this laptop · 4 double-checks in the cloud · 5 frames left the home, 3 without a reason · 1 sound checked in the cloud"),
+      screen.getByText("312 checks on this laptop · 4 double-checks in the cloud · 5 frames left your devices, 3 without a reason · 1 sound checked in the cloud"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/all with a reason/)).toBeNull();
   });
@@ -117,7 +117,7 @@ describe("HybridPanel", () => {
       />,
     );
     expect(
-      screen.getByText("1 check on this laptop · 1 double-check in the cloud · 1 frame left the home, with a reason · 1 sound checked in the cloud"),
+      screen.getByText("1 check on this laptop · 1 double-check in the cloud · 1 frame left your devices, with a reason · 1 sound checked in the cloud"),
     ).toBeInTheDocument();
   });
   it("model states", () => {
@@ -147,10 +147,10 @@ describe("HybridPanel", () => {
     expect(screen.queryByText(/video clip/)).toBeNull();
     rerender(<HybridPanel snap={{ ...s, videoClipsUploaded: 1 }} />);
     // It left the home with the alert; whether a backup contact got it is the escalation's to say.
-    expect(screen.getByText(/· 1 video clip left the home with an alert$/)).toBeInTheDocument();
+    expect(screen.getByText(/· 1 video clip left your devices with an alert$/)).toBeInTheDocument();
     expect(screen.queryByText(/backup contact/)).toBeNull();
     rerender(<HybridPanel snap={{ ...s, videoClipsUploaded: 2 }} />);
-    expect(screen.getByText(/· 2 video clips left the home with alerts$/)).toBeInTheDocument();
+    expect(screen.getByText(/· 2 video clips left your devices with alerts$/)).toBeInTheDocument();
   });
   it("details list the video clips uploaded with alerts", () => {
     render(<HybridPanel snap={{ ...connected(), videoClipsUploaded: 2 }} />);

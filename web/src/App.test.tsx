@@ -264,7 +264,7 @@ describe("header", () => {
     const acct = screen.getByRole("group", { name: "Account" });
     expect(acct).toHaveTextContent("Signed in as Guest");
     expect(within(acct).getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Household" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "People" })).toBeNull();
     const device = screen.getByRole("group", { name: "This device" });
     expect(device).toHaveTextContent("Alerts");
     expect(within(device).getByRole("menuitem", { name: "Change what this device is" })).toHaveAttribute("href", "/");
@@ -299,12 +299,12 @@ describe("header", () => {
   it("a Google user's account menu has Household (P78)", async () => {
     render(tree("/alerts", { user: user(), loading: false }));
     await userEvent.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.getByRole("menuitem", { name: "Household" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "People" })).toBeInTheDocument();
   });
 
   it("no household pill once the household is ready (P78)", () => {
     render(tree("/alerts", { user: user(), loading: false }));
-    expect(screen.queryByText("Household ready")).toBeNull();
+    expect(screen.queryByText("Ready")).toBeNull();
   });
 
   it("shows the Hearthguard mark and an icon card per mode", () => {

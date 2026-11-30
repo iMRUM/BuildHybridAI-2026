@@ -1,27 +1,27 @@
 # Hearthguard
 
-**A private home-safety monitor built from a laptop and the phones you already own.** It watches cameras and listens to microphones, notices unattended fire, falls, a crying baby, and anything you describe in plain English, and acts: it pushes an alert to your phone, sounds a siren, speaks, and calls a second person if nobody answers. It runs on Gemini Nano in Chrome and asks cloud Gemini only when something is probably wrong, all through **Firebase AI Logic**.
+**Turn any phone into a camera and tell it what to watch for.** Hearthguard is a private AI camera for any place you care about (a kitchen, a beach, a field, a classroom), built from a laptop and the phones you already own. Describe in plain English what matters there, and it watches and listens for it, then acts: it pushes an alert to your phone, plays a sound on the device that saw it, sounds a siren, speaks, and calls a backup contact if nobody answers. It runs on Gemini Nano in Chrome and asks cloud Gemini only when something is probably wrong, all through **Firebase AI Logic**.
 
 > Built for #BuildHybridAI 2026. Platform: **Web (Chrome)**. Licence: [Apache-2.0](LICENSE).
 
 ## Why it exists
 
-A friend of the maker lost their house to a fire that started while nobody was home. A smoke detector only helps when someone hears it. An early alert to a phone could have saved the house. The event that matters most is **smoke or fire while nobody is around**, and that is the rule Hearthguard is built around.
+Every place has its own "tell me when". A phone on a shelf can watch for a rubber duck appearing on the desk. A camera at the beach should alert when big waves surge up the sand, and stay quiet when the surf is calm. The maker's cat jumps on the kitchen counter and knocks things off: one sentence, "bark if the cat gets on the kitchen counter", becomes a rule that plays a bark on the device that saw the cat. Anyone can describe a new detector and an action without writing code.
 
-The second story is smaller. The maker's cat jumps on the kitchen counter and knocks things off. One sentence, "bark if the cat gets on the kitchen counter", becomes a rule that plays a bark on the device that saw the cat. Anyone can describe a new detector and an action without writing code.
+Home safety comes built in. A friend of the maker lost their house to a fire that started while nobody was home. A smoke detector only helps when someone hears it, and an early alert to a phone could have saved the house. So the unattended fire, a fall and a crying baby are rules Hearthguard ships with.
 
-Most camera products send your video to a server around the clock. Hearthguard keeps it home: **video leaves the home only when something is probably wrong**, and the hub shows the proof (every on-device check, every cloud confirmation, and every frame that left the home, each with its reason).
+Most camera products send your video to a server around the clock. Hearthguard keeps it on your devices: **video leaves your devices only when something is probably wrong**, and the hub shows the proof (every on-device check, every cloud confirmation, and every frame that left your devices, each with its reason).
 
 > **Hearthguard complements a smoke detector. It does not replace one.** Keep certified smoke and CO alarms installed and tested. Hearthguard adds a second set of eyes and ears that can reach your phone and a backup contact when nobody is there to hear the alarm.
 
 ## Try it
 
 1. Open **https://hearthguard-2026.web.app** in Chrome (desktop). It stays up until 2026-12-16.
-2. Click **Try the demo**. No account or login is needed: you get your own temporary demo household (deleted after 24 h).
-3. Pick demo cameras (an unattended fire, the cat on the counter, a staged fall, a baby crying, and more), then open the hub.
+2. Click **Try the demo**. No account or login is needed: you get your own temporary demo (deleted after 24 h).
+3. Pick demo cameras (the cat on the counter, dangerous and calm waves, creek flooding, an unattended fire, a staged fall, a baby crying, and more), then open the hub.
 4. If Chrome has on-device Gemini Nano, frames are checked on the device first. If not, the hub pauses visual checks and asks once before using the cloud (the button "Check cameras in the cloud…").
 
-Within about three minutes: the unattended fire fires in seconds, then the cat (~20 s, with a bark), the fall (~45 s, the person must stay still), and the baby crying (~75 s). Open the alerts view to see the alert and mark it "Seen it" or "False alarm".
+With the cameras picked by default (the home ones) plus the Nursery mic from Sounds, within about three minutes: the unattended fire fires in seconds, then the cat (~20 s, with a bark), the fall (~45 s, the person must stay still), and the baby crying (~75 s). Open the alerts view to see the alert and mark it "Seen it" or "False alarm".
 
 ## How the hybrid works
 
@@ -30,7 +30,7 @@ flowchart LR
     subgraph home["In the home (Chrome on the hub laptop)"]
         S["Sources<br/>webcam, mic, phone cameras over WebRTC,<br/>stream URLs, demo clips"] --> T["Triggers, no AI<br/>frame difference, heartbeat,<br/>loudness, smoke-alarm beep pattern"]
         T -->|"one frame"| N["Gemini Nano on the device<br/>ONLY_ON_DEVICE, one batched<br/>JSON question per frame"]
-        N -->|"no match"| D["Dismissed<br/>nothing leaves the home"]
+        N -->|"no match"| D["Dismissed<br/>nothing leaves your devices"]
     end
     N -->|"match on a serious rule"| C["Cloud Gemini<br/>ONLY_IN_CLOUD, newest frame or up to 5,<br/>confirms or rejects"]
     T -->|"audio trigger: 5 s clip"| C
@@ -47,7 +47,7 @@ The app escalates in steps, from free to paid:
 3. **Cloud confirmation (Gemini).** Only when Nano matches a serious rule (fire, stove, fall, custom rules that ask for it) does the hub send frames to cloud Gemini to confirm: the newest frame for fire and stove, up to 5 frames for falls and custom rules. Audio always goes to the cloud, because Nano cannot hear. Code: `web/src/inference/cloud/`.
 4. **Act.** Confirmed events become alerts and run the rule's actions. A fire with nobody seen in the room for 2 minutes is "unattended". For rules with an escalate action, if nobody acknowledges in 60 s, the alert goes to secondary contacts. Code: `web/src/actions/`, `functions/src/`.
 
-**Why hybrid is essential here, not decorative.** Nano is free, private and offline, but it takes only one image plus text, needs seconds per answer, and cannot hear. The cloud model takes audio, several frames and longer context, but it costs money and means media leaves the home. Using each where it is strong keeps the privacy promise true and the cost tiny. Measured cost of a whole judge session is about **$0.016** with Nano and $0.020 without it. The two sessions ran 3.7 and 1.5 minutes, so the fairer comparison is per minute while the demo clips loop: about **$0.004** with Nano and $0.013 without ([`docs/evidence/cost.md`](docs/evidence/cost.md)).
+**Why hybrid is essential here, not decorative.** Nano is free, private and offline, but it takes only one image plus text, needs seconds per answer, and cannot hear. The cloud model takes audio, several frames and longer context, but it costs money and means media leaves your devices. Using each where it is strong keeps the privacy promise true and the cost tiny. Measured cost of a whole judge session is about **$0.016** with Nano and $0.020 without it. The two sessions ran 3.7 and 1.5 minutes, so the fairer comparison is per minute while the demo clips loop: about **$0.004** with Nano and $0.013 without ([`docs/evidence/cost.md`](docs/evidence/cost.md)).
 
 **When Nano is missing,** visual checks pause instead of quietly streaming frames to the cloud. Cloud vision runs only after the user agrees, and under a daily cap per browser. **When the cloud is unreachable or capped,** the app fails open and alerts on the device's verdict, so a fire is never dropped because of a network error.
 
@@ -77,7 +77,7 @@ Frames never use `PREFER_ON_DEVICE`: a frame goes to the cloud only by an explic
 
 - **App Check** (reCAPTCHA Enterprise) is enforced for AI Logic and Firestore.
 - **Remote Config** holds the cloud model name, prompt version, an on/off switch and the daily caps (`remoteconfig.template.json`).
-- **Authentication:** Google sign-in for real households, Anonymous Auth for "Try the demo".
+- **Authentication:** Google sign-in for real hubs, Anonymous Auth for "Try the demo".
 - **Firestore** holds households, rules, events, presence and WebRTC signalling (`firestore.rules`).
 - **Cloud Storage** holds event snapshots and escalation clips (`storage.rules`).
 - **Cloud Functions and FCM:** push alerts, escalation to secondary contacts, guest-household cleanup (`functions/src/notify.ts`, `functions/src/escalate.ts`, `functions/src/onEvent.ts`, `functions/src/guestSweep.ts`).

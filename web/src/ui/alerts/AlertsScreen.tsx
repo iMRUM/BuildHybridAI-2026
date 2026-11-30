@@ -64,7 +64,7 @@ function WithHousehold({ deps }: { deps: AlertsDeps }) {
   const { user } = useAuth();
   const household = useHousehold(user);
   if (household.status === "error") return <HouseholdError state={household} />;
-  if (household.status !== "ready") return <Loading label="Loading household…" />;
+  if (household.status !== "ready") return <Loading label="Loading…" />;
   return <AlertsBody hid={household.household.id} deps={deps} />;
 }
 

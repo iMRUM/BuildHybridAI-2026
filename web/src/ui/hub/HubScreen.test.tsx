@@ -191,7 +191,7 @@ describe("HubScreen", () => {
     it('typing "a" in the Ask box stays in the Ask box', async () => {
       const { router } = setup(true);
       await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
-      const ask = await screen.findByRole("textbox", { name: "Ask about your home" });
+      const ask = await screen.findByRole("textbox", { name: "Ask about your cameras" });
       ask.focus();
       expect(fireEvent.keyDown(ask, { key: "a" })).toBe(true);
       expect(document.activeElement).toBe(ask);
@@ -581,7 +581,7 @@ describe("HubScreen for a member", () => {
         <HubScreen />
       </MemoryRouter>,
     );
-    expect(screen.getByText("You're a member of this household. The hub runs on the owner's account.")).toBeInTheDocument();
+    expect(screen.getByText("You get this hub's alerts. The hub runs on the owner's account.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /alerts/i })).toHaveAttribute("href", "/alerts");
     expect(mocks.pickRouter).not.toHaveBeenCalled();
   });

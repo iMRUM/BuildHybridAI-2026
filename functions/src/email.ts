@@ -77,11 +77,11 @@ export function buildEmail(
   return {
     to,
     subject,
-    text: `${body}\n\nOpen the alert: ${link}\n\nYou get this because you turned on email alerts in Hearthguard (Household).`,
+    text: `${body}\n\nOpen the alert: ${link}\n\nYou get this because you turned on email alerts in Hearthguard (People).`,
     html:
       `<p style="font-size:16px">${escapeHtml(body)}</p>` +
       `<p><a href="${escapeHtml(link)}">Open the alert</a></p>` +
-      `<p style="color:#666;font-size:12px">You get this because you turned on email alerts in Hearthguard (Household).</p>`,
+      `<p style="color:#666;font-size:12px">You get this because you turned on email alerts in Hearthguard (People).</p>`,
   };
 }
 

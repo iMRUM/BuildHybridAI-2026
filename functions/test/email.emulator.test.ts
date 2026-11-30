@@ -92,6 +92,9 @@ describe("emailEvent", () => {
     const { mail, sent } = fakeMail();
     expect(await emailEvent(db, mail, getUser, "h1", "e1")).toBe("sent");
     expect(sent.map((m) => m.to)).toEqual(["p1@example.com"]);
+    // P114: the settings screen is People now.
+    expect(sent[0].text).toMatch(/email alerts in Hearthguard \(People\)\.$/);
+    expect(sent[0].html).toContain("email alerts in Hearthguard (People).");
     const claim = (await h().collection("pushClaims").doc("e1__email").get()).data();
     expect(claim).toEqual({ state: "sent", results: { p1: "sent" } });
     expect(await emailEvent(db, mail, getUser, "h1", "e1")).toBe("already-sent");

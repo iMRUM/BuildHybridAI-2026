@@ -69,7 +69,7 @@ describe("hubStatus", () => {
   });
   it("all quiet says what is watching", () => {
     const s = hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [], now: NOW });
-    expect(s).toEqual({ tone: "quiet", headline: "All quiet at home.", detail: "Watching Kitchen, checked on this laptop." });
+    expect(s).toEqual({ tone: "quiet", headline: "All quiet.", detail: "Watching Kitchen, checked on this laptop." });
   });
   it("without Gemini Nano, says plainly that cameras are paused", () => {
     const snap = { ...running, model: { state: "unavailable" as const }, state: "paused" as const };
@@ -95,7 +95,7 @@ describe("hubStatus", () => {
     const w = event({ severity: "warning", ruleName: "Cat on the counter", createdAt: at(NOW - 30_000) });
     expect(hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [w], now: NOW }).headline).toBe("Cat on the counter in the Kitchen.");
     const old = { ...w, createdAt: at(NOW - ALERT_WINDOW_MS - 1) };
-    expect(hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [old], now: NOW }).headline).toBe("All quiet at home.");
+    expect(hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [old], now: NOW }).headline).toBe("All quiet.");
   });
 });
 

@@ -51,7 +51,7 @@ export type PreviewState = InviteState | "owner" | "member";
 
 export const INVITE_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_OPEN_INVITES = 5;
-const DEFAULT_OWNER_NAME = "the household owner";
+const DEFAULT_OWNER_NAME = "the owner";
 
 /** Maps a MemberError to the HttpsError a client sees; anything else passes through. */
 export function toHttpsError(e: unknown): unknown {

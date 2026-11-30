@@ -15,7 +15,7 @@ describe("FirstScreenFooter (the Try the demo slot P14 fills)", () => {
     render(<FirstScreenFooter action={{ label: "Try the demo", onClick }} />);
     fireEvent.click(screen.getByRole("button", { name: "Try the demo" }));
     expect(onClick).toHaveBeenCalledOnce();
-    expect(screen.getByText("Pictures stay home unless something is wrong.")).toBeInTheDocument();
+    expect(screen.getByText("Pictures stay on your devices unless something is probably wrong.")).toBeInTheDocument();
   });
 
   it("disables the button while busy", () => {

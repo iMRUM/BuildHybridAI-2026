@@ -138,7 +138,7 @@ export function hubStatus(args: {
     return { tone: "warn", headline: "Cameras are paused.", detail: `${why} ${watching}`.trim() };
   }
 
-  return { tone: "quiet", headline: "All quiet at home.", detail: watching };
+  return { tone: "quiet", headline: "All quiet.", detail: watching };
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

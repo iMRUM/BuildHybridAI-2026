@@ -383,7 +383,7 @@ describe("detail", () => {
     a.unmount();
 
     const b = detail("/alerts/u1/e1", event({ actions: [] }));
-    expect(await screen.findByText("No snapshot — this event's image stayed in the home.")).toBeTruthy();
+    expect(await screen.findByText("No snapshot: this event's picture stayed on your devices.")).toBeTruthy();
     b.unmount();
 
     detail("/alerts/u1/e1", event({ actions: [push], snapshotPath: "households/u1/events/e1/snapshot.jpg" }));
@@ -503,7 +503,7 @@ describe("detail", () => {
   it("refuses another household and missing events", async () => {
     const a = detail("/alerts/other/e1", event());
     expect(a.deps.watchEvent).toBeDefined();
-    expect(await screen.findByText("This alert belongs to another household.")).toBeTruthy();
+    expect(await screen.findByText("This alert belongs to another account.")).toBeTruthy();
     a.unmount();
     detail("/alerts/u1/e1", null);
     expect(await screen.findByText("This alert no longer exists.")).toBeTruthy();
@@ -808,12 +808,12 @@ describe("joined household", () => {
   it("detail opens the owner's alert for a member", async () => {
     detailAs("/alerts/o/e1");
     expect(await screen.findByRole("button", { name: "Seen it" })).toBeTruthy();
-    expect(screen.queryByText("This alert belongs to another household.")).toBeNull();
+    expect(screen.queryByText("This alert belongs to another account.")).toBeNull();
   });
 
   it("detail still refuses a different household", async () => {
     detailAs("/alerts/x/e1");
-    expect(await screen.findByText("This alert belongs to another household.")).toBeTruthy();
+    expect(await screen.findByText("This alert belongs to another account.")).toBeTruthy();
   });
 });
 

@@ -26,7 +26,7 @@ export function RulesCard({ state, onEdit, open }: { state: RulesState; onEdit: 
       {state.status === "loading" && <Loading label="Loading rules…" />}
       {state.status === "error" && <ErrorState message={`Couldn't load rules: ${state.message}`} onRetry={state.retry} />}
       {state.status === "ready" && rules.length === 0 && (
-        <Empty title="No rules yet." hint="Add one to say what the home should look and listen for." />
+        <Empty title="No rules yet." hint="Add one to say what your cameras should look and listen for." />
       )}
       {rules.length > 0 && (
         <ul className="hub-rule-list">

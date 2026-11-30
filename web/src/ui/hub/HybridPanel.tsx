@@ -30,14 +30,14 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 function counterText(checks: number, confirmations: number, frames: number, clips: number, withoutCause: number, videoClips: number): string {
   const framesText =
     withoutCause > 0
-      ? `${n(frames, "frame left the home", "frames left the home")}, ${withoutCause} without a reason`
-      : n(frames, "frame left the home, with a reason", "frames left the home, all with a reason");
+      ? `${n(frames, "frame left your devices", "frames left your devices")}, ${withoutCause} without a reason`
+      : n(frames, "frame left your devices, with a reason", "frames left your devices, all with a reason");
   return [
     n(checks, "check on this laptop", "checks on this laptop"),
     n(confirmations, "double-check in the cloud", "double-checks in the cloud"),
     framesText,
     n(clips, "sound checked in the cloud", "sounds checked in the cloud"),
-    ...(videoClips > 0 ? [n(videoClips, "video clip left the home with an alert", "video clips left the home with alerts")] : []),
+    ...(videoClips > 0 ? [n(videoClips, "video clip left your devices with an alert", "video clips left your devices with alerts")] : []),
   ].join(" · ");
 }
 
@@ -146,10 +146,10 @@ export function HybridPanel({
   const without = on ? snap.framesUploadedWithoutCause : 0;
   const framesLabel =
     without > 0
-      ? `${word(left, "frame left the home", "frames left the home")}, ${without} without a reason`
+      ? `${word(left, "frame left your devices", "frames left your devices")}, ${without} without a reason`
       : on
-        ? word(left, "frame left the home, with a reason", "frames left the home, all with a reason")
-        : "frames left the home";
+        ? word(left, "frame left your devices, with a reason", "frames left your devices, all with a reason")
+        : "frames left your devices";
   const median = on ? medians(snap) : null;
 
   if (hidden) return null;
@@ -189,7 +189,7 @@ export function HybridPanel({
                 <span aria-hidden="true">{n(snap.audioClipsUploaded, "sound checked in the cloud", "sounds checked in the cloud")}</span>
               )}
               {snap.videoClipsUploaded > 0 && (
-                <span aria-hidden="true">{n(snap.videoClipsUploaded, "video clip left the home with an alert", "video clips left the home with alerts")}</span>
+                <span aria-hidden="true">{n(snap.videoClipsUploaded, "video clip left your devices with an alert", "video clips left your devices with alerts")}</span>
               )}
               {median && <span>{median}</span>}
             </>

@@ -35,9 +35,10 @@ describe("memberErrorCode", () => {
   it("has text for every code", () => {
     expect(MEMBER_ERROR_TEXT["invite-expired"]).toBe("This invite has expired. Ask for a new link.");
     // The server throws is-owner only from accept: the owner opened their own link.
-    expect(MEMBER_ERROR_TEXT["is-owner"]).toBe("This is your own household.");
+    expect(MEMBER_ERROR_TEXT["is-owner"]).toBe("This is your own invite.");
     for (const [k, v] of Object.entries(MEMBER_ERROR_TEXT)) {
       expect(v, k).toMatch(/^[A-Z].*[.!?]$/);
+      expect(v, k).not.toMatch(/household/i); // P114: people see "People", never "household"
     }
   });
 });

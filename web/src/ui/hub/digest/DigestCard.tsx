@@ -216,7 +216,7 @@ export function DigestCard({
       <Answer run={ask.state} retry={ask.retry} kind="ask" />
       <form className="digest-ask" onSubmit={onAsk}>
         <input name="question" autoComplete="off"
-          aria-label="Ask about your home"
+          aria-label="Ask about your cameras"
           placeholder="Did anything happen in the kitchen today…"
           maxLength={MAX_QUESTION_CHARS}
           value={question}

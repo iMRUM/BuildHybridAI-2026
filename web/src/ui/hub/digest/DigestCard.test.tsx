@@ -52,7 +52,7 @@ describe("DigestCard", () => {
     const a = assistant(pick([1]), none());
     renderCard(a);
     await screen.findByText(TOTALS);
-    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your home" }), { target: { value: "Anything in the garage?" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your cameras" }), { target: { value: "Anything in the garage?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     await screen.findByText(NOTHING);
     expect(a.ask.mock.calls[0][1]?.kind).toBe("digest");
@@ -88,7 +88,7 @@ describe("DigestCard", () => {
     const a = assistant(pick([1]));
     renderCard(a);
     await screen.findByText(TOTALS);
-    const box = screen.getByRole("textbox", { name: "Ask about your home" });
+    const box = screen.getByRole("textbox", { name: "Ask about your cameras" });
     const btn = screen.getByRole("button", { name: "Ask" });
     expect(btn).toBeDisabled();
     fireEvent.change(box, { target: { value: "   " } });
@@ -101,7 +101,7 @@ describe("DigestCard", () => {
     const a = assistant(pick([1]), unknown("cloud"));
     renderCard(a);
     await screen.findByText(TOTALS);
-    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your home" }), { target: { value: "Did I lock the door?" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your cameras" }), { target: { value: "Did I lock the door?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText(DONT_KNOW)).toBeInTheDocument();
     const p = a.ask.mock.calls[1][0] as string;
@@ -117,7 +117,7 @@ describe("DigestCard", () => {
     const a = assistant(pick([1]), unknown("cloud"), unknown("device"));
     renderCard(a);
     await screen.findByText(TOTALS);
-    const box = screen.getByRole("textbox", { name: "Ask about your home" });
+    const box = screen.getByRole("textbox", { name: "Ask about your cameras" });
     fireEvent.change(box, { target: { value: "Did I lock the door?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     await screen.findByText("Answered in the cloud");
@@ -185,7 +185,7 @@ describe("DigestCard", () => {
     const l = vi.fn().mockResolvedValueOnce([demoEvents(NOW)[0]]).mockResolvedValue(demoEvents(NOW));
     renderCard(a, l);
     await screen.findByText(TOTALS);
-    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your home" }), { target: { value: "Anything in the garage?" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Ask about your cameras" }), { target: { value: "Anything in the garage?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText(NOTHING)).toBeInTheDocument();
     expect(l).toHaveBeenCalledTimes(2);

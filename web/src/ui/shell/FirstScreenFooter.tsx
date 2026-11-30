@@ -9,7 +9,7 @@ export function FirstScreenFooter({ action }: { action?: FirstScreenFooterAction
       <button className="primary block" disabled={action.busy} onClick={action.onClick}>
         {action.label}
       </button>
-      <p className="muted small">Pictures stay home unless something is wrong.</p>
+      <p className="muted small">Pictures stay on your devices unless something is probably wrong.</p>
     </footer>
   );
 }
