@@ -186,7 +186,7 @@ short label for grouping.
 | P93 | [P87 review minors](items/P93-p87-review-minors.md) | todo |  | web/src/demo, web/src/ui/hub | D |
 | P102 | [P38 review minors](items/P102-p38-review-minors.md) | done |  | web/src/demo | D |
 | P104 | [P82 review minors](items/P104-p82-review-minors.md) | done |  | web/src/demo, web/src/auth, web/vite | D |
-| P107 | [P100 review minors](items/P107-p100-review-minors.md) | todo |  | web/src/ui/hub | D |
+| P107 | [P100 review minors](items/P107-p100-review-minors.md) | done |  | web/src/ui/hub | D |
 | P108 | [Fix stale p53 prompt tests](items/P108-fix-stale-p53-prompt-tests.md) | done |  | tools/clipgen | D |
 | P109 | [P98 review minors](items/P109-p98-review-minors.md) | done |  | tools/clipgen, tools/mediagen, tools/voiceeval | D |
 | P112 | [P105 review minors](items/P112-p105-review-minors.md) | todo |  | web/src/ui/hub/rules, web/src/rules | D |

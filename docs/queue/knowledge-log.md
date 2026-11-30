@@ -1450,3 +1450,15 @@ Dated entries, newest last. Grep, do not read whole.
 - **Owner owes:**
   - OK to deploy hosting from master after the merge.
   - A look at the band wording "Unattended fire in the Kitchen?" (changed from the spec draft by Impeccable clarify).
+
+## 2026-11-30 — P107 done: P100 review minors (A-key alarm shortcut)
+
+- **What changed:**
+  - A works from checkboxes, radios, switches and ranges; only text-like inputs (and textarea, select, contenteditable, dialogs) block it.
+  - "Press A to answer" hides while an answer is saving.
+  - After answering from the keyboard, focus stays on the answered camera card (`<article tabIndex=-1>`), never on another alarm's button.
+- **Blockers:** none. Client-only; hosting picks it up with the next deploy from master.
+- **Facts to keep true:**
+  - React 19 re-focuses the previously focused element after each commit, so a re-sort of tiles (alarming first) does not lose the card's focus; `HubScreen.test.tsx` "P107 review" guards it.
+- **Next / new work:** deferred minors in P107's Log.
+- **Owner owes:** OK to deploy hosting from master after the merge.
