@@ -4,6 +4,7 @@ import { CapReachedError } from "../../../inference/router/cap";
 import { RULE_DRAFT_JSON_SCHEMA, ruleDraftCloudSchema, ruleWriterPrompt, type AnswerSource, type TextAssistant } from "../../../inference/text";
 import {
   BUILTIN_SOUNDS,
+  DEFAULT_COOLDOWN_SEC,
   MAX_ACTIONS,
   MAX_COOLDOWN_SEC,
   MAX_DETECT,
@@ -28,6 +29,7 @@ export type WriteResult =
 export const UNREACHABLE_MESSAGE = "Gemini couldn't be reached. Your sentence is in Advanced below: pick where and what happens, then save.";
 type Parsed = { ok: true; draft: CustomRuleInput; notes: string[] } | { ok: false; reason: string };
 
+/** The prompt's "not stated" value; P105 turns it into the alert type's default. */
 const DEFAULT_COOLDOWN = 30;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -126,11 +128,12 @@ const UNIT_SEC: Record<string, number> = { second: 1, sec: 1, minute: 60, min: 6
 const STATED_COOLDOWN =
   /\bonce\s+(?:an?|per|every)\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(\d+)\s*(second|sec|minute|min|hour|hr|day)s?\b/i;
 
-/** A cooldown the owner stated replaces the default; a value the model chose itself is kept. */
-function cooldownFromSentence(sentence: string, cooldown: number): number {
+/** A cooldown the owner stated replaces the default; a value the model chose itself is kept.
+ *  Nothing stated: the alert type's default (P105). */
+function cooldownFromSentence(sentence: string, cooldown: number, severity: Severity): number {
   if (cooldown !== DEFAULT_COOLDOWN) return cooldown;
   const m = sentence.match(STATED_COOLDOWN);
-  if (!m) return cooldown;
+  if (!m) return DEFAULT_COOLDOWN_SEC[severity];
   const n = Number(m[1] ?? m[3] ?? 1);
   const unit = UNIT_SEC[(m[2] ?? m[4]).toLowerCase()];
   return Math.min(MAX_COOLDOWN_SEC, Math.max(0, n * unit));
@@ -173,7 +176,7 @@ export function parseRuleDraft(text: string, sources: Source[], sentence = ""): 
     sources: mapRooms(raw.rooms, raw.modality === "visual", sources, notes),
     severity,
     actions: pushBeforeEscalate(escalateFromSentence(sentence, soundFromSentence(sentence, parseActions(raw.actions, notes)))),
-    cooldownSec: cooldownFromSentence(sentence, parseCooldown(raw.cooldownSec, notes)),
+    cooldownSec: cooldownFromSentence(sentence, parseCooldown(raw.cooldownSec, notes), severity),
     confirmInCloud: false,
     enabled: true,
   };
