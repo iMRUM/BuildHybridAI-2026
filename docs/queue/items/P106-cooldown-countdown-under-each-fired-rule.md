@@ -58,3 +58,4 @@ amendments, "premise wrong" corrections.
     - `TICK_SEC` in `verdict.ts` duplicates `useNow(5000)`.
     - The spec's wording lines predate the owner's change to "can re-alert".
   - **Hosted check:** the Kitchen cat card on the hosted demo is checked after the branch lands on master and hosting is deployed from master (owner rule).
+- 2026-11-30: landed on master (merge `44558bc`; full suite on the merged result: 185 files, 2702 passed, 1 expected fail; `tsc` clean). Hosting was deployed from master, and the live bundle `assets/index-DVhUr3tw.js` matches `web/dist`. Hosted check: Try the demo, 4 cameras, cloud checks on. The Kitchen cat fired within 11 s; its chip read "can re-alert in 2:00" and stepped 1:55 → 1:50 → 1:45 → 1:40 while the badge held "Cat on counter". The fire and warning cards showed theirs too. Cloud checks were turned off afterwards.
