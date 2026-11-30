@@ -32,4 +32,14 @@ describe("switch off state contrast (P119)", () => {
     expect(on).toMatch(/box-shadow:\s*none/);
     expect(rule("input.switch:checked::after")).toMatch(/background:\s*#fff\b/);
   });
+
+  it("forced colours (Windows high contrast) keep both states visible in system colours", () => {
+    const start = css.indexOf("@media (forced-colors: active)");
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf("\n}", start));
+    expect(block).toMatch(/input\.switch\s*\{[^}]*forced-color-adjust:\s*none[^}]*box-shadow:\s*inset 0 0 0 2px CanvasText/);
+    expect(block).toMatch(/input\.switch::after\s*\{[^}]*background:\s*CanvasText/);
+    expect(block).toMatch(/input\.switch:checked\s*\{[^}]*background:\s*Highlight/);
+    expect(block).toMatch(/input\.switch:checked::after\s*\{[^}]*background:\s*HighlightText/);
+  });
 });
