@@ -196,7 +196,7 @@ const KINDS = {
  * lost. Throwing keeps it retrying until the lease expires and it can re-claim, or
  * until the push is sent (then it sees `already-sent`).
  */
-export function throwIfUnsettled(result: NotifyResult): void {
+export function throwIfUnsettled(result: NotifyResult | string): void {
   if (result === "claimed-elsewhere") {
     throw new Error("push claim held by another invocation; retrying");
   }

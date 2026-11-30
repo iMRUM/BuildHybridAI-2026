@@ -85,7 +85,7 @@ describe("runSweep", () => {
     const { send, calls } = fakeSend();
     const clock = fakeClock();
     const r = await runSweep(db, send, clock);
-    expect(r).toEqual({ sent: 1, unreached: 0, skipped: 0, abandoned: 0, failed: 0 });
+    expect(r).toEqual({ sent: 1, unreached: 0, skipped: 0, abandoned: 0, failed: 0, emailFailed: 0 });
     expect(calls).toHaveLength(1);
     expect(calls[0].tokens).toEqual(["t3"]);
     expect(await escalatedAt("e1")).toBeInstanceOf(Timestamp);
@@ -125,7 +125,7 @@ describe("runSweep", () => {
     await seedEvent("e1", 3_600_001);
     const { send, calls } = fakeSend();
     const r = await runSweep(db, send, fakeClock());
-    expect(r).toEqual({ sent: 0, unreached: 0, skipped: 0, abandoned: 0, failed: 0 });
+    expect(r).toEqual({ sent: 0, unreached: 0, skipped: 0, abandoned: 0, failed: 0, emailFailed: 0 });
     expect(calls).toHaveLength(0);
     expect(await escalatedAt("e1")).toBeNull();
     expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).exists).toBe(false);
@@ -167,7 +167,7 @@ describe("runSweep", () => {
     await seedEvent("e1", 60_000 + 660_000);
     const { send, calls } = fakeSend();
     const r = await runSweep(db, send, fakeClock());
-    expect(r).toEqual({ sent: 0, unreached: 0, skipped: 0, abandoned: 1, failed: 0 });
+    expect(r).toEqual({ sent: 0, unreached: 0, skipped: 0, abandoned: 1, failed: 0, emailFailed: 0 });
     expect(calls).toHaveLength(0);
     expect((await db.doc("households/h1/pushClaims/e1__escalation").get()).get("state")).toBe(
       "abandoned",
@@ -182,7 +182,7 @@ describe("runSweep", () => {
     await seedEvent("e1", 70_000);
     const { send, calls } = fakeSend();
     const clock = fakeClock();
-    expect(await runSweep(db, send, clock)).toEqual({ sent: 0, unreached: 1, skipped: 0, abandoned: 0, failed: 0 });
+    expect(await runSweep(db, send, clock)).toEqual({ sent: 0, unreached: 1, skipped: 0, abandoned: 0, failed: 0, emailFailed: 0 });
     expect(await runSweep(db, send, clock)).toMatchObject({ sent: 0, unreached: 0 });
     expect(calls).toHaveLength(0);
   });
@@ -198,6 +198,7 @@ describe("runSweep", () => {
       skipped: 0,
       abandoned: 0,
       failed: 0,
+      emailFailed: 0,
     });
     expect(calls).toHaveLength(0);
   });

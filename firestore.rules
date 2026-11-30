@@ -18,6 +18,7 @@ rules_version = '2';
 //
 // households/{hid}/members/{uid}   a member's own display profile
 //   - displayName: string 1..60, updatedAt: timestamp (== request.time)
+//   - emailAlerts: bool, optional (P111 email opt-in; not PII, no address stored)
 //   (No email or role here: role lives in the household map; no PII.)
 //
 // households/{hid}/members/{uid}/devices/{tokenId}   a member's phone push token (P10)
@@ -435,8 +436,9 @@ service cloud.firestore {
 
     function isValidProfile(d) {
       return d.keys().hasAll(["displayName", "updatedAt"])
-        && d.keys().hasOnly(["displayName", "updatedAt"])
+        && d.keys().hasOnly(["displayName", "updatedAt", "emailAlerts"])
         && isLabel(d.displayName, 60)
+        && (!("emailAlerts" in d) || d.emailAlerts is bool)
         && d.updatedAt == request.time;
     }
 

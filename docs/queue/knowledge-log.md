@@ -1411,3 +1411,26 @@ Dated entries, newest last. Grep, do not read whole.
     - Warning and info alerts have no answer on the card, so they rarely reach `cooling`.
     - After "Seen it", the where-badge flipped from "Checked in the cloud" to "On this laptop".
 - **Owner owes:** OK to deploy hosting from master after the merge, then the Kitchen cat check on the hosted demo.
+
+## 2026-11-30 — P111 done: alerts by email
+
+- **What changed:**
+  - Opted-in members get an email next to the phone push: primaries for confirmed push events, backups for escalations.
+  - Gmail SMTP from Functions (nodemailer).
+  - The address is read from Auth at send time and never stored.
+  - Guests get none.
+  - The opt-in is `members/{uid}.emailAlerts`, set from a "Your alerts" switch at the top of Household (Impeccable critique and polish).
+- **Facts to keep true:**
+  - Secrets `SMTP_USER` / `SMTP_APP_PASSWORD` must exist before any functions deploy; both email-sending functions bind them.
+  - Email has its own claims (`pushClaims/{id}__email`, `__escalation__email`) and never fails, delays or repeats a push.
+  - No email goes out for an acknowledged event or one older than 1 h.
+  - Logs carry SMTP codes only, never addresses.
+- **Blockers:** none. Functions and rules are live (deployed from the P111 branch, merged with master `38e15d2`); the hosted Household switch waits for a hosting deploy from master.
+- **Next / new work:**
+  - A "Send a test email" action on the panel (owner's critique answer: queue it).
+  - Every app switch's off track is about 1.3:1 against the card (WCAG 1.4.11).
+  - Deferred minors are in P111's Log.
+- **Owner owes:**
+  - OK to deploy hosting from master after the merge.
+  - The test event `p111-email-test-1` in household `JfT0…` can be marked False alarm.
+  - The owner profile's `emailAlerts` stays on.

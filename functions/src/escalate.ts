@@ -1,5 +1,6 @@
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
+import { emailEvent, type GetUserFn, type MailFn } from "./email.js";
 import {
   abandonEscalation,
   notifyEvent,
@@ -36,6 +37,8 @@ export type SweepCounts = {
   skipped: number;
   abandoned: number;
   failed: number;
+  /** P111: escalation emails that failed. Not retried: the next sweep lists only events with `escalatedAt == null`. */
+  emailFailed: number;
 };
 
 /**
@@ -45,12 +48,16 @@ export type SweepCounts = {
 export async function runSweep(
   db: Firestore,
   send: SendFn,
-  opts: { now?: () => number; sleep?: (ms: number) => Promise<void> } = {},
+  opts: {
+    now?: () => number;
+    sleep?: (ms: number) => Promise<void>;
+    email?: { mail: MailFn | null; getUser: GetUserFn };
+  } = {},
 ): Promise<SweepCounts> {
   const clock = opts.now ?? Date.now;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const runStart = clock();
-  const counts: SweepCounts = { sent: 0, unreached: 0, skipped: 0, abandoned: 0, failed: 0 };
+  const counts: SweepCounts = { sent: 0, unreached: 0, skipped: 0, abandoned: 0, failed: 0, emailFailed: 0 };
 
   const snap = await db
     .collectionGroup("events")
@@ -87,7 +94,7 @@ export async function runSweep(
 
   const plan = planSweep(candidates, runStart);
 
-  const attempt = async (c: Due) => {
+  const push = async (c: Due) => {
     try {
       const r = await notifyEvent(db, send, c.hid, c.eventId, clock(), {
         kind: "escalation",
@@ -100,6 +107,28 @@ export async function runSweep(
       counts.failed++;
       logger.error("escalation-failed", { hid: c.hid, eventId: c.eventId, err: String(err) });
     }
+  };
+
+  // P111: the email twin runs beside the push, so neither waits on or fails the other.
+  const email = async (c: Due) => {
+    if (!opts.email) return;
+    try {
+      await emailEvent(db, opts.email.mail, opts.email.getUser, c.hid, c.eventId, clock(), {
+        kind: "escalation",
+        afterSec: c.afterSec,
+      });
+    } catch (err) {
+      counts.emailFailed++;
+      logger.error("escalation-email-failed", { hid: c.hid, eventId: c.eventId, err: String(err) });
+    }
+  };
+
+  // Emails are started beside each push but awaited only at the end of the run, so a slow
+  // SMTP send never delays the next waiting event's push (final review I1).
+  const emails: Promise<void>[] = [];
+  const attempt = async (c: Due) => {
+    emails.push(email(c));
+    await push(c);
   };
 
   // Runs alongside the sends so stale events never delay fresh escalations. Only a real
@@ -127,5 +156,6 @@ export async function runSweep(
   })();
 
   await Promise.all([...plan.now.map(attempt), ...plan.abandon.map(abandon), waitLoop]);
+  await Promise.all(emails); // each email catches its own failure
   return counts;
 }

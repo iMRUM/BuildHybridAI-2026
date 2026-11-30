@@ -16,22 +16,76 @@ import { toHttpsError, type Caller } from "./members.js";
 import type { EscalationLike } from "./notify.js";
 import { handleEventWritten } from "./onEvent.js";
 import { sweepGuestHouseholds } from "./guestSweep.js";
+import nodemailer, { type Transporter } from "nodemailer";
+import type { GetUserFn, MailFn } from "./email.js";
 
 initializeApp();
 
+/** P111: the Gmail account alert emails come from, and its app password. Values live only in Secret Manager. */
+const smtpUser = defineSecret("SMTP_USER");
+const smtpPass = defineSecret("SMTP_APP_PASSWORD");
+
+let transport: { user: string; mailer: Transporter } | null = null;
+
+/** The mailer, or null (email off) when either secret is empty. */
+function mailer(): MailFn | null {
+  const user = smtpUser.value().trim();
+  const pass = smtpPass.value().replace(/\s+/g, "");
+  if (!user || !pass) return null;
+  if (transport?.user !== user) {
+    // Short timeouts, well under the 60 s claim lease, so a stalled SMTP connection fails fast instead
+    // of holding the trigger or the sweep (nodemailer's defaults run to minutes).
+    transport = {
+      user,
+      mailer: nodemailer.createTransport({
+        service: "gmail",
+        auth: { user, pass },
+        connectionTimeout: 15_000,
+        greetingTimeout: 15_000,
+        socketTimeout: 20_000,
+      }),
+    };
+  }
+  const t = transport.mailer;
+  return async (m) => {
+    await t.sendMail({ from: `Hearthguard <${user}>`, to: m.to, subject: m.subject, text: m.text, html: m.html });
+  };
+}
+
+/** A member's Auth address, read at send time and never stored; null for a deleted user. */
+const getUser: GetUserFn = async (uid) => {
+  try {
+    const u = await getAuth().getUser(uid);
+    return { email: u.email, emailVerified: u.emailVerified };
+  } catch (e) {
+    if ((e as { code?: unknown } | null)?.code === "auth/user-not-found") return null;
+    throw e;
+  }
+};
+
 export const onEventWritten = onDocumentWritten(
-  { document: "households/{hid}/events/{eventId}", region: "us-central1", retry: true },
+  {
+    document: "households/{hid}/events/{eventId}",
+    region: "us-central1",
+    retry: true,
+    secrets: [smtpUser, smtpPass],
+  },
   async (event) => {
     const after = event.data?.after.data() as EscalationLike | undefined;
     const { hid, eventId } = event.params;
-    await handleEventWritten(getFirestore(), (m) => getMessaging().sendEachForMulticast(m), hid, eventId, after);
+    await handleEventWritten(getFirestore(), (m) => getMessaging().sendEachForMulticast(m), hid, eventId, after, {
+      mail: mailer(),
+      getUser,
+    });
   },
 );
 
 export const escalateSweep = onSchedule(
-  { schedule: "every 1 minutes", region: "us-central1", timeoutSeconds: 120 },
+  { schedule: "every 1 minutes", region: "us-central1", timeoutSeconds: 120, secrets: [smtpUser, smtpPass] },
   async () => {
-    const counts = await runSweep(getFirestore(), (m) => getMessaging().sendEachForMulticast(m));
+    const counts = await runSweep(getFirestore(), (m) => getMessaging().sendEachForMulticast(m), {
+      email: { mail: mailer(), getUser },
+    });
     logger.info("escalate-sweep", counts);
   },
 );

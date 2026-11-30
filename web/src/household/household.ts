@@ -104,6 +104,11 @@ export async function saveMemberProfile(
   await setDoc(doc(db, `households/${hid}/members/${uid}`), { ...profile, updatedAt: serverTimestamp() });
 }
 
+/** P111: the member's own email opt-in. Updates only the flag, so the name stays. */
+export async function setEmailAlerts(db: Firestore, hid: string, uid: string, on: boolean): Promise<void> {
+  await updateDoc(doc(db, `households/${hid}/members/${uid}`), { emailAlerts: on, updatedAt: serverTimestamp() });
+}
+
 /**
  * The household this user works in: the one named by users/{uid} when they are still a
  * member of it, otherwise their own. A missing users doc, a permission-denied read or a
