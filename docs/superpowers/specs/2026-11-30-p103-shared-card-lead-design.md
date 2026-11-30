@@ -20,7 +20,7 @@ Mismatches: an open warning with a newer no-match (badge warns, line "Nothing to
 ## Design
 
 - New `leadEvent(sourceId, events, rules, now?)` in `web/src/ui/hub/verdict.ts` (events newest first):
-  1. the newest open critical alert for the source (`isOpenAlert`, severity critical);
+  1. the newest open critical alert for the source (`isOpenAlert`, severity critical) (the same event `alarmFor` gives the tile's answer buttons; it reads "Checking" while pending, and a newer warning or non-critical pending check never hides it);
   2. else the newest source event that is pending and unanswered (`status === "pending" && ack === null`), an open alert, or cooling (`coolingEvent`'s test, only when `now` is given).
   3. else `undefined`.
 - `tileVerdict` uses it in place of its alarm and cooling steps; then the router decision / newest event fallback as today.
@@ -28,7 +28,7 @@ Mismatches: an open warning with a newer no-match (badge warns, line "Nothing to
 - `fromEvent` shows "Checking in the cloud…" for any `status === "pending"` event (also cloud-vision/audio ones), keeping its path badge.
 - `coolingEvent` itself stays unchanged (P99 decided).
 
-Behaviour change on the badge: a pending check newer than an open critical alarm now shows the alarm, not "Checking".
+Behaviour change on the badge: a non-critical pending check newer than an open critical alarm now shows the alarm, not "Checking". (Final review: a newer *critical* pending check leads, so the card names the alarm the answer buttons answer.)
 
 ## Tests (Done when)
 

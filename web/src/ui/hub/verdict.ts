@@ -234,13 +234,14 @@ export const isPendingCheck = (e: EventDoc): boolean => e.status === "pending" &
 
 /**
  * P103: the event that leads a camera card (events newest first), shared by the verdict line and the
- * P91 badge so both agree. An open critical alarm comes first (P43: a newer pending check or warning
- * never hides the fire; a pending fire check alone still reads "Checking"). Otherwise the newest event
- * that is pending, an open alert, or a match still cooling (P99, only with `now`).
+ * P91 badge so both agree. The newest open critical alarm comes first (P43: a newer warning or
+ * non-critical pending check never hides the fire); it is the one the tile's answer buttons answer
+ * (`alarmFor`), and reads "Checking" while it is still pending. Otherwise the newest event that is
+ * pending, an open alert, or a match still cooling (P99, only with `now`).
  */
 export function leadEvent(sourceId: string, events: EventDoc[], rules: Map<string, Rule>, now?: number): EventDoc | undefined {
   const mine = events.filter((e) => e.sourceId === sourceId);
-  const alarm = mine.find((e) => e.severity === "critical" && isOpenAlert(e) && e.status !== "pending");
+  const alarm = mine.find((e) => e.severity === "critical" && isOpenAlert(e));
   if (alarm) return alarm;
   return mine.find((e) => isPendingCheck(e) || isOpenAlert(e) || (now !== undefined && isCooling(e, rules, now)));
 }

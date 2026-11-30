@@ -6,6 +6,7 @@ import { coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
+import { alarmFor } from "./hubState";
 
 const src = { id: "s1", name: "Kitchen cam", room: "Kitchen" };
 const rules = new Map([["r1", rule({ severity: "critical", confirmInCloud: true })]]);
@@ -397,6 +398,13 @@ describe("what leads the card (P103)", () => {
   it("disconnected: an open warning leads over a newer info event", () => {
     const events = [event({ id: "i", severity: "info", ruleName: "Cat" }), event({ id: "w", severity: "warning", ruleName: "Door" })];
     expect(tileVerdict(src, null, events, rules).text).toBe("⚠ Door");
+  });
+  it("the card leads with the alarm the tile's answer buttons answer (final review)", () => {
+    const fireOpen = event({ id: "old", ruleName: "Unattended fire", createdAt: Timestamp.fromMillis(100_000) });
+    const fallPending = event({ id: "new", ruleName: "Person fallen", status: "pending", createdAt: Timestamp.fromMillis(200_000) });
+    const events = [fallPending, fireOpen];
+    expect(leadEvent("s1", events, rules)).toBe(alarmFor("s1", events));
+    expect(tileVerdict(src, newer, events, rules)).toMatchObject({ text: "Checking in the cloud…", tone: "critical" });
   });
   it("leadEvent ignores other sources", () => {
     expect(leadEvent("s2", [event({ status: "pending" }), event({ id: "w", severity: "warning" })], rules)).toBeUndefined();
