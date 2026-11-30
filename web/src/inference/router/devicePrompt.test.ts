@@ -257,6 +257,31 @@ describe("parseDeviceReply position fallback (P101)", () => {
     expect(r.ok && r.unanswered).toEqual([2, 3]);
   });
 
+  it("keeps labelled answers when the labels contradict the positions (review)", () => {
+    // Out of order plus a repeat: position would move the fire match onto "person fallen".
+    const r = parseDeviceReply(reply({ answers: [a(2, false), a(1, true), a(1, false)], peopleVisible: 0 }), qs3);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.answers.get(1)?.match).toBe(true);
+    expect(r.value.answers.get(2)?.match).toBe(false);
+    expect(r.unanswered).toEqual([3]);
+  });
+
+  it("keeps labelled answers for [1, 1, 2] (review)", () => {
+    const r = parseDeviceReply(reply({ answers: [a(1, false), a(1, false), a(2, true)], peopleVisible: 0 }), qs3);
+    expect(r.ok && r.value.answers.get(2)?.match).toBe(true);
+    expect(r.ok && r.unanswered).toEqual([3]);
+  });
+
+  it("does not position-map when a malformed item was dropped (review)", () => {
+    const r = parseDeviceReply(
+      reply({ answers: [a(1, false), { q: 2, confidence: 0.5, note: "" }, a(2, false), a(1, true)], peopleVisible: 0 }),
+      qs3,
+    );
+    expect(r.ok && r.unanswered).toEqual([3]);
+    expect(r.ok && r.value.answers.get(3)).toBeUndefined();
+  });
+
   it("leaves a short reply short", () => {
     const r = parseDeviceReply(reply({ answers: [a(1, false)], peopleVisible: 0 }), qs3);
     expect(r.ok && r.unanswered).toEqual([2, 3]);

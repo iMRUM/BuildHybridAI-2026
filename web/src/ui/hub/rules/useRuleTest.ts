@@ -72,7 +72,7 @@ export function useRuleTest({
         const t0 = now();
         let text: string;
         try {
-          ({ text } = await runner()({ prompt: buildDevicePrompt(questions), jpeg, timeoutMs: DEVICE_TIMEOUT_MS }));
+          ({ text } = await runner()({ prompt: buildDevicePrompt(questions), jpeg, timeoutMs: DEVICE_TIMEOUT_MS, questions: questions.length }));
         } catch (e) {
           throw new Error(`Nano is busy or failed: ${msg(e)}. Try again.`);
         }

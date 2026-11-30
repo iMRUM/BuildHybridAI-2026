@@ -157,8 +157,13 @@ export function parseDeviceReply(
   };
   let { answers, ruleBoxes } = read(wellFormed.map((a) => [a.q, a]));
   // P101: one answer per question but a repeated q (Nano wrote q1 twice, no q3): the prompt
-  // numbers questions in order, so read the answers by position instead.
-  if (wellFormed.length === questions.length && answers.size < questions.length)
+  // numbers questions in order, so read the answers by position instead. Only when nothing was
+  // dropped and every unique, valid label already sits at its own position: otherwise position
+  // could move a labelled match (fire) onto another question (review).
+  const counts = new Map<number, number>();
+  for (const a of wellFormed) counts.set(a.q, (counts.get(a.q) ?? 0) + 1);
+  const labelsAgree = wellFormed.every((a, i) => counts.get(a.q) !== 1 || !valid.has(a.q) || a.q === questions[i].q);
+  if (raw.answers.length === questions.length && wellFormed.length === questions.length && answers.size < questions.length && labelsAgree)
     ({ answers, ruleBoxes } = read(wellFormed.map((a, i) => [questions[i].q, a])));
   const unanswered = questions.map((x) => x.q).filter((q) => !answers.has(q));
   const value: ParsedDevice = { personPresent: people > 0, answers };
