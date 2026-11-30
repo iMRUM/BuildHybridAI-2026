@@ -1308,3 +1308,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** a place name in a demo rule's text can make Nano judge the place rather than the event. Keep demo rule wording to what is visible. Stale seeded texts live in `STALE_DETECT` in `web/src/demo/seed.ts`.
 - **Next / new work:** none beyond the deferred minors in P92's Log.
 - **Owner owes:** nothing.
+
+## 2026-11-30 — P82 done: demo expired notice, seed resume test, dev Range
+
+- **What changed:** a guest whose household the nightly sweep deletes while the tab is open is signed out and sees "Your demo has ended. Demos are cleared after 24 hours, so choose Try the demo to start a new one." on sign-in, instead of getting a silent empty household. Only a server-confirmed delete counts (`watchHousehold`'s new `gone` flag); permission-denied and cached snapshots still just resolve again. Two tests prove an interrupted demo seed finishes on rerun. The Vite dev clip server answers Range requests (Safari dev).
+- **Blockers:** none. No hosted deploy needed (client-only change; the hosted app picks it up with the next hosting deploy from master).
+- **Facts to keep true:** `watchHousehold(..., (h, gone) => …)`: `gone` is true only for `!exists && !fromCache`. The expired flag lives in `web/src/demo/useDemo.ts` and is cleared by `startDemo` or any sign-in (SignIn effect).
+- **Next / new work:** only the deferred minors in P82's Log (uid check in `expireDemo`, test-store reset in `afterEach`, HEAD/If-Range in the dev clip server).
+- **Owner owes:** nothing.
