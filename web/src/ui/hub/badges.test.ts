@@ -314,3 +314,40 @@ describe("badge and line agree on what leads (P103)", () => {
     expect(agree([pending, fireOpen])).toMatchObject({ kind: "alert", severity: "critical" });
   });
 });
+
+describe("cooldown countdown on the chips (P106)", () => {
+  // The cat cools for 30 s; its event fired at 100 s.
+  const at = { toMillis: () => 100_000 } as Timestamp;
+  const seen = { by: "u", at: {} as Timestamp, kind: "seen" } as EventDoc["ack"];
+  const chip = (r: ReturnType<typeof cardBadges>, id: string) => r.chips.find((c) => c.ruleId === id)!;
+
+  it("an open match: the chip is matched and carries the seconds left", () => {
+    const r = run({ events: [ev({ severity: "info", createdAt: at })], now: 120_000 });
+    expect(r.badge).toMatchObject({ kind: "alert" });
+    expect(chip(r, "cat")).toMatchObject({ state: "matched", cooldownLeft: 10 });
+  });
+
+  it("answered: the badge is Ready, the chip still cools and leads the row", () => {
+    const r = run({ events: [ev({ severity: "info", createdAt: at, ack: seen })], now: 120_000 });
+    expect(r.badge).toEqual({ kind: "ready" });
+    expect(r.chips[0]).toMatchObject({ ruleId: "cat", state: "cooling", cooldownLeft: 10 });
+  });
+
+  it("another rule alerting: the cooling chip is cooling, not grayed, after the matched one", () => {
+    const fireEv = ev({ id: "f", ruleId: "unattended-fire", ruleName: "Unattended fire", severity: "critical", createdAt: { toMillis: () => 110_000 } as Timestamp });
+    const r = run({ events: [fireEv, ev({ severity: "info", createdAt: at, ack: seen })], now: 120_000 });
+    expect(chip(r, "unattended-fire")).toMatchObject({ state: "matched" });
+    expect(chip(r, "cat")).toMatchObject({ state: "cooling", cooldownLeft: 10 });
+    expect(chip(r, "person-fallen").state).toBe("grayed");
+    expect(r.chips.slice(0, 2).map((c) => c.ruleId)).toEqual(["unattended-fire", "cat"]);
+  });
+
+  it("after the cooldown the chip is idle with no countdown", () => {
+    const r = run({ events: [ev({ severity: "info", createdAt: at, ack: seen })], now: 131_000 });
+    expect(chip(r, "cat")).toMatchObject({ state: "idle", cooldownLeft: null });
+  });
+
+  it("never fired: no chip has a countdown", () => {
+    expect(run({}).chips.every((c) => c.cooldownLeft === null)).toBe(true);
+  });
+});

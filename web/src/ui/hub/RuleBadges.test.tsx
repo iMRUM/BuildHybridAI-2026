@@ -9,6 +9,7 @@ const chip = (ruleId: string, label: string, state: Chip["state"] = "idle", over
   name: `${label} (full name)`,
   severity: "warning",
   state,
+  cooldownLeft: null,
   ...over,
 });
 const ready: CardBadges = { badge: { kind: "ready" }, chips: [chip("cat", "Cat on counter"), chip("fire", "Unattended fire", "idle", { severity: "critical" })] };

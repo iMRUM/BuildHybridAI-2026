@@ -4,12 +4,13 @@ import type { CloudStop } from "../../inference/router/cap";
 import { ruleLabel, type EventDoc, type Rule, type Severity, type Source } from "../../rules/model";
 import type { HubDecision } from "./routerPort";
 import type { HubSourceView } from "./useHubSources";
-import { isPendingCheck, leadEvent, verdictDecision } from "./verdict";
+import { cooldownLeft, isPendingCheck, leadEvent, verdictDecision } from "./verdict";
 
 export type OffReason = "Offline" | "Connecting" | "Checks stopped" | "Checks paused" | "Cloud paused" | "Cloud limit" | "No rules";
 export type BadgeState = { kind: "ready" } | { kind: "checking" } | { kind: "alert"; severity: Severity; label: string } | { kind: "off"; reason: OffReason };
-export type ChipState = "idle" | "checking" | "matched" | "grayed";
-export type Chip = { ruleId: string; label: string; name: string; severity: Severity; state: ChipState };
+export type ChipState = "idle" | "checking" | "matched" | "cooling" | "grayed";
+/** `cooldownLeft`: seconds until the rule can fire again on this camera (P106), null when it is not cooling. */
+export type Chip = { ruleId: string; label: string; name: string; severity: Severity; state: ChipState; cooldownLeft: number | null };
 export type CardBadges = { badge: BadgeState; chips: Chip[] };
 /**
  * Hub-wide state: on-device checks paused (no Nano, no cloud vision), router connected, cloud stopped,
@@ -48,10 +49,16 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
   const applicable = rulesForSource(source, rules);
   const byId = new Map(rules.map((r) => [r.id, r] as const));
   const chips = (stateOf: (id: string) => ChipState): Chip[] => {
-    const all = applicable.map((r) => ({ ruleId: r.id, label: ruleLabel(r), name: r.name, severity: r.severity, state: stateOf(r.id) }));
-    // What fired, or is being checked, leads the row.
-    const lead = (c: Chip) => c.state === "matched" || c.state === "checking";
-    return [...all.filter(lead), ...all.filter((c) => !lead(c))];
+    const all = applicable.map((r): Chip => {
+      // P106: the rule can't fire again until its cooldown ends, even after an answer (the router's gate).
+      const left = cooldownLeft(source.id, r.id, events, byId, now);
+      const given = stateOf(r.id);
+      const state = left !== null && (given === "idle" || given === "grayed") ? "cooling" : given;
+      return { ruleId: r.id, label: ruleLabel(r), name: r.name, severity: r.severity, state, cooldownLeft: left };
+    });
+    // What fired, or is being checked, leads the row; then what is cooling down.
+    const rank = (c: Chip) => (c.state === "matched" || c.state === "checking" ? 0 : c.state === "cooling" ? 1 : 2);
+    return [0, 1, 2].flatMap((n) => all.filter((c) => rank(c) === n));
   };
   const idle = () => chips(() => "idle");
   const alert = (ids: string[], severity: Severity, label: string): CardBadges => {
