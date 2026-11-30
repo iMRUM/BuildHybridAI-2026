@@ -1518,3 +1518,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** deferred minors in P112's Log (hyphenated "half-hour", global `.field-error:empty`, hint link on the amount box, comma decimals).
 - **Owner owes:** nothing.
+
+## 2026-11-30 — P128 New app icon from appIcon.png (done)
+
+- **Changed:** the app, maskable, apple-touch and push icons come from the owner's Codex-generated `appIcon.png` (phone camera under signal arcs) via `tools/icons/make_icons.py`; the tab favicon is a hand-drawn simplified phone-and-arcs SVG. The header lantern mark stays.
+- **Learned:** the source tile's shaded rim is as dark as the artwork; detect artwork as dark *and* saturated (red minus blue > 110). Headless Chrome (`--screenshot --default-background-color=00000000`) renders an SVG favicon to PNG when no SVG rasteriser is installed.
+- **Blockers:** none.
+- **Next / new work:** four deferred minors in P128's Log.
+- **Owner owes:** delete the root `appIcon.png`; the image prompt, if kept, for `assets/generated/P128/LICENSES.md`.
