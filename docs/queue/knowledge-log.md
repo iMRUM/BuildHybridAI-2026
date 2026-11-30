@@ -1458,3 +1458,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** (1) `rulePrompt.ts` accepts only sentences sensed "in a home", so a beach or field rule typed into the plain-English writer may be rejected; worth a prompt change with a quick eval before the P115-P117 captures if any showcase types such a rule. (2) Six deferred copy minors in P114's Log ("Home status" aria-label, "Room" label, "more rooms", "facing the room", guest "Add one" link, "24 h" wording).
 - **Owner owes:** OK to deploy hosting and functions (the owner-name and email-footer strings) from master after the merge.
+
+## 2026-11-30 — P121 done: rule writer understands places beyond home
+
+- **What changed:** the plain-English rule writer prompt (`web/src/inference/text/rulePrompt.ts`) speaks of any watched place ("Places watched here (rooms or areas)", "a private AI camera"); `understood` no longer depends on the place list; "the weather somewhere else" joins the reject list. texteval gained `outdoor` and `empty` households and r49-r55.
+- **Learned:** Nano is sensitive to "indoors or outdoors": it then accepted "tell me if it rains in Paris". Both models already accepted outdoor rules with the old prompt. The texteval dev server's watcher can miss a quick rewrite of a file: restart it (`--force`) and check the module the page loaded before trusting a before/after run. Cloud calls from the owner's Chrome (Browser 1) failed with `auth/network-request-failed`; Playwright's browser worked.
+- **Blockers:** none.
+- **Next:** deploy Hosting from master (done in the P121 session if the owner approves) before the P115-P117 captures.
+- **Owner owes:** OK to deploy Hosting from master.
