@@ -89,9 +89,10 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
   };
   // Rules for the picked groups first, so a camera never runs a moment without its rule.
   for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
-    const sources = selected.filter((s) => s.ruleGroup === group).map((s) => s.id);
+    const picked = selected.filter((s) => s.ruleGroup === group).map((s) => s.id);
+    if (!picked.length) continue;
     const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
-    if (!sources.length) continue;
+    const sources = ruleSources(snap.exists() ? snap.data()?.sources : undefined, picked);
     if (!snap.exists()) await labelOptional({ ...spec.input, sources }, (input) => createCustomRule(db, hid, input, spec.id));
     else if (isStale(spec.id, snap.data()?.detect)) await labelOptional({ ...spec.input, sources }, (patch) => updateCustomRule(db, hid, spec.id, patch));
     // P91: rules seeded before short labels pick theirs up here.
@@ -101,8 +102,30 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
   for (const id of have) if (!picked.has(id)) await deleteSource(db, hid, id);
   for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
     if (selected.some((s) => s.ruleGroup === group)) continue;
-    if (await exists(db, `households/${hid}/rules/${spec.id}`)) await deleteCustomRule(db, hid, spec.id);
+    const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
+    if (!snap.exists()) continue;
+    // P93: a rule the guest also put their own cameras on stays, watching only theirs.
+    const sources = ruleSources(snap.data()?.sources, []);
+    if (sources === "all") continue;
+    if (sources.length) await updateCustomRule(db, hid, spec.id, { sources });
+    else await deleteCustomRule(db, hid, spec.id);
   }
+}
+
+/** Not a demo camera (current or retired): one the guest added themselves. */
+/** The security rules' cap on a rule's source list. */
+const MAX_RULE_SOURCES = 12;
+const isGuestSource = (id: string) => !isDemoSource(id) && !RETIRED_DEMO_IDS.includes(id);
+
+/**
+ * P93: a demo rule's sources: the guest's own cameras already on it, then the picked demo cameras of its group.
+ * A rule the guest set to every camera stays "all".
+ */
+function ruleSources(existing: unknown, picked: string[]): string[] | "all" {
+  if (existing === "all") return "all";
+  const own = Array.isArray(existing) ? existing.filter((id): id is string => typeof id === "string" && isGuestSource(id)) : [];
+  // A rule watches at most 12 cameras (firestore.rules): the picked demo cameras keep their place.
+  return [...own.slice(0, Math.max(0, MAX_RULE_SOURCES - picked.length)), ...picked];
 }
 
 async function firstRun(db: Firestore, hid: string): Promise<void> {

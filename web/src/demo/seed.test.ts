@@ -207,6 +207,43 @@ describe("applyDemoSelection (P87)", () => {
     expect(await currentDemoSelection(db, "g1")).toEqual([]);
   });
 
+  it("P93: keeps a guest's own camera on a demo rule it updates", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: ["demo-counter", "cam-1"] });
+    await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
+    const cat = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-cat-counter");
+    expect((cat?.[3] as { sources: unknown }).sources).toEqual(["cam-1", "demo-counter"]);
+  });
+
+  it("P93: unpicking a rule's demo cameras keeps the rule for the guest's camera", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: ["demo-counter", "cam-1"] });
+    await applyDemoSelection(db, "g1", []);
+    expect(vi.mocked(deleteCustomRule).mock.calls.map((c) => c[2])).not.toContain("demo-cat-counter");
+    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-cat-counter", { sources: ["cam-1"] });
+    expect(has("rules/demo-cat-counter")).toBe(true);
+  });
+
+  it("P93: a demo rule set to all cameras stays all and is kept", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: "all" });
+    await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
+    const cat = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-cat-counter");
+    expect((cat?.[3] as { sources: unknown }).sources).toBe("all");
+    await applyDemoSelection(db, "g1", []);
+    expect(vi.mocked(deleteCustomRule).mock.calls.map((c) => c[2])).not.toContain("demo-cat-counter");
+    expect(has("rules/demo-cat-counter")).toBe(true);
+  });
+
+  it("P93: a rule full of the guest's cameras still fits the 12-camera limit with the picked ones", async () => {
+    oldSeed();
+    const own = Array.from({ length: 12 }, (_, i) => `cam-${i}`);
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: ["demo-counter", ...own] });
+    await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
+    const cat = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-cat-counter");
+    expect((cat?.[3] as { sources: unknown }).sources).toEqual([...own.slice(0, 11), "demo-counter"]);
+  });
+
   it("has no selection before any demo was seeded", async () => {
     expect(await currentDemoSelection(db, "g1")).toBeNull();
   });
