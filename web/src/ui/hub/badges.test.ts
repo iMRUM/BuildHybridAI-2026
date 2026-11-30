@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Timestamp } from "firebase/firestore";
+import { Timestamp } from "firebase/firestore";
 import { BUILTINS } from "../../rules/builtins";
 import type { CustomRule, EventDoc, Rule, Source } from "../../rules/model";
 import { cardBadges, rulesForSource, type HubBadgeState } from "./badges";
@@ -224,7 +224,7 @@ describe("cardBadges", () => {
   });
 
   it("an event for a deleted rule falls back to the event's rule name", () => {
-    const r = run({ events: [ev({ ruleId: "gone", ruleName: "Old rule", severity: "warning" })] });
+    const r = run({ events: [ev({ ruleId: "gone", ruleName: "Old rule", severity: "warning", createdAt: Timestamp.fromMillis(9_900_000) })] });
     expect(r.badge).toEqual({ kind: "alert", severity: "warning", label: "Old rule" });
   });
 
@@ -294,7 +294,10 @@ describe("badge and line agree on what leads (P103)", () => {
   };
 
   it("an open warning with a newer no-match", () => {
-    expect(agree([ev({ severity: "warning" })])).toEqual({ kind: "alert", severity: "warning", label: "Cat on counter" });
+    expect(agree([ev({ severity: "warning", createdAt: Timestamp.fromMillis(9_900_000) })])).toEqual({ kind: "alert", severity: "warning", label: "Cat on counter" });
+  });
+  it("P110: an open warning past the 10-minute window leaves the badge and the line", () => {
+    expect(agree([ev({ severity: "warning", createdAt: Timestamp.fromMillis(10_000_000 - 10 * 60_000 - 1) })]).kind).not.toBe("alert");
   });
   it("a pending event, with or without a server time", () => {
     expect(agree([ev({ status: "pending" })])).toEqual({ kind: "checking" });

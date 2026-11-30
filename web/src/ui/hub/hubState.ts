@@ -3,11 +3,11 @@
 import { inRoom } from "../../rules/inRoom";
 import type { EventDoc, Severity } from "../../rules/model";
 import type { HubRouterSnapshot } from "./routerPort";
-import { isOpenAlert } from "./verdict";
+import { ALERT_WINDOW_MS, isAlarm, isCheckingAlarm, isOpenAlert } from "./verdict";
 import { atTime } from "./format";
 
-/** A warning stops colouring its tile after this; a critical alarm never does until it is answered. */
-export const ALERT_WINDOW_MS = 10 * 60_000;
+// A warning stops colouring its tile after ALERT_WINDOW_MS; a critical alarm never does until it is answered.
+export { ALERT_WINDOW_MS } from "./verdict";
 
 const ATTENDED_FIRE = "fire-attended";
 const UNATTENDED_FIRE = "unattended-fire";
@@ -31,9 +31,9 @@ export function supersededFires(events: EventDoc[]): Map<string, EventDoc> {
   return out;
 }
 
-/** The open critical alarm on a source (newest first), or null. */
+/** The open critical alarm on a source (newest first), or null. P110: never one still pending the cloud. */
 export function alarmFor(sourceId: string, events: EventDoc[]): EventDoc | null {
-  return events.find((x) => x.sourceId === sourceId && x.severity === "critical" && isOpenAlert(x)) ?? null;
+  return events.find((x) => x.sourceId === sourceId && isAlarm(x)) ?? null;
 }
 
 /**
