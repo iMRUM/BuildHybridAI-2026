@@ -1543,3 +1543,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Next / new work:** P131 decides whether to reuse this take (local build) or re-record on hosted. Possible app nit: the rule draft card says "On this laptop" when cameras are checked in the cloud.
 - **Owner owes:** a Sunday 21:52 "Person fallen" alarm is still open in the real household (could not be acknowledged from P19's hub profile).
 
+## 2026-11-30: P131 demo takes on the submission build (done)
+
+- **What changed:** all showcase takes are recorded on the submission code (`video/takes/P131/`, shot list `video/transcripts/P131.md`): duck in hybrid mode (Nano matches on the laptop, the cloud confirms 2.5 s later) to sit beside P115's cloud-only take, plus cat-with-bark and dangerous-vs-calm waves on the hosted Try the demo.
+- **Learned:** this laptop's default audio output is HDMI (`alsa_output.pci-0000_01_00.1.hdmi-stereo-extra1`); record its `.monitor`, not the analog one (the duck and first demo takes are silent for that reason; only the bark needed sound). A second `--profile-directory` inside P19's hub user-data-dir shares the Nano model (stored at the user-data-dir level) with clean storage, so the hosted demo runs on-device without loading the owner's household. The window manager reports doubled coordinates, so `wmctrl` placement of a scaled Chrome window is unreliable; the phone stand-in was filmed as a 411x731 CDP viewport at the top-left of DP-4 (618x1098 px at +0+514). The live suggestion offers "Yellow rubber duck on a tiled floor" when Nano is ready; the rules drawer stays open after Save and hides the Events column.
+- **Blockers:** none.
+- **Next / new work:** P132 edits from these takes. No new items.
+- **Owner owes:** nothing new (the Sunday "Person fallen" alarm from P115 is still open in the real household).

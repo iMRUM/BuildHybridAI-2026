@@ -170,7 +170,7 @@ short label for grouping.
 | P125 | [Demo hub offers the hub's own camera (Impeccable)](items/P125-demo-hub-offers-the-hubs-own-camera.md) | done |  | web/src/demo, web/src/sources, hosted:firebase | D |
 | P130 | [Last check against the Devpost pages](items/P130-last-check-against-the-devpost-pages.md) | deferred |  | docs/evidence | D |
 | P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | done | P114 | video/, bench:screen-capture | D |
-| P131 | [Record all demo takes on the submission build](items/P131-record-all-demo-takes-on-the-submission.md) | todo | P115 | video/, bench:screen-capture | D |
+| P131 | [Record all demo takes on the submission build](items/P131-record-all-demo-takes-on-the-submission.md) | done | P115 | video/, bench:screen-capture | D |
 | P132 | [Edit the professional technical demo video](items/P132-edit-the-professional-technical-demo-vi.md) | todo | P131 | video/ | D |
 | P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | dropped | P114 | video/, bench:screen-capture | D |
 | P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | dropped | P114 | video/, bench:screen-capture | D |
