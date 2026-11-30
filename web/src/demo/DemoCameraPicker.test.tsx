@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "../auth/AuthProvider";
-import { DemoCameraPicker } from "./DemoCameraPicker";
+import { DemoCameraPicker, WAITING_NOTE } from "./DemoCameraPicker";
 import { resetDemoClips } from "./clips";
 
 const NOTE = "More cameras share the on-device and cloud checks, so each is checked less often.";
@@ -223,7 +223,25 @@ describe("DemoCameraPicker: this device's camera (P125)", () => {
 
   it("says where its checks run: the cloud with today's 10 frames without Nano, on-device with it", async () => {
     show(base(device(true)));
-    expect(await screen.findByRole("button", { name: OWN })).toHaveTextContent("Cloud-checked · 10 frames today");
+    expect(await screen.findByRole("button", { name: OWN })).toHaveTextContent("Cloud-checked · 10 frames a day");
+  });
+
+  it("critique: without Nano, says up front that the cloud checks the pictures under both daily budgets", async () => {
+    show(base(device(true)));
+    expect(
+      await screen.findByText("This browser has no on-device AI, so pictures are checked in the cloud: 10 frames a day for the demo clips, 10 for your camera."),
+    ).toBeInTheDocument();
+  });
+
+  it("critique: without Nano or a camera, names only the clips' budget", async () => {
+    show(base(device(false)));
+    expect(await screen.findByText("This browser has no on-device AI, so pictures are checked in the cloud: 10 frames a day for the demo clips.")).toBeInTheDocument();
+  });
+
+  it("critique: with Nano, no budget line", async () => {
+    show(base(device(true), { nano: async () => true }));
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: OWN })).toHaveTextContent("On-device"));
+    expect(screen.queryByText(/no on-device AI/)).toBeNull();
   });
 
   it("says on-device when Nano runs here", async () => {
@@ -246,7 +264,8 @@ describe("DemoCameraPicker: this device's camera (P125)", () => {
     show(deps);
     await userEvent.click(await screen.findByRole("button", { name: OWN }));
     expect(d.getUserMedia).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Allow camera access in the browser prompt")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Allow camera access in the browser prompt");
+    expect(screen.getByText(WAITING_NOTE)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start with 3 cameras" })).toBeDisabled();
     await d.grant();
     expect(card("This device's camera")).toHaveAttribute("aria-pressed", "true");
@@ -263,7 +282,10 @@ describe("DemoCameraPicker: this device's camera (P125)", () => {
     await userEvent.click(await screen.findByRole("button", { name: OWN }));
     await d.deny();
     expect(card("This device's camera")).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText(/Camera access was blocked/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/Camera blocked. Allow it from the icon in the address bar/);
+    // The status is read out from its own region, not as part of the card's name.
+    expect(card("This device's camera")).not.toHaveAccessibleName(/blocked/i);
+    expect(card("This device's camera")).toHaveAccessibleDescription(/Camera blocked/);
     expect(screen.getByRole("button", { name: "Start with 3 cameras" })).toBeEnabled();
   });
 

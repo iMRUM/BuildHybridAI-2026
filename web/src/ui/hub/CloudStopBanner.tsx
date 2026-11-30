@@ -14,12 +14,13 @@ function guestBudgetText(g: GuestFrames, ownCamera: boolean): string | null {
   const clipsOut = g.clips.used >= g.clips.limit;
   const ownOut = ownCamera && g.own.used >= g.own.limit;
   if (clipsOut && ownOut)
-    return `Today's demo cloud frames are used: ${g.clips.limit} for the demo clips, ${g.own.limit} for your camera. Cloud checks resume at midnight.`;
+    return `All of today's demo cloud frames are used up (${g.clips.limit} for the clips, ${g.own.limit} for your camera). Cloud checks resume at midnight.`;
   if (clipsOut)
     return ownCamera
-      ? `Demo clips used today's ${g.clips.limit} cloud frames. Your camera keeps going.`
-      : `Demo clips used today's ${g.clips.limit} cloud frames. Cloud checks resume at midnight.`;
-  if (ownOut) return `Your camera used today's ${g.own.limit} cloud frames. The demo clips keep going.`;
+      ? `The demo clips have used today's ${g.clips.limit} cloud frames, so they're paused until midnight. Your camera is still checked.`
+      : `The demo clips have used today's ${g.clips.limit} cloud frames. Cloud checks resume at midnight.`;
+  if (ownOut)
+    return `Your camera has used today's ${g.own.limit} cloud frames, so it's paused until midnight. The demo clips are still checked.`;
   return null;
 }
 

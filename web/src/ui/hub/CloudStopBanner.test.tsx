@@ -22,25 +22,25 @@ describe("CloudStopBanner for a demo guest (P125)", () => {
 
   it("says the demo clips used their 10 frames while the guest's camera keeps going", () => {
     render(<CloudStopBanner caps={guest(10, 3)} vision ownCamera />);
-    expect(screen.getByRole("status")).toHaveTextContent("Demo clips used today's 10 cloud frames");
-    expect(screen.getByRole("status")).toHaveTextContent("Your camera keeps going");
+    expect(screen.getByRole("status")).toHaveTextContent("The demo clips have used today's 10 cloud frames");
+    expect(screen.getByRole("status")).toHaveTextContent("Your camera is still checked");
   });
 
   it("does not mention the guest's camera when there is none", () => {
     render(<CloudStopBanner caps={guest(10, 0)} vision />);
-    expect(screen.getByRole("status")).toHaveTextContent("Demo clips used today's 10 cloud frames");
+    expect(screen.getByRole("status")).toHaveTextContent("The demo clips have used today's 10 cloud frames");
     expect(screen.getByRole("status").textContent).not.toMatch(/your camera/i);
   });
 
   it("says the guest's camera used its 10 frames while the clips keep going", () => {
     render(<CloudStopBanner caps={guest(2, 10)} vision ownCamera />);
-    expect(screen.getByRole("status")).toHaveTextContent("Your camera used today's 10 cloud frames");
+    expect(screen.getByRole("status")).toHaveTextContent("Your camera has used today's 10 cloud frames");
   });
 
   it("names both budgets and when they come back once both are spent", () => {
     render(<CloudStopBanner caps={guest(10, 10)} vision ownCamera />);
     const text = screen.getByRole("status").textContent ?? "";
-    expect(text).toMatch(/10 for the demo clips/);
+    expect(text).toMatch(/10 for the clips/);
     expect(text).toMatch(/10 for your camera/);
     expect(text).toMatch(/resume at midnight/);
   });

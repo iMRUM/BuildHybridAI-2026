@@ -43,3 +43,31 @@ Kept, with reasons:
 - **Why:** through the app's real cloud check, the flood rule confirmed calm creek clips on and off. `n2-2` was confirmed first, and after it was removed, `n2-7` was confirmed on one run and said no on another. A calm card that alerts is the spec's top anti-goal.
 - **Existing households:** a household that still has the camera loses it on its next apply (`RETIRED_DEMO_IDS`).
 - Evidence: `docs/evidence/p87/recheck.md`, `docs/evidence/p87/hosted.md`.
+
+## P125: "Start here" and this device's camera (2026-11-30)
+
+Spec: `docs/superpowers/specs/2026-11-30-p125-demo-own-camera-design.md`. Code: `web/src/demo/OwnCameraCard.tsx`, `web/src/demo/DemoCameraPicker.tsx`, `web/src/demo/demo.css`.
+
+Owner decisions:
+- A "Start here" section leads the picker with the video's scenes: this device's camera (only when the device has one), dangerous and calm waves, and cat on the counter. The three clip cameras are the new default selection; **this supersedes "the default stays the four home cameras"** above.
+- This device's camera is never ticked by default; ticking it is the one thing that asks for camera permission. It stays first in the row even without Nano.
+- A demo guest gets 10 cloud frames a day for the clip cameras and 10 for their own camera (Remote Config `cloud_guest_clip_frames`, `cloud_guest_own_frames`).
+
+The card: a drawn camera in lamplight (like the sound cards' waveform) until it is opened, then the live camera itself in the same frame. The live feed keeps running under reduced motion: it is the camera, not decoration. Tag: teal "On-device" with Nano, blue "Cloud-checked · 10 frames a day" without; blank until the Nano probe answers.
+
+### Critique (Impeccable, 2026-11-30)
+
+Method: dual-agent (A: design review, B: detector + browser), local build on emulators, fake camera, 1440x900 and 390x844. Heuristics 26/40. Detector: 0 findings in the P125 files.
+
+Fixed in this pass:
+- **P1: the card did not say what it catches.** Rule line now "Your room, live. Watched for fire and falls; add your own rule in the hub."; the intro no longer says every camera plays clips when the own camera is offered.
+- **P1: the guest budget was invisible.** Without Nano, one line under "Start here" names both budgets; the tag says "10 frames a day".
+- **P2: the status line shifted the layout and sat inside the button.** Asking and blocked now show over the poster (no height change), are read out from a separate status region the card points to with `aria-describedby`, and the card wears the lamplight border while asking. The bar note says "Waiting for camera access…" while Start waits.
+- **P2: the showcase row did not line up.** Pair captions moved under the group heading; on a phone the own card and the showcase's last card span the full width.
+- **P3: vague blocked copy.** "Camera blocked. Allow it from the icon in the address bar, then tap here again."
+- **Banner copy (hub):** says the clips or the camera are paused until midnight, and what is still checked.
+
+Kept, with reasons:
+- The camera card leads the row without Nano too (owner).
+- No preset rule for the own camera (spec non-goal); the card points to the hub's rule writer instead.
+- Not changed: "Clips still generating" on the dark poster is 2.4:1 (P87, `demo.css` `.demo-card-pending`); the burned-in "CAM 01 · SHORELINE" text in the waves clip; this note's "always dark" line above is out of date (the picker follows the system theme since P90).

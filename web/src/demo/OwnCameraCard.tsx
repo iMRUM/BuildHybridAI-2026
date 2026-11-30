@@ -21,7 +21,8 @@ export type OwnCamera = {
   present: boolean | null;
   state: OwnState;
   stream: MediaStream | null;
-  onDevice: boolean;
+  /** Whether Nano checks frames here (null while finding out; a failed probe counts as no). */
+  onDevice: boolean | null;
   toggle(): void;
   clear(): void;
   /** Stops the preview and returns the device granted this visit (null: keep the binding already saved). */
@@ -36,7 +37,7 @@ export function useOwnCamera({ media, permissions, nano = nanoHere }: OwnCameraD
   const [present, setPresent] = useState<boolean | null>(null);
   const [state, setState] = useState<OwnState>("off");
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [onDevice, setOnDevice] = useState(false);
+  const [onDevice, setOnDevice] = useState<boolean | null>(null);
   const granted = useRef<string | null>(null);
   const live = useRef<MediaStream | null>(null);
   const asking = useRef(0);
@@ -70,7 +71,7 @@ export function useOwnCamera({ media, permissions, nano = nanoHere }: OwnCameraD
     void hasCamera(mediaArg).then((p) => on && setPresent(p));
     void nano().then(
       (n) => on && setOnDevice(n),
-      () => undefined,
+      () => on && setOnDevice(false),
     );
     return () => {
       on = false;
@@ -124,42 +125,56 @@ export function useOwnCamera({ media, permissions, nano = nanoHere }: OwnCameraD
   };
 }
 
-const STATUS: Partial<Record<OwnState, string>> = {
+export const OWN_STATUS: Partial<Record<OwnState, string>> = {
   asking: "Allow camera access in the browser prompt",
-  blocked: "Camera access was blocked. Allow it in the site settings to use your camera.",
+  blocked: "Camera blocked. Allow it from the icon in the address bar, then tap here again.",
 };
+const STATUS_ID = "demo-own-status";
 
 export function OwnCameraCard({ own }: { own: OwnCamera }) {
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (video.current) video.current.srcObject = own.stream;
   }, [own.stream]);
-  const tag = own.onDevice ? "On-device" : `Cloud-checked · ${capLimits().guestOwnFrames} frames today`;
-  const status = STATUS[own.state];
+  const tag = own.onDevice ? "On-device" : `Cloud-checked · ${capLimits().guestOwnFrames} frames a day`;
+  const status = OWN_STATUS[own.state];
   return (
-    <button type="button" className="demo-card demo-card-own" aria-pressed={own.state === "on"} onClick={own.toggle}>
-      <span className="demo-card-poster" aria-hidden="true">
-        {own.stream ? (
-          // The camera itself, live; not decoration, so it keeps running under reduced motion.
-          <video ref={video} muted autoPlay playsInline tabIndex={-1} />
-        ) : (
-          <CameraArt />
-        )}
-        <span className="demo-card-check">
+    <>
+      <button
+        type="button"
+        className="demo-card demo-card-own"
+        data-state={own.state}
+        aria-pressed={own.state === "on"}
+        aria-describedby={STATUS_ID}
+        onClick={own.toggle}
+      >
+        <span className="demo-card-poster" aria-hidden="true">
+          {own.stream ? (
+            // The camera itself, live; not decoration, so it keeps running under reduced motion.
+            <video ref={video} muted autoPlay playsInline tabIndex={-1} />
+          ) : (
+            <CameraArt />
+          )}
+          {/* Over the poster, so asking or blocked never changes the card's height (critique P2). */}
+          {status && <span className="demo-card-own-note">{status}</span>}
+          <span className="demo-card-check">
           <svg viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" focusable={false}>
             <path d="M3.5 8.5l3 3 6-7" />
           </svg>
         </span>
-      </span>
-      <span className="demo-card-title">This device's camera</span>
-      <span className="demo-card-rule">Your room, checked live by the same rules</span>
-      <span className="demo-card-tag">
-        <span className={own.onDevice ? "tone-device" : "tone-cloud"}>{tag}</span>
-      </span>
-      <span className="demo-card-own-status small" aria-live="polite">
+        </span>
+        <span className="demo-card-title">This device's camera</span>
+        <span className="demo-card-rule">Your room, live. Watched for fire and falls; add your own rule in the hub.</span>
+        <span className="demo-card-tag">
+          {/* Blank until the Nano probe answers, so a Nano laptop never flashes "Cloud-checked". */}
+          {own.onDevice !== null && <span className={own.onDevice ? "tone-device" : "tone-cloud"}>{tag}</span>}
+        </span>
+      </button>
+      {/* Outside the button, so the card's name stays its title and the status is announced as it changes. */}
+      <p id={STATUS_ID} className="sr-only" role="status">
         {status ?? ""}
-      </span>
-    </button>
+      </p>
+    </>
   );
 }
 

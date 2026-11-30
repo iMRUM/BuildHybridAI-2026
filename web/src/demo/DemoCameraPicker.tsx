@@ -6,6 +6,7 @@ import { Link, Navigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { db } from "../firebase/app";
 import { Loading } from "../ui/shell/states";
+import { capLimits } from "../inference/router/cap";
 import { saveBinding } from "../sources/bindings";
 import { DEFAULT_DEMO_SELECTION, DEMO_GROUPS, DEMO_SOURCES, OWN_CAMERA_ID, type DemoSource } from "./catalog";
 import { clipsFor, loadManifest } from "./clips";
@@ -16,6 +17,8 @@ import "./demo.css";
 
 export const BUSY_NOTE = "More cameras share the on-device and cloud checks, so each is checked less often.";
 const BUSY_ABOVE = 6;
+/** P125 critique: why Start waits while the camera prompt is open. */
+export const WAITING_NOTE = "Waiting for camera access…";
 
 type Props = OwnCameraDeps & {
   /** Tests: the seeding, the current selection (null: no demo yet), navigation and the manifest fetch. */
@@ -121,7 +124,9 @@ function Picker({
       <header className="demo-picker-head">
         <h1>{changing ? "Change what the demo watches" : "Pick what the demo watches"}</h1>
         <p className="muted">
-          Each camera plays generated clips with its rule already set up. Pick a few to start; you can change them from the hub.
+          {own.present
+            ? "Clip cameras play generated scenes with their rule already set up, and your own camera shows your room live. Pick a few to start; you can change them from the hub."
+            : "Each camera plays generated clips with its rule already set up. Pick a few to start; you can change them from the hub."}
         </p>
         {changing && (
           <Link to="/hub" className="demo-picker-back">
@@ -135,17 +140,23 @@ function Picker({
         const pairs = groupPairs(cams);
         const hid = `demo-group-${g.id}`;
         return (
-          <div key={g.id} role="group" aria-labelledby={hid} className="demo-group">
+          <div key={g.id} role="group" aria-labelledby={hid} className={`demo-group demo-group-${g.id}`}>
             <h2 id={hid}>{g.label}</h2>
+            {/* P125 critique: pair captions sit under the heading, so every poster in the row starts on one line. */}
+            {pairs.filter(Array.isArray).map((pair) => (
+              <p key={pair[0].id} className="demo-pair-caption muted small">
+                {pair[0].title}: one rule, two scenes. One should alert, one should stay quiet.
+              </p>
+            ))}
+            {g.id === "showcase" && own.onDevice === false && (
+              <p className="demo-budget-note muted small">{budgetNote(!!own.present)}</p>
+            )}
             <div className="demo-grid">
               {/* P125: the device's own camera leads the showcase, and only exists when there is a camera. */}
               {g.id === "showcase" && own.present && <OwnCameraCard own={own} />}
               {pairs.map((item) =>
                 Array.isArray(item) ? (
                   <div key={item[0].id} className="demo-pair">
-                    <p className="demo-pair-caption muted small">
-                      {item[0].title}: one rule, two scenes. One should alert, one should stay quiet.
-                    </p>
                     {item.map((s) => (
                       <CameraCard key={s.id} source={s} on={selected.has(s.id)} toggle={toggle} />
                     ))}
@@ -177,7 +188,7 @@ function Picker({
             </button>
           </div>
           <p className="demo-picker-note muted small" aria-live="polite">
-            {n > BUSY_ABOVE ? BUSY_NOTE : ""}
+            {asking ? WAITING_NOTE : n > BUSY_ABOVE ? BUSY_NOTE : ""}
           </p>
           <button type="button" className="primary demo-picker-start" disabled={n === 0 || busy || asking} onClick={start}>
             {busy ? "Setting up the cameras…" : label}
@@ -191,6 +202,13 @@ function Picker({
       </div>
     </section>
   );
+}
+
+/** P125 critique: without Nano the cloud checks the pictures, under the guest's daily budgets; say so up front. */
+function budgetNote(ownCamera: boolean): string {
+  const { guestClipFrames: clips, guestOwnFrames: mine } = capLimits();
+  const budgets = ownCamera ? `${clips} frames a day for the demo clips, ${mine} for your camera` : `${clips} frames a day for the demo clips`;
+  return `This browser has no on-device AI, so pictures are checked in the cloud: ${budgets}.`;
 }
 
 /** Contrast pairs (a calm card and its partner) sit together, leading their group; singles follow. */

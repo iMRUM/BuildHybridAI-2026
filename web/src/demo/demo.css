@@ -19,7 +19,6 @@
 .demo-group h2 { margin: 0; font-family: var(--font-serif); font-size: var(--t-lg); font-weight: 600; }
 .demo-grid { display: grid; gap: var(--s4); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .demo-pair { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-content: start; }
-.demo-pair-caption { grid-column: 1 / -1; margin: 0; }
 
 .demo-card {
   display: flex; flex-direction: column; align-items: stretch; gap: var(--s1); text-align: left;
@@ -54,10 +53,16 @@
 .demo-card-tag .tone-cloud { color: var(--cloud); }
 .demo-card-tag .tone-muted { color: var(--muted); }
 
-/* P125: this device's camera. Drawn in lamplight until it is opened, then the live camera itself. */
+/* P125: this device's camera. Drawn in lamplight until it is opened, then the live camera itself.
+   Asking and blocked say so over the poster, so the card keeps its height; asking wears the lamplight border
+   without the check (pending, not chosen). */
 .demo-card-camera { width: 46%; height: auto; color: var(--accent); opacity: 0.75; }
-.demo-card-own-status { padding-inline: var(--s1); padding-top: var(--s1); color: var(--muted); }
-.demo-card-own-status:empty { display: none; }
+.demo-card-own-note {
+  position: absolute; inset: auto 0 0 0; padding: var(--s2) var(--s3);
+  background: rgb(27 21 16 / 0.86); color: rgb(243 231 211); font-size: var(--t-sm); line-height: 1.35;
+}
+.demo-card-own[data-state="asking"] { border-color: var(--accent-line); }
+.demo-pair-caption, .demo-budget-note { margin: 0; max-width: 70ch; }
 
 /* The action bar stays in reach while the judge scrolls the groups. */
 .demo-picker-bar {
@@ -81,6 +86,9 @@ html:has(.demo-picker) { scroll-padding-bottom: 6rem; }
 @media (max-width: 30rem) {
   .demo-picker { gap: var(--s5); }
   .demo-grid, .demo-pair { gap: var(--s3); }
+  /* P125 critique: on a phone the live preview gets the full width, and the showcase's last card no longer
+     sits alone beside an empty half. */
+  .demo-card-own, .demo-group-showcase .demo-grid > .demo-card:last-child { grid-column: span 2; }
   /* One row on a phone: the quick links left, Start right; the note (when shown) sits above them. */
   .demo-picker-bar { padding: var(--s2) 0 var(--s3); }
   .demo-picker-bar-inner { gap: var(--s2) var(--s3); }
