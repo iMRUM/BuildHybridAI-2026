@@ -1550,3 +1550,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** P132 edits from these takes. No new items.
 - **Owner owes:** nothing new (the Sunday "Person fallen" alarm from P115 is still open in the real household).
+
+## 2026-11-30 — P132 demo video edit (done)
+
+- **What changed:** final 2:19 demo cut rendered with Remotion from the P115/P131 takes, Gemini TTS narration, deglitched recordings; `video/youtube.md` holds the YouTube text. Owner approved it for upload.
+- **Pitfalls:** a style instruction in front of the TTS text is read aloud (send plain text only); `@remotion/media` `<Video>` jitters in renders, use `OffthreadVideo`; screen recordings carry one/two-frame glitches: clean with `video/p132/deglitch.py`, check with `video/p132/scan.py`.
+- **Blockers:** none.
+- **Next / new work:** P20 (submission) uses the YouTube link. No new items.
+- **Owner owes:** upload the video as Public and put the link on Devpost.
