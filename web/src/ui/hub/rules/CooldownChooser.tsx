@@ -53,9 +53,9 @@ export function CooldownChooser({
   onChange: (c: CooldownChoice) => void;
   error: string | null;
 }) {
-  // The last custom duration survives a trip through Default (critique P1).
+  // The last custom duration survives a trip through Default (critique P1). P112: remembered when
+  // the user leaves Custom, never during render; typed or drafted by the writer alike.
   const lastCustom = useRef<Custom | null>(value.mode === "custom" ? value : null);
-  if (value.mode === "custom") lastCustom.current = value;
   const isCustom = value.mode === "custom";
   const shown: Custom = isCustom ? value : (lastCustom.current ?? customChoice(DEFAULT_COOLDOWN_SEC[severity]));
   const chooseCustom = () => {
@@ -74,7 +74,10 @@ export function CooldownChooser({
           name="cooldownMode"
           checked={!isCustom}
           aria-describedby="rule-cooldown-hint"
-          onChange={() => onChange({ mode: "default" })}
+          onChange={() => {
+            if (value.mode === "custom") lastCustom.current = value;
+            onChange({ mode: "default" });
+          }}
         />
         <span>
           Default for {SEVERITY_LABEL[severity]}: {durationWords(DEFAULT_COOLDOWN_SEC[severity])}

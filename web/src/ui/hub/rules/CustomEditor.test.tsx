@@ -512,6 +512,21 @@ describe("CustomEditor: Describe it", () => {
     expect(customUnit()).toHaveValue("minutes");
   });
 
+  it("a drafted Custom cooldown survives Default and back (P112)", async () => {
+    const writer = vi.fn(async () => ok({ cooldownSec: 3600 }, true));
+    setupW(writer);
+    fireEvent.click(screen.getByText("Advanced"));
+    type("dog on the sofa, once an hour");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the sofa"));
+    expect(customAmount()).toHaveValue("1");
+    expect(customUnit()).toHaveValue("hours");
+    fireEvent.click(screen.getByRole("radio", { name: "Default for Info: 30 minutes" }));
+    fireEvent.click(customRadio());
+    expect(customAmount()).toHaveValue("1");
+    expect(customUnit()).toHaveValue("hours");
+  });
+
   it("a stated cooldown lands as Custom even when it equals the draft's default (review I1)", async () => {
     const writer = vi.fn(async () => ok({ cooldownSec: 1800 }, true));
     const r = setupW(writer);
