@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Timestamp } from "firebase/firestore";
 import { emptySnapshot } from "./routerPort";
-import { ALERT_WINDOW_MS, alarmFor, hubStatus, roomList, supersededFires, tileAlert, watchingLine } from "./hubState";
+import { ALERT_WINDOW_MS, CHECK_STALE_MS, alarmFor, hubStatus, roomList, supersededFires, tileAlert, watchingLine } from "./hubState";
 import { event } from "./fixtures.test-util";
 
 const NOW = 10_000_000;
@@ -123,5 +123,19 @@ describe("a critical event still pending the cloud (P110)", () => {
     const s = hubStatus({ snap: running, sources: [src("s1", "Kitchen"), src("s2", "Hall")], events, now: NOW });
     expect(s.tone).toBe("alarm");
     expect(s.headline).toBe("Unattended fire in the Kitchen.");
+  });
+  it("a check stuck past CHECK_STALE_MS becomes an alarm again (final review: orphaned pending)", () => {
+    const stuck = unattended({ status: "pending", createdAt: at(NOW - CHECK_STALE_MS - 1) });
+    expect(alarmFor("s1", [stuck], NOW)?.id).toBe("u");
+    expect(alarmFor("s1", [stuck])).toBeNull();
+    expect(tileAlert("s1", [stuck], NOW)).toBe("critical");
+    const s = hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [stuck], now: NOW });
+    expect(s.tone).toBe("alarm");
+    expect(s.detail).toMatch(/Answer it on the Kitchen tile/);
+  });
+  it("the band names a confirmed alarm over a newer check on the same camera", () => {
+    const events = [unattended({ id: "p", status: "pending", createdAt: at(NOW - 1000) }), unattended({ id: "c", ruleName: "Person fallen", createdAt: at(NOW - 60_000) })];
+    const s = hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events, now: NOW });
+    expect(s).toMatchObject({ tone: "alarm", headline: "Person fallen in the Kitchen." });
   });
 });

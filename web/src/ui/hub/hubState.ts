@@ -7,7 +7,7 @@ import { ALERT_WINDOW_MS, isAlarm, isCheckingAlarm, isOpenAlert } from "./verdic
 import { atTime } from "./format";
 
 // A warning stops colouring its tile after ALERT_WINDOW_MS; a critical alarm never does until it is answered.
-export { ALERT_WINDOW_MS } from "./verdict";
+export { ALERT_WINDOW_MS, CHECK_STALE_MS } from "./verdict";
 
 const ATTENDED_FIRE = "fire-attended";
 const UNATTENDED_FIRE = "unattended-fire";
@@ -31,9 +31,9 @@ export function supersededFires(events: EventDoc[]): Map<string, EventDoc> {
   return out;
 }
 
-/** The open critical alarm on a source (newest first), or null. P110: never one still pending the cloud. */
-export function alarmFor(sourceId: string, events: EventDoc[]): EventDoc | null {
-  return events.find((x) => x.sourceId === sourceId && isAlarm(x)) ?? null;
+/** The open critical alarm on a source (newest first), or null. P110: never one still pending the cloud, unless (with `now`) it is stuck past CHECK_STALE_MS. */
+export function alarmFor(sourceId: string, events: EventDoc[], now?: number): EventDoc | null {
+  return events.find((x) => x.sourceId === sourceId && isAlarm(x, now)) ?? null;
 }
 
 /**
@@ -42,9 +42,9 @@ export function alarmFor(sourceId: string, events: EventDoc[]): EventDoc | null 
  * a warning only while its event is the source's newest and less than ALERT_WINDOW_MS old.
  */
 export function tileAlert(sourceId: string, events: EventDoc[], now: number): Severity | null {
-  if (alarmFor(sourceId, events)) return "critical";
+  if (alarmFor(sourceId, events, now)) return "critical";
   // P110: a critical still pending the cloud has alerted nobody yet: amber, like the card's "Checking".
-  if (events.some((x) => x.sourceId === sourceId && isCheckingAlarm(x))) return "warning";
+  if (events.some((x) => x.sourceId === sourceId && isCheckingAlarm(x, now))) return "warning";
   const e = events.find((x) => x.sourceId === sourceId);
   if (!e || !isOpenAlert(e)) return null;
   const at = e.createdAt ? e.createdAt.toMillis() : now;
@@ -95,7 +95,7 @@ export function hubStatus(args: {
   const at = (e: EventDoc) => atTime(e.createdAt ? e.createdAt.toMillis() : null, now);
   const onTile = (e: EventDoc) => sources.some((v) => v.source.id === e.sourceId);
 
-  const alarms = events.filter(isAlarm);
+  const alarms = events.filter((e) => isAlarm(e, now));
   if (alarms.length > 0) {
     const e = alarms[0]!;
     const more = alarms.length > 1 ? ` and ${alarms.length - 1} more ${alarms.length === 2 ? "alarm" : "alarms"}` : "";
@@ -104,7 +104,7 @@ export function hubStatus(args: {
   }
 
   // P110: a critical event the cloud is still checking has reached no phone yet, so nothing to answer.
-  const checking = events.find(isCheckingAlarm);
+  const checking = events.find((e) => isCheckingAlarm(e, now));
   if (checking)
     return { tone: "warn", headline: `${inRoom(checking.ruleName, checking.room)}?`, detail: `Started ${at(checking)}. Checking in the cloud before alerting your phones.` };
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import { Timestamp } from "firebase/firestore";
-import { ALERT_WINDOW_MS, cooldownLeft, coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
+import { ALERT_WINDOW_MS, CHECK_STALE_MS, cooldownLeft, coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -436,6 +436,15 @@ describe("a pending alarm and an old warning (P110)", () => {
   it("a critical alarm never leaves the card", () => {
     const old = event({ createdAt: Timestamp.fromMillis(NOW - 6 * ALERT_WINDOW_MS) });
     expect(leadEvent("s1", [old], rules, NOW)).toBe(old);
+  });
+  it("a check stuck past CHECK_STALE_MS reads as the alarm, red (final review)", () => {
+    const stuck = event({ status: "pending", createdAt: Timestamp.fromMillis(NOW - CHECK_STALE_MS - 1) });
+    expect(tileVerdict(src, newer, [stuck], rules, NOW)).toMatchObject({ text: "⚠ Unattended fire", tone: "critical" });
+    expect(tileVerdict(src, newer, [stuck], rules)).toMatchObject({ text: "Checking in the cloud…", tone: "warning" });
+  });
+  it("disconnected, no now: an old open warning still leads (no window)", () => {
+    const w = event({ id: "w", severity: "warning", ruleName: "Door", createdAt: Timestamp.fromMillis(1) });
+    expect(leadEvent("s1", [w], warnRule(0))?.id).toBe("w");
   });
   it("a cooling warning past the window still holds (P99)", () => {
     const w = event({ id: "w", severity: "warning", createdAt: Timestamp.fromMillis(NOW - ALERT_WINDOW_MS - 1) });

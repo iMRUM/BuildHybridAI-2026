@@ -296,6 +296,10 @@ describe("badge and line agree on what leads (P103)", () => {
   it("an open warning with a newer no-match", () => {
     expect(agree([ev({ severity: "warning", createdAt: Timestamp.fromMillis(9_900_000) })])).toEqual({ kind: "alert", severity: "warning", label: "Cat on counter" });
   });
+  it("P110: a critical check stuck past two minutes shows the alarm badge, like the line", () => {
+    const stuck = ev({ severity: "critical", status: "pending", createdAt: Timestamp.fromMillis(10_000_000 - 2 * 60_000 - 1) });
+    expect(agree([stuck]).kind).toBe("alert");
+  });
   it("P110: an open warning past the 10-minute window leaves the badge and the line", () => {
     expect(agree([ev({ severity: "warning", createdAt: Timestamp.fromMillis(10_000_000 - 10 * 60_000 - 1) })]).kind).not.toBe("alert");
   });
@@ -304,7 +308,7 @@ describe("badge and line agree on what leads (P103)", () => {
     expect(agree([ev({ status: "pending", createdAt: null as never })])).toEqual({ kind: "checking" });
   });
   it("a pending cloud-vision fire check alone reads Checking on both", () => {
-    expect(agree([ev({ status: "pending", severity: "critical", ruleId: "unattended-fire", ruleName: "Unattended fire", device: null })])).toEqual({ kind: "checking" });
+    expect(agree([ev({ status: "pending", severity: "critical", ruleId: "unattended-fire", ruleName: "Unattended fire", device: null, createdAt: Timestamp.fromMillis(9_990_000) })])).toEqual({ kind: "checking" });
   });
   it("an old stuck pending event loses to a newer cooling match", () => {
     const stuck = ev({ id: "old", status: "pending", createdAt: at(50_000) });
