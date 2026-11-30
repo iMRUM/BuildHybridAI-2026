@@ -164,6 +164,10 @@ short label for grouping.
 | P100 | [Keyboard path to answer an alarm](items/P100-keyboard-path-to-answer-an-alarm.md) | done |  | web/src/ui/hub | D |
 | P103 | [Verdict line leads with an open warning alert, like the badge](items/P103-verdict-line-leads-with-an-open-warning.md) | done |  | web/src/ui/hub | D |
 | P105 | [Cooldown chooser in the new-rule Advanced fold (Impeccable)](items/P105-cooldown-chooser-in-the-new-rule-advanc.md) | done |  | web/src/ui/hub/rules, web/src/rules | D |
+| P114 | [Reposition for any place you care about (Impeccable)](items/P114-reposition-for-any-place-you-care-about.md) | todo |  | PRODUCT.md, docs/design, web/src/ui/shell, web/src/demo, hosted:firebase | D |
+| P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | todo | P114 | video/, bench:screen-capture | D |
+| P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | todo | P114 | video/, bench:screen-capture | D |
+| P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | todo | P114 | video/, bench:screen-capture | D |
 | P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | done |  | web/src/ui/hub | D |
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | todo |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | todo |  | functions/, web/src/ui/household, hosted:firebase | D |
@@ -171,10 +175,6 @@ short label for grouping.
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
-| P114 | [Reposition for any place you care about (Impeccable)](items/P114-reposition-for-any-place-you-care-about.md) | todo |  | PRODUCT.md, docs/design, web/src/ui/shell, web/src/demo, hosted:firebase | D |
-| P115 | [Capture: phone becomes a camera, rubber-duck rule](items/P115-capture-phone-becomes-a-camera-rubber-d.md) | todo | P114 | video/, bench:screen-capture | D |
-| P116 | [Capture: dangerous waves alert, calm waves quiet](items/P116-capture-dangerous-waves-alert-calm-wave.md) | todo | P114 | video/, bench:screen-capture | D |
-| P117 | [Capture: cat on the counter, bark where it was seen](items/P117-capture-cat-on-the-counter-bark-where-i.md) | todo | P114 | video/, bench:screen-capture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78, P114, P115, P116, P117 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
 | P82 | [Demo follow-ups: expired notice, resume test, dev Range](items/P82-demo-follow-ups-expired-notice-resume-te.md) | done |  | web/src/demo, functions/ | D |
