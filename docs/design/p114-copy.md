@@ -21,7 +21,7 @@ the Nano note says **this laptop** because that is literal.
 | `web/src/ui/hub/rules/RulesCard.tsx` empty hint | Add one to say what the home should look and listen for. | Add one to say what your cameras should look and listen for. |
 | `web/src/ui/hub/digest/DigestCard.tsx` aria-label | Ask about your home | Ask about your cameras |
 | `web/src/ui/hub/HubScreen.tsx` member note | You're a member of this household. The hub runs on the owner's account. | You get this hub's alerts. The hub runs on the owner's account. |
-| `web/src/ui/hub/rules/CustomEditor.tsx` | Cameras are checked on this laptop by Gemini Nano. Frames stay home. | Cameras are checked on this laptop by Gemini Nano. Frames stay on this laptop. |
+| `web/src/ui/hub/rules/CustomEditor.tsx` | Cameras are checked on this laptop by Gemini Nano. Frames stay home. | Cameras are checked on this laptop by Gemini Nano. Frames stay on your devices unless something is probably wrong. |
 | `web/src/ui/shell/Layout.tsx` status | Household ready / Setting up household… | Ready / Setting up… |
 | `web/src/ui/shell/Layout.tsx` menu | Household | People |
 | `web/src/household/errors.ts` offline | You're offline. Hearthguard will set up your household when you reconnect. | You're offline. Hearthguard will finish setting up when you reconnect. |
@@ -45,3 +45,6 @@ the Nano note says **this laptop** because that is literal.
 | `web/src/ui/alerts/AlertDetail.tsx` stayed-home | No snapshot — this event's image stayed in the home. | No snapshot: this event's picture stayed on your devices. |
 | `web/src/ui/alerts/Countdown.tsx` | No backup contact yet. Add one | keep (link goes to People) |
 | `web/src/sources/rtsp.ts` home | …only reachable inside your home network… | keep (literal network term) |
+| `web/src/ui/hub/HubScreen.tsx`, `web/src/ui/alerts/AlertsScreen.tsx`, `web/src/ui/alerts/AlertDetail.tsx` loading | Loading household… | Loading… (final review) |
+| `functions/src/members.ts` owner fallback | the household owner | the owner (final review) |
+| `functions/src/email.ts` footer | …email alerts in Hearthguard (Household). | …email alerts in Hearthguard (People). (final review) |

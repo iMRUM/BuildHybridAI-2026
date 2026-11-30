@@ -170,7 +170,7 @@ describe("previewInvite", () => {
     await db.doc("households/o/members/o").delete();
     const { inviteId } = await createInvite(db, O, { hid: "o" });
     expect((await previewInvite(db, T, { hid: "o", inviteId })).ownerName).toBe(
-      "the household owner",
+      "the owner",
     );
   });
 });

@@ -66,7 +66,7 @@ function WithHousehold({ deps }: { deps: DetailDeps }) {
   return (
     <div className="alert-detail">
       <Link to="/alerts" className="back-link">All alerts</Link>
-      {household.status === "error" ? <HouseholdError state={household} /> : <Loading label="Loading household…" />}
+      {household.status === "error" ? <HouseholdError state={household} /> : <Loading label="Loading…" />}
     </div>
   );
 }

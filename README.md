@@ -21,7 +21,7 @@ Most camera products send your video to a server around the clock. Hearthguard k
 3. Pick demo cameras (the cat on the counter, dangerous and calm waves, creek flooding, an unattended fire, a staged fall, a baby crying, and more), then open the hub.
 4. If Chrome has on-device Gemini Nano, frames are checked on the device first. If not, the hub pauses visual checks and asks once before using the cloud (the button "Check cameras in the cloud…").
 
-With the cameras picked by default (the home ones), within about three minutes: the unattended fire fires in seconds, then the cat (~20 s, with a bark), the fall (~45 s, the person must stay still), and the baby crying (~75 s). Open the alerts view to see the alert and mark it "Seen it" or "False alarm".
+With the cameras picked by default (the home ones) plus the Nursery mic from Sounds, within about three minutes: the unattended fire fires in seconds, then the cat (~20 s, with a bark), the fall (~45 s, the person must stay still), and the baby crying (~75 s). Open the alerts view to see the alert and mark it "Seen it" or "False alarm".
 
 ## How the hybrid works
 

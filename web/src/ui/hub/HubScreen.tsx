@@ -103,7 +103,7 @@ function WithHousehold() {
   const household = useHousehold(user);
   const uid = user?.uid;
   if (household.status === "error") return <HouseholdError state={household} />;
-  if (household.status !== "ready" || !uid) return <Loading label="Loading household…" />;
+  if (household.status !== "ready" || !uid) return <Loading label="Loading…" />;
   if (household.household.id !== uid) {
     return (
       <p className="muted">
