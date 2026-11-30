@@ -125,9 +125,10 @@ function escalateFromSentence(sentence: string, actions: Action[]): Action[] {
 }
 
 const UNIT_SEC: Record<string, number> = { second: 1, sec: 1, minute: 60, min: 60, hour: 3600, hr: 3600, day: 86_400 };
-// "once an hour", "once every 2 hours", "no more than once a day", "not more than every 10 minutes".
+// "once an hour", "once every 2 hours", "no more than once a day", "not more than every 10 minutes",
+// "every hour", "every half hour" (P112).
 const STATED_COOLDOWN =
-  /\bonce\s+(?:an?|per|every)\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(\d+)\s*(second|sec|minute|min|hour|hr|day)s?\b/i;
+  /\bonce\s+(?:an?|per|every)\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(?:(\d+)\s*)?(second|sec|minute|min|hour|hr|day)s?\b|\bevery\s+(half)\s+(?:an\s+)?hour\b/i;
 
 /** A cooldown the owner stated replaces the default; a value the model chose itself is kept.
  *  Nothing stated: the alert type's default (P105). */
@@ -135,8 +136,8 @@ function cooldownFromSentence(sentence: string, cooldown: number, severity: Seve
   if (cooldown !== DEFAULT_COOLDOWN) return { sec: cooldown, stated: true };
   const m = sentence.match(STATED_COOLDOWN);
   if (!m) return { sec: DEFAULT_COOLDOWN_SEC[severity], stated: false };
-  const n = Number(m[1] ?? m[3] ?? 1);
-  const unit = UNIT_SEC[(m[2] ?? m[4]).toLowerCase()];
+  const n = m[5] ? 0.5 : Number(m[1] ?? m[3] ?? 1);
+  const unit = m[5] ? UNIT_SEC.hour : UNIT_SEC[(m[2] ?? m[4]).toLowerCase()];
   return { sec: Math.min(MAX_COOLDOWN_SEC, Math.max(0, n * unit)), stated: true };
 }
 

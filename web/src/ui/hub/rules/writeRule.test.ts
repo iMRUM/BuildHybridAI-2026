@@ -215,6 +215,14 @@ describe("parseRuleDraft", () => {
     expect(stated("tell me if the dog gets on the sofa", 600)).toBe(true);
     // A value the model chose itself is kept.
     expect(cool("tell me if the cat is on the counter, at most once an hour", 1800)).toBe(1800);
+    // P112: "every hour" (no count) and "every half hour".
+    expect(cool("tell me if the cat is on the counter, every hour")).toBe(3600);
+    expect(cool("tell me if the dog barks, at most every half hour")).toBe(1800);
+    expect(cool("tell me if the dog barks, every half an hour")).toBe(1800);
+    expect(cool("tell me if the TV is on, every minute")).toBe(60);
+    expect(stated("tell me if the cat is on the counter, every hour")).toBe(true);
+    expect(stated("tell me if the dog barks, every half an hour")).toBe(true);
+    expect(stated("tell me if the dog gets on the sofa every other day")).toBe(false);
   });
 
   it('"call my backup contacts" adds escalate (with its push) when the model left it out', () => {
