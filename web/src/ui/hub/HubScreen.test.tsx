@@ -135,7 +135,11 @@ describe("HubScreen", () => {
   });
 
   describe("P100: keyboard path to answer an alarm", () => {
-    const setup = (withDigest = false, status: EventDoc["status"] = "confirmed") => {
+    const setup = (
+      withDigest = false,
+      status: EventDoc["status"] = "confirmed",
+      ack: (id: string, k: string) => Promise<void> = vi.fn(async () => {}),
+    ) => {
       const live = src("s1", "Kitchen cam", "idle");
       const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
       const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
@@ -143,7 +147,6 @@ describe("HubScreen", () => {
       const unattended = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000), status });
       const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => (cb([unattended]), () => {}));
       const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
-      const ack = vi.fn(async () => {});
       const digest = withDigest
         ? {
             assistant: { ask: vi.fn(async () => ({ text: '{"answer":"none"}', source: "device" as const, latencyMs: 1 })) },
@@ -153,7 +156,7 @@ describe("HubScreen", () => {
         : undefined;
       render(
         <HubScreen
-          deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack, digest: digest as never }}
+          deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack: ack as never, digest: digest as never }}
         />,
       );
       return { router, ack };
@@ -185,6 +188,97 @@ describe("HubScreen", () => {
       const band = within(tile).getByRole("alert");
       const hint = within(band).getByText("Press A to answer");
       expect(hint).toHaveAttribute("aria-hidden", "true");
+      router.stop();
+    });
+
+    it("P107: the hint hides while the answer saves", async () => {
+      const { router } = setup(false, "confirmed", vi.fn(() => new Promise<void>(() => {})));
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      expect(within(tile).getByText("Press A to answer")).toBeInTheDocument();
+      fireEvent.click(within(tile).getByRole("button", { name: "Seen it" }));
+      await waitFor(() => expect(within(tile).queryByText("Press A to answer")).toBeNull());
+      router.stop();
+    });
+
+    it("P107: A then Enter leaves focus on the answered card", async () => {
+      const { router, ack } = setup();
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      fireEvent.keyDown(document.body, { key: "a" });
+      expect(document.activeElement).toBe(within(tile).getByRole("button", { name: "Seen it" }));
+      fireEvent.click(document.activeElement!);
+      expect(document.activeElement).toBe(tile);
+      await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "seen"));
+      router.stop();
+    });
+
+    it("P107: False alarm from the keyboard leaves focus on the card too", async () => {
+      const { router, ack } = setup();
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      const falseAlarm = within(tile).getByRole("button", { name: "False alarm" });
+      falseAlarm.focus();
+      fireEvent.click(falseAlarm);
+      expect(document.activeElement).toBe(tile);
+      await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "false_alarm"));
+      router.stop();
+    });
+
+    it("P107: from the answered card, A reaches Seen it again after a failed save", async () => {
+      const { router } = setup(false, "confirmed", vi.fn(async () => { throw new Error("offline"); }));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      const seen = within(tile).getByRole("button", { name: "Seen it" });
+      fireEvent.keyDown(document.body, { key: "a" });
+      fireEvent.click(document.activeElement!);
+      await waitFor(() => expect(seen).not.toBeDisabled());
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "a" });
+      expect(document.activeElement).toBe(seen);
+      router.stop();
+    });
+
+    it("P107 review: focus stays on the answered card when the tiles re-sort after the save", async () => {
+      const hall = src("s0", "Hall cam", "idle");
+      const kitchen = src("s1", "Kitchen cam", "idle");
+      const manager = { load: vi.fn(async () => [hall, kitchen]), list: () => [hall, kitchen] } as unknown as HubSourceManager;
+      const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
+      const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
+      const open = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000) });
+      let push: (e: EventDoc[]) => void = () => {};
+      const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => ((push = cb), cb([open]), () => {}));
+      const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
+      const ack = vi.fn(async () => {});
+      render(<HubScreen deps={{ manager, router, hid: "h1", start: start as never, watchEvents: watchEvents as never, watchRules: none as never, ack }} />);
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      await screen.findByRole("article", { name: "Hall cam, Kitchen" });
+      // The alarming Kitchen card sorts first.
+      expect(screen.getAllByRole("article")[0]).toBe(tile);
+      fireEvent.keyDown(document.body, { key: "a" });
+      fireEvent.click(document.activeElement!);
+      expect(document.activeElement).toBe(tile);
+      await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "seen"));
+      // Chromium drops focus to <body> when a node holding it is moved (React moves the Kitchen card
+      // with appendChild); jsdom keeps it. Do as Chromium does for this test.
+      const append = Node.prototype.appendChild;
+      const insert = Node.prototype.insertBefore;
+      const dropFocus = (n: Node) => {
+        if (n.isConnected && n.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      };
+      Node.prototype.appendChild = function <T extends Node>(this: Node, n: T): T {
+        dropFocus(n);
+        return append.call(this, n) as T;
+      };
+      Node.prototype.insertBefore = function <T extends Node>(this: Node, n: T, ref: Node | null): T {
+        dropFocus(n);
+        return insert.call(this, n, ref) as T;
+      };
+      try {
+        // The answer lands: Kitchen stops alarming and goes back after Hall.
+        act(() => push([{ ...open, ack: { by: "h1", at: Timestamp.fromMillis(Date.now()), kind: "seen" } }]));
+        await waitFor(() => expect(screen.getAllByRole("article")[1]).toBe(tile));
+        expect(document.activeElement).toBe(tile);
+      } finally {
+        Node.prototype.appendChild = append;
+        Node.prototype.insertBefore = insert;
+      }
       router.stop();
     });
 

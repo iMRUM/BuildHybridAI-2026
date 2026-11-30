@@ -1,5 +1,5 @@
 import { Menu, MenuItem } from "../shell/Menu";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { AckKind, Severity } from "../../rules/model";
 import { isWebRtcSource, type WebRtcSource } from "../../sources/webrtc";
 import { joinOrigin, joinUrl } from "../../sources/webrtc/pairing";
@@ -201,6 +201,14 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
   const badge = verdict.badge ? whereBadge(verdict.badge) : null;
   const cls = ["tile", alert && `alert-${alert}`, alert === "critical" && "alarm-pulse", awake && alert !== "critical" && "awake"];
   const critical = alert === "critical";
+  const tileRef = useRef<HTMLElement>(null);
+  // P107: an answer disables its buttons, and focus would fall to <body>. Answered from the keyboard,
+  // focus stays on this card instead; A then goes on to the next alarm. Never to another alarm's
+  // button: a double or held Enter must not answer it too.
+  const answerFrom = (e: MouseEvent<HTMLElement>, kind: AckKind) => {
+    if (e.currentTarget.closest(".tile-answers")?.contains(document.activeElement)) tileRef.current?.focus();
+    alarm?.onAnswer(kind);
+  };
   const options = (
     <Menu label="Camera options" buttonLabel="⋯" className="tile-menu">
       {canBox && <MenuItem onSelect={() => onToggleBoxes!(!boxesOn)}>{boxesOn ? "Hide outlines" : "Outline what the cloud sees"}</MenuItem>}
@@ -211,7 +219,7 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
     </Menu>
   );
   return (
-    <article className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`} data-source-id={s.id}>
+    <article ref={tileRef} tabIndex={-1} className={cls.filter(Boolean).join(" ")} aria-label={`${s.name}, ${s.room}`} data-source-id={s.id}>
       <div className="tile-stage">
         <Body view={view} onRetry={onRetry} onPickFile={onPickFile} now={now} boxes={shown?.boxes ?? null} />
         {critical && (
@@ -234,7 +242,8 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
             </span>
             {/* P100: a keyboard user's way in. Hidden from screen readers, so the alert is read once;
                 the Seen it button carries aria-keyshortcuts instead. */}
-            {alarm && (
+            {/* P107: not while the answer saves; Seen it is disabled then and A can't reach it. */}
+            {alarm && !alarm.answering && (
               <span className="band-key-hint" aria-hidden="true">
                 Press A to answer
               </span>
@@ -257,13 +266,13 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
             <button
               className="primary"
               disabled={alarm.answering}
-              onClick={() => alarm.onAnswer("seen")}
+              onClick={(e) => answerFrom(e, "seen")}
               aria-keyshortcuts="A"
               {...{ [ALARM_SEEN_ATTR]: "", [ALARM_AT_ATTR]: alarm.at ?? "" }}
             >
               Seen it
             </button>
-            <button disabled={alarm.answering} onClick={() => alarm.onAnswer("false_alarm")}>
+            <button disabled={alarm.answering} onClick={(e) => answerFrom(e, "false_alarm")}>
               False alarm
             </button>
             {alarm.siren && (

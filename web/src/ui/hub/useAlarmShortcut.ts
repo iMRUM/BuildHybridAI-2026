@@ -5,7 +5,14 @@ export const ALARM_SEEN_ATTR = "data-alarm-seen";
 /** The alarm's time in ms on that button; newest is reached first. */
 export const ALARM_AT_ATTR = "data-alarm-at";
 
-const TYPING = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+/**
+ * Where A is a letter being typed. Only text-like inputs count (P107): a checkbox, radio, switch,
+ * range or button input never takes text, so A still works there. An unknown type stays blocking.
+ */
+const NOT_TEXT = ["checkbox", "radio", "range", "button", "submit", "reset", "color", "file", "image"]
+  .map((t) => `[type='${t}' i]`)
+  .join(", ");
+const TYPING = `input:not(${NOT_TEXT}), textarea, select, [contenteditable]:not([contenteditable='false'])`;
 
 function typingIn(el: Element | null): boolean {
   return !!el && el instanceof Element && el.closest(TYPING) !== null;

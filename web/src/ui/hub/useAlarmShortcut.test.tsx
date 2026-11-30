@@ -7,6 +7,11 @@ function Harness({ alarms = [1000, 2000], disabledAt, modal }: { alarms?: number
   return (
     <div>
       <input aria-label="Ask" />
+      <input type="checkbox" aria-label="Box" />
+      <input type="radio" aria-label="Choice" />
+      <input type="range" aria-label="Level" />
+      <input type="text" aria-label="Name" />
+      <input type="weird" aria-label="Odd" />
       <select aria-label="Pick">
         <option>one</option>
       </select>
@@ -56,6 +61,26 @@ describe("useAlarmShortcut (P100)", () => {
   it("is ignored while typing in an input, a select or a contenteditable", () => {
     const { getByLabelText } = render(<Harness />);
     for (const label of ["Ask", "Pick", "Note"]) {
+      const el = getByLabelText(label);
+      el.focus();
+      expect(pressA(el)).toBe(true);
+      expect(document.activeElement).toBe(el);
+    }
+  });
+
+  it("works from a checkbox, a radio or a range (P107)", () => {
+    const { getByLabelText, getByText } = render(<Harness />);
+    for (const label of ["Box", "Choice", "Level"]) {
+      const el = getByLabelText(label);
+      el.focus();
+      expect(pressA(el)).toBe(false);
+      expect(document.activeElement).toBe(getByText("Seen it 2000"));
+    }
+  });
+
+  it("is still ignored in a text input or an input of unknown type (P107)", () => {
+    const { getByLabelText } = render(<Harness />);
+    for (const label of ["Name", "Odd"]) {
       const el = getByLabelText(label);
       el.focus();
       expect(pressA(el)).toBe(true);
