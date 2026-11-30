@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { demoClips } from "./demoClips";
+import { statSync } from "node:fs";
+import { resolve } from "node:path";
+import { demoClips, parseRange } from "./demoClips";
 import { DEMO_CLIPS } from "../src/demo/catalog";
 
 type Emitted = { type: string; fileName: string; source: Uint8Array };
@@ -44,6 +46,69 @@ describe("demoClips plugin", () => {
     let passed = false;
     mw!({ url: "/demo/../package.json", headers: {} }, new FakeRes(), () => (passed = true));
     expect(passed).toBe(true);
+  });
+});
+
+describe("parseRange (P82)", () => {
+  it.each([
+    [undefined, null],
+    ["bytes=0-9", { start: 0, end: 9 }],
+    ["bytes=90-", { start: 90, end: 99 }],
+    ["bytes=-10", { start: 90, end: 99 }],
+    ["bytes=50-500", { start: 50, end: 99 }],
+    ["bytes=100-", "unsatisfiable"],
+    ["bytes=5-2", "unsatisfiable"],
+    ["bytes=-0", "unsatisfiable"],
+    ["items=0-1", null],
+    ["bytes=0-1,5-6", null],
+    ["bytes=abc", null],
+  ] as const)("%s of 100 bytes -> %j", (header, want) => {
+    expect(parseRange(header, 100)).toEqual(want);
+  });
+});
+
+describe("dev clip server Range requests (P82, Safari)", () => {
+  const size = statSync(resolve(__dirname, "../../assets/demo/fall-hold.mp4")).size;
+  function serve(range?: string): Promise<FakeRes> {
+    const plugin = demoClips();
+    let mw: ((req: { url?: string; headers: Record<string, string> }, res: FakeRes, next: () => void) => void) | undefined;
+    const configure = plugin.configureServer as unknown as (s: { middlewares: { use(f: typeof mw): void } }) => void;
+    configure({ middlewares: { use: (f) => (mw = f) } });
+    const res = new FakeRes();
+    return new Promise((done) => {
+      res.onEnd = () => done(res);
+      mw!({ url: "/demo/fall-hold.mp4", headers: range ? { range } : {} }, res, () => done(res));
+    });
+  }
+
+  it("answers a byte range with 206 and that slice", async () => {
+    const res = await serve("bytes=0-99");
+    expect(res.statusCode).toBe(206);
+    expect(res.headers["Content-Range"]).toBe(`bytes 0-99/${size}`);
+    expect(res.headers["Content-Length"]).toBe(100);
+    expect(res.headers["Accept-Ranges"]).toBe("bytes");
+    expect(res.body).toBe(100);
+  });
+
+  it("clamps a range past the end to the last byte", async () => {
+    const res = await serve(`bytes=${size - 10}-${size + 1000}`);
+    expect(res.statusCode).toBe(206);
+    expect(res.headers["Content-Range"]).toBe(`bytes ${size - 10}-${size - 1}/${size}`);
+    expect(res.body).toBe(10);
+  });
+
+  it("says it accepts ranges on a whole-file answer", async () => {
+    const res = await serve();
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["Accept-Ranges"]).toBe("bytes");
+    expect(res.body).toBe(size);
+  });
+
+  it("answers an unsatisfiable range with 416 and the size", async () => {
+    const res = await serve("bytes=999999999-");
+    expect(res.statusCode).toBe(416);
+    expect(res.headers["Content-Range"]).toBe(`bytes */${size}`);
+    expect(res.body).toBe(0);
   });
 });
 

@@ -16,6 +16,27 @@ function fileOf(name: string, dir: string, p53Dir: string): string {
   return name.startsWith("p53/") ? resolve(p53Dir, name.slice(4)) : resolve(dir, name);
 }
 
+/**
+ * P82: one `bytes=` range of a `size`-byte file (Safari asks for ranges before it plays a video).
+ * null: no header, or one we answer with the whole file (another unit, several ranges, garbage).
+ */
+export function parseRange(header: string | undefined, size: number): { start: number; end: number } | "unsatisfiable" | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? "");
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  let start: number;
+  let end: number;
+  if (m[1] === "") {
+    const n = Number(m[2]); // the last n bytes
+    if (n === 0) return "unsatisfiable";
+    start = Math.max(0, size - n);
+    end = size - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  }
+  return start >= size || start > end ? "unsatisfiable" : { start, end };
+}
+
 export function demoClips(dir = resolve(here, "../../assets/demo"), p53Dir = resolve(here, "../../assets/generated/P53")): Plugin {
   return {
     name: "hearthguard-demo-clips",
@@ -25,8 +46,19 @@ export function demoClips(dir = resolve(here, "../../assets/demo"), p53Dir = res
         const name = path.startsWith("/demo/") ? decodeURIComponent(path.slice("/demo/".length)) : "";
         if (!DEMO_CLIPS.includes(name)) return next();
         const body = readFileSync(fileOf(name, dir, p53Dir));
-        res.writeHead(200, { "Content-Type": typeOf(name), "Content-Length": body.byteLength, "Cache-Control": "no-cache" });
-        res.end(body);
+        const common = { "Content-Type": typeOf(name), "Accept-Ranges": "bytes", "Cache-Control": "no-cache" };
+        const range = parseRange(req.headers.range, body.byteLength);
+        if (range === "unsatisfiable") {
+          res.writeHead(416, { ...common, "Content-Range": `bytes */${body.byteLength}` });
+          return res.end();
+        }
+        const part = range ? body.subarray(range.start, range.end + 1) : body;
+        res.writeHead(range ? 206 : 200, {
+          ...common,
+          "Content-Length": part.byteLength,
+          ...(range && { "Content-Range": `bytes ${range.start}-${range.end}/${body.byteLength}` }),
+        });
+        res.end(part);
       });
     },
     generateBundle() {
