@@ -4,7 +4,7 @@ import type { CloudStop } from "../../inference/router/cap";
 import { ruleLabel, type EventDoc, type Rule, type Severity, type Source } from "../../rules/model";
 import type { HubDecision } from "./routerPort";
 import type { HubSourceView } from "./useHubSources";
-import { isOpenAlert, verdictDecision } from "./verdict";
+import { coolingEvent, isOpenAlert, verdictDecision } from "./verdict";
 
 export type OffReason = "Offline" | "Connecting" | "Checks stopped" | "Checks paused" | "Cloud paused" | "Cloud limit" | "No rules";
 export type BadgeState = { kind: "ready" } | { kind: "checking" } | { kind: "alert"; severity: Severity; label: string } | { kind: "off"; reason: OffReason };
@@ -70,13 +70,9 @@ export function cardBadges({ view, rules, decisions, events, hub, now }: Input):
     const rule = byId.get(open.ruleId);
     return alert([open.ruleId], open.severity, rule ? ruleLabel(rule) : open.ruleName);
   }
-  // While a rule cools down the router does not ask about it, so a later "nothing" says nothing
-  // about it: its match stands until the cooldown ends (seen live: the cat, an info rule, went Ready).
-  const cooling = mine.find((e) => {
-    const rule = byId.get(e.ruleId);
-    const at = e.createdAt?.toMillis();
-    return e.status !== "dismissed" && e.ack === null && rule !== undefined && at !== undefined && now < at + rule.cooldownSec * 1000;
-  });
+  // A match stands until its rule's cooldown ends, even past a later "no" (seen live: the cat, an
+  // info rule, went Ready on a Nano miss). Shared with the verdict line (P99).
+  const cooling = coolingEvent(source.id, events, byId, now);
   if (cooling) return alert([cooling.ruleId], cooling.severity, ruleLabel(byId.get(cooling.ruleId)!));
 
   if (view.status === "ended" || view.status === "error" || view.status === "needs-input") return off("Offline");
