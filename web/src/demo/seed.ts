@@ -34,20 +34,43 @@ const STALE_DETECT: Record<string, string> = {
 };
 const isStale = (id: string, detect: unknown) => Object.hasOwn(STALE_DETECT, id) && detect === STALE_DETECT[id];
 
-const inFlight = new Map<string, Promise<void>>();
+/** Per household: the running apply, its ids, and at most one queued follow-up (P93). */
+type Flight = { running: Promise<void>; key: string; next?: { ids: readonly string[]; promise: Promise<void> } };
+const inFlight = new Map<string, Flight>();
+const keyOf = (ids: readonly string[]) => [...new Set(ids)].sort().join(",");
 const exists = async (db: Firestore, path: string) => (await getDoc(doc(db, path))).exists();
 
 /**
  * Makes the household's demo cameras exactly `ids` (catalog ids; others ignored): adds the missing ones and
  * their rules, removes the unpicked ones and their rules, and shares one rule across a contrast pair. Cameras
- * the guest added themselves are never touched. A second call while one runs for the household joins it.
+ * the guest added themselves are never touched. A second call with the same pick while one runs joins it; a
+ * different pick runs once the current one ends, and only the latest such pick runs (P93).
  */
 export function applyDemoSelection(db: Firestore, hid: string, ids: readonly string[]): Promise<void> {
-  const running = inFlight.get(hid);
-  if (running) return running;
-  const p = run(db, hid, new Set(ids)).finally(() => inFlight.delete(hid));
-  inFlight.set(hid, p);
-  return p;
+  const flight = inFlight.get(hid);
+  if (!flight) return start(db, hid, ids);
+  if (!flight.next && flight.key === keyOf(ids)) return flight.running;
+  if (flight.next) {
+    flight.next.ids = ids; // the latest pick wins; callers of a skipped one wait for it
+    return flight.next.promise;
+  }
+  const next: NonNullable<Flight["next"]> = { ids, promise: Promise.resolve() };
+  next.promise = flight.running.then(
+    () => undefined,
+    () => undefined,
+  ).then(() => start(db, hid, next.ids));
+  flight.next = next;
+  return next.promise;
+}
+
+/** Runs one apply as the household's running flight; a queued follow-up takes over when it settles. */
+function start(db: Firestore, hid: string, ids: readonly string[]): Promise<void> {
+  const flight: Flight = { running: Promise.resolve(), key: keyOf(ids) };
+  flight.running = run(db, hid, new Set(ids)).finally(() => {
+    if (inFlight.get(hid) === flight && !flight.next) inFlight.delete(hid);
+  });
+  inFlight.set(hid, flight);
+  return flight.running;
 }
 
 /** The default selection (P14's entry points and the empty hub's recovery). */

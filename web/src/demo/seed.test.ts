@@ -254,6 +254,28 @@ describe("applyDemoSelection (P87)", () => {
     expect(savedIds()).toHaveLength(4);
   });
 
+  it("P93: a second apply with a different pick runs after the first, and its pick wins", async () => {
+    await Promise.all([
+      applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION),
+      applyDemoSelection(db, "g1", ["demo-lab"]),
+      applyDemoSelection(db, "g1", ["demo-hillside"]),
+    ]);
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-hillside"]);
+    expect(updateSettings).toHaveBeenCalledTimes(1);
+    expect(savedIds()).not.toContain("demo-lab");
+  });
+
+  it("P93: a failed run does not stick: the queued pick still runs and later calls start fresh", async () => {
+    vi.mocked(saveSource).mockRejectedValueOnce(new Error("offline"));
+    const first = applyDemoSelection(db, "g1", ["demo-living"]);
+    const second = applyDemoSelection(db, "g1", ["demo-hillside"]);
+    await expect(first).rejects.toThrow("offline");
+    await expect(second).resolves.toBeUndefined();
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-hillside"]);
+    await expect(applyDemoSelection(db, "g1", ["demo-lab"])).resolves.toBeUndefined();
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-lab"]);
+  });
+
   it("seedDemo seeds the default selection", async () => {
     await seedDemo(db, "g1");
     expect(savedIds().sort()).toEqual([...DEFAULT_DEMO_SELECTION].sort());
