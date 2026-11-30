@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickVoice, PHRASES, VOICES, voiceRows } from "./voices";
+import { phrasesPerVoice, pickVoice, PHRASES, VOICES, voiceJobs, voiceRows } from "./voices";
 
 const row = (voice: string, clarity: number, usdPerPhrase = 0.001, seconds = 3) => ({ voice, clarity, usdPerPhrase, seconds });
 
@@ -35,5 +35,13 @@ describe("candidates", () => {
     expect(VOICES.length).toBeLessThanOrEqual(6);
     expect(PHRASES.length).toBeGreaterThanOrEqual(6);
     expect(PHRASES).toContain("Off the counter!");
+  });
+});
+
+describe("phrasesPerVoice (P109)", () => {
+  it("counts the phrases the run actually uses", () => {
+    expect(phrasesPerVoice(voiceJobs(new URLSearchParams("phrases=2")))).toBe(2);
+    expect(phrasesPerVoice(voiceJobs(new URLSearchParams("phrases=99")))).toBe(PHRASES.length);
+    expect(phrasesPerVoice(voiceJobs(new URLSearchParams("")))).toBe(PHRASES.length);
   });
 });

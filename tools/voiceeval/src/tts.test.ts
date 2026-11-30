@@ -7,6 +7,12 @@ import { PRICES, usageCostUsd } from "./pricing";
 import { PHRASES, VOICES, voiceJobs } from "./voices";
 
 describe("ttsParts", () => {
+  it("drops a style's trailing colon, as clipgen does (P109)", () => {
+    expect(ttsParts("Hola", "Say calmly, in Spanish:")[0].speechMetadata.style).toBe("Say calmly, in Spanish");
+    expect(ttsParts("Hi", "Say calmly :  ")[0].speechMetadata.style).toBe("Say calmly");
+    expect(ttsParts("Hi", "clear and firm")[0].speechMetadata.style).toBe("clear and firm");
+  });
+
   it("sends the text verbatim with the style in speechMetadata", () => {
     expect(ttsParts("Fire in the kitchen", "clear and firm")).toEqual([
       { type: "text", text: "Fire in the kitchen", speechMetadata: { style: "clear and firm" } },

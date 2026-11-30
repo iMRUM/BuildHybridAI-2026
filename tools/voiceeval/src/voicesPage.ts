@@ -6,7 +6,7 @@ import { recordingCall, transcriptSchema } from "./cloud";
 import { withRetry } from "./retry";
 import { decodeWav, mixRoom, toWav } from "./mix";
 import { PRICES_CHECKED, usageCostUsd } from "./pricing";
-import { PHRASES, pickVoice, voiceJobs, voiceRows, type PhraseResult } from "./voices";
+import { PHRASES, phrasesPerVoice, pickVoice, voiceJobs, voiceRows, type PhraseResult } from "./voices";
 import { wordAccuracy } from "./wer";
 
 export const JUDGE_MODEL = "gemini-3.8-flash";
@@ -78,7 +78,7 @@ export async function runVoices(d: VoicesDeps): Promise<string> {
   const L = [
     `# Voice eval: TTS voices, ${new Date().toISOString().slice(0, 10)}`,
     "",
-    `Model ${TTS_MODEL}, style "${TTS_STYLE}", ${PHRASES.length} phrases per voice. Judge ${JUDGE_MODEL} transcribes each phrase clean and through a large room with -35 dB pink noise; clarity = word accuracy on the noisy version. Prices checked ${PRICES_CHECKED}.`,
+    `Model ${TTS_MODEL}, style "${TTS_STYLE}", ${phrasesPerVoice(jobs)} phrases per voice. Judge ${JUDGE_MODEL} transcribes each phrase clean and through a large room with -35 dB pink noise; clarity = word accuracy on the noisy version. Prices checked ${PRICES_CHECKED}.`,
     "",
     "| voice | noisy clarity | clean clarity | $/phrase | seconds/phrase |",
     "|---|---|---|---|---|",

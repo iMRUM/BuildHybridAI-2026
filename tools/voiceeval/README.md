@@ -51,3 +51,5 @@ Check-in classifier, 3 repeats per case. Full reports are in `results/`.
 - **Safe misses:** a casual "Yeah, I'm alright. Just dropped something." (c05) and a far "I'm okay!" from another room (h02) can come back escalating.
 
 TTS voices (`results/2026-11-21-voices.md`): six prebuilt voices × 8 alert phrases. Every voice scored 99–100% word accuracy through a large room with −35 dB noise. **Kore stays** at about $0.0018 per phrase (≈3.6 s of audio; cached per phrase, so repeats are free). That run used `gemini-3.1-flash-tts-preview`, shut down on 2026-11-17; it stays as history.
+
+**Generate** makes only missing clips, so a rerun keeps clips made on the retired 3.1 TTS model. Delete `cases/audio/<id>.webm` to remake a clip on 3.8.

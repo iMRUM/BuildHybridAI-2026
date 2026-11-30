@@ -23,6 +23,11 @@ export function voiceJobs(params: URLSearchParams): { voice: string; phrase: str
   return (named?.length ? named : VOICES).flatMap((voice) => phrases.map((phrase) => ({ voice, phrase })));
 }
 
+/** The number of distinct phrases a run says per voice (P109): `phrases=N` can run fewer than PHRASES. */
+export function phrasesPerVoice(jobs: { voice: string; phrase: string }[]): number {
+  return new Set(jobs.map((j) => j.phrase)).size;
+}
+
 export type PhraseResult = { voice: string; phrase: string; clean: number; noisy: number; usd: number; seconds: number };
 export type VoiceRow = { voice: string; clarity: number; clean: number; usdPerPhrase: number; seconds: number };
 
