@@ -60,7 +60,7 @@ describe("CustomEditor", () => {
     fireEvent.change(sentence(), { target: { value: "a cat" } });
     fireEvent.click(customRadio());
     fireEvent.change(customAmount(), { target: { value: "-1" } });
-    expect(screen.getByText(/whole number of seconds/)).toBeInTheDocument();
+    expect(screen.getByText("Enter a number of minutes, 0 or more.")).toBeInTheDocument();
     expect(customAmount()).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("button", { name: "Save rule" })).toBeDisabled();
   });
@@ -71,7 +71,7 @@ describe("CustomEditor", () => {
     it("a new rule starts on the Info default, in words, and saves 30 minutes", async () => {
       const { r } = setup(null);
       expect(screen.getByRole("radio", { name: "Default for Info: 30 minutes" })).toBeChecked();
-      expect(customAmount()).toBeDisabled();
+      expect(customRadio()).not.toBeChecked();
       fireEvent.change(sentence(), { target: { value: "a cat" } });
       fireEvent.click(screen.getByRole("button", { name: "Add sound" }));
       save();
@@ -126,6 +126,34 @@ describe("CustomEditor", () => {
       expect(customRadio()).toBeChecked();
       expect(customAmount()).toHaveValue("2");
       expect(customUnit()).toHaveValue("hours");
+    });
+
+    it("focusing the amount box chooses Custom (critique: the greyed box was dead)", () => {
+      setup(null);
+      fireEvent.focus(customAmount());
+      expect(customRadio()).toBeChecked();
+      expect(customAmount()).toHaveValue("30");
+    });
+
+    it("Default and back to Custom keeps the duration typed (critique P1)", () => {
+      setup(null);
+      fireEvent.click(customRadio());
+      fireEvent.change(customUnit(), { target: { value: "hours" } });
+      fireEvent.change(customAmount(), { target: { value: "10" } });
+      fireEvent.click(screen.getByRole("radio", { name: "Default for Info: 30 minutes" }));
+      fireEvent.click(customRadio());
+      expect(customAmount()).toHaveValue("10");
+      expect(customUnit()).toHaveValue("hours");
+    });
+
+    it("the unit reads singular for 1, and a fraction of a second asks for whole seconds", () => {
+      setup(null);
+      fireEvent.click(customRadio());
+      fireEvent.change(customAmount(), { target: { value: "1" } });
+      expect(screen.getByRole("option", { name: "minute" })).toBeInTheDocument();
+      fireEvent.change(customUnit(), { target: { value: "seconds" } });
+      fireEvent.change(customAmount(), { target: { value: "0.5" } });
+      expect(screen.getByText("Use whole seconds.")).toBeInTheDocument();
     });
 
     it("a rule with no cooldown opens as Custom 0 seconds", () => {

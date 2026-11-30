@@ -1,13 +1,15 @@
+import { useRef } from "react";
 import { DEFAULT_COOLDOWN_SEC, MAX_COOLDOWN_SEC, type Severity } from "../../../rules/model";
 import { durationWords, splitDuration, toSeconds, type DurationUnit } from "../../../rules/duration";
 import { SEVERITY_LABEL } from "./severity";
 
 /** P105: a custom rule's cooldown, as the user chose it. Stored rules keep only seconds. */
 export type CooldownChoice = { mode: "default" } | { mode: "custom"; amount: string; unit: DurationUnit };
+type Custom = Extract<CooldownChoice, { mode: "custom" }>;
 
 const UNITS: DurationUnit[] = ["seconds", "minutes", "hours"];
 
-const custom = (sec: number): CooldownChoice => {
+const custom = (sec: number): Custom => {
   const { amount, unit } = splitDuration(sec);
   return { mode: "custom", amount: String(amount), unit };
 };
@@ -22,12 +24,23 @@ export function choiceSeconds(c: CooldownChoice, severity: Severity): number | n
   return c.mode === "default" ? DEFAULT_COOLDOWN_SEC[severity] : toSeconds(c.amount, c.unit);
 }
 
+/** Names the unit the user is typing in (critique: "seconds" read wrong under minutes). */
 export function choiceError(c: CooldownChoice, severity: Severity): string | null {
   const sec = choiceSeconds(c, severity);
-  if (sec === null) return "Enter a whole number of seconds, 0 or more.";
+  if (sec === null) {
+    if (c.mode === "custom") {
+      const n = Number(c.amount);
+      if (c.amount.trim() !== "" && Number.isFinite(n) && n >= 0) return "Use whole seconds.";
+      return `Enter a number of ${c.unit}, 0 or more.`;
+    }
+    return null;
+  }
   if (sec > MAX_COOLDOWN_SEC) return "Choose up to 24 hours.";
   return null;
 }
+
+/** "minute" for 1, "minutes" otherwise; the stored unit value stays plural. */
+const unitText = (u: DurationUnit, amount: string) => (Number(amount) === 1 ? u.slice(0, -1) : u);
 
 export function CooldownChooser({
   severity,
@@ -40,9 +53,15 @@ export function CooldownChooser({
   onChange: (c: CooldownChoice) => void;
   error: string | null;
 }) {
+  // The last custom duration survives a trip through Default (critique P1).
+  const lastCustom = useRef<Custom | null>(value.mode === "custom" ? value : null);
+  if (value.mode === "custom") lastCustom.current = value;
   const isCustom = value.mode === "custom";
-  const amount = isCustom ? value.amount : String(splitDuration(DEFAULT_COOLDOWN_SEC[severity]).amount);
-  const unit = isCustom ? value.unit : splitDuration(DEFAULT_COOLDOWN_SEC[severity]).unit;
+  const shown: Custom = isCustom ? value : (lastCustom.current ?? custom(DEFAULT_COOLDOWN_SEC[severity]));
+  const chooseCustom = () => {
+    if (!isCustom) onChange(shown);
+  };
+  const showError = isCustom && error !== null;
   return (
     <fieldset className="field cooldown-chooser">
       <legend>Cooldown</legend>
@@ -57,12 +76,15 @@ export function CooldownChooser({
           aria-describedby="rule-cooldown-hint"
           onChange={() => onChange({ mode: "default" })}
         />
-        Default for {SEVERITY_LABEL[severity]}: {durationWords(DEFAULT_COOLDOWN_SEC[severity])}
+        <span>
+          Default for {SEVERITY_LABEL[severity]}: {durationWords(DEFAULT_COOLDOWN_SEC[severity])}
+        </span>
       </label>
-      <div className="cooldown-option cooldown-custom">
+      {/* Not disabled under Default: muted, and reaching for the amount or unit chooses Custom. */}
+      <div className={`cooldown-option cooldown-custom${isCustom ? "" : " is-idle"}`}>
         <label>
-          <input type="radio" name="cooldownMode" checked={isCustom} onChange={() => onChange(custom(DEFAULT_COOLDOWN_SEC[severity]))} />
-          Custom duration
+          <input type="radio" name="cooldownMode" checked={isCustom} onChange={chooseCustom} />
+          <span>Custom duration</span>
         </label>
         <input
           name="cooldownAmount"
@@ -70,21 +92,28 @@ export function CooldownChooser({
           inputMode="decimal"
           autoComplete="off"
           aria-label="Custom cooldown"
-          disabled={!isCustom}
-          value={amount}
-          aria-invalid={isCustom && error ? true : undefined}
-          aria-describedby={isCustom && error ? "rule-cooldown-error" : undefined}
-          onChange={(e) => onChange({ mode: "custom", amount: e.target.value, unit })}
+          value={shown.amount}
+          aria-invalid={showError ? true : undefined}
+          aria-describedby={showError ? "rule-cooldown-error" : undefined}
+          onFocus={chooseCustom}
+          onChange={(e) => onChange({ ...shown, amount: e.target.value })}
         />
-        <select name="cooldownUnit" autoComplete="off" aria-label="Unit" disabled={!isCustom} value={unit} onChange={(e) => onChange({ mode: "custom", amount, unit: e.target.value as DurationUnit })}>
+        <select
+          name="cooldownUnit"
+          autoComplete="off"
+          aria-label="Unit"
+          value={shown.unit}
+          onFocus={chooseCustom}
+          onChange={(e) => onChange({ ...shown, unit: e.target.value as DurationUnit })}
+        >
           {UNITS.map((u) => (
             <option key={u} value={u}>
-              {u}
+              {unitText(u, shown.amount)}
             </option>
           ))}
         </select>
       </div>
-      {isCustom && error && (
+      {showError && (
         <p id="rule-cooldown-error" className="field-error">
           {error}
         </p>
