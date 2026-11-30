@@ -8,6 +8,9 @@ sys.path.insert(0, str(HERE))
 import p53_prompts as p  # noqa: E402
 
 RULES = {r["id"]: r for r in json.loads((HERE.parent / "harness" / "clips" / "custom-rules.json").read_text())["rules"]}
+# The rules P53 generates prompts for, pinned so the generator cannot drop one quietly.
+P53_RULES = {"turtle-hatched", "dangerous-waves", "wildfire-smoke", "animal-in-field", "flooding", "plants-wilting",
+             "chainsaw-forest", "frogs-calling"}
 BANNED = re.compile(r"\b(logos?|brands?|text|signs?|child|children|kids?)\b", re.I)
 
 
@@ -19,6 +22,11 @@ class P53Prompts(unittest.TestCase):
         names = [x["name"] for x in self.e]
         self.assertEqual(len(names), len(set(names)))
         self.assertTrue(all(n.startswith("p53-") for n in names))
+
+    def test_p53_rules_are_known(self):
+        # P53 keys on its own rules (p.RULES); other items add rules to the shared file (P92: classroom-collapsed).
+        self.assertEqual(set(p.RULES), P53_RULES)
+        self.assertLessEqual(P53_RULES, set(RULES))
 
     def test_one_known_label_each(self):
         for x in self.e:
@@ -32,7 +40,7 @@ class P53Prompts(unittest.TestCase):
             allp[rid].add(x["prompt"])
             if x["batch"].startswith("p53-"):
                 r1[rid][0 if v else 1] += 1
-        for rid in RULES:
+        for rid in p.RULES:
             self.assertGreaterEqual(r1[rid][0], 14, rid)
             self.assertGreaterEqual(r1[rid][1], 20, rid)
             self.assertGreaterEqual(len(allp[rid]), 34, rid)
@@ -51,7 +59,7 @@ class P53Prompts(unittest.TestCase):
         per = defaultdict(lambda: defaultdict(set))
         for x in self.e:
             per[next(iter(x["labels"]))][x["batch"].split("-")[0]].add(x["prompt"])
-        for rid in RULES:
+        for rid in p.RULES:
             self.assertGreaterEqual(len(per[rid]["p53r3"]), 12 * 17, rid)
             self.assertGreater(len(per[rid]["p53r3"]), len(per[rid]["p53"]) + len(per[rid]["p53r2"]), rid)
 

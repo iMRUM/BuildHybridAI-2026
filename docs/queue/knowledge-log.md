@@ -1372,3 +1372,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** add any new "what leads the card" condition to `leadEvent` only, never to `tileVerdict` or `cardBadges` directly.
 - **Next / new work:** the hub band and tile colour (`hubStatus`, `tileAlert`, `alarmFor`) treat a pending critical event as an alarm ("Answer it on the Kitchen tile") while the card says "Checking": same kind of disagreement, outside P103's scope. Deferred minors in P103's Log.
 - **Owner owes:** a product call: an open warning now stays on the card until answered, but the hub has no answer button for warnings and the tile colour drops them after 10 min. OK to deploy hosting from master after the merge.
+
+## 2026-11-30: P108 Fix stale p53 prompt tests (done)
+
+- **What changed:** the P53 prompt tests check the rules P53 generates (pinned in `P53_RULES`), not every rule in the shared `tools/harness/clips/custom-rules.json`. The clipgen suite is green: 98 tests OK.
+- **Blockers:** none. Test-only; no billed calls, no deploy, Pi output unchanged.
+- **Facts to keep true:** `custom-rules.json` is shared: adding a rule there (as P92 did with `classroom-collapsed`) no longer touches P53. Changing P53's rule set means updating `P53_RULES` in `tools/clipgen/test_p53_prompts.py`.
+- **Next / new work:** none.
+- **Owner owes:** nothing.
