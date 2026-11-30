@@ -49,7 +49,7 @@ Hybrid inference is the mechanism, not decoration. Cheap non-AI triggers (frame 
 
 ## Brand Commitments
 
-- Name: Hearthguard. Mark: a hanging lantern with a ring handle and a flame, "a light kept on" (`docs/design/mark.svg`, `mark-mono.svg`).
+- Name: Hearthguard. Mark (P129, owner 2026-11-30): the app icon, a phone camera under two signal arcs, "any phone becomes a camera" (`docs/design/mark.svg`, `mark-mono.svg`; app icons from `assets/generated/P128/appIcon.png`). It replaced the P39 lantern.
 - Personality, set by the owner (P39): homely, the house in the evening with a lamp left on. Calm by default so the one loud thing, an alert, is unmistakable. Never a security console or surveillance look.
 - Voice: write like a person; sentence case, plain verbs, the app's existing words.
 - The owner-approved visual brief lives in `docs/design/brief.md` (with amendments from P43 and P78) and is binding for visual work.

@@ -157,9 +157,10 @@ intended (it is a legibility feature), so keep it.
 
 ## 4. Mark
 
-`docs/design/mark.svg` (two-colour: amber lantern, pale flame; for dark backgrounds) and
+`docs/design/mark.svg` (two-colour: amber phone, pale arcs; for dark backgrounds) and
 `docs/design/mark-mono.svg` (`currentColor`; on light backgrounds use it in `--accent-line`). A
-hanging lantern with a ring handle and a flame inside: "a light kept on". It replaces P15's shield.
+phone camera under two signal arcs, the app icon (P128) drawn as a line mark: "any phone becomes a
+camera". It replaced the P39 lantern on 2026-11-30 (P129, owner), which replaced P15's shield.
 Renders: `mark-sizes.png` (16, 32 and 128 px on dark and light), `mark-512.png`.
 
 - The header shows the mark at 28–40 px beside "Hearthguard" in Literata 600.
