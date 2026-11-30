@@ -1345,3 +1345,14 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** `consentReady` is `snap.connected`, true exactly when `HubRouter.Consent` renders its control. The manifest listeners fire in `finally`, so failures notify too.
 - **Next / new work:** only the deferred minors in P102's Log. The most visible is that row 1 says "Getting ready…" forever in a second tab (locked hub).
 - **Owner owes:** OK to deploy hosting from master after the merge.
+
+## 2026-11-30: P104 P82 review minors (done)
+
+- **What changed:**
+  - `expireDemo(sweptUid)` acts only for the swept guest: it never signs out or shows the notice to someone else (e.g. the new guest of "Restart the demo").
+  - The P82 SignIn tests reset the demo store in `afterEach`.
+  - The dev clip server streams only the requested range, answers HEAD, honours `If-Range` (weak `ETag` + `Last-Modified`), and closes the file when the browser drops a request.
+- **Blockers:** none. Points 1 and 2 are client code and tests; point 3 is dev-only. The hosted app picks up point 1 with the next hosting deploy from master.
+- **Facts to keep true:** `expireDemo`'s caller must pass the uid of the user whose household vanished. The dev clip middleware must use `stream.pipeline`, not `.pipe`, so aborted video requests don't leak file handles.
+- **Next / new work:** only the deferred minors in P104's Log (all dev-only or cosmetic).
+- **Owner owes:** OK to deploy hosting from master after the merge.
