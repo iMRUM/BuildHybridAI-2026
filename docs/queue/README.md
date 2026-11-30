@@ -159,7 +159,7 @@ short label for grouping.
 | P90 | [Dark mode and light mode themes, app-wide (Impeccable)](items/P90-dark-mode-and-light-mode-themes-impecca.md) | done |  | web/src/styles.css, web/src/ui, web/src/ui/shell | D |
 | P91 | [Camera card: ready badge and rule chips (Impeccable)](items/P91-camera-card-ready-badge-and-rule-chips.md) | done |  | web/src/ui/hub | D |
 | P97 | [Hub header fits a phone (no sideways scroll)](items/P97-hub-header-fits-a-phone-no-sideways-scr.md) | done |  | web/src/ui/hub | D |
-| P99 | [Verdict line keeps a match while its rule cools](items/P99-verdict-line-keeps-a-match-while-its-r.md) | todo |  | web/src/ui/hub, web/src/inference/router | D |
+| P99 | [Verdict line keeps a match while its rule cools](items/P99-verdict-line-keeps-a-match-while-its-r.md) | done |  | web/src/ui/hub, web/src/inference/router | D |
 | P100 | [Keyboard path to answer an alarm](items/P100-keyboard-path-to-answer-an-alarm.md) | todo |  | web/src/ui/hub | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | todo |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
