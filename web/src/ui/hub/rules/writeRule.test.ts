@@ -215,6 +215,20 @@ describe("parseRuleDraft", () => {
     expect(stated("tell me if the dog gets on the sofa", 600)).toBe(true);
     // A value the model chose itself is kept.
     expect(cool("tell me if the cat is on the counter, at most once an hour", 1800)).toBe(1800);
+    // P112: "every hour" (no count) and "every half hour".
+    expect(cool("tell me if the cat is on the counter, every hour")).toBe(3600);
+    expect(cool("tell me if the dog barks, at most every half hour")).toBe(1800);
+    expect(cool("tell me if the dog barks, every half an hour")).toBe(1800);
+    // P112 review: a "once …" cooldown wins over an earlier bare "every day"; a bare "every second",
+    // "every minute" or "every day" says how often the event happens, not a cooldown.
+    expect(cool("every day, tell me if the dog is on the sofa, at most once an hour")).toBe(3600);
+    expect(cool("tell me if the door opens every day at most once every 2 hours")).toBe(7200);
+    expect(stated("tell me if the dog barks every second")).toBe(false);
+    expect(stated("tell me if the dog barks every minute or so")).toBe(false);
+    expect(stated("tell me if the cat eats, every day at 5pm")).toBe(false);
+    expect(stated("tell me if the cat is on the counter, every hour")).toBe(true);
+    expect(stated("tell me if the dog barks, every half an hour")).toBe(true);
+    expect(stated("tell me if the dog gets on the sofa every other day")).toBe(false);
   });
 
   it('"call my backup contacts" adds escalate (with its push) when the model left it out', () => {

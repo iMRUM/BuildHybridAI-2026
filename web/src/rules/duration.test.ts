@@ -36,12 +36,20 @@ describe("toSeconds", () => {
     expect(toSeconds("10", "minutes")).toBe(600);
     expect(toSeconds("1.5", "minutes")).toBe(90);
     expect(toSeconds(" 2 ", "hours")).toBe(7200);
+    expect(toSeconds("5.", "minutes")).toBe(300);
+    expect(toSeconds(".5", "minutes")).toBe(30);
   });
   it("rejects blank, negative, non-numbers and fractions of a second", () => {
     expect(toSeconds("0.5", "seconds")).toBeNull();
     expect(toSeconds("", "minutes")).toBeNull();
     expect(toSeconds("-1", "seconds")).toBeNull();
     expect(toSeconds("abc", "hours")).toBeNull();
+  });
+  it("accepts plain decimals only (P112)", () => {
+    expect(toSeconds("1e3", "seconds")).toBeNull();
+    expect(toSeconds("0x10", "seconds")).toBeNull();
+    expect(toSeconds("Infinity", "hours")).toBeNull();
+    expect(toSeconds("+5", "minutes")).toBeNull();
   });
 });
 

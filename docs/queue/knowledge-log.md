@@ -1510,3 +1510,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** six deferred minors in P125's Log (no-device-id seed, picker limits from Remote Config, first-render guest flag, own camera kept on edited demo rules, cancel preview on Start, consent wording). The waves clip's burned-in "CAM 01 · SHORELINE" text now sits in the first row. The P87 "Clips still generating" text is 2.4:1 on its poster.
 - **Owner owes:** a quick real-camera run on the hosted app (laptop with Nano, and the Pixel); optionally set the two guest limits in the Remote Config console; decide whether the own camera should stay on demo rules a guest adds it to.
+
+## 2026-11-30 — P112 P105 review minors (done)
+
+- **Changed:** cooldown error is a polite live region; cooldown amounts accept plain decimals only (`PLAIN_DECIMAL`); the rule writer reads "every hour" / "every half hour", and a "once …" cooldown wins over an earlier bare "every day"; the chooser remembers the last custom in the Default handler, not during render. Item 5 kept (owner).
+- **Learned:** `String.match` takes the leftmost match across alternatives, so a broad alternative can steal from a precise one later in the sentence; try precise patterns first.
+- **Blockers:** none.
+- **Next / new work:** deferred minors in P112's Log (hyphenated "half-hour", global `.field-error:empty`, hint link on the amount box, comma decimals).
+- **Owner owes:** nothing.

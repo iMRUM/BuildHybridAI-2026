@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { DEFAULT_COOLDOWN_SEC, MAX_COOLDOWN_SEC, type Severity } from "../../../rules/model";
-import { durationWords, splitDuration, toSeconds, type DurationUnit } from "../../../rules/duration";
+import { durationWords, PLAIN_DECIMAL, splitDuration, toSeconds, type DurationUnit } from "../../../rules/duration";
 import { SEVERITY_LABEL } from "./severity";
 
 /** P105: a custom rule's cooldown, as the user chose it. Stored rules keep only seconds. */
@@ -30,8 +30,7 @@ export function choiceError(c: CooldownChoice, severity: Severity): string | nul
   const sec = choiceSeconds(c, severity);
   if (sec === null) {
     if (c.mode === "custom") {
-      const n = Number(c.amount);
-      if (c.amount.trim() !== "" && Number.isFinite(n) && n >= 0) return "Use whole seconds.";
+      if (PLAIN_DECIMAL.test(c.amount.trim())) return "Use whole seconds.";
       return `Enter a number of ${c.unit}, 0 or more.`;
     }
     return null;
@@ -54,9 +53,9 @@ export function CooldownChooser({
   onChange: (c: CooldownChoice) => void;
   error: string | null;
 }) {
-  // The last custom duration survives a trip through Default (critique P1).
+  // The last custom duration survives a trip through Default (critique P1). P112: remembered when
+  // the user leaves Custom, never during render; typed or drafted by the writer alike.
   const lastCustom = useRef<Custom | null>(value.mode === "custom" ? value : null);
-  if (value.mode === "custom") lastCustom.current = value;
   const isCustom = value.mode === "custom";
   const shown: Custom = isCustom ? value : (lastCustom.current ?? customChoice(DEFAULT_COOLDOWN_SEC[severity]));
   const chooseCustom = () => {
@@ -75,7 +74,10 @@ export function CooldownChooser({
           name="cooldownMode"
           checked={!isCustom}
           aria-describedby="rule-cooldown-hint"
-          onChange={() => onChange({ mode: "default" })}
+          onChange={() => {
+            if (value.mode === "custom") lastCustom.current = value;
+            onChange({ mode: "default" });
+          }}
         />
         <span>
           Default for {SEVERITY_LABEL[severity]}: {durationWords(DEFAULT_COOLDOWN_SEC[severity])}
@@ -114,11 +116,10 @@ export function CooldownChooser({
           ))}
         </select>
       </div>
-      {showError && (
-        <p id="rule-cooldown-error" className="field-error">
-          {error}
-        </p>
-      )}
+      {/* P112: always mounted, so a screen reader hears the error as it appears while typing. */}
+      <p id="rule-cooldown-error" className="field-error" aria-live="polite">
+        {showError ? error : null}
+      </p>
     </fieldset>
   );
 }

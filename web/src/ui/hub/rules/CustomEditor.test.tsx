@@ -158,6 +158,29 @@ describe("CustomEditor", () => {
       expect(customUnit()).toHaveValue("hours");
     });
 
+    it("the cooldown error is in a live region before it appears (P112)", () => {
+      setup(null);
+      const live = document.getElementById("rule-cooldown-error");
+      expect(live).not.toBeNull();
+      expect(live).toHaveAttribute("aria-live", "polite");
+      expect(live).toHaveTextContent("");
+      fireEvent.click(customRadio());
+      fireEvent.change(customAmount(), { target: { value: "-1" } });
+      expect(document.getElementById("rule-cooldown-error")).toBe(live);
+      expect(live).toHaveTextContent("Enter a number of minutes, 0 or more.");
+      fireEvent.click(screen.getByRole("radio", { name: "Default for Info: 30 minutes" }));
+      expect(live).toHaveTextContent("");
+    });
+
+    it("scientific or hex amounts ask for a number, not whole seconds (P112)", () => {
+      setup(null);
+      fireEvent.click(customRadio());
+      fireEvent.change(customUnit(), { target: { value: "seconds" } });
+      fireEvent.change(customAmount(), { target: { value: "1e3" } });
+      expect(screen.getByText("Enter a number of seconds, 0 or more.")).toBeInTheDocument();
+      expect(screen.queryByText("Use whole seconds.")).not.toBeInTheDocument();
+    });
+
     it("the unit reads singular for 1, and a fraction of a second asks for whole seconds", () => {
       setup(null);
       fireEvent.click(customRadio());
@@ -487,6 +510,21 @@ describe("CustomEditor: Describe it", () => {
     await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the rug"));
     expect(customAmount()).toHaveValue("5");
     expect(customUnit()).toHaveValue("minutes");
+  });
+
+  it("a drafted Custom cooldown survives Default and back (P112)", async () => {
+    const writer = vi.fn(async () => ok({ cooldownSec: 3600 }, true));
+    setupW(writer);
+    fireEvent.click(screen.getByText("Advanced"));
+    type("dog on the sofa, once an hour");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the sofa"));
+    expect(customAmount()).toHaveValue("1");
+    expect(customUnit()).toHaveValue("hours");
+    fireEvent.click(screen.getByRole("radio", { name: "Default for Info: 30 minutes" }));
+    fireEvent.click(customRadio());
+    expect(customAmount()).toHaveValue("1");
+    expect(customUnit()).toHaveValue("hours");
   });
 
   it("a stated cooldown lands as Custom even when it equals the draft's default (review I1)", async () => {
