@@ -116,6 +116,18 @@ describe("handleEventWritten with email", () => {
     expect(await claim("e1")).toBe("sent");
   });
 
+  it("keeps the trigger retrying while another invocation holds a live email lease", async () => {
+    await h().collection("pushClaims").doc("e1__email").set({
+      state: "sending",
+      leaseUntil: Timestamp.fromMillis(Date.now() + 60_000),
+    });
+    const { send } = fakeSend();
+    const { mail, sent } = fakeMail();
+    await expect(handleEventWritten(db, send, "h1", "e1", await after(), { mail, getUser })).rejects.toThrow(/retrying/);
+    expect(sent).toHaveLength(0);
+    expect(await claim("e1")).toBe("sent");
+  });
+
   it("a failed push does not stop the email", async () => {
     const { send } = fakeSend(true);
     const { mail, sent } = fakeMail();
@@ -137,6 +149,35 @@ describe("runSweep with email", () => {
     expect(r).toMatchObject({ sent: 1, emailFailed: 0 });
     expect(sent.map((m) => m.to)).toEqual(["s1@example.com"]);
     expect(sent[0].subject).toBe("Backup alert: Unattended fire — Kitchen");
+  });
+
+  it("a slow email never delays the next event's escalation push", async () => {
+    // Both events are due inside this sweep's lookahead, so they go through the wait loop in order.
+    await ev().delete();
+    const later = async (id: string, ageMs: number) =>
+      h().collection("events").doc(id).set({
+        ruleName: "Unattended fire", room: "Kitchen", alertText: "Smoke", status: "confirmed",
+        actions: [{ type: "push" }, { type: "escalate" }], notifiedAt: null, escalatedAt: null, ack: null,
+        createdAt: Timestamp.fromMillis(T0 - ageMs),
+      });
+    await later("a", 55_000);
+    await later("b", 40_000);
+    let release!: () => void;
+    const stalled = new Promise<void>((r) => (release = r));
+    let first = true;
+    const mail = async () => {
+      if (first) {
+        first = false;
+        await stalled;
+      }
+    };
+    const { send, calls } = fakeSend();
+    let t = T0;
+    const run = runSweep(db, send, { now: () => t, sleep: async (ms) => void (t += ms), email: { mail, getUser } });
+    for (let i = 0; i < 200 && calls.length < 2; i++) await new Promise((r) => setTimeout(r, 10));
+    expect(calls).toHaveLength(2);
+    release();
+    expect(await run).toMatchObject({ sent: 2, emailFailed: 0 });
   });
 
   it("counts a failed email without turning the push into a failure", async () => {

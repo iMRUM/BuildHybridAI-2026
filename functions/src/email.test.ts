@@ -29,6 +29,9 @@ describe("emailEligible primary", () => {
   it("is false for undefined", () => {
     expect(emailEligible("primary", undefined)).toBe(false);
   });
+  it("is false once someone acknowledged it (a late retry must not email a handled alert)", () => {
+    expect(emailEligible("primary", { ...base, ack: { by: "u1" } })).toBe(false);
+  });
 });
 
 describe("emailEligible escalation", () => {

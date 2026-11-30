@@ -123,8 +123,12 @@ export async function runSweep(
     }
   };
 
+  // Emails are started beside each push but awaited only at the end of the run, so a slow
+  // SMTP send never delays the next waiting event's push (final review I1).
+  const emails: Promise<void>[] = [];
   const attempt = async (c: Due) => {
-    await Promise.all([push(c), email(c)]);
+    emails.push(email(c));
+    await push(c);
   };
 
   // Runs alongside the sends so stale events never delay fresh escalations. Only a real
@@ -152,5 +156,6 @@ export async function runSweep(
   })();
 
   await Promise.all([...plan.now.map(attempt), ...plan.abandon.map(abandon), waitLoop]);
+  await Promise.all(emails); // each email catches its own failure
   return counts;
 }

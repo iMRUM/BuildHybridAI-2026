@@ -31,9 +31,11 @@ export async function handleEventWritten(
     escalateNow(after)
       ? notifyEvent(db, send, hid, eventId, Date.now(), { kind: "escalation", afterSec: 0 }).then(throwIfUnsettled)
       : null,
-    email && shouldNotify(after) ? emailEvent(db, email.mail, email.getUser, hid, eventId) : null,
+    email && shouldNotify(after) ? emailEvent(db, email.mail, email.getUser, hid, eventId).then(throwIfUnsettled) : null,
     email && escalateNow(after)
-      ? emailEvent(db, email.mail, email.getUser, hid, eventId, Date.now(), { kind: "escalation", afterSec: 0 })
+      ? emailEvent(db, email.mail, email.getUser, hid, eventId, Date.now(), { kind: "escalation", afterSec: 0 }).then(
+          throwIfUnsettled,
+        )
       : null,
   ]);
   const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");

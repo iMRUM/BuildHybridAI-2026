@@ -1,4 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { logger } from "firebase-functions";
 import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import { emailEvent, emailRecipients, type GetUserFn, type MailMessage } from "../src/email.js";
@@ -129,6 +130,24 @@ describe("emailEvent", () => {
     const { mail } = fakeMail((to) => to.startsWith("p2"));
     expect(await emailEvent(db, mail, getUser, "h1", "e1")).toBe("sent");
     expect((await h().collection("pushClaims").doc("e1__email").get()).get("results")).toEqual({ p1: "sent", p2: "failed" });
+  });
+
+  it("skips an event older than an hour, so a fixed mail setup never sends stale alerts", async () => {
+    await h().collection("events").doc("e1").update({ createdAt: Timestamp.fromMillis(Date.now() - 2 * 3_600_000) });
+    const { mail, sent } = fakeMail();
+    expect(await emailEvent(db, mail, getUser, "h1", "e1")).toBe("skipped");
+    expect(sent).toHaveLength(0);
+  });
+
+  it("logs each failed send with its code and never the address", async () => {
+    const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+    const mail = async () => {
+      throw Object.assign(new Error("Invalid login for p1@example.com"), { code: "EAUTH", responseCode: 535 });
+    };
+    await expect(emailEvent(db, mail, getUser, "h1", "e1")).rejects.toThrow();
+    expect(warn).toHaveBeenCalledWith("email-failed", expect.objectContaining({ uid: "p1", code: "EAUTH", responseCode: 535 }));
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("@");
+    warn.mockRestore();
   });
 
   it("uses its own claim for an escalation and the backup wording", async () => {

@@ -33,7 +33,18 @@ function mailer(): MailFn | null {
   const pass = smtpPass.value().replace(/\s+/g, "");
   if (!user || !pass) return null;
   if (transport?.user !== user) {
-    transport = { user, mailer: nodemailer.createTransport({ service: "gmail", auth: { user, pass } }) };
+    // Short timeouts, well under the 60 s claim lease, so a stalled SMTP connection fails fast instead
+    // of holding the trigger or the sweep (nodemailer's defaults run to minutes).
+    transport = {
+      user,
+      mailer: nodemailer.createTransport({
+        service: "gmail",
+        auth: { user, pass },
+        connectionTimeout: 15_000,
+        greetingTimeout: 15_000,
+        socketTimeout: 20_000,
+      }),
+    };
   }
   const t = transport.mailer;
   return async (m) => {

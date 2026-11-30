@@ -33,6 +33,8 @@ export type EmailResult =
   | "no-recipients";
 
 const LEASE_MS = 60_000;
+/** Older events never get a first email: trigger retries can run for hours after a mail outage. */
+const MAX_AGE_MS = 3_600_000;
 type Claim = { state?: string; leaseUntil?: Timestamp };
 
 const hasAction = (ev: EventLike, type: string) =>
@@ -45,7 +47,8 @@ const hasAction = (ev: EventLike, type: string) =>
  */
 export function emailEligible(kind: NotifyKind, ev: EscalationLike | undefined): boolean {
   if (!ev || ev.status !== "confirmed") return false;
-  if (kind === "primary") return hasAction(ev, "push");
+  // An acknowledged alert is handled: a trigger retry that lands later must not email it.
+  if (kind === "primary") return hasAction(ev, "push") && ev.ack == null;
   if (!hasAction(ev, "escalate")) return false;
   if (ev.checkin?.outcome === "ok") return false;
   return ev.ack == null;
@@ -139,6 +142,10 @@ export async function emailEvent(
     }
     const ev = evSnap.data() as EscalationLike | undefined;
     if (!emailEligible(kind, ev)) return { outcome: "skipped" as const };
+    const createdAt = evSnap.get("createdAt");
+    if (createdAt instanceof Timestamp && createdAt.toMillis() < now - MAX_AGE_MS) {
+      return { outcome: "skipped" as const };
+    }
     tx.set(claimRef, { state: "sending", leaseUntil: myLease });
     return { outcome: "claimed" as const, ev: ev! };
   });
@@ -156,7 +163,15 @@ export async function emailEvent(
     recipients.map((r) => mail(buildEmail(kind, claimed.ev, hid, eventId, r.email, opts.afterSec ?? 60))),
   );
   const results: Record<string, "sent" | "failed"> = {};
-  recipients.forEach((r, i) => (results[r.uid] = settled[i].status === "fulfilled" ? "sent" : "failed"));
+  recipients.forEach((r, i) => {
+    const s = settled[i];
+    results[r.uid] = s.status === "fulfilled" ? "sent" : "failed";
+    if (s.status === "rejected") {
+      // The SMTP code is enough to diagnose (EAUTH = bad app password); the message can hold the address.
+      const e = s.reason as { code?: unknown; responseCode?: unknown } | null;
+      logger.warn("email-failed", { hid, eventId, kind, uid: r.uid, code: e?.code ?? null, responseCode: e?.responseCode ?? null });
+    }
+  });
   const sent = Object.values(results).filter((v) => v === "sent").length;
   logger.info("email", { hid, eventId, kind, recipients: recipients.length, sent, failed: recipients.length - sent });
 
