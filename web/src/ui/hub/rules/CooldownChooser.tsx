@@ -9,14 +9,15 @@ type Custom = Extract<CooldownChoice, { mode: "custom" }>;
 
 const UNITS: DurationUnit[] = ["seconds", "minutes", "hours"];
 
-const custom = (sec: number): Custom => {
+/** Custom in the largest whole unit (a cooldown the user stated). */
+export const customChoice = (sec: number): Custom => {
   const { amount, unit } = splitDuration(sec);
   return { mode: "custom", amount: String(amount), unit };
 };
 
 /** Default when the seconds are the alert type's default, else Custom in the largest whole unit. */
 export function choiceFor(sec: number, severity: Severity): CooldownChoice {
-  return sec === DEFAULT_COOLDOWN_SEC[severity] ? { mode: "default" } : custom(sec);
+  return sec === DEFAULT_COOLDOWN_SEC[severity] ? { mode: "default" } : customChoice(sec);
 }
 
 /** The seconds a choice stands for, or null while the custom amount isn't a whole number of seconds. */
@@ -57,7 +58,7 @@ export function CooldownChooser({
   const lastCustom = useRef<Custom | null>(value.mode === "custom" ? value : null);
   if (value.mode === "custom") lastCustom.current = value;
   const isCustom = value.mode === "custom";
-  const shown: Custom = isCustom ? value : (lastCustom.current ?? custom(DEFAULT_COOLDOWN_SEC[severity]));
+  const shown: Custom = isCustom ? value : (lastCustom.current ?? customChoice(DEFAULT_COOLDOWN_SEC[severity]));
   const chooseCustom = () => {
     if (!isCustom) onChange(shown);
   };
@@ -80,7 +81,7 @@ export function CooldownChooser({
           Default for {SEVERITY_LABEL[severity]}: {durationWords(DEFAULT_COOLDOWN_SEC[severity])}
         </span>
       </label>
-      {/* Not disabled under Default: muted, and reaching for the amount or unit chooses Custom. */}
+      {/* Not disabled under Default: muted. Pressing or typing in the amount or unit chooses Custom; tabbing through does not. */}
       <div className={`cooldown-option cooldown-custom${isCustom ? "" : " is-idle"}`}>
         <label>
           <input type="radio" name="cooldownMode" checked={isCustom} onChange={chooseCustom} />
@@ -95,7 +96,7 @@ export function CooldownChooser({
           value={shown.amount}
           aria-invalid={showError ? true : undefined}
           aria-describedby={showError ? "rule-cooldown-error" : undefined}
-          onFocus={chooseCustom}
+          onPointerDown={chooseCustom}
           onChange={(e) => onChange({ ...shown, amount: e.target.value })}
         />
         <select
@@ -103,7 +104,7 @@ export function CooldownChooser({
           autoComplete="off"
           aria-label="Unit"
           value={shown.unit}
-          onFocus={chooseCustom}
+          onPointerDown={chooseCustom}
           onChange={(e) => onChange({ ...shown, unit: e.target.value as DurationUnit })}
         >
           {UNITS.map((u) => (

@@ -18,6 +18,7 @@ describe("parseRuleDraft", () => {
     expect(r).toEqual({
       ok: true,
       notes: [],
+      cooldownStated: false,
       draft: {
         name: "A dog on the sofa",
         label: "A dog on the sofa",
@@ -204,6 +205,14 @@ describe("parseRuleDraft", () => {
     // P105: no stated cooldown takes the alert type's default.
     const crit = parseRuleDraft(j({ ...sofa, severity: "critical", cooldownSec: 30 }), sources, "tell me if the stove smokes");
     expect(crit.ok && crit.draft.cooldownSec).toBe(60);
+    // P105 review I1: whether the cooldown was stated travels with the draft.
+    const stated = (sentence: string, sec = 30) => {
+      const r = parseRuleDraft(j({ ...sofa, cooldownSec: sec }), sources, sentence);
+      return r.ok ? r.cooldownStated : null;
+    };
+    expect(stated("tell me if the dog gets on the sofa, at most once every 30 minutes")).toBe(true);
+    expect(stated("tell me if the dog gets on the sofa")).toBe(false);
+    expect(stated("tell me if the dog gets on the sofa", 600)).toBe(true);
     // A value the model chose itself is kept.
     expect(cool("tell me if the cat is on the counter, at most once an hour", 1800)).toBe(1800);
   });

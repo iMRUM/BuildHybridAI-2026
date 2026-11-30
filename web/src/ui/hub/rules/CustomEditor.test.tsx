@@ -128,11 +128,23 @@ describe("CustomEditor", () => {
       expect(customUnit()).toHaveValue("hours");
     });
 
-    it("focusing the amount box chooses Custom (critique: the greyed box was dead)", () => {
+    it("pressing on the amount box or typing in it chooses Custom (critique: the greyed box was dead)", () => {
       setup(null);
-      fireEvent.focus(customAmount());
+      fireEvent.pointerDown(customAmount());
       expect(customRadio()).toBeChecked();
       expect(customAmount()).toHaveValue("30");
+      fireEvent.click(screen.getByRole("radio", { name: "Default for Info: 30 minutes" }));
+      fireEvent.change(customAmount(), { target: { value: "45" } });
+      expect(customRadio()).toBeChecked();
+    });
+
+    it("tabbing through the amount and unit leaves Default alone (review I2)", () => {
+      const { r } = setup({ ...cat, cooldownSec: 1800 });
+      fireEvent.focus(customAmount());
+      fireEvent.focus(customUnit());
+      expect(screen.getByRole("radio", { name: "Default for Info: 30 minutes" })).toBeChecked();
+      expect(screen.getByRole("button", { name: "Save rule" })).toBeDisabled();
+      expect(r.updateCustomRule).not.toHaveBeenCalled();
     });
 
     it("Default and back to Custom keeps the duration typed (critique P1)", () => {
@@ -253,12 +265,18 @@ describe("CustomEditor: Describe it", () => {
     sources: ["cam1"],
     severity: "info",
     actions: [{ type: "push" }],
-    cooldownSec: 30,
+    cooldownSec: 1800, // P105: the writer's Info default when nothing is stated
     confirmInCloud: false,
     enabled: true,
     ...over,
   });
-  const ok = (over: Partial<CustomRuleInput> = {}) => ({ ok: true as const, draft: draft(over), notes: [], source: "device" as const });
+  const ok = (over: Partial<CustomRuleInput> = {}, cooldownStated = over.cooldownSec !== undefined) => ({
+    ok: true as const,
+    draft: draft(over),
+    notes: [],
+    source: "device" as const,
+    cooldownStated,
+  });
   function setupW(
     writer: (s: string) => Promise<WriteResult>,
     rule: CustomRule | null = null,
@@ -447,7 +465,7 @@ describe("CustomEditor: Describe it", () => {
   });
 
   it("a drafted cooldown lands in the chooser; one chosen by hand survives Generate again (P105)", async () => {
-    const writer = vi.fn<(s: string) => Promise<WriteResult>>(async () => ok({ cooldownSec: 1800 }));
+    const writer = vi.fn<(s: string) => Promise<WriteResult>>(async () => ok({ cooldownSec: 1800 }, false));
     setupW(writer);
     type("dog on sofa");
     fireEvent.click(genBtn());
@@ -469,6 +487,34 @@ describe("CustomEditor: Describe it", () => {
     await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the rug"));
     expect(customAmount()).toHaveValue("5");
     expect(customUnit()).toHaveValue("minutes");
+  });
+
+  it("a stated cooldown lands as Custom even when it equals the draft's default (review I1)", async () => {
+    const writer = vi.fn(async () => ok({ cooldownSec: 1800 }, true));
+    const r = setupW(writer);
+    fireEvent.click(screen.getByText("Advanced"));
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "critical" } });
+    type("dog on the sofa, at most once every 30 minutes");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the sofa"));
+    expect(customRadio()).toBeChecked();
+    expect(customAmount()).toHaveValue("30");
+    expect(customUnit()).toHaveValue("minutes");
+    fireEvent.click(screen.getAllByRole("button", { name: "Save rule" }).at(-1)!);
+    await waitFor(() => expect(r.createCustomRule).toHaveBeenCalledWith(expect.objectContaining({ severity: "critical", cooldownSec: 1800 })));
+  });
+
+  it("an unstated cooldown lands on Default and follows a Severity picked by hand (review I1)", async () => {
+    const writer = vi.fn(async () => ok({ cooldownSec: 1800 }, false));
+    const r = setupW(writer);
+    fireEvent.click(screen.getByText("Advanced"));
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "critical" } });
+    type("dog on the sofa");
+    fireEvent.click(genBtn());
+    await waitFor(() => expect(sentenceW()).toHaveValue("A dog on the sofa"));
+    expect(screen.getByRole("radio", { name: "Default for Critical: 1 minute" })).toBeChecked();
+    fireEvent.click(screen.getAllByRole("button", { name: "Save rule" }).at(-1)!);
+    await waitFor(() => expect(r.createCustomRule).toHaveBeenCalledWith(expect.objectContaining({ severity: "critical", cooldownSec: 60 })));
   });
 
   it("the draft's short label fills Short label and is saved with the rule (P91)", async () => {

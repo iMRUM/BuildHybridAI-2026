@@ -14,7 +14,7 @@ import {
 } from "../../../rules/model";
 import { EyeIcon, MicIcon } from "../../shell/icons";
 import { ActionsPicker } from "./ActionsPicker";
-import { CooldownChooser, choiceError, choiceFor, choiceSeconds, type CooldownChoice } from "./CooldownChooser";
+import { CooldownChooser, choiceError, choiceFor, choiceSeconds, customChoice, type CooldownChoice } from "./CooldownChooser";
 import { fieldErrors, nameFromDetect, newDraft } from "./draft";
 import type { RulesRepo } from "./rulesRepoPort";
 import { SourcesPicker } from "./SourcesPicker";
@@ -162,7 +162,8 @@ export function CustomEditor({
         for (const k of kept) (keep as Record<string, unknown>)[k] = x[k];
         return { ...draftIn, ...keep };
       });
-      if (!kept.has("cooldownSec")) setCooldown(choiceFor(draftIn.cooldownSec, draftIn.severity));
+      // P105 review I1: a stated cooldown is Custom even when it equals a default; an unstated one follows Severity.
+      if (!kept.has("cooldownSec")) setCooldown(r.cooldownStated ? customChoice(draftIn.cooldownSec) : { mode: "default" });
       setNameTouched(kept.has("name"));
       setWritten({ text: `${DRAFTED[r.source]} Check it, then save.`, notes: r.notes, from: sentence });
     } else {
