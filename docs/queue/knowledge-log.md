@@ -1503,3 +1503,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** deferred minors in P118's Log (client timeout under the SMTP timeouts, countdown after a failed send, removed-member message, reason in `details`).
 - **Owner owes:** nothing. Expect up to two bounce notices in the alerts Gmail.
+
+## 2026-11-30 — P112 P105 review minors (done)
+
+- **Changed:** cooldown error is a polite live region; cooldown amounts accept plain decimals only (`PLAIN_DECIMAL`); the rule writer reads "every hour" / "every half hour", and a "once …" cooldown wins over an earlier bare "every day"; the chooser remembers the last custom in the Default handler, not during render. Item 5 kept (owner).
+- **Learned:** `String.match` takes the leftmost match across alternatives, so a broad alternative can steal from a precise one later in the sentence; try precise patterns first.
+- **Blockers:** none.
+- **Next / new work:** deferred minors in P112's Log (hyphenated "half-hour", global `.field-error:empty`, hint link on the amount box, comma decimals).
+- **Owner owes:** nothing.
