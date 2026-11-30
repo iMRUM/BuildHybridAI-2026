@@ -222,6 +222,17 @@ describe("watchHousehold (P43 final review)", () => {
     l.err({ code: "permission-denied" });
     expect(l.onChange).toHaveBeenCalledWith(null);
   });
+  it("P82: a doc the server says is gone is reported as gone", () => {
+    const l = listen();
+    l.next({ exists: () => false, metadata: { fromCache: false } });
+    expect(l.onChange).toHaveBeenCalledWith(null, true);
+  });
+  it("P82: a missing doc from the cache only, or permission-denied, is not reported as gone", () => {
+    const l = listen();
+    l.next({ exists: () => false, metadata: { fromCache: true } });
+    l.err({ code: "permission-denied" });
+    expect(l.onChange.mock.calls).toEqual([[null], [null]]);
+  });
   it("other listener errors (offline) keep the household on screen", () => {
     const l = listen();
     l.err({ code: "unavailable" });

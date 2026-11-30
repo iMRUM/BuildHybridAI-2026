@@ -56,6 +56,12 @@ export function demoExpired(): boolean {
 export function useDemoExpired(): boolean {
   return useSyncExternalStore(subscribe, demoExpired);
 }
+/** Anyone signed in again: the notice belonged to the guest that was swept. */
+export function clearDemoExpired(): void {
+  if (!expired) return;
+  expired = false;
+  notify();
+}
 
 /**
  * P82: the guest's household was swept (guest households last 24 h). Remember why, then sign the

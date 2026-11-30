@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "./AuthProvider";
 import { SignIn } from "./SignIn";
-import { clearDemoError, expireDemo, startDemo } from "../demo/useDemo";
+import { clearDemoError, demoExpired, expireDemo, startDemo } from "../demo/useDemo";
 
 function renderSignIn(codeError: string | null) {
   render(
@@ -161,6 +161,22 @@ describe("SignIn", () => {
       expect(screen.queryByText(EXPIRED)).toBeNull();
       await act(() => startDemo(false, fresh));
       clearDemoError();
+    });
+
+    it("review: anyone signing in ends the notice, so a later sign-out does not show it again", async () => {
+      await expireDemo(async () => {});
+      render(
+        <AuthProvider value={{ user: { uid: "u1", isAnonymous: false } as User, loading: false }}>
+          <MemoryRouter initialEntries={["/signin"]}>
+            <Routes>
+              <Route path="/signin" element={<SignIn signInGoogle={async () => {}} startDemo={async () => {}} />} />
+              <Route path="/" element={<p>hub</p>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>,
+      );
+      expect(await screen.findByText("hub")).toBeInTheDocument();
+      expect(demoExpired()).toBe(false);
     });
   });
 });

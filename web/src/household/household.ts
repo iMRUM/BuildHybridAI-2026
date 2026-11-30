@@ -58,18 +58,19 @@ export async function ensureHousehold(
 
 /**
  * Follows households/{hid} live (P43): members, roles and settings change while a screen is open.
- * Calls back with null when the doc is gone or `uid` is no longer a member.
+ * Calls back with null when the doc is gone or `uid` is no longer a member; `gone` marks a delete the server confirmed.
  */
 export function watchHousehold(
   db: Firestore,
   hid: string,
   uid: string,
-  onChange: (h: Household | null) => void,
+  onChange: (h: Household | null, gone?: true) => void,
 ): () => void {
   return onSnapshot(
     doc(db, `households/${hid}`),
     (snap) => {
-      if (!snap.exists()) return onChange(null);
+      // P82: `gone` only when the server confirms the doc was deleted (the guest sweep), never from the cache.
+      if (!snap.exists()) return snap.metadata.fromCache ? onChange(null) : onChange(null, true);
       const h = fromData(hid, "primary", snap.data());
       const role = Object.hasOwn(h.members, uid) ? h.members[uid] : undefined;
       onChange(role ? { ...h, myRole: role } : null);

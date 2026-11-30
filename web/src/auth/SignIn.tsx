@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "./AuthProvider";
 import { describeSignInError, signInWithGoogle } from "./google";
@@ -7,7 +7,7 @@ import { safeReturnTo } from "./returnTo";
 import { Mark } from "../ui/shell/Mark";
 import { FirstScreenFooter } from "../ui/shell/FirstScreenFooter";
 import { sharedPlayer } from "../actions/player";
-import { clearDemoError, demoErrorMessage, startDemo as defaultStartDemo, useDemoError, useDemoExpired, useDemoRunning } from "../demo/useDemo";
+import { clearDemoError, clearDemoExpired, demoErrorMessage, startDemo as defaultStartDemo, useDemoError, useDemoExpired, useDemoRunning } from "../demo/useDemo";
 import { PaintedScreen } from "../ui/shell/PaintedScreen";
 
 type Props = {
@@ -36,6 +36,10 @@ export function SignIn({
   const [demoBusy, setDemoBusy] = useState(false);
   // P82: the nightly cleanup removed this tab's demo household and signed the guest out.
   const demoExpired = useDemoExpired();
+  // Anyone signed in (Google, a code, a new guest) ends it, so a later sign-out does not show it again.
+  useEffect(() => {
+    if (user) clearDemoExpired();
+  }, [user]);
 
   if (!loading && user && !demoBusy && !demoRunning && !demoFailed) return <Navigate to={safeReturnTo(params.get("next"))} replace />;
 

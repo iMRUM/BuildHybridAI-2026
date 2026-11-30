@@ -147,19 +147,25 @@ describe("useHousehold", () => {
 
 describe("a guest household that disappears (P82)", () => {
   const guest = (uid: string) => ({ uid, isAnonymous: true }) as User;
-  const gone = async (u: User, household: Household) => {
+  const gone = async (u: User, household: Household, confirmed = true) => {
     vi.mocked(ensureHousehold).mockResolvedValue(household);
-    let onChange!: (h: Household | null) => void;
+    let onChange!: (h: Household | null, gone?: true) => void;
     vi.mocked(watchHousehold).mockImplementation((_db, _hid, _uid, cb) => ((onChange = cb), () => {}));
     const { result } = renderHook(() => useHousehold(u));
     await waitFor(() => expect(result.current.status).toBe("ready"));
-    await act(async () => onChange(null));
+    await act(async () => (confirmed ? onChange(null, true) : onChange(null)));
   };
 
   it("a swept guest household ends the demo instead of being recreated", async () => {
     await gone(guest("g1"), { ...hh("g1"), anonymous: true });
     expect(expireDemo).toHaveBeenCalledTimes(1);
     expect(ensureHousehold).toHaveBeenCalledTimes(1);
+  });
+
+  it("a guest whose listener is denied (not a confirmed delete) resolves again, keeping the demo", async () => {
+    await gone(guest("g1"), { ...hh("g1"), anonymous: true }, false);
+    expect(expireDemo).not.toHaveBeenCalled();
+    await waitFor(() => expect(ensureHousehold).toHaveBeenCalledTimes(2));
   });
 
   it("a signed-in owner whose household vanishes still resolves again", async () => {
