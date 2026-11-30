@@ -5,9 +5,12 @@ import type { Router } from "./router";
 import { useAvailability, useRouterStats } from "./useRouter";
 import { useAuth } from "../../auth/AuthProvider";
 
-/** P14: every guest is in a demo household, whose cameras play bundled clips. */
+/**
+ * P14: every guest is in a demo household, whose clip cameras play bundled clips. P125: it must stay true when the
+ * guest added their own camera too, so it no longer says "not your camera".
+ */
 export const DEMO_BANNER_LINE =
-  "These cameras are bundled demo clips, not your camera. Check them in the cloud to see the rules fire (capped).";
+  "Without Gemini Nano the demo cameras aren't checked yet. Check them in the cloud to see the rules fire (capped daily).";
 
 type Props = {
   router: Router;

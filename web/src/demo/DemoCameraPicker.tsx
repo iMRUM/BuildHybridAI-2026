@@ -143,7 +143,7 @@ function Picker({
           <div key={g.id} role="group" aria-labelledby={hid} className={`demo-group demo-group-${g.id}`}>
             <h2 id={hid}>{g.label}</h2>
             {/* P125 critique: pair captions sit under the heading, so every poster in the row starts on one line. */}
-            {pairs.filter(Array.isArray).map((pair) => (
+            {pairs.filter((p): p is [DemoSource, DemoSource] => Array.isArray(p)).map((pair) => (
               <p key={pair[0].id} className="demo-pair-caption muted small">
                 {pair[0].title}: one rule, two scenes. One should alert, one should stay quiet.
               </p>
