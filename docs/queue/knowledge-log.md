@@ -1526,3 +1526,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** four deferred minors in P128's Log.
 - **Owner owes:** delete the root `appIcon.png`; the image prompt, if kept, for `assets/generated/P128/LICENSES.md`.
+
+## 2026-11-30 — P129 In-app mark becomes the new app icon (done)
+
+- **Changed:** the lantern mark is gone from the app. The header, sign-in, join, camera night light and the camera's empty state show the app icon's phone camera under signal arcs (phone `--accent-line`, arcs `--flame`). The favicon's lens is centred to match. Design docs and PRODUCT.md updated; Settled "mark stays" amended by the owner.
+- **Learned:** P128 changed only the files the browser and OS use as icons. "Icon everywhere" for this owner includes the in-app brand mark.
+- **Blockers:** none.
+- **Next / new work:** none.
+- **Owner owes:** nothing.

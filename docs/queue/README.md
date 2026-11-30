@@ -175,7 +175,7 @@ short label for grouping.
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | done |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | done |  | functions/, web/src/ui/household, web/src/household, firestore.rules, hosted:firebase | D |
 | P128 | [New app icon from appIcon.png](items/P128-new-app-icon-from-appicon-png.md) | done |  | web/public, web/index.html, assets/generated | D |
-| P129 | [In-app mark becomes the new app icon (Impeccable)](items/P129-in-app-mark-becomes-the-new-app-icon-im.md) | todo |  | web/src/ui/shell, web/src/ui/node, docs/design, PRODUCT.md | D |
+| P129 | [In-app mark becomes the new app icon (Impeccable)](items/P129-in-app-mark-becomes-the-new-app-icon-im.md) | done |  | web/src/ui/shell, web/src/ui/node, docs/design, PRODUCT.md | D |
 | P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P118 | [Send a test email (Impeccable)](items/P118-send-a-test-email-impeccable.md) | done |  | functions/, web/src/ui/household, hosted:firebase | D |
 | P119 | [Switch off state meets 3:1 contrast (Impeccable)](items/P119-switch-off-state-meets-3-1-contrast-impe.md) | done |  | web/src/styles.css | D |
