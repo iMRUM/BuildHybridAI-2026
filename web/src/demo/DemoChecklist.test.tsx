@@ -17,6 +17,13 @@ function show(p: { nano?: boolean; cloudVision?: boolean; events?: EventDoc[] } 
   );
 }
 const card = () => screen.getByRole("region", { name: "What to watch" });
+function tileFor(sourceId: string) {
+  const tile = document.createElement("article");
+  tile.dataset.sourceId = sourceId;
+  tile.scrollIntoView = vi.fn();
+  document.body.append(tile);
+  return tile;
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -76,6 +83,40 @@ describe("DemoChecklist", () => {
     act(() => vi.advanceTimersByTime(2000));
     expect(tile.classList.contains("tile-spotlight")).toBe(false);
     tile.remove();
+    vi.useRealTimers();
+  });
+
+  it("P102: a repeat click restarts the full highlight", () => {
+    vi.useFakeTimers();
+    const tile = tileFor("demo-living");
+    show({ cloudVision: true });
+    const row = within(card()).getByRole("button", { name: /Unattended fire.*Living room/ });
+    fireEvent.click(row);
+    act(() => vi.advanceTimersByTime(1500));
+    fireEvent.click(row);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(tile.classList.contains("tile-spotlight")).toBe(true);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(tile.classList.contains("tile-spotlight")).toBe(false);
+    tile.remove();
+    vi.useRealTimers();
+  });
+
+  it("P102: highlights on two cameras keep their own timers", () => {
+    vi.useFakeTimers();
+    const living = tileFor("demo-living");
+    const counter = tileFor("demo-counter");
+    show({ cloudVision: true });
+    fireEvent.click(within(card()).getByRole("button", { name: /Unattended fire.*Living room/ }));
+    act(() => vi.advanceTimersByTime(1000));
+    fireEvent.click(within(card()).getByRole("button", { name: /Cat on the counter.*Kitchen/ }));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(living.classList.contains("tile-spotlight")).toBe(false);
+    expect(counter.classList.contains("tile-spotlight")).toBe(true);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(counter.classList.contains("tile-spotlight")).toBe(false);
+    living.remove();
+    counter.remove();
     vi.useRealTimers();
   });
 

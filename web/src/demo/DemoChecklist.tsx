@@ -32,12 +32,22 @@ const CAMERA_STATE: Record<RowState, string> = {
   "no-clip": "No clip yet",
 };
 
+/** One pending un-highlight per camera, so a repeat click restarts the full highlight instead of cutting it short. */
+const spotlightTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
 function spotlight(sourceId: string) {
   const tile = document.querySelector<HTMLElement>(`[data-source-id="${CSS.escape(sourceId)}"]`);
   if (!tile) return;
   tile.scrollIntoView?.({ block: "center", behavior: "smooth" });
   tile.classList.add("tile-spotlight");
-  setTimeout(() => tile.classList.remove("tile-spotlight"), SPOTLIGHT_MS);
+  clearTimeout(spotlightTimers.get(sourceId));
+  spotlightTimers.set(
+    sourceId,
+    setTimeout(() => {
+      spotlightTimers.delete(sourceId);
+      tile.classList.remove("tile-spotlight");
+    }, SPOTLIGHT_MS),
+  );
 }
 
 export function DemoChecklist({ uid, consent, consentReady = true, sources, events, nano, cloudVision, storage }: Props) {
