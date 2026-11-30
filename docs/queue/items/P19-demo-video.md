@@ -38,3 +38,4 @@ amendments, "premise wrong" corrections.
 - 2026-11-28: amended by `/add`: added dep P78 (owner's screen-by-screen UX/UI review) so the video is filmed on the final look.
 - 2026-11-28: amended by `/add`: added dep P83 (hub as a conversation, owner's chosen redesign) so the video is filmed on the final hub.
 - 2026-11-29: amended: removed dep P83 (owner parked P83); the video films the current hub unless P83 lands first.
+- 2026-11-30: Design waiting for owner review: docs/superpowers/specs/2026-11-29-p19-demo-video-design.md
