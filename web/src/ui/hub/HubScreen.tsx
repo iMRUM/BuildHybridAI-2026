@@ -18,7 +18,8 @@ import type { CustomRuleInput } from "../../rules/model";
 import { AddSourcePanel } from "./AddSourcePanel";
 import { CloudStopBanner } from "./CloudStopBanner";
 import { cardBadges } from "./badges";
-import { browserKV, CloudCaps, cloudStop } from "../../inference/router/cap";
+import { browserKV, CloudCaps, cloudStop, setGuestCaps } from "../../inference/router/cap";
+import { OWN_CAMERA_ID } from "../../sources/ownCamera";
 import { SirenNotice, SoundSettings, SoundOffChip } from "./SoundBanners";
 import { HeaderPortal, HeaderSettings } from "../shell/HeaderSlot";
 import { PlusIcon } from "../shell/icons";
@@ -102,6 +103,12 @@ function WithHousehold() {
   const { user } = useAuth();
   const household = useHousehold(user);
   const uid = user?.uid;
+  // P125: a guest (demo) hub counts its cloud frames in the demo budgets (10 for the clips, 10 for the guest's camera).
+  const guest = household.status === "ready" && !!household.household.anonymous;
+  useEffect(() => {
+    setGuestCaps(guest);
+    return () => setGuestCaps(false);
+  }, [guest]);
   if (household.status === "error") return <HouseholdError state={household} />;
   if (household.status !== "ready" || !uid) return <Loading label="Loading…" />;
   if (household.household.id !== uid) {
@@ -334,6 +341,9 @@ function HubBody({
   // In cloud-vision mode the cameras' frames go to the cloud, so its stop (or the daily frame limit) stops them.
   const visionStop = snap.state === "cloud-vision" ? (stop ?? caps.visionStop(now)) : null;
   const badgeHub = { videoPaused: paused, connected: snap.connected, cloudStop: stop, visionStop };
+  // P125: a demo guest's two frame budgets run out apart, so each card reads the stop for its own camera.
+  const tileBadgeHub = (sourceId: string) =>
+    snap.state === "cloud-vision" ? { ...badgeHub, visionStop: stop ?? caps.visionStop(now, sourceId) } : badgeHub;
   const ruleList = [...rules.values()];
   // P91 critique #2: an alarming camera comes first, so its card is never below the fold.
   const tiles = [...hub.sources].sort((a, b) => Number(alarming.has(b.source.id)) - Number(alarming.has(a.source.id)));
@@ -400,7 +410,12 @@ function HubBody({
               </p>
             )}
             <NoPhoneBanner events={evs} />
-            <CloudStopBanner tick={snap.recent} deviceChecks={snap.model.state === "available"} vision={snap.state === "cloud-vision"} />
+            <CloudStopBanner
+              tick={snap.recent}
+              deviceChecks={snap.model.state === "available"}
+              vision={snap.state === "cloud-vision"}
+              ownCamera={hub.sources.some((v) => v.source.id === OWN_CAMERA_ID)}
+            />
             {insecure && (
               <p className="banner warn">
                 This page isn't a secure context (open it at http://localhost), so sound checks, ping and the one-tab lock won't work.
@@ -491,7 +506,7 @@ function HubBody({
                 view={v}
                 verdict={pausedVerdict(tileVerdict(v.source, decisions, evs, rules, now), paused && v.source.modalities.includes("video"))}
                 alert={alerts.get(v.source.id) ?? null}
-                badges={cardBadges({ view: v, rules: ruleList, decisions, events: evs, hub: badgeHub, now })}
+                badges={cardBadges({ view: v, rules: ruleList, decisions, events: evs, hub: tileBadgeHub(v.source.id), now })}
                 awake={v.source.id === awake}
                 now={now}
                 hid={hid}
