@@ -180,6 +180,7 @@ short label for grouping.
 | P107 | [P100 review minors](items/P107-p100-review-minors.md) | todo |  | web/src/ui/hub | D |
 | P108 | [Fix stale p53 prompt tests](items/P108-fix-stale-p53-prompt-tests.md) | done |  | tools/clipgen | D |
 | P109 | [P98 review minors](items/P109-p98-review-minors.md) | todo |  | tools/clipgen, tools/mediagen, tools/voiceeval | D |
+| P112 | [P105 review minors](items/P112-p105-review-minors.md) | todo |  | web/src/ui/hub/rules, web/src/rules | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | done |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
