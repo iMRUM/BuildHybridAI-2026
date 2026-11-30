@@ -58,3 +58,4 @@ amendments, "premise wrong" corrections.
     - P91's label overwrite on reseed is left as is.
   - **Hosted check (Done when, second bullet):** waits for the deploy from master after landing.
   - Spec: `docs/superpowers/specs/2026-11-30-p92-classroom-rule-wording-design.md`. Plan: `docs/superpowers/plans/2026-11-30-p92-classroom-rule-wording.md`.
+  - 2026-11-30 (hosted check, after deploying master `04cb0f6`; the live bundle has the new wording): fresh demo guest in Browser 1 with Gemini Nano, only Classroom selected. "Person collapsed in the classroom" fired within 39 s of Start, on this laptop: 4 on-device checks, 0 cloud double-checks. Screenshot: `docs/evidence/p92/hosted-fresh-guest-classroom-fired.jpg`. Done when: met.

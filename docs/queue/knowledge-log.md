@@ -1304,7 +1304,7 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-30: P92 Classroom demo camera never fires (done)
 
 - **What changed:** the demo Classroom rule now reads "A person has collapsed and is lying on the floor". The old wording, "...on the classroom floor", made Nano answer "not a classroom floor" on clear falls (3/15 frames, against 28-29/30 for the new wording). Households seeded with the old text are rewritten on the next seed. Harness runs and the three classroom clips are committed.
-- **Blockers:** none. The hosted check (a fresh guest, Classroom selected, fires within 2 minutes) waits for the deploy from master.
+- **Blockers:** none. Hosted check passed after the deploy: a fresh guest with Classroom alone fired in 39 s, on-device.
 - **Facts to keep true:** a place name in a demo rule's text can make Nano judge the place rather than the event. Keep demo rule wording to what is visible. Stale seeded texts live in `STALE_DETECT` in `web/src/demo/seed.ts`.
 - **Next / new work:** none beyond the deferred minors in P92's Log.
 - **Owner owes:** nothing.
