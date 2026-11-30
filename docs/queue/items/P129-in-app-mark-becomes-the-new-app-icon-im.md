@@ -42,3 +42,4 @@ Append-only, newest last.
   - **Impeccable polish:** at 32–40 px the camera dot touched the phone's left edge and read as a notch. It is now a centred lens (`cx 16, cy 18.9, r 1.4`) in the mark, `favicon.svg` (`favicon-32.png` re-rendered) and the docs SVGs. Checked in Chrome on `/signin` in dark and light.
   - **Docs:** `docs/design/mark.svg`, `mark-mono.svg`, `mark-512.png`, `mark-sizes.png` are redrawn. `brief.md` §4 and the PRODUCT.md Brand Commitments name the new mark. README Settled is amended.
   - **Tests:** new `web/src/ui/shell/Mark.test.tsx` (4). `cd web && npm test` → 192 files, 2850 passed + 1 expected fail; `npm run build` ok.
+- 2026-11-30: Hosted check passed. Hosting deployed from master `e299cf1`. On https://hearthguard-2026.web.app/signin, in dark and light (Playwright Chrome), the page shows one `svg[data-mark="phone-arcs"]` and no lantern-flame path.
