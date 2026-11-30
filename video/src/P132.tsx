@@ -144,7 +144,7 @@ const End: React.FC = () => (
       <div style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 88, color: C.fg }}>Try the demo, no login</div>
       <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 50, color: C.accent }}>hearthguard-2026.web.app</div>
       <div style={{ fontFamily: SANS, fontSize: 34, color: C.muted, marginTop: 20 }}>Built with Firebase AI Logic · Gemini Nano on device, Gemini in the cloud</div>
-      <div style={{ fontFamily: SANS, fontSize: 28, color: C.muted }}>Open source, Apache-2.0 · Narration is an AI voice (Gemini TTS)</div>
+      <div style={{ fontFamily: SANS, fontSize: 28, color: C.muted }}>Open source, GPLv3 · Narration is an AI voice (Gemini TTS)</div>
     </AbsoluteFill>
   </Fade>
 );

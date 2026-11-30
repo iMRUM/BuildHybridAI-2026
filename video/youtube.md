@@ -18,14 +18,14 @@ How it uses Firebase AI Logic (hybrid inference):
 • Every decision shows where it ran and how many frames left your devices.
 
 Try it (no login): https://hearthguard-2026.web.app → Try the demo
-Code (Apache-2.0): https://github.com/iMRUM/BuildHybridAI-2026
+Code (GPLv3): https://github.com/iMRUM/BuildHybridAI-2026
 
 Built for #BuildHybridAI 2026 with Firebase AI Logic, Firestore, Cloud Functions, App Check, Remote Config and Firebase Hosting.
 
 Media note: every app shot is a real screen recording of the app (the duck showcase on the local build of the submission code, the cat and waves on the hosted demo). The rubber-duck clip was filmed by the author; the other camera clips are public-domain or synthetic (Veo). Music (Lyria) and the narration voice (Gemini TTS) are AI-generated. Waiting time is cut.
 
 0:00 Hearthguard in one line
-0:17 Use your spare phone: cloud only vs hybrid
-1:15 Cat on the counter, no login
-1:43 Dangerous vs calm waves
-2:13 Try the demo
+0:11 Use your spare phone: cloud only vs hybrid
+1:09 Cat on the counter, no login
+1:37 Dangerous vs calm waves
+2:07 Try the demo
