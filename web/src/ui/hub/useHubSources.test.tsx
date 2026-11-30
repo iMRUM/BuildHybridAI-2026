@@ -108,18 +108,51 @@ describe("useHubSources", () => {
     expect(result.current.sources[0].status).toBe("live");
   });
 
-  it("retry twice in a row starts only one new pipeline", async () => {
+  /** Holds the source's next start() until the returned release() is called. */
+  function holdNextStart(a: FakeSource): () => void {
+    let release!: () => void;
+    a.start.mockImplementationOnce(
+      () =>
+        new Promise<MediaStream>((r) => {
+          release = () => r({ id: "s" } as unknown as MediaStream);
+        }),
+    );
+    return () => release();
+  }
+
+  it("P93: retries during a restart merge into one more restart", async () => {
     const a = new FakeSource("a");
     const { manager, start, router } = setup([a]);
     const { result } = renderHook(() => useHubSources(manager, router, start as never));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-    await act(async () => {
+    const release = holdNextStart(a);
+    act(() => result.current.retry("a"));
+    await waitFor(() => expect(a.start).toHaveBeenCalledTimes(2));
+    act(() => {
+      result.current.retry("a");
       result.current.retry("a");
       result.current.retry("a");
     });
-    await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+    await act(async () => release());
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(3));
     await new Promise((r) => setTimeout(r, 10));
-    expect(start).toHaveBeenCalledTimes(2);
+    expect(start).toHaveBeenCalledTimes(3);
+    expect(a.start).toHaveBeenCalledTimes(3);
+  });
+
+  it("P93: a shuffle during a restart of a file source restarts it again", async () => {
+    const a = new FakeSource("a");
+    a.kind = "file";
+    const { manager, start, router } = setup([a]);
+    const { result } = renderHook(() => useHubSources(manager, router, start as never));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(1));
+    const release = holdNextStart(a);
+    act(() => result.current.retry("a")); // the first shuffle
+    await waitFor(() => expect(a.start).toHaveBeenCalledTimes(2));
+    act(() => result.current.retry("a")); // a second shuffle (or an auto-advance) mid-restart
+    await act(async () => release());
+    await waitFor(() => expect(a.start).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(router.attach).toHaveBeenCalledTimes(3));
   });
 
   it("a pipeline resolving after its source was removed is stopped and never attached", async () => {

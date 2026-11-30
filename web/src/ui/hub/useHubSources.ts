@@ -27,6 +27,8 @@ type Runtime = {
   /** Bumped on every (re)start and on removal; a late promise with an old gen is discarded. */
   gen: number;
   restarting: boolean;
+  /** P93: a retry (a shuffle, an auto-advance, a phone drop) asked for mid-restart; runs once the restart ends. */
+  retryPending: boolean;
   offStatus: () => void;
   offLevel: (() => void) | null;
 };
@@ -131,6 +133,7 @@ export function useHubSources(
         pipeline: null,
         gen: 0,
         restarting: false,
+        retryPending: false,
         offStatus: () => {},
         offLevel: null,
       };
@@ -204,15 +207,19 @@ export function useHubSources(
   const retry = useCallback(
     (id: string) => {
       const rt = rts.current.get(id);
-      if (!rt || rt.restarting) return;
+      if (!rt) return;
+      if (rt.restarting) {
+        // P93: the clip (or the phone) changed while the camera was restarting; restart once more after it.
+        rt.retryPending = true;
+        return;
+      }
       rt.restarting = true;
       teardown(rt);
       void run(rt).finally(() => {
         rt.restarting = false;
-        // An `ended` that arrived mid-restart was dropped by the guard above; honour it now.
-        if (alive.current && rts.current.get(id) === rt && rt.source.kind === "webrtc" && rt.status === "ended") {
-          retryRef.current(id);
-        }
+        const again = rt.retryPending || (rt.source.kind === "webrtc" && rt.status === "ended");
+        rt.retryPending = false;
+        if (again && alive.current && rts.current.get(id) === rt) retryRef.current(id);
       });
     },
     [run, teardown],
