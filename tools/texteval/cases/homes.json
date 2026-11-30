@@ -20,5 +20,13 @@
       { "id": "kit-cam", "name": "Kitchen phone", "room": "Kitchen", "kind": "webrtc", "modalities": ["video"] },
       { "id": "bal-cam", "name": "Balcony cam", "room": "Balcony", "kind": "rtsp", "modalities": ["video"] }
     ]
+  },
+  {
+    "id": "outdoor",
+    "sources": [
+      { "id": "beach-cam", "name": "Beach cam", "room": "Beach", "kind": "rtsp", "modalities": ["video", "audio"] },
+      { "id": "field-cam", "name": "Field phone", "room": "Field", "kind": "webrtc", "modalities": ["video"] },
+      { "id": "class-cam", "name": "Classroom laptop", "room": "Classroom", "kind": "local", "modalities": ["video", "audio"] }
+    ]
   }
 ]

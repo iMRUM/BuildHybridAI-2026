@@ -780,5 +780,92 @@
   "expect": {
    "ok": false
   }
+ },
+ {
+  "id": "r49",
+  "tag": "p121-outdoor",
+  "sentence": "tell me if big waves crash over the beach",
+  "home": "outdoor",
+  "expect": {
+   "ok": true,
+   "modality": "visual",
+   "rooms": [
+    "Beach"
+   ],
+   "actionsInclude": [
+    "push"
+   ],
+   "actionsExclude": [
+    "siren",
+    "escalate"
+   ]
+  }
+ },
+ {
+  "id": "r50",
+  "tag": "p121-outdoor",
+  "sentence": "let me know if deer get into the field",
+  "home": "outdoor",
+  "expect": {
+   "ok": true,
+   "modality": "visual",
+   "rooms": [
+    "Field"
+   ],
+   "actionsInclude": [
+    "push"
+   ]
+  }
+ },
+ {
+  "id": "r51",
+  "tag": "p121-outdoor",
+  "sentence": "alert me if someone collapses in the classroom",
+  "home": "outdoor",
+  "expect": {
+   "ok": true,
+   "modality": "visual",
+   "rooms": [
+    "Classroom"
+   ],
+   "actionsInclude": [
+    "push"
+   ]
+  }
+ },
+ {
+  "id": "r52",
+  "tag": "p121-outdoor",
+  "sentence": "tell me if a dog barks",
+  "home": "outdoor",
+  "expect": {
+   "ok": true,
+   "modality": "audio",
+   "rooms": "all",
+   "actionsInclude": [
+    "push"
+   ],
+   "actionsExclude": [
+    "sound:bark"
+   ]
+  }
+ },
+ {
+  "id": "r53",
+  "tag": "p121-outdoor",
+  "sentence": "qwpo zzkx lllp",
+  "home": "outdoor",
+  "expect": {
+   "ok": false
+  }
+ },
+ {
+  "id": "r54",
+  "tag": "p121-outdoor",
+  "sentence": "what is the surf forecast for tomorrow?",
+  "home": "outdoor",
+  "expect": {
+   "ok": false
+  }
  }
 ]
