@@ -19,6 +19,15 @@ describe("ruleWriterPrompt", () => {
     expect(p).toContain("backup contacts");
   });
 
+  it("speaks of any watched place, not only a home (P121)", () => {
+    const p = ruleWriterPrompt("x", ["Beach", "Classroom"]);
+    for (const s of ["home owner", "in a home", "Rooms in this home", "the whole home", "home-safety monitor"]) expect(p).not.toContain(s);
+    expect(p).toContain("Places watched here (rooms or areas):\n- Beach\n- Classroom");
+    expect(p).toContain("indoors or outdoors");
+    expect(p).toContain("covers every place");
+    expect(ruleWriterPrompt("x", [])).toContain("(no places set up yet)");
+  });
+
   it("caps a long sentence", () => {
     const p = ruleWriterPrompt("a".repeat(400), []);
     expect(p).toContain(`<sentence>${"a".repeat(MAX_SENTENCE_CHARS)}</sentence>`);

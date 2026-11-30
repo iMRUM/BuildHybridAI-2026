@@ -8,18 +8,18 @@ const ACTION_TYPES = ["push", "sound", "siren", "escalate"] as const;
 
 export function ruleWriterPrompt(sentence: string, rooms: string[]): string {
   const s = sentence.trim().slice(0, MAX_SENTENCE_CHARS);
-  const roomList = rooms.length ? rooms.map((r) => `- ${r}`).join("\n") : "(no rooms set up yet)";
+  const roomList = rooms.length ? rooms.map((r) => `- ${r}`).join("\n") : "(no places set up yet)";
   return [
-    "You turn one sentence from a home owner into a rule for Hearthguard, a home-safety monitor with cameras and microphones.",
+    "You turn one sentence from a person who watches a place they care about (a home, a beach, a field, a classroom…) into a rule for Hearthguard, a private AI camera with cameras and microphones.",
     `<sentence>${s}</sentence>`,
-    `Rooms in this home:\n${roomList}`,
+    `Places watched here (rooms or areas):\n${roomList}`,
     [
       "Fill these fields:",
-      "- understood: true if the sentence describes something a camera could see or a microphone could hear in a home; false for anything else: random letters, questions, greetings and chit-chat, reminders ('remind me to…'), and things no camera or microphone in the home can sense (the weather forecast, the stock market, emails, the news).",
+      "- understood: true if the sentence describes something a camera could see or a microphone could hear at one of these places, indoors or outdoors; false for anything else: random letters, questions, greetings and chit-chat, reminders ('remind me to…'), and things no camera or microphone there can sense (the weather forecast, the stock market, emails, the news).",
       '- detect: what to watch or listen for, as a short phrase, e.g. "A cat on the table" or "A smoke alarm beeping". Leave out "tell me if" and similar.',
       '- label: 2 or 3 words naming what is watched for, e.g. "Cat on counter" or "Smoke alarm".',
       '- modality: "visual" for something a camera would see, "audio" for something a microphone would hear (barking, crying, alarms, glass breaking).',
-      "- rooms: rooms from the list above that the sentence names or clearly implies (a sofa is usually in the living room, a stove in the kitchen). Use the exact names from the list. If the sentence names no place, use an empty list: the rule then covers the whole home.",
+      "- rooms: rooms from the list above that the sentence names or clearly implies (a sofa is usually in the living room, a stove in the kitchen). Use the exact names from the list. If the sentence names no place, use an empty list: the rule then covers every place.",
       `- severity: one of ${SEVERITIES.join(", ")}. Use info unless the sentence implies danger.`,
       `- actions: a list of what Hearthguard does when it happens. {"type":"push"} sends a phone alert; it is the default, used whenever the sentence asks for no other action. ` +
         `A sound action is a sound Hearthguard plays, never the sound it hears: "if the dog barks" listens for barking and pushes. ` +
