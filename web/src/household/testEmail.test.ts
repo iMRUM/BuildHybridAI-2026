@@ -19,6 +19,15 @@ describe("testEmailOutcome", () => {
     expect(testEmailOutcome(err(code, message))).toBe(outcome);
   });
 
+  it.each([
+    ["functions/resource-exhausted", "daily-limit [429]", "daily-limit"],
+    ["functions/resource-exhausted", "too-soon [429]", "too-soon"],
+    ["functions/failed-precondition", "no-verified-email [400]", "no-verified-email"],
+    ["functions/unavailable", "email-off [503]", "email-off"],
+  ])("reads the reason the SDK suffixes with the HTTP status: %s %s", (code, message, outcome) => {
+    expect(testEmailOutcome(err(code, message))).toBe(outcome);
+  });
+
   it("says offline when the browser is offline, whatever the error", () => {
     vi.stubGlobal("navigator", { onLine: false });
     expect(testEmailOutcome(err("functions/internal", "internal"))).toBe("offline");
