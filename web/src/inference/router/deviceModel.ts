@@ -5,13 +5,16 @@ import { getGenerativeModel, InferenceMode, type AI } from "firebase/ai";
 import { recordCost } from "../cost/ledger";
 import { withThinkingFallback } from "../cloud/verifier";
 import { blobToBase64 } from "./blob";
-import { DEVICE_JSON_SCHEMA, deviceCloudSchema } from "./devicePrompt";
+import { deviceCloudSchema, deviceJsonSchema } from "./devicePrompt";
 import { SCENE_JSON_SCHEMA } from "./scenePrompt";
 import { NANO_VISION_OPTIONS } from "../nanoOptions";
 
 export type NanoAvailability = "available" | "downloadable" | "downloading" | "unavailable";
-/** `boxes` (P72): the cloud-vision runner asks for the box schema; the on-device runner ignores it. */
-export type FrameRunner = (args: { prompt: string; jpeg: Blob; timeoutMs: number; boxes?: boolean }) => Promise<{ text: string; tokens: number | null }>;
+/**
+ * `boxes` (P72): the cloud-vision runner asks for the box schema; the on-device runner ignores it.
+ * `questions` (P101): the prompt's question count; the on-device runner pins Nano's answer count to it.
+ */
+export type FrameRunner = (args: { prompt: string; jpeg: Blob; timeoutMs: number; boxes?: boolean; questions?: number }) => Promise<{ text: string; tokens: number | null }>;
 
 export const DEVICE_TIMEOUT_MS = 30_000;
 
@@ -68,14 +71,25 @@ export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 }
 
 export function onDeviceRunner(ai: AI): FrameRunner {
-  const model = getGenerativeModel(ai, {
-    mode: InferenceMode.ONLY_ON_DEVICE,
-    onDeviceParams: {
-      createOptions: { ...NANO_VISION_OPTIONS },
-      promptOptions: { responseConstraint: DEVICE_JSON_SCHEMA },
-    },
-  });
-  return async ({ prompt, jpeg, timeoutMs }) => {
+  // The SDK reads responseConstraint from the model, so each answer count gets its own (P101).
+  const build = (n?: number) =>
+    getGenerativeModel(ai, {
+      mode: InferenceMode.ONLY_ON_DEVICE,
+      onDeviceParams: {
+        createOptions: { ...NANO_VISION_OPTIONS },
+        promptOptions: { responseConstraint: deviceJsonSchema(n) },
+      },
+    });
+  const uncounted = build();
+  const counted = new Map<number, ReturnType<typeof build>>();
+  const modelFor = (n?: number) => {
+    if (!n || n < 1) return uncounted;
+    let m = counted.get(n);
+    if (!m) counted.set(n, (m = build(n)));
+    return m;
+  };
+  return async ({ prompt, jpeg, timeoutMs, questions }) => {
+    const model = modelFor(questions);
     const data = await blobToBase64(jpeg);
     const res = await withTimeout(
       model.generateContent([prompt, { type: "inlineData", inlineData: { mimeType: "image/jpeg", data } }]),

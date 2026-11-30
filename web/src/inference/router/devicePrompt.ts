@@ -79,6 +79,23 @@ export const DEVICE_JSON_SCHEMA: object = {
   additionalProperties: false,
 };
 
+/**
+ * P101: Nano's constraint with the answer count pinned to the camera's question count.
+ * Without it Nano sometimes ends the list early (a 3-question camera answered q1 only),
+ * and the check is recorded as failed. Chrome enforces minItems/maxItems (tested 2026-11-30).
+ * No count (or < 1): the uncounted DEVICE_JSON_SCHEMA itself.
+ */
+export function deviceJsonSchema(n?: number): object {
+  if (!n || n < 1) return DEVICE_JSON_SCHEMA;
+  const s = structuredClone(DEVICE_JSON_SCHEMA) as {
+    properties: { answers: { minItems?: number; maxItems?: number; items: { properties: { q: unknown } } } };
+  };
+  s.properties.answers.minItems = n;
+  s.properties.answers.maxItems = n;
+  s.properties.answers.items.properties.q = { type: "integer", minimum: 1, maximum: n };
+  return s;
+}
+
 /** The same shape for the cloud model (cloud vision mode); `boxes` adds the P72 box fields. */
 export function deviceCloudSchema(opts: { boxes?: boolean } = {}): ObjectSchema {
   const boxes = () => Schema.array({ items: boxSchemaItem() });
@@ -120,19 +137,34 @@ export function parseDeviceReply(
     return { ok: false, message: "peopleVisible missing" };
   if (!Array.isArray(raw.answers)) return { ok: false, message: "answers is not a list" };
   const valid = new Set(questions.map((x) => x.q));
-  const answers = new Map<number, DeviceAnswer>();
-  const ruleBoxes: Box[] = [];
-  for (const a of raw.answers) {
-    if (!isObj(a) || typeof a.q !== "number" || typeof a.match !== "boolean" || typeof a.confidence !== "number")
-      continue;
-    if (!valid.has(a.q) || answers.has(a.q)) continue;
-    const confidence = Number.isFinite(a.confidence) ? Math.min(1, Math.max(0, a.confidence)) : 0;
-    const note = typeof a.note === "string" ? a.note.slice(0, MAX_NOTE) : "";
-    const answer = { q: a.q, match: a.match, confidence, note };
-    answers.set(a.q, answer);
-    // Only an answer the router counts as a match draws a rule box (P72 review).
-    if (opts.boxes && isDeviceMatch(answer)) ruleBoxes.push(...parseBoxes(a.boxes, "rule", questions.find((x) => x.q === a.q)?.ruleIds[0]));
-  }
+  type Item = Record<string, unknown> & { q: number; match: boolean; confidence: number };
+  const wellFormed = (raw.answers as unknown[]).filter(
+    (a): a is Item => isObj(a) && typeof a.q === "number" && typeof a.match === "boolean" && typeof a.confidence === "number",
+  );
+  const read = (pairs: [number, Item][]) => {
+    const answers = new Map<number, DeviceAnswer>();
+    const ruleBoxes: Box[] = [];
+    for (const [q, a] of pairs) {
+      if (!valid.has(q) || answers.has(q)) continue;
+      const confidence = Number.isFinite(a.confidence) ? Math.min(1, Math.max(0, a.confidence)) : 0;
+      const note = typeof a.note === "string" ? a.note.slice(0, MAX_NOTE) : "";
+      const answer = { q, match: a.match, confidence, note };
+      answers.set(q, answer);
+      // Only an answer the router counts as a match draws a rule box (P72 review).
+      if (opts.boxes && isDeviceMatch(answer)) ruleBoxes.push(...parseBoxes(a.boxes, "rule", questions.find((x) => x.q === q)?.ruleIds[0]));
+    }
+    return { answers, ruleBoxes };
+  };
+  let { answers, ruleBoxes } = read(wellFormed.map((a) => [a.q, a]));
+  // P101: one answer per question but a repeated q (Nano wrote q1 twice, no q3): the prompt
+  // numbers questions in order, so read the answers by position instead. Only when nothing was
+  // dropped and every unique, valid label already sits at its own position: otherwise position
+  // could move a labelled match (fire) onto another question (review).
+  const counts = new Map<number, number>();
+  for (const a of wellFormed) counts.set(a.q, (counts.get(a.q) ?? 0) + 1);
+  const labelsAgree = wellFormed.every((a, i) => counts.get(a.q) !== 1 || !valid.has(a.q) || a.q === questions[i].q);
+  if (raw.answers.length === questions.length && wellFormed.length === questions.length && answers.size < questions.length && labelsAgree)
+    ({ answers, ruleBoxes } = read(wellFormed.map((a, i) => [questions[i].q, a])));
   const unanswered = questions.map((x) => x.q).filter((q) => !answers.has(q));
   const value: ParsedDevice = { personPresent: people > 0, answers };
   if (opts.boxes) value.boxes = capBoxes([...ruleBoxes, ...parseBoxes(raw.people, "person")]);

@@ -60,6 +60,8 @@ describe("useRuleTest", () => {
       imageUrl: "blob:0",
     });
     expect(runner.mock.calls[0][0].prompt).toContain("1. A cat on the kitchen counter");
+    // P101: the test's one question pins Nano's answer count, like the hub's checks.
+    expect(runner.mock.calls[0][0].questions).toBe(1);
   });
 
   it("a match below the threshold counts as no match", async () => {

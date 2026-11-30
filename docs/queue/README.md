@@ -162,7 +162,7 @@ short label for grouping.
 | P99 | [Verdict line keeps a match while its rule cools](items/P99-verdict-line-keeps-a-match-while-its-r.md) | todo |  | web/src/ui/hub, web/src/inference/router | D |
 | P100 | [Keyboard path to answer an alarm](items/P100-keyboard-path-to-answer-an-alarm.md) | todo |  | web/src/ui/hub | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | todo |  | web/src/demo, tools/clipgen, hosted:firebase | D |
-| P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | todo |  | web/src/inference/router | D |
+| P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
 | P19 | [Demo video](items/P19-demo-video.md) | todo | P13, P14, P15, P34, P43, P78 | video/ | D |
 | P20 | [Devpost submission](items/P20-devpost-submission.md) | todo | P18, P19 |  | D |
