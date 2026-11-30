@@ -29,6 +29,8 @@ TTS_MODEL = os.environ.get("CLIPGEN_TTS_MODEL", "gemini-3.8-flash-lite-tts")
 QUOTA_PROJECT = "fb-ailogic26vrt-3323"
 PROJECT = os.environ.get("CLIPGEN_PROJECT", QUOTA_PROJECT)
 REGION = "us-central1"
+# Vertex serves gemini-3.8-flash-lite-tts only on the global endpoint (P98, checked 2026-11-30: 404 in us-central1).
+TTS_REGION = os.environ.get("CLIPGEN_TTS_REGION", REGION)
 # The Sprint 3 quota is free only until this moment; later calls are billed.
 DEADLINE = datetime(2026, 11, 30, 14, 0, 0, tzinfo=ZoneInfo("America/Los_Angeles"))
 SCREEN_TERMS = ("screens", "television", "phone")
@@ -158,8 +160,9 @@ class Vertex:
 
     @staticmethod
     def base_for(model: str) -> str:
-        return (f"https://{REGION}-aiplatform.googleapis.com/v1/projects/{PROJECT}"
-                f"/locations/{REGION}/publishers/google/models/{model}")
+        region = TTS_REGION if model == TTS_MODEL else REGION
+        host = "aiplatform.googleapis.com" if region == "global" else f"{region}-aiplatform.googleapis.com"
+        return f"https://{host}/v1/projects/{PROJECT}/locations/{region}/publishers/google/models/{model}"
 
     def call(self, endpoint: str, body: dict, model: str = MODEL) -> dict:
         """One request; a 429 (rate limit) is retried RETRIES times after BACKOFF_S, 2*BACKOFF_S, ... (P53)."""
