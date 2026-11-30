@@ -10,27 +10,33 @@
 
 **1. Use your spare phone as a camera.** A phone joins in seconds, you describe the rule in plain English, and Gemini Nano on the laptop spots the duck before one frame goes to the cloud to confirm.
 
-| | | |
-|---|---|---|
-| ![A spare Android phone joins as a camera](docs/gallery/02.jpg) | ![Rule saved: on this laptop first, the cloud confirms](docs/gallery/05.jpg) | ![Gemini Nano matches on-device, one frame goes to the cloud](docs/gallery/06.jpg) |
+![A spare Android phone joins as a camera](docs/gallery/02.jpg)
+
+![Rule saved: on this laptop first, the cloud confirms](docs/gallery/05.jpg)
+
+![Gemini Nano matches on-device, one frame goes to the cloud](docs/gallery/06.jpg)
 
 **Cloud only vs hybrid, side by side.** Same clip, same rule. Without Nano every check goes to the cloud; with Nano the laptop decides first.
 
-| | |
-|---|---|
-| ![Cloud only vs hybrid, side by side](docs/gallery/03.jpg) | ![Both modes fire; hybrid sends far less away](docs/gallery/07.jpg) |
+![Cloud only vs hybrid, side by side](docs/gallery/03.jpg)
+
+![Both modes fire; hybrid sends far less away](docs/gallery/07.jpg)
 
 **2. The cat on the counter.** Try the demo with no login. Nano decides on the laptop, no frame leaves the device, and the bark plays on the camera that saw it.
 
-| | | |
-|---|---|---|
-| ![Try the demo, no login](docs/gallery/08.jpg) | ![Cat on the counter: decided on the laptop, 0 frames left the device](docs/gallery/09.jpg) | ![The bark plays on the device that saw it](docs/gallery/10.jpg) |
+![Try the demo, no login](docs/gallery/08.jpg)
+
+![Cat on the counter: decided on the laptop, 0 frames left the device](docs/gallery/09.jpg)
+
+![The bark plays on the device that saw it](docs/gallery/10.jpg)
 
 **3. Dangerous vs calm waves.** One rule, two beaches: the dangerous surf alerts after a cloud confirmation, the calm beach stays quiet.
 
-| | | |
-|---|---|---|
-| ![One rule, two beaches](docs/gallery/11.jpg) | ![Dangerous waves: Nano on-device, then Cloud confirmed](docs/gallery/12.jpg) | ![Calm waves stay quiet under the same rule](docs/gallery/13.jpg) |
+![One rule, two beaches](docs/gallery/11.jpg)
+
+![Dangerous waves: Nano on-device, then Cloud confirmed](docs/gallery/12.jpg)
+
+![Calm waves stay quiet under the same rule](docs/gallery/13.jpg)
 
 ## Why it exists
 
