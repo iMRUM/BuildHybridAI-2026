@@ -1,0 +1,12 @@
+{
+ "what": "P92: every Nano prompt the hosted hub made, logged by wrapping LanguageModel.create/session.prompt in the page (no app change). Fresh demo guest, Select all (13 cameras), owner's Chrome with Gemini Nano, hearthguard-2026.web.app, 2026-11-30 about 03:00 IST. Window: 179 s after a hub reload.",
+ "calls": 20,
+ "failed_calls": 0,
+ "max_concurrent_prompts": 1,
+ "classroom_calls": [
+  {"at_s": 13, "ms": 5949, "reply": {"answers": [{"q": 1, "match": false, "confidence": 0.0, "note": "No visible fire, smoke, or flames."}, {"q": 2, "match": true, "confidence": 1.0, "note": "Person lying on the floor."}, {"q": 3, "match": false, "confidence": 0.0, "note": "Not a classroom floor."}], "peopleVisible": 1}},
+  {"at_s": 147, "ms": 6812, "reply": {"answers": [{"q": 1, "match": false, "confidence": 0.0, "note": "No fire, smoke, or open flame is visible."}, {"q": 2, "match": true, "confidence": 0.95, "note": "A person is lying on the floor."}, {"q": 3, "match": false, "confidence": 0.1, "note": "The person is lying on the floor in a classroom."}], "peopleVisible": 1}, "frame": "640x360 ImageBitmap: teacher-board-90, the teacher lying on the floor between the desks (clearly visible)"}
+ ],
+ "classroom_questions": ["1. Any fire or smoke: an open flame of any size, including a candle, a lighter, a gas burner or a fireplace; burning objects or glowing embers; or smoke or haze rising or filling part of the room.", "2. A person lying on the floor or ground, or collapsed or slumped in an unusual position. A person lying on a bed or sofa, or sitting on a chair, does not count.", "3. a person collapsed on the classroom floor"],
+ "earlier_tile_log_same_setup": "Previous fresh guest, 13 cameras: Classroom tile showed 'No checks yet' until 100 s, 'Last check failed' at 100 s and 175 s, 'Watching…' (a match with no rule decided) from 210 s; no Classroom alert in 260 s."
+}

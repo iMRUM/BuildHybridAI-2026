@@ -12,6 +12,8 @@
      "detect": "Water has flooded the road, or the river has burst its banks"},
     {"id": "plants-wilting", "name": "Plants wilting", "modality": "visual",
      "detect": "The plants in the greenhouse are wilting: limp, drooping leaves and stems"},
+    {"id": "classroom-collapsed", "name": "Person collapsed in the classroom", "modality": "visual",
+     "detect": "A person has collapsed and is lying on the floor"},
     {"id": "chainsaw-forest", "name": "Chainsaw in the forest", "modality": "audio",
      "detect": "A chainsaw is running in the forest"},
     {"id": "frogs-calling", "name": "Frogs calling", "modality": "audio",
