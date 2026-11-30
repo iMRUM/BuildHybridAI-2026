@@ -13,9 +13,9 @@ import { MenuIcon } from "./icons";
 import { MODES, getLastMode, homePath, modeForPath, roleScreenMode, setLastMode } from "../../modes";
 
 function householdText(h: HouseholdState): string {
-  if (h.status === "ready") return "Household ready";
+  if (h.status === "ready") return "Ready";
   if (h.status === "error") return HOUSEHOLD_ERROR_TEXT[h.kind];
-  return "Setting up household…";
+  return "Setting up…";
 }
 
 export function Layout({ onSignOut = () => signOut(auth) }: { onSignOut?: () => Promise<unknown> }) {
@@ -105,7 +105,7 @@ function HeaderMenu({
           <span className="muted">Signed in as </span>
           <span className="header-who">{who}</span>
         </MenuRow>
-        {user && !user.isAnonymous && <MenuLink to="/household">Household</MenuLink>}
+        {user && !user.isAnonymous && <MenuLink to="/household">People</MenuLink>}
         <MenuItem onSelect={onSignOut}>Sign out</MenuItem>
       </MenuGroup>
       {/* What this device is (P89): the logo's destination, named; changing it is its own choice. */}

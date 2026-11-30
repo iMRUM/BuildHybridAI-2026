@@ -80,7 +80,7 @@ export function SignIn({
           Hearthguard
         </h1>
         <p className="signin-pitch">
-          A private home-safety monitor. Your laptop and phones watch for fire, falls and the things you care about.
+          Turn any phone into a camera and tell it what to watch for. A private AI camera for any place you care about.
         </p>
         <div className="stack">
           <button className="primary block" disabled={anyBusy} onClick={() => run(() => watch(signInGoogle()))}>

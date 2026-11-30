@@ -2,8 +2,8 @@ export type HouseholdErrorKind = "denied" | "offline" | "other";
 
 export const HOUSEHOLD_ERROR_TEXT: Record<HouseholdErrorKind, string> = {
   denied: "This device couldn't be verified. Reload the page, or try another browser.",
-  offline: "You're offline. Hearthguard will set up your household when you reconnect.",
-  other: "Couldn't set up your household. Please try again.",
+  offline: "You're offline. Hearthguard will finish setting up when you reconnect.",
+  other: "Couldn't finish setting up. Please try again.",
 };
 
 const DENIED = new Set(["permission-denied", "unauthenticated"]);

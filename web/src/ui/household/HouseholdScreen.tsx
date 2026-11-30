@@ -118,7 +118,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   if (anonymous)
     return (
       <section className="household">
-        <h1>Household</h1>
+        <h1>People</h1>
         <Empty
           title="Sign in with Google to add a backup contact."
           hint="A backup contact gets a critical alert when nobody here answers it in time. Guests can watch and get alerts, but can't invite anyone."
@@ -126,7 +126,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
       </section>
     );
   if (state.status === "error") return <HouseholdError state={state} />;
-  if (state.status === "loading") return <Loading label="Loading household…" />;
+  if (state.status === "loading") return <Loading label="Loading people…" />;
 
   const household = state.household;
   const uid = user.uid;
@@ -199,8 +199,8 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   };
   const emailWhen =
     household.myRole === "primary"
-      ? "when the hub confirms an alert, like smoke or a fall"
-      : "when nobody at home answers a critical alert in time";
+      ? "when the hub confirms an alert"
+      : "when nobody answers a critical alert in time";
   const emailHint = !address
     ? "Your Google account has no email address, so alerts reach only your phone."
     : emailOn
@@ -215,7 +215,7 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
 
   return (
     <section className="household">
-      <h1>Household</h1>
+      <h1>People</h1>
       {error && <ErrorState message={error} />}
       {undoable.pending && (
         <p className="banner info undo-toast" role="status">

@@ -165,7 +165,7 @@ describe("HouseholdScreen", () => {
 
   it("guest is asked to sign in", () => {
     setup({ anonymous: true });
-    expect(screen.getByRole("heading", { level: 1, name: "Household" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "People" })).toBeTruthy();
     expect(screen.getByText("Sign in with Google to add a backup contact.")).toBeTruthy();
   });
 
@@ -281,7 +281,7 @@ describe("HouseholdScreen email alerts (P111)", () => {
     const hint = document.getElementById(sw().getAttribute("aria-describedby")!)!;
     expect(hint.textContent).toMatch(/^Off\./);
     expect(hint.textContent).toContain("o-person@example.com");
-    expect(hint.textContent).toMatch(/confirms an alert, like smoke or a fall/);
+    expect(hint.textContent).toMatch(/confirms an alert\./);
   });
 
   it("when on, says email also goes to the address", () => {
@@ -292,7 +292,7 @@ describe("HouseholdScreen email alerts (P111)", () => {
 
   it("tells a backup contact what reaches them: unanswered critical alerts", () => {
     setup({ uid: "s", role: "secondary" });
-    expect(within(panel()).getByText(/nobody at home answers a critical alert in time/)).toBeTruthy();
+    expect(within(panel()).getByText(/nobody answers a critical alert in time/)).toBeTruthy();
   });
 
   it("saves the member's own opt-in and says Saved next to the switch", async () => {

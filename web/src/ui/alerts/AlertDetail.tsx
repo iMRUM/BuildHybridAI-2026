@@ -109,7 +109,7 @@ function DetailBody({ myHid, household, deps }: { myHid: string; household: Deta
     backups && <Countdown event={ev} household={household} backups={backups} viewerUid={uid ?? ""} clock={deps.now} now={now} />;
 
   let body;
-  if (!mine) body = <ErrorState message="This alert belongs to another household." />;
+  if (!mine) body = <ErrorState message="This alert belongs to another account." />;
   else if (state.status === "loading") body = <Loading label="Loading alert…" />;
   else if (state.status === "missing") body = <Empty title="This alert no longer exists." />;
   else if (state.status === "error") body = <ErrorState message={`Couldn't load this alert: ${state.message}`} />;
@@ -250,7 +250,7 @@ function Body({ event: ev, now, ack, load, loadClip, hid, speak, countdown }: Bo
                 </>
               )}
               {snap.kind === "uploading" && <p className="media-note">The picture is on its way…</p>}
-              {snap.kind === "stayed-home" && <p className="media-note">No snapshot — this event's image stayed in the home.</p>}
+              {snap.kind === "stayed-home" && <p className="media-note">No snapshot: this event's picture stayed on your devices.</p>}
               {snap.kind === "expired" && <p className="media-note">Snapshot expired (deleted after 7 days).</p>}
               {snap.kind === "error" && <p className="media-note">Couldn't load the snapshot: {snap.message}</p>}
             </div>

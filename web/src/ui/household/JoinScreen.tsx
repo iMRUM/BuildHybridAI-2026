@@ -99,10 +99,10 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
       <PaintedScreen className="join-painted">
         <h1 className="painted-title">
           <Mark size={32} />
-          You're invited to a household
+          You're invited as a backup contact
         </h1>
         <p className="signin-pitch">
-          As a backup contact you'll get a critical alert — a fire, a fall — if nobody at home answers it in time.
+          You'll get a critical alert if nobody else answers it in time.
         </p>
         <button type="button" className="primary block" disabled={signingIn} onClick={onSignIn}>
           Sign in with Google to accept
@@ -145,7 +145,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
       <section className="join panel">
         <Mark size={40} />
         <p role="alert" className="banner error">{MEMBER_ERROR_TEXT[view.code]}</p>
-        {view.code === "in-another-household" && <Link to="/household">Go to your household</Link>}
+        {view.code === "in-another-household" && <Link to="/household">Go to People</Link>}
         {view.retryPreview && (
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>
             Try again
@@ -162,7 +162,7 @@ export function JoinScreen({ deps = {} }: { deps?: JoinDeps }) {
     <section className="join panel">
       <Mark size={40} />
       <JoinArt />
-      <h1>{`Join ${view.ownerName}'s household?`}</h1>
+      <h1>{`Be ${view.ownerName}'s backup contact?`}</h1>
       <p>As a backup contact, you'll get an alert if nobody responds to a critical alarm.</p>
       {acceptError && <p role="alert" className="banner error">{MEMBER_ERROR_TEXT[acceptError]}</p>}
       <div className="join-buttons">

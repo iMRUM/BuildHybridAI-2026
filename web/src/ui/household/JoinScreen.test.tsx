@@ -36,7 +36,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("JoinScreen", () => {
   it("asks an anonymous user to sign in without previewing", () => {
     const { preview } = setup({ anonymous: true });
-    expect(screen.getByRole("heading", { level: 1, name: "You're invited to a household" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "You're invited as a backup contact" })).toBeTruthy();
     expect(screen.getByText(/backup contact/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign in with Google to accept" })).toBeTruthy();
     expect(document.querySelector(".painted")).not.toBeNull();
@@ -67,7 +67,7 @@ describe("JoinScreen", () => {
 
   it("offers an open invite", async () => {
     setup();
-    expect(await screen.findByRole("heading", { level: 1, name: "Join Ada's household?" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Be Ada's backup contact?" })).toBeTruthy();
     expect(screen.getByText("As a backup contact, you'll get an alert if nobody responds to a critical alarm.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Accept" }).className).toContain("primary");
     expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
@@ -84,7 +84,7 @@ describe("JoinScreen", () => {
 
   it("the invite card shows the drawn art (P43)", async () => {
     const { container } = (setup(), { container: document.body });
-    await screen.findByRole("heading", { level: 1, name: "Join Ada's household?" });
+    await screen.findByRole("heading", { level: 1, name: "Be Ada's backup contact?" });
     expect(container.querySelector('.join svg[viewBox="0 0 160 120"]')).not.toBeNull();
   });
 
@@ -110,14 +110,14 @@ describe("JoinScreen", () => {
   it("says when it is the user's own household", async () => {
     setup({ accept: vi.fn(async () => Promise.reject(err("is-owner"))) });
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
-    expect(await screen.findByText("This is your own household.")).toBeTruthy();
+    expect(await screen.findByText("This is your own invite.")).toBeTruthy();
   });
 
   it("links to the household page when in another household", async () => {
     setup({ accept: vi.fn(async () => Promise.reject(err("in-another-household"))) });
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     expect(await screen.findByText(MEMBER_ERROR_TEXT["in-another-household"])).toBeTruthy();
-    expect(screen.getByRole("link", { name: /household/i }).getAttribute("href")).toBe("/household");
+    expect(screen.getByRole("link", { name: "Go to People" }).getAttribute("href")).toBe("/household");
   });
 
   it("keeps the invite open and retryable after an offline accept", async () => {
@@ -125,7 +125,7 @@ describe("JoinScreen", () => {
     const { navigate } = setup({ accept });
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     expect((await screen.findByRole("alert")).textContent).toBe(MEMBER_ERROR_TEXT.offline);
-    expect(screen.getByRole("heading", { name: "Join Ada's household?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Be Ada's backup contact?" })).toBeTruthy();
     const again = screen.getByRole("button", { name: "Accept" }) as HTMLButtonElement;
     expect(again.disabled).toBe(false);
     fireEvent.click(again);
@@ -185,7 +185,7 @@ describe("JoinScreen", () => {
 
   it("tells the owner it is their own household, without Accept", async () => {
     const { navigate } = setup({ preview: { state: "owner", ownerName: "Ada" } });
-    expect((await screen.findByRole("alert")).textContent).toBe("This is your own household.");
+    expect((await screen.findByRole("alert")).textContent).toBe("This is your own invite.");
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     expect(screen.queryByText(/Join Ada's household/)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();

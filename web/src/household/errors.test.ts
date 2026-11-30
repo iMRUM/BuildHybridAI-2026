@@ -32,8 +32,8 @@ describe("HOUSEHOLD_ERROR_TEXT", () => {
   it("has the plain-language copy", () => {
     expect(HOUSEHOLD_ERROR_TEXT).toEqual({
       denied: "This device couldn't be verified. Reload the page, or try another browser.",
-      offline: "You're offline. Hearthguard will set up your household when you reconnect.",
-      other: "Couldn't set up your household. Please try again.",
+      offline: "You're offline. Hearthguard will finish setting up when you reconnect.",
+      other: "Couldn't finish setting up. Please try again.",
     });
   });
 });
