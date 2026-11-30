@@ -29,6 +29,7 @@ const defaultDeps: DemoDeps = {
 // instead of bouncing the new guest away.
 let running = 0;
 let lastError: string | null = null;
+let expired = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
@@ -48,10 +49,33 @@ export function clearDemoError(): void {
   notify();
 }
 
+/** P82: whether the nightly sweep removed this tab's guest household, until the next demo starts. */
+export function demoExpired(): boolean {
+  return expired;
+}
+export function useDemoExpired(): boolean {
+  return useSyncExternalStore(subscribe, demoExpired);
+}
+
+/**
+ * P82: the guest's household was swept (guest households last 24 h). Remember why, then sign the
+ * guest out (their Auth user is already gone), so SignIn says the demo expired next to "Try the demo".
+ */
+export async function expireDemo(signOut: () => Promise<void> = () => fbSignOut(auth)): Promise<void> {
+  expired = true;
+  notify();
+  try {
+    await signOut();
+  } catch (e) {
+    console.warn("expireDemo: sign-out failed", e);
+  }
+}
+
 /** Signs in a guest (a fresh one when restarting) and makes their household. */
 export async function startDemo(restart: boolean, deps: DemoDeps = defaultDeps): Promise<void> {
   running++;
   lastError = null;
+  expired = false;
   notify();
   try {
     if (restart) await deps.signOut();

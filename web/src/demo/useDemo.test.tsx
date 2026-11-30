@@ -5,7 +5,30 @@ import userEvent from "@testing-library/user-event";
 import type { User } from "firebase/auth";
 import { AuthProvider } from "../auth/AuthProvider";
 import { DemoModePicker } from "./DemoModePicker";
-import { clearDemoError, demoError, startDemo, useRestartDemoAction } from "./useDemo";
+import { clearDemoError, demoError, demoExpired, expireDemo, startDemo, useRestartDemoAction } from "./useDemo";
+
+describe("expireDemo (P82)", () => {
+  const deps = { signIn: async () => ({ uid: "g2", isAnonymous: true }), signOut: async () => {}, prepare: async () => {} };
+
+  it("marks the demo expired and signs the guest out, until the next demo starts", async () => {
+    const signOut = vi.fn(async () => {});
+    await expireDemo(signOut);
+    expect(demoExpired()).toBe(true);
+    expect(signOut).toHaveBeenCalledTimes(1);
+    clearDemoError();
+    expect(demoExpired()).toBe(true);
+    await startDemo(false, deps);
+    expect(demoExpired()).toBe(false);
+  });
+
+  it("keeps the notice when signing out fails, and does not throw", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(expireDemo(async () => Promise.reject(new Error("offline")))).resolves.toBeUndefined();
+    expect(demoExpired()).toBe(true);
+    warn.mockRestore();
+    await startDemo(false, deps);
+  });
+});
 
 describe("startDemo", () => {
   it("remembers why a restart failed after the picker is gone, until the next try (P14 review)", async () => {

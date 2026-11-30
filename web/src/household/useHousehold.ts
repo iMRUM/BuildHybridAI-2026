@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { User } from "firebase/auth";
 import { db } from "../firebase/app";
 import { ensureProfile, resolveHousehold, watchHousehold, type Household } from "./household";
+import { expireDemo } from "../demo/useDemo";
 import { classifyHouseholdError, type HouseholdErrorKind } from "./errors";
 
 export type HouseholdState =
@@ -62,6 +63,9 @@ export function useHousehold(user: User | null): HouseholdState {
         stop = watchHousehold(db, household.id, uid, (h) => {
           if (!current) return;
           if (h) setEntry({ uid, attempt: tries, state: { status: "ready", household: h } });
+          // P82: a guest's own household only disappears when the nightly sweep removes it; recreating
+          // it would leave an empty hub. Say the demo expired instead.
+          else if (isAnonymous && household.id === uid) void expireDemo();
           else retryHousehold();
         });
         ensureProfile(db, household.id, { uid, displayName, isAnonymous }).catch((e: unknown) =>

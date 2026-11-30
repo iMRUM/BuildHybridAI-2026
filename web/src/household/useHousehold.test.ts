@@ -3,10 +3,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { User } from "firebase/auth";
 
 vi.mock("../firebase/app", () => ({ db: {} }));
+vi.mock("../demo/useDemo", () => ({ expireDemo: vi.fn(async () => {}) }));
 vi.mock("./household", () => ({ resolveHousehold: vi.fn(), ensureProfile: vi.fn(async () => undefined), watchHousehold: vi.fn(() => () => {}) }));
 
 import { resolveHousehold as ensureHousehold, watchHousehold, type Household } from "./household";
 import { retryHousehold, useHousehold } from "./useHousehold";
+import { expireDemo } from "../demo/useDemo";
 import { DEFAULT_SETTINGS } from "../rules/model";
 
 const user = (uid: string) => ({ uid, isAnonymous: false }) as User;
@@ -143,3 +145,32 @@ describe("useHousehold", () => {
   });
 });
 
+describe("a guest household that disappears (P82)", () => {
+  const guest = (uid: string) => ({ uid, isAnonymous: true }) as User;
+  const gone = async (u: User, household: Household) => {
+    vi.mocked(ensureHousehold).mockResolvedValue(household);
+    let onChange!: (h: Household | null) => void;
+    vi.mocked(watchHousehold).mockImplementation((_db, _hid, _uid, cb) => ((onChange = cb), () => {}));
+    const { result } = renderHook(() => useHousehold(u));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await act(async () => onChange(null));
+  };
+
+  it("a swept guest household ends the demo instead of being recreated", async () => {
+    await gone(guest("g1"), { ...hh("g1"), anonymous: true });
+    expect(expireDemo).toHaveBeenCalledTimes(1);
+    expect(ensureHousehold).toHaveBeenCalledTimes(1);
+  });
+
+  it("a signed-in owner whose household vanishes still resolves again", async () => {
+    await gone(user("u1"), hh("u1"));
+    expect(expireDemo).not.toHaveBeenCalled();
+    await waitFor(() => expect(ensureHousehold).toHaveBeenCalledTimes(2));
+  });
+
+  it("a guest who loses someone else's household resolves again", async () => {
+    await gone(guest("g1"), { ...hh("other"), members: { other: "primary", g1: "secondary" } });
+    expect(expireDemo).not.toHaveBeenCalled();
+    await waitFor(() => expect(ensureHousehold).toHaveBeenCalledTimes(2));
+  });
+});
