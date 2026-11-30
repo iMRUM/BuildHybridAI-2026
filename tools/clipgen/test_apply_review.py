@@ -136,7 +136,7 @@ class ApplyReview(unittest.TestCase):
         files = [r.split("|")[1].strip() for r in rows]
         self.assertEqual(files, ["`audio/gen-smoke.mp3`", "`audio/gen-help.mp3`", "`visual/gen-hob-1.jpg`",
                                  "`visual/gen-fall9.mp4`", "`audio/gen-far.mp3`"])
-        self.assertIn("gemini-3.1-flash-tts-preview", rows[1])
+        self.assertIn("gemini-3.8-flash-lite-tts", rows[1])
         self.assertIn("gemini-2.5-flash-image", rows[2])
         self.assertIn("derived from `audio/gen-help.mp3`", rows[4])
         self.assertIn("2026-11-22", rows[0])
