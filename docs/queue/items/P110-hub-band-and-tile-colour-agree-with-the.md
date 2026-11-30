@@ -35,3 +35,20 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 
 - 2026-11-30: added via /superbrainstorming extend, from P103's final review (owner asked to queue it).
+- 2026-11-30: done (session `4eec70e2-9940-419f-a63e-0d69a158c3a6`, /pick --turbo). Spec `docs/superpowers/specs/2026-11-30-p110-pending-alarm-agrees-design.md`, plan `docs/superpowers/plans/2026-11-30-p110-pending-alarm-agrees.md`.
+  - **Owner's answers.** Q1: a pending critical is amber "Checking", not an alarm. The code proved nobody had been alerted yet: `notify.ts` pushes and `escalate.ts` escalates only `confirmed` events, and the router fires the siren only after confirm or fail-open. Q2: an open warning leaves the card after `ALERT_WINDOW_MS` (10 min), the same window the tile uses. No hub answer path for warnings.
+  - **What changed.** `verdict.ts` holds the shared predicates `isAlarm`, `isCheckingAlarm`, `ALERT_WINDOW_MS` and `CHECK_STALE_MS`. `alarmFor` (the answer buttons), `tileAlert`, `hubStatus`, `leadEvent`/`tileVerdict` and the card badge all use them.
+    - A pending critical shows amber on the tile and the card ("Checking in the cloud…"), and the band reads "Unattended fire in the Kitchen?" / "Started just now. Checking in the cloud before alerting your phones." There are no answer buttons.
+    - A confirmed alarm leads over a newer pending critical on the same camera.
+    - After 2 min (`CHECK_STALE_MS`), a pending critical fails open to a normal answerable alarm. This came from the final review: an orphaned pending event, left by a hub tab closed mid-check, would otherwise stay "Checking" for good.
+  - **Tests.** `cd web && npm test`: 185 files, 2718 passed, 1 expected fail. `npx tsc --noEmit -p web`: clean. New tests cover every surface: `hubState.test.ts` (alarmFor, tileAlert, band), `verdict.test.ts` (card), `badges.test.ts` (badge), `HubScreen.test.tsx` (no "Seen it" and no alarm band while pending).
+  - **Rulings.**
+    - `alarmFor`'s change moved into Task 1, because the P103 link test needs both sides.
+    - Badge fixtures that used a 150-min-old warning as fresh now use a recent time.
+    - Band copy after Impeccable clarify is "<rule> in <room>?" instead of the draft "Checking a possible <rule>…": custom rule names cannot be safely lowercased, and the new copy reuses the card's words.
+    - `CHECK_STALE_MS` is 2 min.
+  - **Final review.** A fresh Opus reviewer found 1 Important issue (the orphaned pending check), now fixed red→green.
+  - **Deferred minors.**
+    - On a disconnected hub (no router decisions), the line can show a warning older than 10 min while the badge says Connecting.
+    - Several pending criticals show as one in the band.
+    - A pending critical camera is no longer sorted first or held awake (intended).

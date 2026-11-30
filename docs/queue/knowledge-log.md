@@ -1411,3 +1411,19 @@ Dated entries, newest last. Grep, do not read whole.
     - Warning and info alerts have no answer on the card, so they rarely reach `cooling`.
     - After "Seen it", the where-badge flipped from "Checked in the cloud" to "On this laptop".
 - **Owner owes:** OK to deploy hosting from master after the merge, then the Kitchen cat check on the hosted demo.
+
+## 2026-11-30 — P110 done: hub band, tile, buttons and card agree on a pending alarm
+
+- **What changed:**
+  - A critical event still being checked in the cloud (`status: "pending"`) is amber "Checking" everywhere: band "Unattended fire in the Kitchen?" / "Checking in the cloud before alerting your phones.", amber tile, card "Checking in the cloud…", no answer buttons.
+  - It turns red and answerable when confirmed, or after 2 min if the check was orphaned (`CHECK_STALE_MS`, fail-open).
+  - An open warning now leaves the card after 10 min, the same as the tile (owner's answer to P103's question).
+  - Shared predicates live in `web/src/ui/hub/verdict.ts` (`isAlarm`, `isCheckingAlarm`).
+- **Blockers:** none. Client-only; hosting picks it up with the next deploy from master.
+- **Facts to keep true:**
+  - A pending event has alerted nobody: `functions/src/notify.ts` pushes and `escalate.ts` escalates only confirmed events.
+  - The answer buttons (`alarmFor`), the band, the tile colour and the card lead (`leadEvent`) must use the same `isAlarm`/`isCheckingAlarm` with the same `now`.
+- **Next / new work:** deferred minors in P110's Log (disconnected-hub line vs badge for an old warning; "and N more" for several pending checks).
+- **Owner owes:**
+  - OK to deploy hosting from master after the merge.
+  - A look at the band wording "Unattended fire in the Kitchen?" (changed from the spec draft by Impeccable clarify).
