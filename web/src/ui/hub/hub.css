@@ -44,6 +44,8 @@
 @media (max-width: 480px) {
   .hub-statusbar { flex-basis: 100%; }
   .status-sound { white-space: normal; flex: 0 1 auto; min-width: 0; max-height: none; }
+  /* A 44px tap target, as the header's other phone controls; the negative margin keeps the chip's height. */
+  .status-sound button.link { min-height: 44px; margin-block: -7px; }
 }
 .status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .status-actions > p { margin: 0; }

@@ -31,6 +31,15 @@ On a 390px phone the hub page scrolls sideways (the document is 541px wide), inc
 - Test: a CSS test that the phone block exists with those rules (pattern of existing CSS tests in `web/`, if any; else a vitest reading the file).
 - Verify with Playwright: local build at 390x844 (scrollWidth = 390) and 1280x800 (unchanged), then hosted after landing on master and deploying from master.
 
+## Impeccable findings
+
+`adapt` run 2026-11-30 on the hosted hub (guest demo, sound off) with the branch CSS injected, 390x844 and 1280x800. No PRODUCT.md or DESIGN.md; the incumbent code and P43/P78 phone rules were the context.
+
+1. **Status line squeezed to 107px beside the model pill** (the root cause): **applied**, own full row on phones; page width 541 -> 375 (viewport minus scrollbar), headline on one line.
+2. **"Turn sound on" was a 30px tap target** while the header's other phone controls are 44px (P43, P78): **applied**, `min-height: 44px; margin-block: -7px` on phones; the chip stays 31px tall.
+3. Checked, no change needed: a long alarm headline wraps inside 390px (no overflow); with sound on (no chip) the row holds only the headline; at 1280x800 the chip and status bar measure the same with and without the rule.
+4. Not checked: the compact path of light at 390px while cameras watch (the guest hub showed none at the time). It is `nowrap` but sits in the full row now, with about 366px.
+
 ## Left to the builder
 
 Exact selectors and test placement; whether the headline needs a tweak once it has the full row.

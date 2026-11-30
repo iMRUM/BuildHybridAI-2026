@@ -26,4 +26,10 @@ describe("hub header fits a phone (P97)", () => {
     expect(phone).toMatch(/\.hub-statusbar\s*\{[^}]*flex-basis:\s*100%/);
     expect(phone).toMatch(/\.status-sound\s*\{[^}]*white-space:\s*normal/);
   });
+
+  it("gives Turn sound on a 44px tap target on phones without making the chip taller (Impeccable adapt)", () => {
+    const phone = phoneBlocks(hub);
+    expect(phone).toMatch(/\.status-sound button\.link\s*\{[^}]*min-height:\s*44px/);
+    expect(phone).toMatch(/\.status-sound button\.link\s*\{[^}]*margin-block:\s*-7px/);
+  });
 });
