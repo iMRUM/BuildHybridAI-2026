@@ -25,8 +25,9 @@ BACKOFF_S = float(os.environ.get("CLIPGEN_BACKOFF_S", "30"))
 MODEL = os.environ.get("CLIPGEN_MODEL", "veo-3.1-fast-generate-001")
 # Checked on the quota project 2026-11-21 (P45): the Gemini 3 image previews are not served there.
 STILL_MODEL = os.environ.get("CLIPGEN_STILL_MODEL", "gemini-2.5-flash-image")
-TTS_MODEL = os.environ.get("CLIPGEN_TTS_MODEL", "gemini-3.1-flash-tts-preview")
-PROJECT = os.environ.get("CLIPGEN_PROJECT", "fb-ailogic26vrt-3323")
+TTS_MODEL = os.environ.get("CLIPGEN_TTS_MODEL", "gemini-3.8-flash-lite-tts")
+QUOTA_PROJECT = "fb-ailogic26vrt-3323"
+PROJECT = os.environ.get("CLIPGEN_PROJECT", QUOTA_PROJECT)
 REGION = "us-central1"
 # The Sprint 3 quota is free only until this moment; later calls are billed.
 DEADLINE = datetime(2026, 11, 30, 14, 0, 0, tzinfo=ZoneInfo("America/Los_Angeles"))
@@ -62,6 +63,14 @@ def check_deadline(t: datetime) -> None:
         raise SystemExit(3)
 
 
+def check_project() -> None:
+    """Any project but the free quota one is billed (P98): it needs the same explicit opt-in."""
+    if PROJECT != QUOTA_PROJECT and not BILLED_OK:
+        err(f"refusing: project {PROJECT} is billed, not the free quota project "
+            "(pass --i-know-its-billed to send anyway)")
+        raise SystemExit(3)
+
+
 def check_stop(t: datetime) -> None:
     """CLIPGEN_STOP_AT (ISO 8601): the autonomous Pi loop's own cutoff (P53). --i-know-its-billed does not bypass it."""
     raw = os.environ.get("CLIPGEN_STOP_AT")
@@ -84,6 +93,7 @@ def check_disk(path: Path) -> None:
 
 def check_all(t: datetime) -> None:
     check_deadline(t)
+    check_project()
     check_stop(t)
     check_disk(OUT)
 
@@ -122,8 +132,17 @@ def still_body(spec: dict, clip: dict, i: int = 1) -> dict:
             "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": "16:9"}}}
 
 
+def split_style(prompt: str) -> tuple:
+    """(style, text): the 3.8 TTS models read text verbatim (P98), so a prompt's delivery note before
+    the first ": " ("Shout loudly: Help!") becomes the style and only the rest is spoken."""
+    style, sep, text = prompt.partition(": ")
+    return (style.strip(), text.strip()) if sep else ("", prompt)
+
+
 def tts_body(clip: dict) -> dict:
-    return {"contents": [{"role": "user", "parts": [{"text": clip["prompt"]}]}],
+    style, text = split_style(clip["prompt"])
+    part = {"text": text, **({"speechMetadata": {"style": style}} if style else {})}
+    return {"contents": [{"role": "user", "parts": [part]}],
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": clip["voice"]}}}}}
 
@@ -261,8 +280,13 @@ def generate_tts(vx: Vertex, clip: dict, dest: Path) -> bool:
     for bit in data.get("mimeType", "").replace(";", " ").split():
         if bit.startswith("rate="):
             rate = bit[5:]
+    audio = base64.b64decode(data["data"])
+    if audio[:4] == b"RIFF":  # the 3.8 models answer a WAV file, whatever the mimeType says (P98)
+        raw = vx.work / "raw.wav"
+        raw.write_bytes(audio)
+        return ffmpeg(clip["name"], ["-i", str(raw), "-ac", "1", "-b:a", "96k"], dest)
     raw = vx.work / "raw.pcm"
-    raw.write_bytes(base64.b64decode(data["data"]))
+    raw.write_bytes(audio)
     return ffmpeg(clip["name"], ["-f", "s16le", "-ar", rate, "-ac", "1", "-i", str(raw), "-ac", "1", "-b:a", "96k"], dest)
 
 

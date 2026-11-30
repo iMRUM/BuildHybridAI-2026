@@ -45,11 +45,13 @@ Each entry in `prompts.json` has a `kind` (default `video`). P45 added the other
 | `video` | `veo-3.1-fast-generate-001` (`CLIPGEN_MODEL`) | `<name>.mp4`, no audio | `seed` |
 | `audio` | the same Veo model with `generateAudio` | `<name>.mp3`, the soundtrack only (6 s mono) | `seed`, `audioStartSec` (default 1) |
 | `still` | `gemini-2.5-flash-image` (`CLIPGEN_STILL_MODEL`) | `<name>-<i>.jpg`, long side ≤ 1024 | `variants` (default 1) |
-| `tts` | `gemini-3.1-flash-tts-preview` (`CLIPGEN_TTS_MODEL`) | `<name>.mp3` (mono) | `voice` (a prebuilt voice, e.g. `Kore`, `Charon`) |
+| `tts` | `gemini-3.8-flash-lite-tts` (`CLIPGEN_TTS_MODEL`) | `<name>.mp3` (mono) | `voice` (a prebuilt voice, e.g. `Kore`, `Charon`) |
 
 - `allowScreens: true` drops "screens, television, phone" from the negative prompt for that entry, and `allowText: true` drops the text terms. Use them only for the TV and sign traps.
 - `labels`, `room`, `unattended`, `batch` and `frames` are not sent to a model: the harness build and the review page read them.
-- **Deadline guard:** every quota request is refused after 2026-11-22 23:59 PT (exit 3), unless `--i-know-its-billed` is given.
+- **TTS prompts (P98):** the 3.8 TTS models read the text verbatim, so the delivery note before the first `": "` is sent as `speechMetadata.style` and only the rest is spoken (`"Shout loudly: Help!"` says "Help!", shouted). A prompt without `": "` is spoken whole. The P45 clips were made with `gemini-3.1-flash-tts-preview`, which shut down on 2026-11-17 (history).
+- **Deadline guard:** every quota request is refused after 2026-11-30 14:00 PT (exit 3), unless `--i-know-its-billed` is given.
+- **Billed projects (P98):** the default project is the Sprint 3 quota (`fb-ailogic26vrt-3323`, deleted 2026-11-29). Any other `CLIPGEN_PROJECT` is billed and is refused (exit 3) without `--i-know-its-billed`. Example: `CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_TOKEN_CMD="gcloud auth print-access-token --account <you>" python3 tools/clipgen/generate.py --i-know-its-billed p45-help-kore`.
 - `CLIPGEN_PROMPTS` points at another prompts file (tests, smoke runs).
 
 ## Review on the Pi (P45)
