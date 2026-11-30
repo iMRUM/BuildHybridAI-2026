@@ -54,6 +54,11 @@
 .demo-card-tag .tone-cloud { color: var(--cloud); }
 .demo-card-tag .tone-muted { color: var(--muted); }
 
+/* P125: this device's camera. Drawn in lamplight until it is opened, then the live camera itself. */
+.demo-card-camera { width: 46%; height: auto; color: var(--accent); opacity: 0.75; }
+.demo-card-own-status { padding-inline: var(--s1); padding-top: var(--s1); color: var(--muted); }
+.demo-card-own-status:empty { display: none; }
+
 /* The action bar stays in reach while the judge scrolls the groups. */
 .demo-picker-bar {
   position: sticky; bottom: 0; z-index: 2; padding: var(--s3) 0 var(--s4);

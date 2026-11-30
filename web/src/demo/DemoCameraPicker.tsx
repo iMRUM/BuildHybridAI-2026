@@ -6,8 +6,10 @@ import { Link, Navigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { db } from "../firebase/app";
 import { Loading } from "../ui/shell/states";
-import { DEFAULT_DEMO_SELECTION, DEMO_GROUPS, DEMO_SOURCES, type DemoSource } from "./catalog";
+import { saveBinding } from "../sources/bindings";
+import { DEFAULT_DEMO_SELECTION, DEMO_GROUPS, DEMO_SOURCES, OWN_CAMERA_ID, type DemoSource } from "./catalog";
 import { clipsFor, loadManifest } from "./clips";
+import { OwnCameraCard, useOwnCamera, type OwnCameraDeps } from "./OwnCameraCard";
 import { applyDemoSelection, currentDemoSelection } from "./seed";
 import { demoErrorMessage } from "./useDemo";
 import "./demo.css";
@@ -15,7 +17,7 @@ import "./demo.css";
 export const BUSY_NOTE = "More cameras share the on-device and cloud checks, so each is checked less often.";
 const BUSY_ABOVE = 6;
 
-type Props = {
+type Props = OwnCameraDeps & {
   /** Tests: the seeding, the current selection (null: no demo yet), navigation and the manifest fetch. */
   apply?: (ids: string[]) => Promise<void>;
   current?: () => Promise<string[] | null>;
@@ -35,8 +37,14 @@ function Picker({
   current = () => currentDemoSelection(db, uid),
   go = (path) => window.location.assign(path),
   fetchFn,
+  media,
+  permissions,
+  nano,
 }: Props & { uid: string }) {
+  /** The clip cameras picked; the guest's own camera is `own` (P125). */
   const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [ownStart, setOwnStart] = useState<boolean | null>(null);
+  const own = useOwnCamera({ media, permissions, nano }, ownStart);
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +57,12 @@ function Picker({
     let live = true;
     setReadFailed(false);
     void current().then(
-      (ids) => live && (setChanging(ids !== null), setSelected(new Set(ids ?? DEFAULT_DEMO_SELECTION))),
+      (ids) => {
+        if (!live) return;
+        setChanging(ids !== null);
+        setSelected(new Set((ids ?? DEFAULT_DEMO_SELECTION).filter((id) => id !== OWN_CAMERA_ID)));
+        setOwnStart(!!ids?.includes(OWN_CAMERA_ID));
+      },
       // Never fall back to the default here: one tap on Start would then drop cameras the guest already has.
       () => live && setReadFailed(true),
     );
@@ -74,7 +87,10 @@ function Picker({
     );
   if (!selected) return <Loading label="Loading the demo cameras…" />;
 
-  const n = selected.size;
+  // P125: the own camera counts only while the device has one (a camera unplugged since drops out on Start).
+  const ownOn = own.state === "on" && own.present === true;
+  const n = selected.size + (ownOn ? 1 : 0);
+  const asking = own.state === "asking";
   const toggle = (id: string) =>
     setSelected((s) => {
       const next = new Set(s);
@@ -82,12 +98,15 @@ function Picker({
       return next;
     });
   const start = async () => {
-    if (sending.current || n === 0) return;
+    if (sending.current || n === 0 || asking) return;
     sending.current = true;
     setBusy(true);
     setError(null);
     try {
-      await apply(DEMO_SOURCES.filter((s) => selected.has(s.id)).map((s) => s.id));
+      // The hub opens the camera from this browser's binding; save it before the seed (P93 can join a running apply).
+      const device = own.finish();
+      if (ownOn && device) saveBinding(OWN_CAMERA_ID, { videoDeviceId: device });
+      await apply([...DEMO_SOURCES.filter((s) => selected.has(s.id)).map((s) => s.id), ...(ownOn ? [OWN_CAMERA_ID] : [])]);
       go("/hub");
     } catch (e) {
       setError(demoErrorMessage(e));
@@ -119,6 +138,8 @@ function Picker({
           <div key={g.id} role="group" aria-labelledby={hid} className="demo-group">
             <h2 id={hid}>{g.label}</h2>
             <div className="demo-grid">
+              {/* P125: the device's own camera leads the showcase, and only exists when there is a camera. */}
+              {g.id === "showcase" && own.present && <OwnCameraCard own={own} />}
               {pairs.map((item) =>
                 Array.isArray(item) ? (
                   <div key={item[0].id} className="demo-pair">
@@ -144,14 +165,21 @@ function Picker({
             <button type="button" className="link" onClick={() => setSelected(new Set(DEMO_SOURCES.map((s) => s.id)))}>
               Select all
             </button>
-            <button type="button" className="link" onClick={() => setSelected(new Set())}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setSelected(new Set());
+                own.clear();
+              }}
+            >
               Clear
             </button>
           </div>
           <p className="demo-picker-note muted small" aria-live="polite">
             {n > BUSY_ABOVE ? BUSY_NOTE : ""}
           </p>
-          <button type="button" className="primary demo-picker-start" disabled={n === 0 || busy} onClick={start}>
+          <button type="button" className="primary demo-picker-start" disabled={n === 0 || busy || asking} onClick={start}>
             {busy ? "Setting up the cameras…" : label}
           </button>
         </div>

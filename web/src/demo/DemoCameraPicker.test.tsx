@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { loadBindings, saveBinding } from "../sources/bindings";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -161,3 +162,140 @@ describe("DemoCameraPicker (P87)", () => {
     expect(screen.queryByRole("button", { name: /cameras/ })).toBeNull();
   });
 });
+
+describe("DemoCameraPicker: this device's camera (P125)", () => {
+  beforeEach(() => {
+    resetDemoClips();
+    localStorage.clear();
+  });
+
+  const OWN = /^This device's camera/;
+  const track = () => ({ stop: vi.fn(), getSettings: () => ({ deviceId: "cam-back" }) });
+  /** A device with (or without) a camera; getUserMedia resolves when `grant` is called, or rejects on `deny`. */
+  function device(withCamera: boolean) {
+    const t = track();
+    const stream = { getVideoTracks: () => [t], getTracks: () => [t] } as unknown as MediaStream;
+    let grant!: () => void;
+    let deny!: () => void;
+    const getUserMedia = vi.fn(
+      () =>
+        new Promise<MediaStream>((res, rej) => {
+          grant = () => res(stream);
+          deny = () => rej(new DOMException("denied", "NotAllowedError"));
+        }),
+    );
+    const media = {
+      enumerateDevices: vi.fn(async () => (withCamera ? [{ kind: "videoinput", deviceId: "", label: "", groupId: "" }] : [])),
+      getUserMedia,
+    } as unknown as MediaDevices;
+    return { media, getUserMedia, track: t, grant: () => act(() => grant()), deny: () => act(() => deny()) };
+  }
+  const notGranted = { query: vi.fn(async () => ({ state: "prompt" })) } as unknown as Permissions;
+  const base = (d: ReturnType<typeof device>, extra: Partial<Deps> = {}) => ({
+    current: async () => null,
+    apply: vi.fn(async () => {}),
+    go: vi.fn(),
+    fetchFn: noFetch,
+    media: d.media,
+    permissions: notGranted,
+    nano: async () => false,
+    ...extra,
+  });
+
+  it("shows nothing about it on a device without a camera, and the showcase still has its three cards", async () => {
+    const d = device(false);
+    show(base(d));
+    await screen.findByRole("button", { name: "Start with 3 cameras" });
+    await act(async () => {});
+    expect(screen.queryByText(/this device's camera|your camera/i)).toBeNull();
+    expect(within(screen.getByRole("group", { name: "Start here" })).getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("offers it first in the showcase, unticked, without asking for the camera", async () => {
+    const d = device(true);
+    show(base(d));
+    const own = await screen.findByRole("button", { name: OWN });
+    expect(own).toHaveAttribute("aria-pressed", "false");
+    expect(within(screen.getByRole("group", { name: "Start here" })).getAllByRole("button")[0]).toBe(own);
+    expect(d.getUserMedia).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Start with 3 cameras" })).toBeInTheDocument();
+  });
+
+  it("says where its checks run: the cloud with today's 10 frames without Nano, on-device with it", async () => {
+    show(base(device(true)));
+    expect(await screen.findByRole("button", { name: OWN })).toHaveTextContent("Cloud-checked · 10 frames today");
+  });
+
+  it("says on-device when Nano runs here", async () => {
+    show(base(device(true), { nano: async () => true }));
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: OWN })).toHaveTextContent("On-device"));
+  });
+
+  it("Select all leaves it unticked (it would ask for the camera)", async () => {
+    const d = device(true);
+    show(base(d));
+    await screen.findByRole("button", { name: OWN });
+    await userEvent.click(screen.getByRole("button", { name: "Select all" }));
+    expect(card("This device's camera")).toHaveAttribute("aria-pressed", "false");
+    expect(d.getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it("ticking asks for the camera; Start waits for the answer, then saves this device and adds the camera", async () => {
+    const d = device(true);
+    const deps = base(d);
+    show(deps);
+    await userEvent.click(await screen.findByRole("button", { name: OWN }));
+    expect(d.getUserMedia).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Allow camera access in the browser prompt")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start with 3 cameras" })).toBeDisabled();
+    await d.grant();
+    expect(card("This device's camera")).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Start with 4 cameras" }));
+    await vi.waitFor(() => expect(deps.go).toHaveBeenCalledWith("/hub"));
+    expect(deps.apply).toHaveBeenCalledWith(["demo-waves", "demo-waves-calm", "demo-counter", "demo-own-camera"]);
+    expect(loadBindings()["demo-own-camera"]).toEqual({ videoDeviceId: "cam-back" });
+    expect(d.track.stop).toHaveBeenCalled();
+  });
+
+  it("a blocked camera leaves the card unticked and says how to allow it", async () => {
+    const d = device(true);
+    show(base(d));
+    await userEvent.click(await screen.findByRole("button", { name: OWN }));
+    await d.deny();
+    expect(card("This device's camera")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText(/Camera access was blocked/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start with 3 cameras" })).toBeEnabled();
+  });
+
+  it("Change cameras shows it ticked without asking again, and Start keeps its saved device", async () => {
+    saveBinding("demo-own-camera", { videoDeviceId: "cam-old" });
+    const d = device(true);
+    const deps = base(d, { current: async () => ["demo-waves", "demo-own-camera"] });
+    show(deps);
+    expect(await screen.findByRole("button", { name: "Show 2 cameras" })).toBeInTheDocument();
+    expect(card("This device's camera")).toHaveAttribute("aria-pressed", "true");
+    expect(d.getUserMedia).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Show 2 cameras" }));
+    await vi.waitFor(() => expect(deps.apply).toHaveBeenCalledWith(["demo-waves", "demo-own-camera"]));
+    expect(loadBindings()["demo-own-camera"]).toEqual({ videoDeviceId: "cam-old" });
+  });
+
+  it("leaving the picker stops the preview", async () => {
+    const d = device(true);
+    const { unmount } = showReturning(base(d));
+    await userEvent.click(await screen.findByRole("button", { name: OWN }));
+    await d.grant();
+    unmount();
+    expect(d.track.stop).toHaveBeenCalled();
+  });
+});
+
+function showReturning(deps: Deps) {
+  return render(
+    <AuthProvider value={{ user: { uid: "g1", isAnonymous: true } as User, loading: false }}>
+      <MemoryRouter>
+        <DemoCameraPicker {...deps} />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+}
