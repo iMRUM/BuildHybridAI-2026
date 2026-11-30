@@ -210,6 +210,22 @@ describe("member profiles", () => {
     await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), email: "sam-address" }));
   });
 
+  it("allows the P111 email opt-in flag as a boolean", async () => {
+    await assertSucceeds(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), emailAlerts: true }));
+    await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), emailAlerts: "yes" }));
+  });
+
+  it("lets a member toggle their own opt-in without rewriting the name", async () => {
+    await assertSucceeds(setDoc(doc(sam(), "households/alice/members/sam"), profile()));
+    await assertSucceeds(updateDoc(doc(sam(), "households/alice/members/sam"), { emailAlerts: true, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(sam(), "households/alice/members/sam"), { emailAlerts: false, updatedAt: serverTimestamp() }));
+  });
+
+  it("denies setting another member's opt-in", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "households/alice/members/alice"), profile()));
+    await assertFails(updateDoc(doc(sam(), "households/alice/members/alice"), { emailAlerts: true, updatedAt: serverTimestamp() }));
+  });
+
   it("rejects an empty or 61-char name", async () => {
     await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), displayName: "" }));
     await assertFails(setDoc(doc(sam(), "households/alice/members/sam"), { ...profile(), displayName: "x".repeat(61) }));
