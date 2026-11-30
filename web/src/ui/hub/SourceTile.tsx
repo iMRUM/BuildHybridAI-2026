@@ -15,6 +15,7 @@ import { BoxOverlay } from "./BoxOverlay";
 import { boxLabels } from "./boxes";
 import type { CardBadges } from "./badges";
 import { RuleBadges } from "./RuleBadges";
+import { ALARM_AT_ATTR, ALARM_SEEN_ATTR } from "./useAlarmShortcut";
 
 type Props = {
   view: HubSourceView;
@@ -231,6 +232,13 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
                   </Fragment>
                 ))}
             </span>
+            {/* P100: a keyboard user's way in. Hidden from screen readers, so the alert is read once;
+                the Seen it button carries aria-keyshortcuts instead. */}
+            {alarm && (
+              <span className="band-key-hint" aria-hidden="true">
+                Press A to answer
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -246,7 +254,13 @@ export function SourceTile({ view, verdict, alert, awake = false, onRetry, onPic
         </div>
         {critical && alarm && (
           <div className="tile-answers" role="group" aria-label={`Answer the alarm in the ${s.room}`}>
-            <button className="primary" disabled={alarm.answering} onClick={() => alarm.onAnswer("seen")}>
+            <button
+              className="primary"
+              disabled={alarm.answering}
+              onClick={() => alarm.onAnswer("seen")}
+              aria-keyshortcuts="A"
+              {...{ [ALARM_SEEN_ATTR]: "", [ALARM_AT_ATTR]: alarm.at ?? "" }}
+            >
               Seen it
             </button>
             <button disabled={alarm.answering} onClick={() => alarm.onAnswer("false_alarm")}>

@@ -28,6 +28,7 @@ import { TestActionsPanel } from "./TestActionsPanel";
 import { Empty, Loading } from "../shell/states";
 import { useActionRunner, type UseActionRunnerOpts } from "./useActionRunner";
 import { useCheckin } from "./useCheckin";
+import { useAlarmShortcut } from "./useAlarmShortcut";
 import { simulateFall } from "../../checkin/simulate";
 import { ackEvent, createEvent } from "../../rules/eventsRepo";
 import { EventTimeline } from "./EventTimeline";
@@ -302,6 +303,8 @@ function HubBody({
       document.removeEventListener("keydown", unlock);
     };
   }, [player]);
+  // P100: A jumps to the newest alarm's "Seen it" (never while typing or in a dialog).
+  useAlarmShortcut();
   const decisions = snap.connected ? snap.recent : null;
   const Banner = router.Banner;
   const Consent = router.Consent;
