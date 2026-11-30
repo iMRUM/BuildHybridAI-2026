@@ -55,3 +55,4 @@ amendments, "premise wrong" corrections.
     - The 30 s timeout is not P101's cause and not caused by the counted schema; recorded as new work instead of raising `DEVICE_TIMEOUT_MS` here.
     - A repeated `q` is read by position only when the labels agree with the positions.
   - Spec: `docs/superpowers/specs/2026-11-30-p101-nano-answer-count-design.md`. Plan: `docs/superpowers/plans/2026-11-30-p101-nano-answer-count.md`.
+  - 2026-11-30 (landing, session `0ff5fdb5-3ef6-4a32-bb7e-813316a5e36a`): merged master (P97) in, knowledge-log conflict kept both entries. `cd web && npm test`: 183 files, 2561 passed, plus 1 expected fail. `npm run build`: ok.
