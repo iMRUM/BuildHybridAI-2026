@@ -8,6 +8,9 @@ sys.path.insert(0, str(HERE))
 import p53_prompts as p  # noqa: E402
 
 RULES = {r["id"]: r for r in json.loads((HERE.parent / "harness" / "clips" / "custom-rules.json").read_text())["rules"]}
+# The rules P53 generates prompts for, pinned so the generator cannot drop one quietly.
+P53_RULES = {"turtle-hatched", "dangerous-waves", "wildfire-smoke", "animal-in-field", "flooding", "plants-wilting",
+             "chainsaw-forest", "frogs-calling"}
 BANNED = re.compile(r"\b(logos?|brands?|text|signs?|child|children|kids?)\b", re.I)
 
 
@@ -22,7 +25,8 @@ class P53Prompts(unittest.TestCase):
 
     def test_p53_rules_are_known(self):
         # P53 keys on its own rules (p.RULES); other items add rules to the shared file (P92: classroom-collapsed).
-        self.assertLessEqual(set(p.RULES), set(RULES))
+        self.assertEqual(set(p.RULES), P53_RULES)
+        self.assertLessEqual(P53_RULES, set(RULES))
 
     def test_one_known_label_each(self):
         for x in self.e:
