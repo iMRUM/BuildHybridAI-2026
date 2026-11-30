@@ -34,4 +34,13 @@ describe("app icons (P128)", () => {
     expect(head).toContain('rel="apple-touch-icon" href="/icons/apple-touch-icon.png"');
     expect(pngSize(pub("/icons/apple-touch-icon.png"))).toEqual({ w: 180, h: 180 });
   });
+  it("favicon.svg is the phone-and-arcs mark in light and dark amber", () => {
+    const svg = readFileSync(pub("/favicon.svg"), "utf8");
+    expect(svg).toMatch(/<svg[^>]*data-icon="phone-arcs"/);
+    expect(svg).toContain("#a85b0c");
+    expect(svg).toMatch(/prefers-color-scheme: dark\)\s*\{[^}]*#f2a54a/);
+  });
+  it("favicon-32.png is 32×32", () => {
+    expect(pngSize(pub("/favicon-32.png"))).toEqual({ w: 32, h: 32 });
+  });
 });
