@@ -135,12 +135,12 @@ describe("HubScreen", () => {
   });
 
   describe("P100: keyboard path to answer an alarm", () => {
-    const setup = (withDigest = false) => {
+    const setup = (withDigest = false, status: EventDoc["status"] = "confirmed") => {
       const live = src("s1", "Kitchen cam", "idle");
       const manager = { load: vi.fn(async () => [live]), list: () => [live] } as unknown as HubSourceManager;
       const router = disconnectedRouter({ probe: async () => ({ state: "available" }) });
       const start = vi.fn(async () => ({ on: () => () => {}, stop: vi.fn(), stats: () => ({ candidates: 0, audioEvents: 0, throttled: false }) }));
-      const unattended = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000) });
+      const unattended = event({ id: "u", ruleId: "unattended-fire", createdAt: Timestamp.fromMillis(Date.now() - 20_000), status });
       const watchEvents = vi.fn((_db: unknown, _hid: string, cb: (e: EventDoc[]) => void) => (cb([unattended]), () => {}));
       const none = vi.fn((_db: unknown, _hid: string, cb: (x: never[]) => void) => (cb([]), () => {}));
       const ack = vi.fn(async () => {});
@@ -168,6 +168,14 @@ describe("HubScreen", () => {
       expect(document.activeElement).toBe(seen);
       fireEvent.click(document.activeElement!);
       await waitFor(() => expect(ack).toHaveBeenCalledWith("u", "seen"));
+      router.stop();
+    });
+
+    it("P110: a pending alarm shows no answer buttons until the cloud confirms", async () => {
+      const { router } = setup(false, "pending");
+      const tile = await screen.findByRole("article", { name: "Kitchen cam, Kitchen" });
+      expect(within(tile).queryByRole("button", { name: "Seen it" })).toBeNull();
+      expect(within(tile).queryByRole("alert")).toBeNull();
       router.stop();
     });
 

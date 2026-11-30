@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Timestamp } from "firebase/firestore";
 import { emptySnapshot } from "./routerPort";
-import { ALERT_WINDOW_MS, hubStatus, roomList, supersededFires, tileAlert, watchingLine } from "./hubState";
+import { ALERT_WINDOW_MS, alarmFor, hubStatus, roomList, supersededFires, tileAlert, watchingLine } from "./hubState";
 import { event } from "./fixtures.test-util";
 
 const NOW = 10_000_000;
@@ -96,5 +96,32 @@ describe("hubStatus", () => {
     expect(hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [w], now: NOW }).headline).toBe("Cat on the counter in the Kitchen.");
     const old = { ...w, createdAt: at(NOW - ALERT_WINDOW_MS - 1) };
     expect(hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [old], now: NOW }).headline).toBe("All quiet at home.");
+  });
+});
+
+const CHECKING_HEADLINE = "Unattended fire in the Kitchen?";
+const CHECKING_DETAIL = "Started just now. Checking in the cloud before alerting your phones.";
+
+describe("a critical event still pending the cloud (P110)", () => {
+  it("alarmFor skips it until it is confirmed", () => {
+    expect(alarmFor("s1", [event({ status: "pending" })])).toBeNull();
+    expect(alarmFor("s1", [event({ status: "confirmed" })])?.id).toBe("e1");
+  });
+  it("colours the tile amber, red once confirmed", () => {
+    expect(tileAlert("s1", [event({ status: "pending", createdAt: at(NOW - 1000) })], NOW)).toBe("warning");
+    expect(tileAlert("s1", [event({ status: "confirmed", createdAt: at(NOW - 1000) })], NOW)).toBe("critical");
+  });
+  it("the band says Checking, and asks for no answer", () => {
+    const s = hubStatus({ snap: running, sources: [src("s1", "Kitchen")], events: [unattended({ status: "pending", createdAt: null })], now: NOW });
+    expect(s.tone).toBe("warn");
+    expect(s.headline).toBe(CHECKING_HEADLINE);
+    expect(s.detail).toBe(CHECKING_DETAIL);
+    expect(`${s.headline} ${s.detail}`).not.toMatch(/Answer it/);
+  });
+  it("an alarm elsewhere outranks a check, and the check is not counted as an alarm", () => {
+    const events = [unattended({ id: "p", sourceId: "s2", room: "Hall", status: "pending" }), unattended({ id: "c", createdAt: at(NOW - 60_000) })];
+    const s = hubStatus({ snap: running, sources: [src("s1", "Kitchen"), src("s2", "Hall")], events, now: NOW });
+    expect(s.tone).toBe("alarm");
+    expect(s.headline).toBe("Unattended fire in the Kitchen.");
   });
 });

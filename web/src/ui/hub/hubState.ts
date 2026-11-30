@@ -37,11 +37,14 @@ export function alarmFor(sourceId: string, events: EventDoc[]): EventDoc | null 
 }
 
 /**
- * The colour of a tile: critical while its alarm is unanswered, however long ago it started;
+ * The colour of a tile: critical while its alarm is unanswered, however long ago it started; a warning
+ * while a critical event is still pending the cloud (P110);
  * a warning only while its event is the source's newest and less than ALERT_WINDOW_MS old.
  */
 export function tileAlert(sourceId: string, events: EventDoc[], now: number): Severity | null {
   if (alarmFor(sourceId, events)) return "critical";
+  // P110: a critical still pending the cloud has alerted nobody yet: amber, like the card's "Checking".
+  if (events.some((x) => x.sourceId === sourceId && isCheckingAlarm(x))) return "warning";
   const e = events.find((x) => x.sourceId === sourceId);
   if (!e || !isOpenAlert(e)) return null;
   const at = e.createdAt ? e.createdAt.toMillis() : now;
@@ -77,7 +80,8 @@ export function watchingLine(sources: SourceLike[], vision: "laptop" | "cloud" |
 }
 
 /**
- * The status strip's sentence. Order: an unanswered alarm, then whether the hub runs at all,
+ * The status strip's sentence. Order: an unanswered alarm, a critical event still pending the cloud
+ * (P110), then whether the hub runs at all,
  * then an empty home, a recent warning, paused cameras, and finally "All quiet".
  */
 export function hubStatus(args: {
@@ -91,13 +95,18 @@ export function hubStatus(args: {
   const at = (e: EventDoc) => atTime(e.createdAt ? e.createdAt.toMillis() : null, now);
   const onTile = (e: EventDoc) => sources.some((v) => v.source.id === e.sourceId);
 
-  const alarms = events.filter((e) => e.severity === "critical" && isOpenAlert(e));
+  const alarms = events.filter(isAlarm);
   if (alarms.length > 0) {
     const e = alarms[0]!;
     const more = alarms.length > 1 ? ` and ${alarms.length - 1} more ${alarms.length === 2 ? "alarm" : "alarms"}` : "";
     const answer = onTile(e) ? `Answer it on the ${e.room} tile, or on a phone.` : "Answer it on a phone.";
     return { tone: "alarm", headline: `${inRoom(e.ruleName, e.room)}${more}.`, detail: `Started ${at(e)}. ${answer}` };
   }
+
+  // P110: a critical event the cloud is still checking has reached no phone yet, so nothing to answer.
+  const checking = events.find(isCheckingAlarm);
+  if (checking)
+    return { tone: "warn", headline: `${inRoom(checking.ruleName, checking.room)}?`, detail: `Started ${at(checking)}. Checking in the cloud before alerting your phones.` };
 
   if (snap.state === "off" && snap.error) return { tone: "warn", headline: "The hub didn't start.", detail: "Reload the page to try again." };
   if (snap.state === "starting") return { tone: "idle", headline: "Starting the hub…", detail: "Checking what this laptop can run." };
