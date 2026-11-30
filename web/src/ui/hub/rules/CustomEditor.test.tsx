@@ -158,6 +158,15 @@ describe("CustomEditor", () => {
       expect(customUnit()).toHaveValue("hours");
     });
 
+    it("scientific or hex amounts ask for a number, not whole seconds (P112)", () => {
+      setup(null);
+      fireEvent.click(customRadio());
+      fireEvent.change(customUnit(), { target: { value: "seconds" } });
+      fireEvent.change(customAmount(), { target: { value: "1e3" } });
+      expect(screen.getByText("Enter a number of seconds, 0 or more.")).toBeInTheDocument();
+      expect(screen.queryByText("Use whole seconds.")).not.toBeInTheDocument();
+    });
+
     it("the unit reads singular for 1, and a fraction of a second asks for whole seconds", () => {
       setup(null);
       fireEvent.click(customRadio());

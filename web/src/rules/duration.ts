@@ -36,11 +36,13 @@ export function clockDuration(sec: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
 
-/** Whole seconds for a typed amount, or null when it is blank, not a number, negative or a fraction of a second. */
+/** P112: what a typed amount may look like: "5", "1.5", "5.", ".5"; not "1e3", "0x10" or "+5". */
+export const PLAIN_DECIMAL = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+/** Whole seconds for a typed amount, or null when it is blank, not a plain decimal or a fraction of a second. */
 export function toSeconds(amount: string, unit: DurationUnit): number | null {
-  if (amount.trim() === "") return null;
+  if (!PLAIN_DECIMAL.test(amount.trim())) return null;
   const n = Number(amount);
-  if (!Number.isFinite(n) || n < 0) return null;
   const sec = n * UNIT_SEC[unit];
   const whole = Math.round(sec);
   return Math.abs(sec - whole) < 1e-9 ? whole : null;

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { DEFAULT_COOLDOWN_SEC, MAX_COOLDOWN_SEC, type Severity } from "../../../rules/model";
-import { durationWords, splitDuration, toSeconds, type DurationUnit } from "../../../rules/duration";
+import { durationWords, PLAIN_DECIMAL, splitDuration, toSeconds, type DurationUnit } from "../../../rules/duration";
 import { SEVERITY_LABEL } from "./severity";
 
 /** P105: a custom rule's cooldown, as the user chose it. Stored rules keep only seconds. */
@@ -30,8 +30,7 @@ export function choiceError(c: CooldownChoice, severity: Severity): string | nul
   const sec = choiceSeconds(c, severity);
   if (sec === null) {
     if (c.mode === "custom") {
-      const n = Number(c.amount);
-      if (c.amount.trim() !== "" && Number.isFinite(n) && n >= 0) return "Use whole seconds.";
+      if (PLAIN_DECIMAL.test(c.amount.trim())) return "Use whole seconds.";
       return `Enter a number of ${c.unit}, 0 or more.`;
     }
     return null;
