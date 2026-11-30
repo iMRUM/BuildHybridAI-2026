@@ -6,6 +6,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { db } from "../../firebase/app";
 import { setEmailAlerts, updateSettings } from "../../household/household";
 import { HouseholdError } from "../../household/HouseholdError";
+import { sendTestEmail, testEmailOutcome, type TestEmailOutcome } from "../../household/testEmail";
 import { Empty, ErrorState, Loading } from "../shell/states";
 import {
   createInvite,
@@ -33,6 +34,7 @@ export type HouseholdDeps = {
   removeMember?: typeof removeMember;
   updateSettings?: (hid: string, patch: { escalateAfterSec: number }) => Promise<void>;
   setEmailAlerts?: (hid: string, uid: string, on: boolean) => Promise<void>;
+  sendTestEmail?: (hid: string) => Promise<void>;
   toDataURL?: (text: string) => Promise<string>;
   navigate?: (to: string) => void;
   origin?: string;
@@ -67,6 +69,8 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
   const [emailPending, setEmailPending] = useState<boolean | null>(null);
   /** P111: the switch's own save result, shown under it. */
   const [emailSave, setEmailSave] = useState<"saved" | "failed" | null>(null);
+  /** P118: the test email's own state, separate from the switch's save. */
+  const [testEmail, setTestEmail] = useState<"sending" | TestEmailOutcome | null>(null);
   const undoable = useDeferredAction(deps.undoMs ?? 8000);
   const hidden = undoable.pending?.id ?? null;
 
@@ -197,6 +201,23 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
       setEmailPending(null);
     }
   };
+  const onTestEmail = async () => {
+    setTestEmail("sending");
+    try {
+      await (deps.sendTestEmail ?? sendTestEmail)(household.id);
+      setTestEmail("sent");
+    } catch (e) {
+      setTestEmail(testEmailOutcome(e));
+    }
+  };
+  const testEmailError: Partial<Record<TestEmailOutcome, string>> = {
+    "too-soon": "Wait a minute before sending another.",
+    "daily-limit": "You've sent 5 test emails today. Try again tomorrow.",
+    "no-verified-email": "Your Google account's email isn't verified, so Hearthguard can't email it.",
+    "email-off": "Email isn't set up on this Hearthguard yet.",
+    offline: "Couldn't send. Check your connection and try again.",
+    failed: "Couldn't send the test email. Try again in a minute.",
+  };
   const emailWhen =
     household.myRole === "primary"
       ? "when the hub confirms an alert"
@@ -245,6 +266,24 @@ export function HouseholdScreen({ deps = {} }: { deps?: HouseholdDeps }) {
         )}
         {emailSave === "failed" && (
           <p className="field-error" role="alert">Couldn't save. Check your connection and try again.</p>
+        )}
+        {address && (
+          <div className="test-email">
+            <button
+              type="button"
+              className="compact"
+              disabled={testEmail === "sending"}
+              onClick={() => void onTestEmail()}
+            >
+              {testEmail === "sending" ? "Sending…" : "Send a test email"}
+            </button>
+            {testEmail === "sent" && (
+              <p className="email-save" role="status">Sent to {address}. Check your inbox and spam folder.</p>
+            )}
+            {testEmail && testEmail !== "sending" && testEmail !== "sent" && (
+              <p className="field-error" role="alert">{testEmailError[testEmail]}</p>
+            )}
+          </div>
         )}
       </section>
 
