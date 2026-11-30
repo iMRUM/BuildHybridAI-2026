@@ -175,7 +175,7 @@ short label for grouping.
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | done |  | functions/, web/src/ui/household, web/src/household, firestore.rules, hosted:firebase | D |
 | P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P118 | [Send a test email (Impeccable)](items/P118-send-a-test-email-impeccable.md) | todo |  | functions/, web/src/ui/household, hosted:firebase | D |
-| P119 | [Switch off state meets 3:1 contrast (Impeccable)](items/P119-switch-off-state-meets-3-1-contrast-impe.md) | todo |  | web/src/styles.css | D |
+| P119 | [Switch off state meets 3:1 contrast (Impeccable)](items/P119-switch-off-state-meets-3-1-contrast-impe.md) | done |  | web/src/styles.css | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
@@ -187,11 +187,12 @@ short label for grouping.
 | P93 | [P87 review minors](items/P93-p87-review-minors.md) | todo |  | web/src/demo, web/src/ui/hub | D |
 | P102 | [P38 review minors](items/P102-p38-review-minors.md) | done |  | web/src/demo | D |
 | P104 | [P82 review minors](items/P104-p82-review-minors.md) | done |  | web/src/demo, web/src/auth, web/vite | D |
-| P107 | [P100 review minors](items/P107-p100-review-minors.md) | todo |  | web/src/ui/hub | D |
+| P107 | [P100 review minors](items/P107-p100-review-minors.md) | done |  | web/src/ui/hub | D |
 | P108 | [Fix stale p53 prompt tests](items/P108-fix-stale-p53-prompt-tests.md) | done |  | tools/clipgen | D |
 | P109 | [P98 review minors](items/P109-p98-review-minors.md) | done |  | tools/clipgen, tools/mediagen, tools/voiceeval | D |
 | P112 | [P105 review minors](items/P112-p105-review-minors.md) | todo |  | web/src/ui/hub/rules, web/src/rules | D |
 | P122 | [P114 review minors](items/P122-p114-review-minors.md) | deferred |  | web/src/ui/hub, web/src/ui/node, README.md | D |
+| P123 | [P119 review minors](items/P123-p119-review-minors.md) | deferred |  | web/src/styles.css, web/src/ui/hub/rules | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | done |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
