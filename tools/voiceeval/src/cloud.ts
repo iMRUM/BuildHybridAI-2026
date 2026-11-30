@@ -3,7 +3,7 @@ import { getGenerativeModel, InferenceMode, ResponseModality, Schema, type AI, t
 import type { ModelCall } from "../../../web/src/inference/cloud/verifier";
 import { withThinkingFallback } from "../../../web/src/inference/cloud/verifier";
 import { base64ToBytes, TTS_MODEL } from "../../../web/src/voice/tts";
-import { pcmToWav } from "../../../web/src/voice/wav";
+import { isWav, pcmToWav } from "../../../web/src/voice/wav";
 import { usageCostUsd, type UsageMetadataLike } from "./pricing";
 import { withRetry } from "./retry";
 
@@ -43,6 +43,16 @@ export function recordingCall(ai: AI, onUsage: (u: UsageMetadataLike, model: str
 
 const NON_ENGLISH = /in (spanish|french|german|italian|portuguese)/i;
 
+/** The 3.8 TTS request (P98): the text is read verbatim, so the style rides in speechMetadata, as in createFirebaseSynth. */
+export function ttsParts(text: string, style: string) {
+  return [{ type: "text" as const, text, speechMetadata: { style } }];
+}
+
+/** 3.8 unary replies are already a WAV file; raw PCM is still wrapped. */
+export function asWav(bytes: Uint8Array): Uint8Array {
+  return isWav(bytes) ? bytes : pcmToWav(bytes);
+}
+
 /**
  * TTS with a voice and a style line, as the app's createFirebaseSynth does (same model and output),
  * but with the case's own style and the usage kept for cost. Non-English styles drop the en-US hint.
@@ -65,12 +75,12 @@ export function evalSynth(ai: AI, spend: Spend, guard: () => void) {
     return models.get(key)!;
   };
   return async (text: string, voice: string, style: string): Promise<{ wav: Uint8Array; usd: number }> => {
-    const r = await withRetry(() => modelFor(voice, !NON_ENGLISH.test(style)).generateContent(`${style} ${text}`), { guard });
+    const r = await withRetry(() => modelFor(voice, !NON_ENGLISH.test(style)).generateContent(ttsParts(text, style)), { guard });
     const usd = usageCostUsd((r.response.usageMetadata ?? {}) as UsageMetadataLike, TTS_MODEL);
     spend(usd);
     const data = r.response.inlineDataParts()?.[0]?.inlineData.data;
     if (!data) throw new Error(`no audio for "${text.slice(0, 30)}" (${voice})`);
-    return { wav: pcmToWav(base64ToBytes(data)), usd };
+    return { wav: asWav(base64ToBytes(data)), usd };
   };
 }
 

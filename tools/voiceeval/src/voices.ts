@@ -15,6 +15,14 @@ export const PHRASES = [
 /** Today's voice first, then prebuilt voices from the Gemini TTS docs (firm, clear and bright ones). */
 export const VOICES = ["Kore", "Charon", "Puck", "Orus", "Achird", "Sulafat"];
 
+/** The comparison's jobs: every voice × phrase, or `voices=Kore,Puck` and `phrases=N` (the first N) from the page URL (P98). */
+export function voiceJobs(params: URLSearchParams): { voice: string; phrase: string }[] {
+  const named = params.get("voices")?.split(",").map((v) => v.trim()).filter((v) => VOICES.includes(v));
+  const n = Number(params.get("phrases"));
+  const phrases = Number.isInteger(n) && n > 0 ? PHRASES.slice(0, n) : PHRASES;
+  return (named?.length ? named : VOICES).flatMap((voice) => phrases.map((phrase) => ({ voice, phrase })));
+}
+
 export type PhraseResult = { voice: string; phrase: string; clean: number; noisy: number; usd: number; seconds: number };
 export type VoiceRow = { voice: string; clarity: number; clean: number; usdPerPhrase: number; seconds: number };
 

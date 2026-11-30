@@ -18,6 +18,14 @@ npm --prefix web run test:voiceeval
 
 `HARNESS_ENV_DIR` points at the folder with `.env.quota.local` (the App Check debug token) when you run from a worktree.
 
+**Billed runs on the main project (P98).** The quota projects are gone. `voiceeval:main` serves the page on `hearthguard-2026` (debug token from `.env.local`), and it calls only with `?billed=1` in the URL, still under the $5 cap. `voices=Kore,Puck` and `phrases=N` limit the voice comparison, e.g. one voice and one phrase as a smoke check:
+
+```bash
+HARNESS_ENV_DIR=<main checkout>/web npm --prefix web run voiceeval:main   # http://localhost:5182/?billed=1&voices=Kore&phrases=1
+```
+
+TTS uses the app's model and request (`gemini-3.8-flash-lite-tts`: text read verbatim, style in `speechMetadata`, WAV replies).
+
 Open the page in **its own Chrome window**: the harness tab (P46, `bench:harness-chrome`) must stay visible. Click once on the page before generating (audio unlock). Each run stops itself at $5.
 
 Reports are saved to `results/`.
@@ -42,4 +50,4 @@ Check-in classifier, 3 repeats per case. Full reports are in `results/`.
 - **The eval is kinder than real use:** it retries 429/503 and uses cached App Check tokens, while the app makes one call with a limited-use token and treats a failure as `no-answer`. Real error rates and latency are higher.
 - **Safe misses:** a casual "Yeah, I'm alright. Just dropped something." (c05) and a far "I'm okay!" from another room (h02) can come back escalating.
 
-TTS voices (`results/2026-11-21-voices.md`): six prebuilt voices × 8 alert phrases. Every voice scored 99–100% word accuracy through a large room with −35 dB noise. **Kore stays** at about $0.0018 per phrase (≈3.6 s of audio; cached per phrase, so repeats are free).
+TTS voices (`results/2026-11-21-voices.md`): six prebuilt voices × 8 alert phrases. Every voice scored 99–100% word accuracy through a large room with −35 dB noise. **Kore stays** at about $0.0018 per phrase (≈3.6 s of audio; cached per phrase, so repeats are free). That run used `gemini-3.1-flash-tts-preview`, shut down on 2026-11-17; it stays as history.
