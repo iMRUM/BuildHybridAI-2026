@@ -166,6 +166,7 @@ short label for grouping.
 | P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | todo |  | web/src/ui/hub | D |
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | todo |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | todo |  | functions/, web/src/ui/household, hosted:firebase | D |
+| P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |
 | P92 | [Classroom demo camera never fires](items/P92-classroom-demo-camera-never-fires.md) | done |  | web/src/demo, tools/clipgen, hosted:firebase | D |
 | P101 | [On-device check failures with many demo cameras](items/P101-on-device-check-failures-with-many-demo.md) | done |  | web/src/inference/router | D |
 | P96 | [P18 review minors (README and architecture wording)](items/P96-p18-review-minors-readme-and-architect.md) | done |  | README.md, docs/architecture | D |
