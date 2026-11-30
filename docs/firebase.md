@@ -45,6 +45,7 @@ const firebaseConfig = {
 | Hosting | public dir `web/dist`, SPA rewrite, predeploy builds `web/` | `firebase.json` |
 | FCM | Web Push key pair generated | VAPID key above |
 | TURN relay (P27) | coturn VM `hearthguard-turn` (`us-central1-a`, e2-micro), IP `hearthguard-turn-ip`, firewall `allow-turn`; secrets `turn-shared-secret` and `turn-host`; callable `getIceServers` | `tools/turn/` |
+| Email alerts (P111) | Gmail SMTP from `onEventWritten` and `escalateSweep` (nodemailer). Secrets `smtp-user` (the sending Gmail address) and `smtp-app-password` (a Google app password; needs 2-Step Verification), set with `npx -y firebase-tools@latest functions:secrets:set smtp-user --project hearthguard-2026` (same for `smtp-app-password`). No values in the repo. Members opt in on Household (`members/{uid}.emailAlerts`); addresses are read from Auth at send time, never stored. Claims `pushClaims/{eventId}__email` and `__escalation__email` | `functions/src/email.ts` |
 | Phone sign-in codes (P54) | callables `createSignInCode` / `redeemSignInCode` (App Check enforced); collection `signInCodes` (sha256 ids, client deny-all). `createCustomToken` needs **Service Account Token Creator** for `766983788223-compute@developer.gserviceaccount.com` on itself (granted 2026-11-22 with `gcloud iam service-accounts add-iam-policy-binding`; IAM Credentials API was already on) | `functions/src/signInCodes.ts` |
 | Emulators | auth 9099, firestore 8080, storage 9199, hosting 5000, UI 4000 | `firebase.json` `emulators` |
 
