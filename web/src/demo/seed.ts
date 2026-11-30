@@ -5,7 +5,8 @@ import { updateSettings } from "../household/household";
 import { createCustomRule, deleteCustomRule, setBuiltinOverride, updateCustomRule } from "../rules/rulesRepo";
 import { deleteSource, listSources, saveSource } from "../rules/sourcesRepo";
 import { savePresence } from "../rules/presenceRepo";
-import { DEFAULT_DEMO_SELECTION, DEMO_COOLDOWN_SEC, DEMO_RULE_GROUPS, DEMO_SOURCES, RETIRED_DEMO_IDS, demoSourceDoc, isDemoSource } from "./catalog";
+import { removeBinding } from "../sources/bindings";
+import { DEFAULT_DEMO_SELECTION, DEMO_COOLDOWN_SEC, DEMO_RULE_GROUPS, DEMO_SOURCES, OWN_CAMERA_ID, demoSourceDoc, isDemoManaged, ownCameraDoc } from "./catalog";
 
 export { DEMO_COOLDOWN_SEC };
 export const DEMO_CAT_RULE_ID = DEMO_RULE_GROUPS.cat.id;
@@ -82,7 +83,8 @@ export function seedDemo(db: Firestore, hid: string): Promise<void> {
 export async function currentDemoSelection(db: Firestore, hid: string): Promise<string[] | null> {
   if (!(await exists(db, `households/${hid}/rules/${FIRST_RUN_MARKER}`))) return null;
   const have = new Set((await listSources(db, hid)).map((s) => s.id));
-  return DEMO_SOURCES.filter((s) => have.has(s.id)).map((s) => s.id);
+  const clips = DEMO_SOURCES.filter((s) => have.has(s.id)).map((s) => s.id);
+  return have.has(OWN_CAMERA_ID) ? [...clips, OWN_CAMERA_ID] : clips;
 }
 
 async function run(db: Firestore, hid: string, picked: Set<string>): Promise<void> {
@@ -94,7 +96,7 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
   } else {
     await firstRun(db, hid);
   }
-  const have = new Set((await listSources(db, hid)).map((s) => s.id).filter((id) => isDemoSource(id) || RETIRED_DEMO_IDS.includes(id)));
+  const have = new Set((await listSources(db, hid)).map((s) => s.id).filter(isDemoManaged));
   const selected = DEMO_SOURCES.filter((s) => picked.has(s.id));
 
   /**
@@ -123,10 +125,15 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
     // P91: rules seeded before short labels pick theirs up here.
     else await labelOptional({ sources, label: spec.input.label }, (patch) => updateCustomRule(db, hid, spec.id, patch));
   });
-  await all(selected, async (s) => {
-    if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
+  // P125: the guest's own camera rides with the clip cameras; its device id is on this browser (the picker saved it).
+  const docs = [...selected.map(demoSourceDoc), ...(picked.has(OWN_CAMERA_ID) ? [ownCameraDoc()] : [])];
+  await all(docs, async (d) => {
+    if (!have.has(d.id)) await saveSource(db, hid, d);
   });
-  await all([...have].filter((id) => !picked.has(id)), (id) => deleteSource(db, hid, id));
+  await all([...have].filter((id) => !picked.has(id)), async (id) => {
+    await deleteSource(db, hid, id);
+    if (id === OWN_CAMERA_ID) removeBinding(id);
+  });
   await all(Object.entries(DEMO_RULE_GROUPS), async ([group, spec]) => {
     if (selected.some((s) => s.ruleGroup === group)) return;
     const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
@@ -155,7 +162,7 @@ async function settleAll(writes: Promise<unknown>[]): Promise<void> {
 /** Not a demo camera (current or retired): one the guest added themselves. */
 /** The security rules' cap on a rule's source list. */
 const MAX_RULE_SOURCES = 12;
-const isGuestSource = (id: string) => !isDemoSource(id) && !RETIRED_DEMO_IDS.includes(id);
+const isGuestSource = (id: string) => !isDemoManaged(id);
 
 /**
  * P93: a demo rule's sources: the guest's own cameras already on it, then the picked demo cameras of its group.

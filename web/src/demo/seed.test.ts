@@ -29,7 +29,8 @@ import { updateSettings } from "../household/household";
 import { createCustomRule, deleteCustomRule, setBuiltinOverride, updateCustomRule } from "../rules/rulesRepo";
 import { deleteSource, saveSource } from "../rules/sourcesRepo";
 import { savePresence } from "../rules/presenceRepo";
-import { DEFAULT_DEMO_SELECTION, DEMO_SOURCES } from "./catalog";
+import { loadBindings, saveBinding } from "../sources/bindings";
+import { DEFAULT_DEMO_SELECTION, DEMO_SOURCES, OWN_CAMERA_ID, ownCameraDoc } from "./catalog";
 import { applyDemoSelection, currentDemoSelection, seedDemo } from "./seed";
 
 const db = {} as Firestore;
@@ -369,5 +370,55 @@ describe("applyDemoSelection (P87)", () => {
   it("seedDemo seeds the default selection", async () => {
     await seedDemo(db, "g1");
     expect(savedIds().sort()).toEqual([...DEFAULT_DEMO_SELECTION].sort());
+  });
+});
+
+describe("the guest's own camera (P125)", () => {
+  beforeEach(() => {
+    for (const [f, impl] of fakes) vi.mocked(f).mockImplementation(impl as never);
+    existing.clear();
+    docData.clear();
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  const ruleSourceLists = () =>
+    [...vi.mocked(createCustomRule).mock.calls.map((c) => c[2]), ...vi.mocked(updateCustomRule).mock.calls.map((c) => c[3])].map(
+      (input) => (input as { sources?: unknown }).sources,
+    );
+
+  it("picked: writes its live local doc, and no demo rule watches it", async () => {
+    await applyDemoSelection(db, "g1", [...DEFAULT_DEMO_SELECTION, OWN_CAMERA_ID]);
+    expect(vi.mocked(saveSource).mock.calls.map((c) => c[2])).toContainEqual(ownCameraDoc());
+    for (const s of ruleSourceLists()) expect(s).not.toContain(OWN_CAMERA_ID);
+  });
+
+  it("picked again: does not write its doc a second time", async () => {
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID]);
+    vi.mocked(saveSource).mockClear();
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID, "demo-waves"]);
+    expect(savedIds()).toEqual(["demo-waves"]);
+  });
+
+  it("unpicked: deletes its doc and forgets its device on this browser, leaving the clip cameras", async () => {
+    await applyDemoSelection(db, "g1", ["demo-waves", OWN_CAMERA_ID]);
+    saveBinding(OWN_CAMERA_ID, { videoDeviceId: "cam-a" });
+    await applyDemoSelection(db, "g1", ["demo-waves"]);
+    expect(deleteSource).toHaveBeenCalledWith(db, "g1", OWN_CAMERA_ID);
+    expect(has(`sources/${OWN_CAMERA_ID}`)).toBe(false);
+    expect(loadBindings()[OWN_CAMERA_ID]).toBeUndefined();
+    expect(has("sources/demo-waves")).toBe(true);
+  });
+
+  it("still never touches a camera the guest added through Add a camera", async () => {
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID]);
+    add("sources/g-cam");
+    await applyDemoSelection(db, "g1", []);
+    expect(has("sources/g-cam")).toBe(true);
+  });
+
+  it("is part of the current selection, after the clip cameras", async () => {
+    await applyDemoSelection(db, "g1", [OWN_CAMERA_ID, "demo-waves"]);
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-waves", OWN_CAMERA_ID]);
   });
 });
