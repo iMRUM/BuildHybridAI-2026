@@ -1503,3 +1503,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** deferred minors in P118's Log (client timeout under the SMTP timeouts, countdown after a failed send, removed-member message, reason in `details`).
 - **Owner owes:** nothing. Expect up to two bounce notices in the alerts Gmail.
+
+## 2026-11-30 — P125 done: the demo offers this device's camera
+
+- **What changed:** the demo picker opens with "Start here": this device's camera (only when one exists; ticking it is the only thing that asks for camera permission), dangerous and calm waves, and cat on the counter, the last three ticked by default (replaces P87's four home cameras). Picked, the camera becomes a live `local` source `demo-own-camera` in the demo hub, watched by the built-in fire and fall rules. A guest's cloud vision is capped at 10 frames a day for the clips and 10 for their camera, per browser, apart from the signed-in 300 (Remote Config `cloud_guest_clip_frames`, `cloud_guest_own_frames`, defaults 10; not in the live template until set in the console). Hosting deployed from master `c23b36f`; the live bundle holds P118 too.
+- **Blockers:** none.
+- **Next / new work:** six deferred minors in P125's Log (no-device-id seed, picker limits from Remote Config, first-render guest flag, own camera kept on edited demo rules, cancel preview on Start, consent wording). The waves clip's burned-in "CAM 01 · SHORELINE" text now sits in the first row. The P87 "Clips still generating" text is 2.4:1 on its poster.
+- **Owner owes:** a quick real-camera run on the hosted app (laptop with Nano, and the Pixel); optionally set the two guest limits in the Remote Config console; decide whether the own camera should stay on demo rules a guest adds it to.
