@@ -193,6 +193,7 @@ short label for grouping.
 | P112 | [P105 review minors](items/P112-p105-review-minors.md) | todo |  | web/src/ui/hub/rules, web/src/rules | D |
 | P122 | [P114 review minors](items/P122-p114-review-minors.md) | deferred |  | web/src/ui/hub, web/src/ui/node, README.md | D |
 | P123 | [P119 review minors](items/P123-p119-review-minors.md) | deferred |  | web/src/styles.css, web/src/ui/hub/rules | D |
+| P124 | [P121 review minors](items/P124-p121-review-minors.md) | deferred |  | tools/texteval, web/src/ui/hub/rules | D |
 | P98 | [clipgen and voiceeval TTS on gemini-3.8-flash-lite-tts](items/P98-clipgen-and-voiceeval-tts-on-gemini-3-8.md) | done |  | tools/clipgen, tools/voiceeval, hosted:quota | D |
 
 ## Closing an item
