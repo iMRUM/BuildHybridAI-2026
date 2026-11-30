@@ -6,6 +6,7 @@ import {
   buildQuestions,
   DEVICE_JSON_SCHEMA,
   deviceCloudSchema,
+  deviceJsonSchema,
   isDeviceMatch,
   parseDeviceReply,
 } from "./devicePrompt";
@@ -51,6 +52,26 @@ describe("DEVICE_JSON_SCHEMA", () => {
     };
     expect(s.required).toEqual(["answers", "peopleVisible"]);
     expect(s.properties.answers.items.required).toEqual(["q", "match", "confidence", "note"]);
+  });
+});
+
+describe("deviceJsonSchema (P101)", () => {
+  type S = { required: string[]; properties: { answers: { minItems?: number; maxItems?: number; items: { properties: { q: unknown } } } } };
+
+  it("pins the answer count", () => {
+    const s = deviceJsonSchema(3) as S;
+    expect(s.properties.answers.minItems).toBe(3);
+    expect(s.properties.answers.maxItems).toBe(3);
+    expect(s.properties.answers.items.properties.q).toEqual({ type: "integer", minimum: 1, maximum: 3 });
+    expect(s.required).toEqual(["answers", "peopleVisible"]);
+  });
+
+  it("without a count is DEVICE_JSON_SCHEMA", () => {
+    const before = JSON.stringify(DEVICE_JSON_SCHEMA);
+    expect(deviceJsonSchema()).toBe(DEVICE_JSON_SCHEMA);
+    expect(deviceJsonSchema(0)).toBe(DEVICE_JSON_SCHEMA);
+    deviceJsonSchema(2);
+    expect(JSON.stringify(DEVICE_JSON_SCHEMA)).toBe(before);
   });
 });
 

@@ -531,7 +531,7 @@ export function createRouter(deps: RouterDeps): Router {
     const t0 = now();
     let text: string;
     try {
-      const args = { prompt: buildDevicePrompt(questions, { boxes: wantBoxes }), jpeg: c.jpeg, timeoutMs: DEVICE_TIMEOUT_MS };
+      const args = { prompt: buildDevicePrompt(questions, { boxes: wantBoxes }), jpeg: c.jpeg, timeoutMs: DEVICE_TIMEOUT_MS, questions: questions.length };
       const res = await withDeadline(vision ? deps.cloudVision(wantBoxes ? { ...args, boxes: true } : args) : deps.device(args), DEVICE_TIMEOUT_MS);
       text = res.text;
       if (res.tokens) stats.addTokens(res.tokens);

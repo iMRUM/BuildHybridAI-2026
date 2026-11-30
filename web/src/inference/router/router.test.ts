@@ -405,6 +405,16 @@ describe("createRouter: on-device path", () => {
     expect(s.device.failures).toBe(1);
   });
 
+  it("passes the camera's question count to the device runner (P101)", async () => {
+    const t = setup();
+    await t.router.start();
+    t.attach();
+    t.pipe.emit("frame-candidate", candidate("cam1", t.getNow()));
+    await t.flush();
+    // Default rules: both fire rules share one question, plus person fallen.
+    expect(t.device).toHaveBeenCalledWith(expect.objectContaining({ questions: 2 }));
+  });
+
   it("a reply that skips the fire question counts as a failed check, never as no fire", async () => {
     const t = setup();
     await t.router.start();

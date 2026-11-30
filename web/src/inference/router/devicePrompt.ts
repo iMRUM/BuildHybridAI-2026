@@ -79,6 +79,23 @@ export const DEVICE_JSON_SCHEMA: object = {
   additionalProperties: false,
 };
 
+/**
+ * P101: Nano's constraint with the answer count pinned to the camera's question count.
+ * Without it Nano sometimes ends the list early (a 3-question camera answered q1 only),
+ * and the check is recorded as failed. Chrome enforces minItems/maxItems (tested 2026-11-30).
+ * No count (or < 1): the uncounted DEVICE_JSON_SCHEMA itself.
+ */
+export function deviceJsonSchema(n?: number): object {
+  if (!n || n < 1) return DEVICE_JSON_SCHEMA;
+  const s = structuredClone(DEVICE_JSON_SCHEMA) as {
+    properties: { answers: { minItems?: number; maxItems?: number; items: { properties: { q: unknown } } } };
+  };
+  s.properties.answers.minItems = n;
+  s.properties.answers.maxItems = n;
+  s.properties.answers.items.properties.q = { type: "integer", minimum: 1, maximum: n };
+  return s;
+}
+
 /** The same shape for the cloud model (cloud vision mode); `boxes` adds the P72 box fields. */
 export function deviceCloudSchema(opts: { boxes?: boolean } = {}): ObjectSchema {
   const boxes = () => Schema.array({ items: boxSchemaItem() });
