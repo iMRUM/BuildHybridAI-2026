@@ -46,7 +46,7 @@ Mode: Operate (rules drawer, new-rule form, Advanced fold). Screenshots: `docs/d
 The owner chose to apply all five (2026-11-30). Checked live in the local demo (Vite + emulators) at 1440x900 and 390x844: `docs/design/p105/after/`.
 
 1. The last custom duration is kept through a trip to Default and back (test "Default and back to Custom keeps the duration typed").
-2. No fake disabled state: under Default the amount and unit stay enabled but muted (`--muted` on `--soft`, dashed border); focusing either chooses Custom (test "focusing the amount box chooses Custom").
+2. No fake disabled state: under Default the amount and unit stay enabled but muted (`--muted` on `--soft`, dashed border); pressing or typing in either chooses Custom; tabbing through leaves Default alone (final review I2; tests "pressing on the amount box…" and "tabbing through…").
 3. Both options are body text at the same weight.
 4. Option rows are 36-40 px tall, radios 1.1rem in `--accent-line` (3:1 in light, P43 token test); the custom row wraps at 390 px with no overflow (scrollWidth 375).
 5. Errors name the unit ("Enter a number of minutes, 0 or more."; "Use whole seconds." for a fraction of a second); unit options read "minute" for 1.
