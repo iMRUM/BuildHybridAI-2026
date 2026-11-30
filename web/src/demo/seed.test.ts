@@ -118,6 +118,21 @@ describe("applyDemoSelection (P87)", () => {
     });
   });
 
+  it("P92: a classroom rule with the old wording is rewritten with the new text", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-classroom`, { kind: "custom", detect: "a person collapsed on the classroom floor", confirmInCloud: false });
+    await applyDemoSelection(db, "g1", ["demo-classroom"]);
+    const call = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-classroom")!;
+    expect(call[3]).toMatchObject({ detect: "A person has collapsed and is lying on the floor", label: "Person collapsed", sources: ["demo-classroom"] });
+  });
+
+  it("P92: a classroom rule with the new wording only gets its sources and label", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-classroom`, { kind: "custom", detect: "A person has collapsed and is lying on the floor", confirmInCloud: false });
+    await applyDemoSelection(db, "g1", ["demo-classroom"]);
+    expect(vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-classroom")![3]).toEqual({ sources: ["demo-classroom"], label: "Person collapsed" });
+  });
+
   it("P91 final review: Firestore rules that predate short labels never stop the demo (label dropped, rest written)", async () => {
     const noLabel = (input: object) => {
       if ("label" in input) throw new Error("Missing or insufficient permissions.");
