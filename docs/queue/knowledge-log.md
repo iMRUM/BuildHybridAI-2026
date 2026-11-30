@@ -1554,3 +1554,11 @@ Dated entries, newest last. Grep, do not read whole.
 ## 2026-11-30 — P130 Devpost last check
 - Checklist: `docs/evidence/devpost-last-check.md`. Blocker was the private repo; owner OK'd making it public as-is. README licence now GPL-3.0 to match LICENSE.
 - Owner still owes: Devpost form fields, public YouTube link (≤3 min, English), Submit before 14:00 PT.
+
+## 2026-11-30 — P132 demo video edit (done)
+
+- **What changed:** final 2:19 demo cut rendered with Remotion from the P115/P131 takes, Gemini TTS narration, deglitched recordings; `video/youtube.md` holds the YouTube text. Owner approved it for upload.
+- **Pitfalls:** a style instruction in front of the TTS text is read aloud (send plain text only); `@remotion/media` `<Video>` jitters in renders, use `OffthreadVideo`; screen recordings carry one/two-frame glitches: clean with `video/p132/deglitch.py`, check with `video/p132/scan.py`.
+- **Blockers:** none.
+- **Next / new work:** P20 (submission) uses the YouTube link. No new items.
+- **Owner owes:** upload the video as Public and put the link on Devpost.
