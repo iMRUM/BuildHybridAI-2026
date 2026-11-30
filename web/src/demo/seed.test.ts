@@ -65,6 +65,38 @@ describe("applyDemoSelection (P87)", () => {
     expect(sourcesOf(vi.mocked(createCustomRule).mock.calls[0])).toEqual(["demo-counter"]);
   });
 
+  it("P82: a seed cut off during the built-in overrides finishes on the next run", async () => {
+    const real = vi.mocked(setBuiltinOverride).getMockImplementation()!;
+    vi.mocked(setBuiltinOverride).mockImplementationOnce(real).mockRejectedValueOnce(new Error("offline"));
+    await expect(seedDemo(db, "g1")).rejects.toThrow("offline");
+    expect(has("rules/baby-crying")).toBe(false);
+    expect(saveSource).not.toHaveBeenCalled();
+
+    await seedDemo(db, "g1");
+    expect(has("rules/baby-crying")).toBe(true);
+    for (const id of ["unattended-fire", "fire-attended", "person-fallen", "smoke-alarm"]) expect(has(`rules/${id}`)).toBe(true);
+    expect(savedIds().sort()).toEqual(["demo-counter", "demo-den", "demo-hallway", "demo-living"]);
+    expect(ruleIds()).toEqual(["demo-cat-counter"]);
+    expect(deleteSource).not.toHaveBeenCalled();
+  });
+
+  it("P82: a seed cut off between cameras adds only the missing ones on the next run", async () => {
+    const real = vi.mocked(saveSource).getMockImplementation()!;
+    vi.mocked(saveSource).mockImplementationOnce(real).mockRejectedValueOnce(new Error("offline"));
+    await expect(seedDemo(db, "g1")).rejects.toThrow("offline");
+    const first = savedIds()[0];
+    vi.mocked(saveSource).mockClear();
+    vi.mocked(createCustomRule).mockClear();
+
+    await seedDemo(db, "g1");
+    for (const id of ["demo-counter", "demo-den", "demo-hallway", "demo-living"]) expect(has(`sources/${id}`)).toBe(true);
+    expect(savedIds()).not.toContain(first);
+    expect(savedIds()).toHaveLength(3);
+    expect(createCustomRule).not.toHaveBeenCalled();
+    expect(updateSettings).toHaveBeenCalledTimes(1);
+    expect(deleteSource).not.toHaveBeenCalled();
+  });
+
   it("writes only Source fields for each camera", async () => {
     await applyDemoSelection(db, "g1", ["demo-waves", "demo-smoke"]);
     for (const c of vi.mocked(saveSource).mock.calls) expect(Object.keys(c[2] as object).sort()).toEqual(["id", "kind", "modalities", "name", "room"]);
