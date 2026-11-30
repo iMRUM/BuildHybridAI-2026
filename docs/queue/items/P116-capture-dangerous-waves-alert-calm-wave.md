@@ -33,3 +33,4 @@ Append-only, newest last. Dated entries: spec and plan paths, verified results,
 amendments, "premise wrong" corrections.
 - 2026-11-30: added by `/superbrainstorming`.
 - 2026-11-30: amended by `/superbrainstorming`: the owner has no time to record narration, so the voice is AI (Gemini TTS via `tools/clipgen`, one voice for the whole video, listed as synthetic in `assets/generated/LICENSES.md`). The owner no longer records anything for the voice track.
+- 2026-11-30: dropped by `/add` (owner): superseded by P131, which records all three takes on the submission build.
