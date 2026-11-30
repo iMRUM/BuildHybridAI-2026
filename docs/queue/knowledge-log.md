@@ -1534,3 +1534,12 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next / new work:** none.
 - **Owner owes:** nothing.
+
+## 2026-11-30: P115 duck showcase take (done)
+
+- **What changed:** the owner's `rubber_duck_demo.mp4` is proven to fire a rubber-duck rule (harness 4/4, 0 false; and live in the app). One take of "use your spare phone" is recorded on the submission code (`video/takes/P115/`, shot list `video/transcripts/P115.md`).
+- **Learned:** the Android emulator's webcam path (v4l2loopback) is unreliable: only `/dev/video0-9` are listed, the format locks while the emulator holds the device, colours come out R/B-swapped and the frame is cropped. Desktop Chrome with `--use-file-for-fake-video-capture=<y4m>` plus a CDP mobile viewport is a dependable phone stand-in. Chrome 158 on this laptop has no Gemini Nano: `unavailable` in existing profiles, `downloadable`/`downloading` with nothing written in a fresh one; enabling the on-device flags in P19's hub profile deleted its old model. P85's live suggestion needs Nano.
+- **Blockers:** none for P115. Nano is unavailable on the hub laptop, so takes show cloud checks.
+- **Next / new work:** P131 decides whether to reuse this take (local build) or re-record on hosted. Possible app nit: the rule draft card says "On this laptop" when cameras are checked in the cloud.
+- **Owner owes:** a Sunday 21:52 "Person fallen" alarm is still open in the real household (could not be acknowledged from P19's hub profile).
+
