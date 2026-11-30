@@ -1434,3 +1434,11 @@ Dated entries, newest last. Grep, do not read whole.
   - OK to deploy hosting from master after the merge.
   - The test event `p111-email-test-1` in household `JfT0…` can be marked False alarm.
   - The owner profile's `emailAlerts` stays on.
+
+## 2026-11-30 — P114 done: reposition for any place you care about
+
+- **What changed:** visible copy and docs reworded from "home monitor for a household caregiver" to "a private AI camera for any place you care about", custom rules first. Vocabulary: privacy says "your devices" (always with "unless something is probably wrong"), the Household screen and menu item are "People", "All quiet.". Copy table: `docs/design/p114-copy.md`. PRODUCT.md is now tracked; brief §1 amended; README leads with custom rules.
+- **Facts to keep true:** code identifiers, the `/household` route and AI prompts still say household/home on purpose. `web/src/ui/copy.test.ts` guards the loading and privacy strings; `household/members.test.ts` fails if a member error says "household".
+- **Blockers:** none.
+- **Next / new work:** (1) `rulePrompt.ts` accepts only sentences sensed "in a home", so a beach or field rule typed into the plain-English writer may be rejected; worth a prompt change with a quick eval before the P115-P117 captures if any showcase types such a rule. (2) Six deferred copy minors in P114's Log ("Home status" aria-label, "Room" label, "more rooms", "facing the room", guest "Add one" link, "24 h" wording).
+- **Owner owes:** OK to deploy hosting and functions (the owner-name and email-footer strings) from master after the merge.
