@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
 import { Timestamp } from "firebase/firestore";
-import { coolingEvent, decisionWords, tileVerdict } from "./verdict";
+import { coolingEvent, decisionWords, leadEvent, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -72,9 +72,9 @@ describe("tileVerdict", () => {
       const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open({ status: "dismissed" })], rules);
       expect(v).toMatchObject({ text: "✓ Nothing to report" });
     });
-    it("an open warning does not override", () => {
+    it("an open warning leads over a newer no-match (P103)", () => {
       const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open({ severity: "warning" })], rules);
-      expect(v).toMatchObject({ text: "✓ Nothing to report" });
+      expect(v).toMatchObject({ text: "⚠ Unattended fire", tone: "warning" });
     });
     it("another source's alert does not override", () => {
       const v = tileVerdict(src, [d({ outcome: "no-match", at: 300 })], [open({ sourceId: "s2" })], rules);
@@ -366,3 +366,39 @@ describe("a match held while its rule cools (P99)", () => {
   });
 });
 
+
+describe("what leads the card (P103)", () => {
+  const cat = rule({ id: "cat", name: "Cat on the kitchen counter", severity: "info", cooldownSec: 120 });
+  const withCat = new Map([...rules, ["cat", cat]]);
+  const newer = [d({ at: 300 })];
+  it("a pending cloud-vision event reads Checking", () => {
+    const e = event({ status: "pending", device: null, modality: "visual" });
+    expect(tileVerdict(src, newer, [e], rules).text).toBe("Checking in the cloud…");
+  });
+  it("a pending event with no server time leads", () => {
+    expect(tileVerdict(src, newer, [event({ status: "pending", createdAt: null })], rules).text).toBe("Checking in the cloud…");
+  });
+  it("an old open fire alarm is not hidden by a newer pending check", () => {
+    const events = [
+      event({ id: "p", status: "pending", severity: "warning", ruleName: "Cat" }),
+      event({ id: "f", severity: "critical", ruleName: "Unattended fire", status: "confirmed" }),
+    ];
+    expect(tileVerdict(src, newer, events, rules)).toMatchObject({ text: "⚠ Unattended fire", tone: "critical" });
+  });
+  it("an old stuck pending loses to a newer cooling match", () => {
+    const match = event({ ruleId: "cat", ruleName: "Cat on the kitchen counter", severity: "info", createdAt: Timestamp.fromMillis(100_000) });
+    const stuck = event({ id: "stuck", status: "pending", severity: "warning", ruleName: "Stuck", createdAt: Timestamp.fromMillis(50_000) });
+    expect(tileVerdict(src, newer, [match, stuck], withCat, 150_000)).toMatchObject({ text: "⚠ Cat on the kitchen counter" });
+  });
+  it("an answered pending event does not lead", () => {
+    const e = event({ status: "pending", ack: { by: "u", at: {} as Timestamp, kind: "seen" } });
+    expect(tileVerdict(src, newer, [e], rules).text).toBe("✓ Nothing to report");
+  });
+  it("disconnected: an open warning leads over a newer info event", () => {
+    const events = [event({ id: "i", severity: "info", ruleName: "Cat" }), event({ id: "w", severity: "warning", ruleName: "Door" })];
+    expect(tileVerdict(src, null, events, rules).text).toBe("⚠ Door");
+  });
+  it("leadEvent ignores other sources", () => {
+    expect(leadEvent("s2", [event({ status: "pending" }), event({ id: "w", severity: "warning" })], rules)).toBeUndefined();
+  });
+});

@@ -177,7 +177,8 @@ function fromEvent(e: EventDoc, rules: Map<string, Rule>): TileVerdict {
   const at = e.createdAt ? e.createdAt.toMillis() : null;
   const base = { badge: PATH_BADGE[path.kind], at, lastCheckFailed: false };
   if (path.kind === "dismissed") return { ...base, text: "Cloud said no — false alarm avoided", tone: "muted" };
-  if (path.kind === "pending") return { ...base, text: "Checking in the cloud…", tone: severityTone(e.severity) };
+  // P103: any pending event is still being checked, a cloud-vision or audio one too (the badge says "Checking").
+  if (e.status === "pending") return { ...base, text: "Checking in the cloud…", tone: severityTone(e.severity) };
   return { ...base, text: `⚠ ${e.ruleName}`, tone: severityTone(e.severity) };
 }
 
@@ -218,19 +219,37 @@ export function verdictDecision(source: SourceRef, decisions: HubDecision[]): { 
  * Shared by the verdict line and the P91 badge so both agree.
  */
 export function coolingEvent(sourceId: string, events: EventDoc[], rules: Map<string, Rule>, now: number): EventDoc | undefined {
-  return events.find((e) => {
-    if (e.sourceId !== sourceId || e.status === "dismissed" || e.ack !== null) return false;
-    const rule = rules.get(e.ruleId);
-    const at = e.createdAt?.toMillis();
-    return rule !== undefined && at !== undefined && now < at + rule.cooldownSec * 1000;
-  });
+  return events.find((e) => e.sourceId === sourceId && isCooling(e, rules, now));
+}
+
+function isCooling(e: EventDoc, rules: Map<string, Rule>, now: number): boolean {
+  if (e.status === "dismissed" || e.ack !== null) return false;
+  const rule = rules.get(e.ruleId);
+  const at = e.createdAt?.toMillis();
+  return rule !== undefined && at !== undefined && now < at + rule.cooldownSec * 1000;
+}
+
+/** A check still waiting for the cloud's answer that nobody has answered. */
+export const isPendingCheck = (e: EventDoc): boolean => e.status === "pending" && e.ack === null;
+
+/**
+ * P103: the event that leads a camera card (events newest first), shared by the verdict line and the
+ * P91 badge so both agree. An open critical alarm comes first (P43: a newer pending check or warning
+ * never hides the fire; a pending fire check alone still reads "Checking"). Otherwise the newest event
+ * that is pending, an open alert, or a match still cooling (P99, only with `now`).
+ */
+export function leadEvent(sourceId: string, events: EventDoc[], rules: Map<string, Rule>, now?: number): EventDoc | undefined {
+  const mine = events.filter((e) => e.sourceId === sourceId);
+  const alarm = mine.find((e) => e.severity === "critical" && isOpenAlert(e) && e.status !== "pending");
+  if (alarm) return alarm;
+  return mine.find((e) => isPendingCheck(e) || isOpenAlert(e) || (now !== undefined && isCooling(e, rules, now)));
 }
 
 /**
  * The last verdict for a tile. With router decisions (newest first), the newest one
  * whose outcome is a verdict wins; housekeeping outcomes never overwrite it. Without
- * a router (`decisions` null), the newest event for the source. With `now`, a match whose
- * rule is still cooling down holds the tile (P99); without it there is no hold.
+ * a router (`decisions` null), the newest event for the source. `leadEvent` comes before both; with
+ * `now`, a match whose rule is still cooling down holds the tile (P99); without it there is no hold.
  */
 export function tileVerdict(
   source: SourceRef,
@@ -239,11 +258,9 @@ export function tileVerdict(
   rules: Map<string, Rule>,
   now?: number,
 ): TileVerdict {
-  // An open critical alert keeps the tile red, even if a later check found nothing (brief §7, P43).
-  const alarm = events.find((x) => x.sourceId === source.id && x.severity === "critical" && isOpenAlert(x));
-  if (alarm) return fromEvent(alarm, rules);
-  const held = now === undefined ? undefined : coolingEvent(source.id, events, rules, now);
-  if (held) return fromEvent(held, rules);
+  // An open alert, a pending check or a cooling match leads, even past a later "no" (brief §7, P43, P99, P103).
+  const lead = leadEvent(source.id, events, rules, now);
+  if (lead) return fromEvent(lead, rules);
   if (decisions) {
     const { decision, failed } = verdictDecision(source, decisions);
     if (decision) return fromDecision(decision, rules, failed);
