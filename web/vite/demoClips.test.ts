@@ -1,9 +1,15 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { statSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { demoClips, parseRange } from "./demoClips";
 import { DEMO_CLIPS } from "../src/demo/catalog";
+
+// P104: lets a test see whether the dev server reads a whole clip into memory.
+vi.mock("node:fs", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs")>();
+  return { ...fs, readFileSync: vi.fn(fs.readFileSync) };
+});
 
 type Emitted = { type: string; fileName: string; source: Uint8Array };
 
@@ -69,15 +75,16 @@ describe("parseRange (P82)", () => {
 
 describe("dev clip server Range requests (P82, Safari)", () => {
   const size = statSync(resolve(__dirname, "../../assets/demo/fall-hold.mp4")).size;
-  function serve(range?: string): Promise<FakeRes> {
+  function serve(range?: string, extra: { method?: string; headers?: Record<string, string> } = {}): Promise<FakeRes> {
     const plugin = demoClips();
-    let mw: ((req: { url?: string; headers: Record<string, string> }, res: FakeRes, next: () => void) => void) | undefined;
+    let mw: ((req: { url?: string; method?: string; headers: Record<string, string> }, res: FakeRes, next: () => void) => void) | undefined;
     const configure = plugin.configureServer as unknown as (s: { middlewares: { use(f: typeof mw): void } }) => void;
     configure({ middlewares: { use: (f) => (mw = f) } });
     const res = new FakeRes();
+    const headers = { ...(range ? { range } : {}), ...extra.headers };
     return new Promise((done) => {
       res.onEnd = () => done(res);
-      mw!({ url: "/demo/fall-hold.mp4", headers: range ? { range } : {} }, res, () => done(res));
+      mw!({ url: "/demo/fall-hold.mp4", method: extra.method ?? "GET", headers }, res, () => done(res));
     });
   }
 
@@ -109,6 +116,48 @@ describe("dev clip server Range requests (P82, Safari)", () => {
     expect(res.statusCode).toBe(416);
     expect(res.headers["Content-Range"]).toBe(`bytes */${size}`);
     expect(res.body).toBe(0);
+  });
+
+  it("answers HEAD with the headers and no body (P104)", async () => {
+    const res = await serve(undefined, { method: "HEAD" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["Content-Length"]).toBe(size);
+    expect(res.body).toBe(0);
+  });
+
+  it("answers HEAD for a range with 206 headers and no body (P104)", async () => {
+    const res = await serve("bytes=0-99", { method: "HEAD" });
+    expect(res.statusCode).toBe(206);
+    expect(res.headers["Content-Length"]).toBe(100);
+    expect(res.body).toBe(0);
+  });
+
+  it("sends an ETag and Last-Modified (P104)", async () => {
+    const res = await serve();
+    expect(String(res.headers["ETag"])).toMatch(/^W\/".+"$/);
+    expect(new Date(String(res.headers["Last-Modified"])).getTime()).not.toBeNaN();
+  });
+
+  it("serves the range when If-Range matches the ETag or the date (P104)", async () => {
+    const first = await serve();
+    for (const v of [first.headers["ETag"], first.headers["Last-Modified"]]) {
+      const res = await serve("bytes=0-99", { headers: { "if-range": String(v) } });
+      expect(res.statusCode).toBe(206);
+      expect(res.body).toBe(100);
+    }
+  });
+
+  it("serves the whole file when If-Range does not match (P104)", async () => {
+    const res = await serve("bytes=0-99", { headers: { "if-range": 'W/"stale"' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBe(size);
+  });
+
+  it("reads only the bytes it serves, not the whole file (P104)", async () => {
+    vi.mocked(readFileSync).mockClear();
+    const res = await serve("bytes=0-99");
+    expect(res.body).toBe(100);
+    expect(readFileSync).not.toHaveBeenCalled();
   });
 });
 
