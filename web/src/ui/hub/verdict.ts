@@ -212,19 +212,38 @@ export function verdictDecision(source: SourceRef, decisions: HubDecision[]): { 
 }
 
 /**
+ * P99: the source's newest event (events newest first) whose rule is still cooling down, not answered
+ * and not dismissed. A frame check during the cooldown writes no event, so a "no" then (often a miss
+ * with the thing still there) does not clear the match; answering it or the cooldown ending does.
+ * Shared by the verdict line and the P91 badge so both agree.
+ */
+export function coolingEvent(sourceId: string, events: EventDoc[], rules: Map<string, Rule>, now: number): EventDoc | undefined {
+  return events.find((e) => {
+    if (e.sourceId !== sourceId || e.status === "dismissed" || e.ack !== null) return false;
+    const rule = rules.get(e.ruleId);
+    const at = e.createdAt?.toMillis();
+    return rule !== undefined && at !== undefined && now < at + rule.cooldownSec * 1000;
+  });
+}
+
+/**
  * The last verdict for a tile. With router decisions (newest first), the newest one
  * whose outcome is a verdict wins; housekeeping outcomes never overwrite it. Without
- * a router (`decisions` null), the newest event for the source.
+ * a router (`decisions` null), the newest event for the source. With `now`, a match whose
+ * rule is still cooling down holds the tile (P99); without it there is no hold.
  */
 export function tileVerdict(
   source: SourceRef,
   decisions: HubDecision[] | null,
   events: EventDoc[],
   rules: Map<string, Rule>,
+  now?: number,
 ): TileVerdict {
   // An open critical alert keeps the tile red, even if a later check found nothing (brief §7, P43).
   const alarm = events.find((x) => x.sourceId === source.id && x.severity === "critical" && isOpenAlert(x));
   if (alarm) return fromEvent(alarm, rules);
+  const held = now === undefined ? undefined : coolingEvent(source.id, events, rules, now);
+  if (held) return fromEvent(held, rules);
   if (decisions) {
     const { decision, failed } = verdictDecision(source, decisions);
     if (decision) return fromDecision(decision, rules, failed);

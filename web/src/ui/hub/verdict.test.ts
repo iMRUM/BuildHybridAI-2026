@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BUILTINS } from "../../rules/builtins";
 import type { Rule } from "../../rules/model";
-import { decisionWords, tileVerdict } from "./verdict";
+import { Timestamp } from "firebase/firestore";
+import { coolingEvent, decisionWords, tileVerdict } from "./verdict";
 import { whereBadge } from "./where";
 import type { HubDecision, HubOutcome } from "./routerPort";
 import { cv, event, rule } from "./fixtures.test-util";
@@ -329,6 +330,39 @@ describe("decisionWords (P66, P78: plain words)", () => {
       (outcome) => decisionWords(d({ outcome }), names),
     );
     for (const w of all) expect(`${w.what} ${w.result}`).not.toMatch(/frame-check|no-match|no-rule|-/);
+  });
+});
+
+describe("a match held while its rule cools (P99)", () => {
+  const cat = rule({ id: "cat", name: "Cat on the kitchen counter", severity: "info", cooldownSec: 120 });
+  const withCat = new Map([...rules, ["cat", cat]]);
+  const ev = (p: Partial<Parameters<typeof event>[0]> = {}) =>
+    event({ ruleId: "cat", ruleName: "Cat on the kitchen counter", severity: "info", status: "confirmed", createdAt: Timestamp.fromMillis(100_000), ...p });
+  // A later frame asked about the cat and Nano said no (seen live: a miss with the cat still there).
+  const no = [d({ ruleIds: ["cat"], outcome: "no-match", at: 110_000 })];
+
+  it("a no-match during the cooldown keeps the match", () => {
+    expect(tileVerdict(src, no, [ev()], withCat, 150_000)).toMatchObject({ text: "⚠ Cat on the kitchen counter", tone: "ok", at: 100_000 });
+  });
+  it("past the cooldown the newest check decides", () => {
+    expect(tileVerdict(src, no, [ev()], withCat, 221_000)).toMatchObject({ text: "✓ Nothing to report", at: 110_000 });
+  });
+  it("without now there is no hold", () => {
+    expect(tileVerdict(src, no, [ev()], withCat)).toMatchObject({ text: "✓ Nothing to report" });
+  });
+  it("an answered or dismissed alert is not held", () => {
+    const acked = ev({ ack: { by: "u", at: {} as Timestamp, kind: "seen" } });
+    expect(tileVerdict(src, no, [acked], withCat, 150_000)).toMatchObject({ text: "✓ Nothing to report" });
+    expect(tileVerdict(src, no, [ev({ status: "dismissed" })], withCat, 150_000)).toMatchObject({ text: "✓ Nothing to report" });
+  });
+  it("an event with no time yet, or for a deleted rule, is not held", () => {
+    expect(tileVerdict(src, no, [ev({ createdAt: null })], withCat, 150_000)).toMatchObject({ text: "✓ Nothing to report" });
+    expect(tileVerdict(src, no, [ev({ ruleId: "gone" })], withCat, 150_000)).toMatchObject({ text: "✓ Nothing to report" });
+  });
+  it("coolingEvent finds the source's cooling event only", () => {
+    const e = ev();
+    expect(coolingEvent("s1", [e], withCat, 150_000)).toBe(e);
+    expect(coolingEvent("s2", [e], withCat, 150_000)).toBeUndefined();
   });
 });
 
