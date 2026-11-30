@@ -20,7 +20,7 @@ CLIPS = HERE.parent / "harness" / "clips"
 PREFIX = "tools/harness/clips/"
 FIRE = ("unattended-fire", "fire-attended")
 VEO = "veo-3.1-fast-generate-001"
-MODELS = {"video": VEO, "audio": VEO, "still": "gemini-2.5-flash-image", "tts": "gemini-3.1-flash-tts-preview"}
+MODELS = {"video": VEO, "audio": VEO, "still": "gemini-2.5-flash-image", "tts": "gemini-3.8-flash-lite-tts"}
 SECTION = "## Generated (P45)"
 DEFAULT_FRAMES = {"startSec": 2, "count": 4, "spacingMs": 1200}
 

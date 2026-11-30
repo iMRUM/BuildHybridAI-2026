@@ -18,6 +18,9 @@ ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc=size=1600x900 -frames
 base64 -w0 "$tmp/sample.png" > "$tmp/png.b64"
 ffmpeg -hide_banner -loglevel error -y -f lavfi -i sine=frequency=300:sample_rate=24000 -t 0.5 -f s16le -ac 1 "$tmp/sample.pcm"
 base64 -w0 "$tmp/sample.pcm" > "$tmp/pcm.b64"
+# 3.8 TTS answers a WAV file (P98). The fake labels it L16 at 24 kHz but it is 48 kHz: read as raw PCM it would last 1 s.
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i sine=frequency=300:sample_rate=48000 -t 0.5 -ac 1 "$tmp/sample.wav"
+base64 -w0 "$tmp/sample.wav" > "$tmp/wav.b64"
 
 # Fake curl: logs the URL and body, answers by endpoint and FAKE_MODE.
 cat > "$tmp/curl" <<'EOF'
@@ -43,7 +46,8 @@ case "$url" in
     fi
     case "$body" in
       *'"IMAGE"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/png.b64")" ;;
-      *'"AUDIO"'*) printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/l16; rate=24000; channels=1","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/pcm.b64")" ;;
+      *'"AUDIO"'*) [ "$FAKE_MODE" = wav ] && { printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/L16;codec=pcm;rate=24000","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/wav.b64")"; exit 0; }
+                   printf '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/l16; rate=24000; channels=1","data":"%s"}}]}}]}' "$(cat "$FAKE_DIR/pcm.b64")" ;;
     esac ;;
   *:predictLongRunning) echo "$body" >> "$FAKE_DIR/bodies"; [ -n "${FAKE_ADVANCE:-}" ] && echo "$FAKE_ADVANCE" > "$CLIPGEN_NOW_FILE"; echo '{"name":"op/1"}' ;;
   *:fetchPredictOperation)
@@ -59,7 +63,7 @@ EOF
 chmod +x "$tmp/curl"
 
 run() { # run <case-dir> <args...>: runs the script against the fake; stderr in <case-dir>/err
-  local d="$1"; shift; mkdir -p "$d"; cp "$tmp/sample.b64" "$tmp/png.b64" "$tmp/pcm.b64" "$d/"
+  local d="$1"; shift; mkdir -p "$d"; cp "$tmp/sample.b64" "$tmp/png.b64" "$tmp/pcm.b64" "$tmp/wav.b64" "$d/"
   FAKE_DIR="$d" FAKE_MODE="${FAKE_MODE:-ok}" CLIPGEN_CURL="$tmp/curl" CLIPGEN_TOKEN_CMD="${CLIPGEN_TOKEN_CMD:-echo faketoken}" \
     CLIPGEN_POLL_S=0 CLIPGEN_OUT="$d/out" python3 "$script" "$@" > "$d/stdout" 2> "$d/err"
 }
@@ -130,6 +134,8 @@ cat > "$P45" <<'JSON'
   {"name": "a2", "kind": "audio", "seed": 2, "prompt": "A glass tumbler dropped onto a tiled kitchen floor and shattering."},
   {"name": "s1", "kind": "still", "variants": 2, "allowText": true, "prompt": "A plain hand-written sign on a kitchen wall that says no fire here."},
   {"name": "t1", "kind": "tts", "voice": "Kore", "prompt": "Shout, frightened and loud: Help!"},
+  {"name": "t2", "kind": "tts", "voice": "Kore", "prompt": "Help me"},
+  {"name": "t3", "kind": "tts", "voice": "Kore", "prompt": "Calmly: Note: the door"},
   {"name": "tv", "seed": 3, "allowScreens": true, "prompt": "A living room with a television showing a fireplace video, nobody there."}
  ]}
 JSON
@@ -198,8 +204,49 @@ if [ $rc -eq 0 ] && python3 -c '
 import json,sys
 b=json.load(open(sys.argv[1])); g=b["generationConfig"]
 assert g["responseModalities"]==["AUDIO"] and g["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]=="Kore"
-assert b["contents"][0]["parts"][0]["text"]=="Shout, frightened and loud: Help!"' "$d/stdout" 2>/dev/null; then
+assert b["contents"][0]["parts"][0]["text"]=="Help!"' "$d/stdout" 2>/dev/null; then
   ok tts_body_voice; else bad tts_body_voice "rc $rc"; fi
+
+# --- P98: 3.8 TTS reads text verbatim, so the style before the first ": " goes in speechMetadata.
+d="$tmp/tss"; prun "$d" --dry-run t1; rc=$?
+if [ $rc -eq 0 ] && python3 -c '
+import json,sys
+p=json.load(open(sys.argv[1]))["contents"][0]["parts"][0]
+assert p=={"text":"Help!","speechMetadata":{"style":"Shout, frightened and loud"}}, p' "$d/stdout" 2>/dev/null; then
+  ok tts_body_style_split; else bad tts_body_style_split "rc $rc"; fi
+
+d="$tmp/tns"; prun "$d" --dry-run t2; rc=$?
+if [ $rc -eq 0 ] && python3 -c '
+import json,sys
+p=json.load(open(sys.argv[1]))["contents"][0]["parts"][0]
+assert p=={"text":"Help me"}, p' "$d/stdout" 2>/dev/null; then
+  ok tts_body_no_style; else bad tts_body_no_style "rc $rc"; fi
+
+d="$tmp/tfc"; prun "$d" --dry-run t3; rc=$?
+if [ $rc -eq 0 ] && python3 -c '
+import json,sys
+p=json.load(open(sys.argv[1]))["contents"][0]["parts"][0]
+assert p=={"text":"Note: the door","speechMetadata":{"style":"Calmly"}}, p' "$d/stdout" 2>/dev/null; then
+  ok tts_body_first_colon_only; else bad tts_body_first_colon_only "rc $rc"; fi
+
+# tts_wav_reply: a WAV reply (even labelled L16) is decoded as WAV, not as raw PCM
+d="$tmp/twav"; FAKE_MODE=wav prun "$d" t1; rc=$?
+dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$d/out/t1.mp3" 2>/dev/null)
+ch=$(ffprobe -v error -select_streams a -show_entries stream=channels -of csv=p=0 "$d/out/t1.mp3" 2>/dev/null)
+if [ $rc -eq 0 ] && [ "$ch" = "1" ] && python3 -c 'import sys; assert 0.4 <= float(sys.argv[1]) <= 0.7' "${dur:-0}"; then
+  ok tts_wav_reply; else bad tts_wav_reply "rc $rc ch $ch dur $dur: $(head -c 300 "$d/err")"; fi
+
+# billed_project_refused: a project other than the quota one needs --i-know-its-billed, even before the deadline
+d="$tmp/bp"; CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_NOW=2026-11-30T12:00:00Z prun "$d" t1; rc=$?
+if [ $rc -eq 3 ] && grep -q -- "--i-know-its-billed" "$d/err" && [ "$(calls "$d" :generateContent)" = "0" ]; then ok billed_project_refused; else bad billed_project_refused "rc $rc"; fi
+d="$tmp/bpo"; CLIPGEN_PROJECT=hearthguard-2026 CLIPGEN_NOW=2026-11-30T12:00:00Z prun "$d" --i-know-its-billed t1; rc=$?
+if [ $rc -eq 0 ] && [ "$(calls "$d" :generateContent)" = "1" ] && grep -q "projects/hearthguard-2026/" "$d/urls"; then ok billed_project_override; else bad billed_project_override "rc $rc"; fi
+
+# tts_region_global: TTS goes to the global endpoint by default (the only one serving 3.8 TTS); other kinds keep us-central1
+d="$tmp/trg"; prun "$d" t1 a1; rc=$?
+if [ $rc -eq 0 ] && grep -q "^https://aiplatform.googleapis.com/v1/projects/[^/]*/locations/global/publishers/google/models/gemini-3.8-flash-lite-tts:generateContent$" "$d/urls" \
+   && grep -q "^https://us-central1-aiplatform.googleapis.com/.*/locations/us-central1/.*:predictLongRunning$" "$d/urls"; then
+  ok tts_region_global; else bad tts_region_global "rc $rc: $(cat "$d/urls" 2>/dev/null | head -3)"; fi
 
 # tts_writes_mp3: mono mp3
 d="$tmp/tw"; prun "$d" t1; rc=$?

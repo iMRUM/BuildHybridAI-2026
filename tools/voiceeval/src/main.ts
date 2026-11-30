@@ -16,6 +16,8 @@ import type { Run } from "./score";
 import { runVoices } from "./voicesPage";
 
 const CAP_USD = 5;
+/** ?billed=1 allows calls on the billed main project (P98). */
+const BILLED = new URLSearchParams(location.search).get("billed") === "1";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const logEl = $("log");
 export function log(m: string) {
@@ -35,7 +37,7 @@ export function spend(usd: number) {
 }
 /** Throws when calls must not go out (wrong project, quota over, cap, Stop). */
 export function guard() {
-  const g = callsAllowed(ENV.name, new Date());
+  const g = callsAllowed(ENV.name, new Date(), BILLED);
   if (!g.ok) throw new Error(`calls refused: ${g.why}`);
   if (spent >= CAP_USD) throw new Error(`calls refused: $${CAP_USD} cap reached`);
   if (stopFlag) throw new Error("stopped");
@@ -54,7 +56,7 @@ export { save };
 async function loadCases() {
   const r = await fetch(repo("cases/cases.json"));
   state.cases = validateCases(await r.json());
-  const g = callsAllowed(ENV.name, new Date());
+  const g = callsAllowed(ENV.name, new Date(), BILLED);
   $("env").innerHTML =
     `Project <b>${ENV.firebaseConfig.projectId}</b> (${ENV.name}). ${state.cases.length} cases. ` +
     (g.ok ? '<span class="good">Calls allowed.</span>' : `<span class="bad">Calls refused: ${g.why}</span>`);

@@ -6,7 +6,7 @@ import { recordingCall, transcriptSchema } from "./cloud";
 import { withRetry } from "./retry";
 import { decodeWav, mixRoom, toWav } from "./mix";
 import { PRICES_CHECKED, usageCostUsd } from "./pricing";
-import { PHRASES, pickVoice, VOICES, voiceRows, type PhraseResult } from "./voices";
+import { PHRASES, pickVoice, voiceJobs, voiceRows, type PhraseResult } from "./voices";
 import { wordAccuracy } from "./wer";
 
 export const JUDGE_MODEL = "gemini-3.8-flash";
@@ -40,7 +40,7 @@ export async function runVoices(d: VoicesDeps): Promise<string> {
   };
   const results: (PhraseResult & { heardNoisy: string })[] = [];
   const samples = new Map<string, Uint8Array>();
-  const jobs = VOICES.flatMap((voice) => PHRASES.map((phrase) => ({ voice, phrase })));
+  const jobs = voiceJobs(new URLSearchParams(globalThis.location?.search ?? ""));
   let i = 0;
   await Promise.all(
     Array.from({ length: 3 }, async () => {
