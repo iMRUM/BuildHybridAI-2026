@@ -1364,3 +1364,11 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** `expireDemo`'s caller must pass the uid of the user whose household vanished. The dev clip middleware must use `stream.pipeline`, not `.pipe`, so aborted video requests don't leak file handles.
 - **Next / new work:** only the deferred minors in P104's Log (all dev-only or cosmetic).
 - **Owner owes:** OK to deploy hosting from master after the merge.
+
+## 2026-11-30: P108 Fix stale p53 prompt tests (done)
+
+- **What changed:** the P53 prompt tests check the rules P53 generates (pinned in `P53_RULES`), not every rule in the shared `tools/harness/clips/custom-rules.json`. The clipgen suite is green: 98 tests OK.
+- **Blockers:** none. Test-only; no billed calls, no deploy, Pi output unchanged.
+- **Facts to keep true:** `custom-rules.json` is shared: adding a rule there (as P92 did with `classroom-collapsed`) no longer touches P53. Changing P53's rule set means updating `P53_RULES` in `tools/clipgen/test_p53_prompts.py`.
+- **Next / new work:** none.
+- **Owner owes:** nothing.
