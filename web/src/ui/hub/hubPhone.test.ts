@@ -32,4 +32,8 @@ describe("hub header fits a phone (P97)", () => {
     expect(phone).toMatch(/\.status-sound button\.link\s*\{[^}]*min-height:\s*44px/);
     expect(phone).toMatch(/\.status-sound button\.link\s*\{[^}]*margin-block:\s*-7px/);
   });
+
+  it("lets the compact path of light wrap on phones, so long laptop-mode counts do not widen the page (final review)", () => {
+    expect(phoneBlocks(hub)).toMatch(/\.path-compact \.path-row\s*\{[^}]*flex-wrap:\s*wrap/);
+  });
 });
