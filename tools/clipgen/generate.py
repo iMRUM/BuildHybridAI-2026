@@ -311,6 +311,10 @@ def main() -> int:
     if unknown:
         err(f"unknown clip: {', '.join(unknown)} (see prompts.json)")
         return 2
+    for n in names:
+        if kind(clips[n]) == "tts" and not split_style(clips[n]["prompt"])[1]:
+            err(f"clip {n}: nothing to say after the style in its prompt ({clips[n]['prompt']!r})")
+            return 2
 
     if a.dry_run:
         for n in names:
