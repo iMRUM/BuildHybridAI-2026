@@ -1486,3 +1486,10 @@ Dated entries, newest last. Grep, do not read whole.
 - **Blockers:** none.
 - **Next:** deploy Hosting from master (done in the P121 session if the owner approves) before the P115-P117 captures.
 - **Owner owes:** OK to deploy Hosting from master.
+
+## 2026-11-30: P93 P87 review minors (done)
+
+- **What changed:** a Shuffle or auto-advance during a camera restart now restarts it once more (no more saved-vs-playing clip mismatch). Demo rules keep the guest's own cameras (and `"all"`) and are deleted only when none is left. A later picker apply with a different pick runs after the current one, latest wins. The picker's sticky bar no longer covers a focused card (`scroll-padding-bottom`). The demo seed's writes go out in parallel phases (rules still before cameras, the first-run marker still last).
+- **Blockers:** none.
+- **Next:** time a fresh guest's select-all apply on hosting after the deploy from master (baseline 11.6 s; target ≤ 3 s, else add progress on Start). Deferred minors in P93's Log.
+- **Owner owes:** OK to deploy hosting from master after the merge.

@@ -29,7 +29,7 @@ import { updateSettings } from "../household/household";
 import { createCustomRule, deleteCustomRule, setBuiltinOverride, updateCustomRule } from "../rules/rulesRepo";
 import { deleteSource, saveSource } from "../rules/sourcesRepo";
 import { savePresence } from "../rules/presenceRepo";
-import { DEFAULT_DEMO_SELECTION } from "./catalog";
+import { DEFAULT_DEMO_SELECTION, DEMO_SOURCES } from "./catalog";
 import { applyDemoSelection, currentDemoSelection, seedDemo } from "./seed";
 
 const db = {} as Firestore;
@@ -46,8 +46,12 @@ function oldSeed() {
   for (const id of EIGHT) add(`sources/${id}`);
 }
 
+/** The fakes' own implementations, put back before each test (a failed gated test must not leak its gate). */
+const fakes = [saveSource, deleteSource, createCustomRule, updateCustomRule, deleteCustomRule, setBuiltinOverride].map((f) => [f, vi.mocked(f).getMockImplementation()] as const);
+
 describe("applyDemoSelection (P87)", () => {
   beforeEach(() => {
+    for (const [f, impl] of fakes) vi.mocked(f).mockImplementation(impl as never);
     existing.clear();
     docData.clear();
     vi.clearAllMocks();
@@ -84,17 +88,103 @@ describe("applyDemoSelection (P87)", () => {
     const real = vi.mocked(saveSource).getMockImplementation()!;
     vi.mocked(saveSource).mockImplementationOnce(real).mockRejectedValueOnce(new Error("offline"));
     await expect(seedDemo(db, "g1")).rejects.toThrow("offline");
-    const first = savedIds()[0];
+    const failed = savedIds()[1];
     vi.mocked(saveSource).mockClear();
     vi.mocked(createCustomRule).mockClear();
 
     await seedDemo(db, "g1");
     for (const id of ["demo-counter", "demo-den", "demo-hallway", "demo-living"]) expect(has(`sources/${id}`)).toBe(true);
-    expect(savedIds()).not.toContain(first);
-    expect(savedIds()).toHaveLength(3);
+    // P93: the cameras are saved together, so only the one that failed is missing.
+    expect(savedIds()).toEqual([failed]);
     expect(createCustomRule).not.toHaveBeenCalled();
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(deleteSource).not.toHaveBeenCalled();
+  });
+
+  /** A promise and its resolver: a write held until the test opens it. */
+  function gate() {
+    let open!: () => void;
+    const p = new Promise<void>((r) => (open = r));
+    return { p, open };
+  }
+
+  it("P93: all picked cameras are saved at once", async () => {
+    const g = gate();
+    const real = vi.mocked(saveSource).getMockImplementation()!;
+    let settled = 0;
+    vi.mocked(saveSource).mockImplementation(async (...a) => {
+      await g.p;
+      settled++;
+      return real(...a);
+    });
+    const all = DEMO_SOURCES.map((s) => s.id);
+    const done = applyDemoSelection(db, "g1", all);
+    try {
+      await vi.waitFor(() => expect(saveSource).toHaveBeenCalledTimes(all.length));
+      expect(settled).toBe(0);
+    } finally {
+      g.open(); // never leave the household's apply hanging for the next test
+      await done;
+    }
+  });
+
+  it("P93 final review: a failed write settles the apply only after its sibling writes stop", async () => {
+    const g = gate();
+    const real = vi.mocked(saveSource).getMockImplementation()!;
+    let n = 0;
+    vi.mocked(saveSource).mockImplementation(async (...a) => {
+      n++;
+      if (n === 1) throw new Error("denied");
+      await g.p; // a sibling save still in flight
+      return real(...a);
+    });
+    let settled = false;
+    const done = applyDemoSelection(db, "g1", ["demo-living", "demo-hallway"]).catch(() => void (settled = true));
+    try {
+      await vi.waitFor(() => expect(saveSource).toHaveBeenCalledTimes(2));
+      await new Promise((r) => setTimeout(r, 5));
+      expect(settled).toBe(false);
+    } finally {
+      g.open();
+      await done;
+    }
+    expect(settled).toBe(true);
+  });
+
+  it("P93: rules are all written before any camera is saved", async () => {
+    const order: string[] = [];
+    type AnyMock = { getMockImplementation(): ((...a: unknown[]) => unknown) | undefined; mockImplementation(f: (...a: unknown[]) => unknown): unknown };
+    const wrap = (fn: unknown, tag: string) => {
+      const m = fn as AnyMock;
+      const real = m.getMockImplementation()!;
+      m.mockImplementation((...a) => (order.push(tag), real(...a)));
+    };
+    wrap(createCustomRule, "rule");
+    wrap(updateCustomRule, "rule");
+    wrap(saveSource, "camera");
+    oldSeed();
+    await applyDemoSelection(db, "g1", DEMO_SOURCES.map((s) => s.id));
+    expect(order.lastIndexOf("rule")).toBeLessThan(order.indexOf("camera"));
+    expect(order).toContain("camera");
+  });
+
+  it("P93: the first-run marker is written after the other overrides finish", async () => {
+    const g = gate();
+    const real = vi.mocked(setBuiltinOverride).getMockImplementation()!;
+    vi.mocked(setBuiltinOverride).mockImplementation(async (...a) => {
+      if (a[2] !== "baby-crying") await g.p;
+      return real(...a);
+    });
+    const done = seedDemo(db, "g1");
+    try {
+      await vi.waitFor(() => expect(setBuiltinOverride).toHaveBeenCalledTimes(4));
+      await new Promise((r) => setTimeout(r, 5));
+      expect(vi.mocked(setBuiltinOverride).mock.calls.map((c) => c[2])).not.toContain("baby-crying");
+    } finally {
+      g.open();
+      await done;
+    }
+    expect(vi.mocked(setBuiltinOverride).mock.calls.at(-1)?.[2]).toBe("baby-crying");
   });
 
   it("writes only Source fields for each camera", async () => {
@@ -207,6 +297,43 @@ describe("applyDemoSelection (P87)", () => {
     expect(await currentDemoSelection(db, "g1")).toEqual([]);
   });
 
+  it("P93: keeps a guest's own camera on a demo rule it updates", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: ["demo-counter", "cam-1"] });
+    await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
+    const cat = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-cat-counter");
+    expect((cat?.[3] as { sources: unknown }).sources).toEqual(["cam-1", "demo-counter"]);
+  });
+
+  it("P93: unpicking a rule's demo cameras keeps the rule for the guest's camera", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: ["demo-counter", "cam-1"] });
+    await applyDemoSelection(db, "g1", []);
+    expect(vi.mocked(deleteCustomRule).mock.calls.map((c) => c[2])).not.toContain("demo-cat-counter");
+    expect(updateCustomRule).toHaveBeenCalledWith(db, "g1", "demo-cat-counter", { sources: ["cam-1"] });
+    expect(has("rules/demo-cat-counter")).toBe(true);
+  });
+
+  it("P93: a demo rule set to all cameras stays all and is kept", async () => {
+    oldSeed();
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: "all" });
+    await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
+    const cat = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-cat-counter");
+    expect((cat?.[3] as { sources: unknown }).sources).toBe("all");
+    await applyDemoSelection(db, "g1", []);
+    expect(vi.mocked(deleteCustomRule).mock.calls.map((c) => c[2])).not.toContain("demo-cat-counter");
+    expect(has("rules/demo-cat-counter")).toBe(true);
+  });
+
+  it("P93: a rule full of the guest's cameras still fits the 12-camera limit with the picked ones", async () => {
+    oldSeed();
+    const own = Array.from({ length: 12 }, (_, i) => `cam-${i}`);
+    docData.set(`${H}/rules/demo-cat-counter`, { sources: ["demo-counter", ...own] });
+    await applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION);
+    const cat = vi.mocked(updateCustomRule).mock.calls.find((c) => c[2] === "demo-cat-counter");
+    expect((cat?.[3] as { sources: unknown }).sources).toEqual([...own.slice(0, 11), "demo-counter"]);
+  });
+
   it("has no selection before any demo was seeded", async () => {
     expect(await currentDemoSelection(db, "g1")).toBeNull();
   });
@@ -215,6 +342,28 @@ describe("applyDemoSelection (P87)", () => {
     await Promise.all([applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION), applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION)]);
     expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(savedIds()).toHaveLength(4);
+  });
+
+  it("P93: a second apply with a different pick runs after the first, and its pick wins", async () => {
+    await Promise.all([
+      applyDemoSelection(db, "g1", DEFAULT_DEMO_SELECTION),
+      applyDemoSelection(db, "g1", ["demo-lab"]),
+      applyDemoSelection(db, "g1", ["demo-hillside"]),
+    ]);
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-hillside"]);
+    expect(updateSettings).toHaveBeenCalledTimes(1);
+    expect(savedIds()).not.toContain("demo-lab");
+  });
+
+  it("P93: a failed run does not stick: the queued pick still runs and later calls start fresh", async () => {
+    vi.mocked(saveSource).mockRejectedValueOnce(new Error("offline"));
+    const first = applyDemoSelection(db, "g1", ["demo-living"]);
+    const second = applyDemoSelection(db, "g1", ["demo-hillside"]);
+    await expect(first).rejects.toThrow("offline");
+    await expect(second).resolves.toBeUndefined();
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-hillside"]);
+    await expect(applyDemoSelection(db, "g1", ["demo-lab"])).resolves.toBeUndefined();
+    expect(await currentDemoSelection(db, "g1")).toEqual(["demo-lab"]);
   });
 
   it("seedDemo seeds the default selection", async () => {

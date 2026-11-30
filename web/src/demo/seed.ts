@@ -34,20 +34,43 @@ const STALE_DETECT: Record<string, string> = {
 };
 const isStale = (id: string, detect: unknown) => Object.hasOwn(STALE_DETECT, id) && detect === STALE_DETECT[id];
 
-const inFlight = new Map<string, Promise<void>>();
+/** Per household: the running apply, its ids, and at most one queued follow-up (P93). */
+type Flight = { running: Promise<void>; key: string; next?: { ids: readonly string[]; promise: Promise<void> } };
+const inFlight = new Map<string, Flight>();
+const keyOf = (ids: readonly string[]) => [...new Set(ids)].sort().join(",");
 const exists = async (db: Firestore, path: string) => (await getDoc(doc(db, path))).exists();
 
 /**
  * Makes the household's demo cameras exactly `ids` (catalog ids; others ignored): adds the missing ones and
  * their rules, removes the unpicked ones and their rules, and shares one rule across a contrast pair. Cameras
- * the guest added themselves are never touched. A second call while one runs for the household joins it.
+ * the guest added themselves are never touched. A second call with the same pick while one runs joins it; a
+ * different pick runs once the current one ends, and only the latest such pick runs (P93).
  */
 export function applyDemoSelection(db: Firestore, hid: string, ids: readonly string[]): Promise<void> {
-  const running = inFlight.get(hid);
-  if (running) return running;
-  const p = run(db, hid, new Set(ids)).finally(() => inFlight.delete(hid));
-  inFlight.set(hid, p);
-  return p;
+  const flight = inFlight.get(hid);
+  if (!flight) return start(db, hid, ids);
+  if (!flight.next && flight.key === keyOf(ids)) return flight.running;
+  if (flight.next) {
+    flight.next.ids = ids; // the latest pick wins; callers of a skipped one wait for it
+    return flight.next.promise;
+  }
+  const next: NonNullable<Flight["next"]> = { ids, promise: Promise.resolve() };
+  next.promise = flight.running.then(
+    () => undefined,
+    () => undefined,
+  ).then(() => start(db, hid, next.ids));
+  flight.next = next;
+  return next.promise;
+}
+
+/** Runs one apply as the household's running flight; a queued follow-up takes over when it settles. */
+function start(db: Firestore, hid: string, ids: readonly string[]): Promise<void> {
+  const flight: Flight = { running: Promise.resolve(), key: keyOf(ids) };
+  flight.running = run(db, hid, new Set(ids)).finally(() => {
+    if (inFlight.get(hid) === flight && !flight.next) inFlight.delete(hid);
+  });
+  inFlight.set(hid, flight);
+  return flight.running;
 }
 
 /** The default selection (P14's entry points and the empty hub's recovery). */
@@ -65,8 +88,9 @@ export async function currentDemoSelection(db: Firestore, hid: string): Promise<
 async function run(db: Firestore, hid: string, picked: Set<string>): Promise<void> {
   if (await exists(db, `households/${hid}/rules/${FIRST_RUN_MARKER}`)) {
     // P14/P84 households predate the den and smoke cards' cooldowns.
-    for (const id of DEMO_BUILTINS)
+    await all(DEMO_BUILTINS, async (id) => {
       if (!(await exists(db, `households/${hid}/rules/${id}`))) await setBuiltinOverride(db, hid, id, { cooldownSec: DEMO_COOLDOWN_SEC });
+    });
   } else {
     await firstRun(db, hid);
   }
@@ -87,26 +111,69 @@ async function run(db: Firestore, hid: string, picked: Set<string>): Promise<voi
       await write(rest as T);
     }
   };
+  // P93: each phase sends its writes together; the phases keep their order.
   // Rules for the picked groups first, so a camera never runs a moment without its rule.
-  for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
-    const sources = selected.filter((s) => s.ruleGroup === group).map((s) => s.id);
+  await all(Object.entries(DEMO_RULE_GROUPS), async ([group, spec]) => {
+    const picked = selected.filter((s) => s.ruleGroup === group).map((s) => s.id);
+    if (!picked.length) return;
     const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
-    if (!sources.length) continue;
+    const sources = ruleSources(snap.exists() ? snap.data()?.sources : undefined, picked);
     if (!snap.exists()) await labelOptional({ ...spec.input, sources }, (input) => createCustomRule(db, hid, input, spec.id));
     else if (isStale(spec.id, snap.data()?.detect)) await labelOptional({ ...spec.input, sources }, (patch) => updateCustomRule(db, hid, spec.id, patch));
     // P91: rules seeded before short labels pick theirs up here.
     else await labelOptional({ sources, label: spec.input.label }, (patch) => updateCustomRule(db, hid, spec.id, patch));
-  }
-  for (const s of selected) if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
-  for (const id of have) if (!picked.has(id)) await deleteSource(db, hid, id);
-  for (const [group, spec] of Object.entries(DEMO_RULE_GROUPS)) {
-    if (selected.some((s) => s.ruleGroup === group)) continue;
-    if (await exists(db, `households/${hid}/rules/${spec.id}`)) await deleteCustomRule(db, hid, spec.id);
-  }
+  });
+  await all(selected, async (s) => {
+    if (!have.has(s.id)) await saveSource(db, hid, demoSourceDoc(s));
+  });
+  await all([...have].filter((id) => !picked.has(id)), (id) => deleteSource(db, hid, id));
+  await all(Object.entries(DEMO_RULE_GROUPS), async ([group, spec]) => {
+    if (selected.some((s) => s.ruleGroup === group)) return;
+    const snap = await getDoc(doc(db, `households/${hid}/rules/${spec.id}`));
+    if (!snap.exists()) return;
+    // P93: a rule the guest also put their own cameras on stays, watching only theirs.
+    const sources = ruleSources(snap.data()?.sources, []);
+    if (sources === "all") return;
+    if (sources.length) await updateCustomRule(db, hid, spec.id, { sources });
+    else await deleteCustomRule(db, hid, spec.id);
+  });
+}
+
+/**
+ * Runs `f` on every item at once and waits until every write has stopped, then throws the first failure.
+ * P93 final review: settling on the first failure would let a queued apply start while sibling writes still land.
+ */
+async function all<T>(items: Iterable<T>, f: (item: T) => Promise<unknown>): Promise<void> {
+  await settleAll([...items].map(f));
+}
+
+async function settleAll(writes: Promise<unknown>[]): Promise<void> {
+  const failed = (await Promise.allSettled(writes)).find((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (failed) throw failed.reason;
+}
+
+/** Not a demo camera (current or retired): one the guest added themselves. */
+/** The security rules' cap on a rule's source list. */
+const MAX_RULE_SOURCES = 12;
+const isGuestSource = (id: string) => !isDemoSource(id) && !RETIRED_DEMO_IDS.includes(id);
+
+/**
+ * P93: a demo rule's sources: the guest's own cameras already on it, then the picked demo cameras of its group.
+ * A rule the guest set to every camera stays "all".
+ */
+function ruleSources(existing: unknown, picked: string[]): string[] | "all" {
+  if (existing === "all") return "all";
+  const own = Array.isArray(existing) ? existing.filter((id): id is string => typeof id === "string" && isGuestSource(id)) : [];
+  // A rule watches at most 12 cameras (firestore.rules): the picked demo cameras keep their place.
+  return [...own.slice(0, Math.max(0, MAX_RULE_SOURCES - picked.length)), ...picked];
 }
 
 async function firstRun(db: Firestore, hid: string): Promise<void> {
-  await updateSettings(db, hid, { unattendedWindowSec: DEMO_UNATTENDED_SEC });
-  await savePresence(db, hid, [{ room: FIRE_ROOM, lastPersonSeenAt: Date.now() - DEMO_EMPTY_FOR_MS, lastSourceId: null }]);
-  for (const id of DEMO_BUILTINS) await setBuiltinOverride(db, hid, id, { cooldownSec: DEMO_COOLDOWN_SEC });
+  // P93: everything at once, then the marker, so a seed cut off here runs its first-run part again (P82).
+  await settleAll([
+    updateSettings(db, hid, { unattendedWindowSec: DEMO_UNATTENDED_SEC }),
+    savePresence(db, hid, [{ room: FIRE_ROOM, lastPersonSeenAt: Date.now() - DEMO_EMPTY_FOR_MS, lastSourceId: null }]),
+    ...DEMO_BUILTINS.filter((id) => id !== FIRST_RUN_MARKER).map((id) => setBuiltinOverride(db, hid, id, { cooldownSec: DEMO_COOLDOWN_SEC })),
+  ]);
+  await setBuiltinOverride(db, hid, FIRST_RUN_MARKER, { cooldownSec: DEMO_COOLDOWN_SEC });
 }
