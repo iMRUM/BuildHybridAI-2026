@@ -37,3 +37,8 @@ None beyond Impeccable's findings.
 Append-only, newest last.
 
 - 2026-11-30: added via owner request after P128 (Settled "mark stays" amended by the owner).
+- 2026-11-30: Built (session 6263c478). The owner's request was clear, so no separate spec.
+  - **Mark:** `web/src/ui/shell/Mark.tsx` now draws the phone camera under two signal arcs in the favicon's geometry: phone and lens in `--accent-line`, arcs in `--flame`, with `data-mark="phone-arcs"`. Every in-app use changes with it: the header (`Layout`), `SignIn`, `JoinScreen` (×3) and the camera night light (`NodeScreen`). `NodeEmptyArt`'s lantern-in-phone is now a lens with arcs. Scene line art and pictures that show a lantern are not the mark, so they stay.
+  - **Impeccable polish:** at 32–40 px the camera dot touched the phone's left edge and read as a notch. It is now a centred lens (`cx 16, cy 18.9, r 1.4`) in the mark, `favicon.svg` (`favicon-32.png` re-rendered) and the docs SVGs. Checked in Chrome on `/signin` in dark and light.
+  - **Docs:** `docs/design/mark.svg`, `mark-mono.svg`, `mark-512.png`, `mark-sizes.png` are redrawn. `brief.md` §4 and the PRODUCT.md Brand Commitments name the new mark. README Settled is amended.
+  - **Tests:** new `web/src/ui/shell/Mark.test.tsx` (4). `cd web && npm test` → 192 files, 2850 passed + 1 expected fail; `npm run build` ok.
