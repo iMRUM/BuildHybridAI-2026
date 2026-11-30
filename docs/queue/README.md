@@ -163,7 +163,7 @@ short label for grouping.
 | P100 | [Keyboard path to answer an alarm](items/P100-keyboard-path-to-answer-an-alarm.md) | done |  | web/src/ui/hub | D |
 | P103 | [Verdict line leads with an open warning alert, like the badge](items/P103-verdict-line-leads-with-an-open-warning.md) | done |  | web/src/ui/hub | D |
 | P105 | [Cooldown chooser in the new-rule Advanced fold (Impeccable)](items/P105-cooldown-chooser-in-the-new-rule-advanc.md) | done |  | web/src/ui/hub/rules, web/src/rules | D |
-| P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | todo |  | web/src/ui/hub | D |
+| P106 | [Cooldown countdown under each fired rule (Impeccable)](items/P106-cooldown-countdown-under-each-fired-rule.md) | done |  | web/src/ui/hub | D |
 | P110 | [Hub band and tile colour agree with the card on a pending alarm](items/P110-hub-band-and-tile-colour-agree-with-the.md) | todo |  | web/src/ui/hub | D |
 | P111 | [Alerts by email (Impeccable)](items/P111-alerts-by-email-impeccable.md) | todo |  | functions/, web/src/ui/household, hosted:firebase | D |
 | P113 | [Turn a rule off for a while from its chip (Impeccable)](items/P113-turn-a-rule-off-for-a-while-from-its-chi.md) | todo | P106 | web/src/rules, web/src/inference/router, web/src/ui/hub, firestore.rules, hosted:firebase | D |

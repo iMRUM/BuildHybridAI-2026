@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { durationWords, splitDuration, toSeconds } from "./duration";
+import { clockDuration, durationWords, splitDuration, toSeconds } from "./duration";
 import { DEFAULT_COOLDOWN_SEC } from "./model";
 
 describe("cooldown defaults", () => {
@@ -42,5 +42,19 @@ describe("toSeconds", () => {
     expect(toSeconds("", "minutes")).toBeNull();
     expect(toSeconds("-1", "seconds")).toBeNull();
     expect(toSeconds("abc", "hours")).toBeNull();
+  });
+});
+
+describe("clockDuration (P106)", () => {
+  it.each([
+    [5, "0:05"],
+    [45, "0:45"],
+    [100, "1:40"],
+    [120, "2:00"],
+    [1800, "30:00"],
+    [3900, "1:05:00"],
+    [0, "0:00"],
+  ])("%i s reads %s", (sec, text) => {
+    expect(clockDuration(sec)).toBe(text);
   });
 });

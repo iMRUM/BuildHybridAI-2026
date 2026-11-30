@@ -1395,3 +1395,19 @@ Dated entries, newest last. Grep, do not read whole.
 - **Facts to keep true:** mediagen already refuses billed projects: every request goes through `cg.Vertex.send`, which runs `check_all` (deadline, project, stop time, disk).
 - **Next / new work:** none queued. Pre-existing gap: `check_all`'s disk floor checks `tools/clipgen/.out` even for mediagen (`MEDIAGEN_OUT`). Only matters on the Pi with `CLIPGEN_MIN_FREE_GB` set.
 - **Owner owes:** nothing.
+
+## 2026-11-30 — P106 done: cooldown countdown on the camera card's rule chips
+
+- **What changed:** after a rule fires, its chip on the hub card reads "can re-alert in 1:40" until the rule's cooldown ends. The value comes from the newest event for that rule and camera (`cooldownLeft`, `web/src/ui/hub/verdict.ts`), including answered and dismissed events, because the router's gate keeps cooling either way. It is rounded up to the 5 s tick and capped at the cooldown. A chip still cooling after an answer is the new `cooling` state (dotted border). A card that is not watching shows no countdown. Screen readers get the same words once, in the label.
+- **Blockers:** none. Client-only; hosting picks it up with the next deploy from master.
+- **Facts to keep true:**
+  - The countdown, the P91 badge and the P99 verdict hold share an end time (`createdAt + cooldownSec`).
+  - After an answer, only the countdown keeps going.
+  - A hub reload clears the router's in-memory gate, while the countdown still shows (accepted gap).
+- **Next / new work:**
+  - New item queued from the owner's critique answer: buttons on a rule chip to turn a rule off for a while ("off for X time").
+  - Deferred minors in P106's Log.
+  - Seen in the critique, predating P106:
+    - Warning and info alerts have no answer on the card, so they rarely reach `cooling`.
+    - After "Seen it", the where-badge flipped from "Checked in the cloud" to "On this laptop".
+- **Owner owes:** OK to deploy hosting from master after the merge, then the Kitchen cat check on the hosted demo.

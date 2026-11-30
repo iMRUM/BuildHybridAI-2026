@@ -26,6 +26,16 @@ export function durationWords(sec: number): string {
   return parts.join(" ");
 }
 
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** P106: a countdown clock for a rule chip: "0:05", "1:40", "30:00", "1:05:00". */
+export function clockDuration(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
 /** Whole seconds for a typed amount, or null when it is blank, not a number, negative or a fraction of a second. */
 export function toSeconds(amount: string, unit: DurationUnit): number | null {
   if (amount.trim() === "") return null;
