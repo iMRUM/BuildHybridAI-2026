@@ -11,6 +11,19 @@ function typingIn(el: Element | null): boolean {
   return !!el && el instanceof Element && el.closest(TYPING) !== null;
 }
 
+function inDialog(el: Element | null): boolean {
+  return !!el && el instanceof Element && el.closest("[role='dialog'], dialog") !== null;
+}
+
+/**
+ * The letter A, or the A key on a non-Latin layout (Hebrew gives "ש"). A Latin layout that puts
+ * another letter on that key (AZERTY's Q) keeps its letter.
+ */
+function isA(e: KeyboardEvent): boolean {
+  if (e.key === "a" || e.key === "A") return true;
+  return e.code === "KeyA" && !/^[a-z]$/i.test(e.key);
+}
+
 function seenButtons(): HTMLButtonElement[] {
   const at = (b: HTMLButtonElement) => {
     const n = Number(b.getAttribute(ALARM_AT_ATTR) || NaN);
@@ -29,10 +42,12 @@ function seenButtons(): HTMLButtonElement[] {
 export function useAlarmShortcut(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "a" && e.key !== "A") return;
+      if (!isA(e)) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (typingIn(e.target as Element | null) || typingIn(document.activeElement)) return;
-      if (document.querySelector("dialog[open], [aria-modal='true']")) return;
+      // A dialog open over the hub (modal, or the non-modal Rules drawer), or focus in an inline one.
+      if (document.querySelector("dialog[open], [aria-modal='true'], .drawer[role='dialog']")) return;
+      if (inDialog(e.target as Element | null) || inDialog(document.activeElement)) return;
       const buttons = seenButtons();
       if (buttons.length === 0) return;
       const active = document.activeElement;

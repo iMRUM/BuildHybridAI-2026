@@ -77,6 +77,52 @@ describe("useAlarmShortcut (P100)", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("is ignored while the non-modal Rules drawer is open, wherever focus is (review)", () => {
+    const drawer = document.createElement("div");
+    drawer.className = "drawer rules-drawer";
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "false");
+    drawer.innerHTML = "<button>New rule</button>";
+    document.body.appendChild(drawer);
+    try {
+      render(<Harness />);
+      const inDrawer = drawer.querySelector("button")!;
+      inDrawer.focus();
+      expect(pressA(inDrawer)).toBe(true);
+      expect(document.activeElement).toBe(inDrawer);
+      inDrawer.blur();
+      expect(pressA()).toBe(true);
+      expect(document.activeElement).toBe(document.body);
+    } finally {
+      drawer.remove();
+    }
+  });
+
+  it("is ignored with focus inside an inline dialog, but works outside it (review)", () => {
+    const card = document.createElement("div");
+    card.setAttribute("role", "dialog");
+    card.innerHTML = "<button>Allow</button>";
+    document.body.appendChild(card);
+    try {
+      const { getByText } = render(<Harness />);
+      const allow = card.querySelector("button")!;
+      allow.focus();
+      expect(pressA(allow)).toBe(true);
+      expect(document.activeElement).toBe(allow);
+      allow.blur();
+      pressA();
+      expect(document.activeElement).toBe(getByText("Seen it 2000"));
+    } finally {
+      card.remove();
+    }
+  });
+
+  it("works on a non-Latin layout: the A key by its code (review)", () => {
+    const { getByText } = render(<Harness />);
+    expect(pressA(document.body, { key: "ש", code: "KeyA" })).toBe(false);
+    expect(document.activeElement).toBe(getByText("Seen it 2000"));
+  });
+
   it("skips a disabled Seen it", () => {
     const { getByText } = render(<Harness disabledAt={2000} />);
     pressA();
