@@ -98,3 +98,40 @@ describe("RuleBadges", () => {
     expect(screen.getByRole("status")).toHaveTextContent("No rules");
   });
 });
+
+describe("RuleBadges: cooldown countdown (P106)", () => {
+  const card = (chips: Chip[]): CardBadges => ({ badge: { kind: "ready" }, chips });
+
+  it("a matched chip shows when it can alert again, in its label too", () => {
+    render(<RuleBadges badges={card([chip("cat", "Cat on counter", "matched", { cooldownLeft: 100 })])} critical={false} />);
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, matched, can alert again in 1 minute 40 seconds" });
+    expect(cat).toHaveTextContent("again in 1 min 40 s");
+  });
+
+  it("a cooling chip counts down; its label rounds to the 5 s tick", () => {
+    render(<RuleBadges badges={card([chip("cat", "Cat on counter", "cooling", { cooldownLeft: 67 })])} critical={false} />);
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter, cooling, can alert again in 1 minute 10 seconds" });
+    expect(cat).toHaveTextContent("again in 1 min 7 s");
+  });
+
+  it("an idle chip keeps its plain caption", () => {
+    render(<RuleBadges badges={card([chip("cat", "Cat on counter")])} critical={false} />);
+    const cat = screen.getByRole("listitem", { name: "Rule: Cat on counter" });
+    expect(cat).toHaveTextContent("rule");
+    expect(cat).not.toHaveTextContent("again");
+  });
+
+  it("a cooling chip is never folded behind +N more", () => {
+    const chips = [chip("fire", "Fire", "matched", { cooldownLeft: 50 }), chip("cat", "Cat", "cooling", { cooldownLeft: 20 }), chip("x", "X"), chip("y", "Y")];
+    render(<RuleBadges badges={card(chips)} critical={false} maxVisible={1} />);
+    expect(screen.getByRole("listitem", { name: /^Rule: Fire/ })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: /^Rule: Cat/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+2 more" })).toBeInTheDocument();
+  });
+
+  it("no live region ticks with the countdown", () => {
+    const { container } = render(<RuleBadges badges={card([chip("cat", "Cat on counter", "cooling", { cooldownLeft: 20 })])} critical={false} />);
+    expect(container.querySelectorAll("[aria-live]")).toHaveLength(0);
+    expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+  });
+});

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { BadgeState, CardBadges, Chip } from "./badges";
 import { SevMark } from "./SourceTile";
+import { durationWords, shortDuration } from "../../rules/duration";
 
 type Props = {
   badges: CardBadges;
@@ -37,17 +38,31 @@ function StatusText({ badge }: { badge: BadgeState }) {
   }
 }
 
+/** P106: spoken once in the label, on the hub's 5 s tick, never as a live region. */
+const againIn = (sec: number) => `, can alert again in ${durationWords(Math.ceil(sec / 5) * 5)}`;
+
 function ChipItem({ chip }: { chip: Chip }) {
   const state = chip.state === "idle" ? "" : `, ${chip.state}`;
+  const left = chip.cooldownLeft;
   return (
-    <li className={`rule-chip chip-${chip.state} chip-sev-${chip.severity}`} title={chip.name} aria-label={`Rule: ${chip.label}${state}`}>
+    <li
+      className={`rule-chip chip-${chip.state} chip-sev-${chip.severity}`}
+      title={chip.name}
+      aria-label={`Rule: ${chip.label}${state}${left !== null ? againIn(left) : ""}`}
+    >
       <span className="chip-label">
         {chip.state === "matched" && chip.severity !== "info" && <SevMark severity={chip.severity} />}
         {chip.label}
       </span>
-      <span className="chip-caption" aria-hidden="true">
-        rule
-      </span>
+      {left !== null ? (
+        <span className="chip-caption chip-countdown" aria-hidden="true">
+          again in {shortDuration(left)}
+        </span>
+      ) : (
+        <span className="chip-caption" aria-hidden="true">
+          rule
+        </span>
+      )}
     </li>
   );
 }
@@ -91,7 +106,8 @@ export function RuleBadges({ badges, critical, maxVisible }: Props) {
 
   const limit = expanded ? Infinity : (maxVisible ?? measured);
   // What fired or is being checked is never folded away (badges.ts puts those first).
-  const lead = chips.filter((c) => c.state === "matched" || c.state === "checking").length;
+  // P106: nor is a rule still cooling down (it comes right after them).
+  const lead = chips.filter((c) => c.state === "matched" || c.state === "checking" || c.state === "cooling").length;
   const shown = chips.slice(0, Math.max(limit, lead));
   const hidden = chips.length - shown.length;
 
