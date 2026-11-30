@@ -1,6 +1,6 @@
 # P92: Classroom demo rule wording (short design)
 
-Approved by the owner 2026-11-30. Item: `docs/queue/items/P92-classroom-demo-camera-never-fires-items.md`.
+Approved by the owner 2026-11-30. Item: `docs/queue/items/P92-classroom-demo-camera-never-fires.md`.
 
 ## Intent
 
